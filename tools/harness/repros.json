@@ -316926,6 +316926,378 @@
     }
   },
   {
+    "id": "resortfreeze-force",
+    "bug": "the game hangs when a doctor or special agent in a pager call checks in at a resort (docs/12714)",
+    "fix": "ts3fixes ResortStay.cs: resortfreeze (default on, EA bug fix), docs/12714",
+    "save": "any world",
+    "note": "A town with a hospital, the selected Sim has a home and a grown Sim in the family who is not pregnant, at work, retired, a doctor or on a job task (the job is put back in the same step; do not keep the save). No resort needed. Source ResortStay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A doctor books 1 and 4 days, without a pager call, in one, and late for one. off: a copy of the loop is still running after 200 steps, BROKEN. on: the real booking ends with the same days as without a call, FIXED. The numbers depend on the weekday.",
+    "switches": [
+      "resortfreeze"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortfreeze": false
+        },
+        "mustMatch": "\"resortfreeze\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFreezeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFreezeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortfreeze": true
+        },
+        "mustMatch": "\"resortfreeze\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFreezeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFreezeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortfreeze": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "resortfreeze force (switch off): 1 days: no call 1/1, in a call 200 steps and no end True, late for it 200 steps and no end True; 4 days: no call 4/4, in a call 200 steps and no end True, late for it 200 steps and no end True; without a call as before True, the call holds the hours True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "resortfreeze force (switch on): 1 days: no call 1/1, in a call 1, late for it 1; 4 days: no call 4/4, in a call 4, late for it 4; without a call as before True, the call holds the hours True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortfreeze result (switch off): would 123450=1, done 123451=0, errors 123452=0"
+        ],
+        "noMatch": [
+          "resortfreeze result (switch off): would 123450=0, done 123451=0, errors 123452=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "resortfreeze force (switch on): 1 days: no call 1/1, in a call 1, late for it 1; 4 days: no call 4/4, in a call 4, late for it 4; without a call as before True, the call holds the hours True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resortfreeze force (switch on): 1 days: no call 1/1, in a call 1, late for it 1; 4 days: no call 4/4, in a call 4, late for it 4; without a call as before True, the call holds the hours True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "resortfreeze result (switch on): would 123450=0, done 123451=1, errors 123452=0"
+        ],
+        "noMatch": [
+          "resortfreeze result (switch on): would 123450=0, done 123451=1, errors 123452=2",
+          "resortfreeze result (switch on): would 123450=0, done 123451=0, errors 123452=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortdaysback-force",
+    "bug": "days off for a resort stay remain after an early check-out (docs/12714)",
+    "fix": "ts3fixes ResortStay.cs: resortdaysback (default on, EA bug fix), docs/12714",
+    "save": "any world",
+    "note": "A town with a hospital, the family of the selected Sim has a school child and a grown Sim who is not pregnant, at work, retired, a doctor or on a job task (the set-up makes such a family; job and days are put back in the same step; do not keep the save). No resort needed. Source ResortStay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A doctor and a school child book 4 days and leave early; then 2 days by phone before the booking, an extension after one used day, a phone request during the stay, and a stay at two resorts at once. off: all days stay, BROKEN. on: only the days asked for by phone stay, and those of a second stay until its check-out, FIXED. The numbers depend on the weekday.",
+    "switches": [
+      "resortdaysback"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Resort",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "ra",
+              "first": "Rae",
+              "last": "Resort",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Friendly"
+              ]
+            },
+            {
+              "key": "rb",
+              "first": "Rob",
+              "last": "Resort",
+              "age": "Adult",
+              "gender": "Male",
+              "traits": [
+                "Ambitious"
+              ]
+            },
+            {
+              "key": "rc",
+              "first": "Rio",
+              "last": "Resort",
+              "age": "Child",
+              "gender": "Female",
+              "traits": [
+                "Genius"
+              ]
+            }
+          ]
+        },
+        "waitS": 10,
+        "timeoutS": 300,
+        "note": "a family with a school child, played from here on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortdaysback": false
+        },
+        "mustMatch": "\"resortdaysback\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortDaysBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortDaysBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortdaysback": true
+        },
+        "mustMatch": "\"resortdaysback\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortDaysBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortDaysBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortdaysback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "resortdaysback force (switch off): booked 4 days: off work 4, school 4, noted False; left early: work 4, school 4, still on leave True; the child stays longer: work +1, school 5, after it 5; 2 by phone, then booked 5, after it 5; one used and extended 5, after it 5; 2 by phone in the stay, after it 2; guest of two resorts 5, left the first 5, left both 5; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "resortdaysback force (switch on): booked 4 days: off work 4, school 4, noted True; left early: work 0, school 4, still on leave False; the child stays longer: work +0, school 5, after it 0; 2 by phone, then booked 5, after it 2; one used and extended 5, after it 0; 2 by phone in the stay, after it 2; guest of two resorts 5, left the first 5, left both 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortdaysback result (switch off): would 123460=1, done 123461=0, errors 123462=0"
+        ],
+        "noMatch": [
+          "resortdaysback result (switch off): would 123460=0, done 123461=0, errors 123462=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "resortdaysback force (switch on): booked 4 days: off work 4, school 4, noted True; left early: work 0, school 4, still on leave False; the child stays longer: work +0, school 5, after it 0; 2 by phone, then booked 5, after it 2; one used and extended 5, after it 0; 2 by phone in the stay, after it 2; guest of two resorts 5, left the first 5, left both 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resortdaysback force (switch on): booked 4 days: off work 4, school 4, noted True; left early: work 0, school 4, still on leave False; the child stays longer: work +0, school 5, after it 0; 2 by phone, then booked 5, after it 2; one used and extended 5, after it 0; 2 by phone in the stay, after it 2; guest of two resorts 5, left the first 5, left both 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "resortdaysback result (switch on): would 123460=0, done 123461=1, errors 123462=0"
+        ],
+        "noMatch": [
+          "resortdaysback result (switch on): would 123460=0, done 123461=1, errors 123462=2",
+          "resortdaysback result (switch on): would 123460=0, done 123461=0, errors 123462=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

@@ -764,6 +764,11 @@ RxDanceHook.ExitHook,MusicalInstrument,RemoveEnjoyingMusicCallback,Reactions.cs,
 RxInterviewHook.LoopHook,Sim.Interview,LoopDel,Reactions.cs,LoopOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxMournHook.ReactHook,Urnstone,UrnstoneHeartBrokenReaction,Reactions.cs,ReactOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxHbTravelHook.AddHook,BuffHeartBroken,OnAddition,Reactions.cs,AddOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
+RsfHook.EnsureHook,Occupation,EnsureVacationDays,ResortStay.cs,EnsureOrig,yes,Occupation::EnsureVacationDays > EventTracker::SendEvent > .. 9 .. > Simulator::Sleep,ResortStay,"keep, stub remap (SavedStacks.cs)"
+RdbTowerHook.InHook,ResortManager,CheckInSim,ResortStay.cs,InOrig,yes,ResortManager::CheckInSim > EventTracker::SendEvent > .. 9 .. > Simulator::Sleep,ResortStay,"keep, stub remap (SavedStacks.cs)"
+RdbVipHook.InHook,ResortManager,CheckInSim,ResortStay.cs,InOrig,yes,ResortManager::CheckInSim > EventTracker::SendEvent > .. 9 .. > Simulator::Sleep,ResortStay,"keep, stub remap (SavedStacks.cs)"
+RdbExtendHook.ExtendHook,ResortManager,ExtendStay,ResortStay.cs,ExtendOrig,yes,ResortManager::ExtendStay > ResortManager+CheckinInformation::ExtendStay > .. 12 .. > Simulator::Sleep,ResortStay,"keep, stub remap (SavedStacks.cs)"
+RdbOutHook.OutHook,ResortManager,CheckOutSim,ResortStay.cs,OutOrig,yes,ResortManager::CheckOutSim > ResortManager::EvictVIP > .. 7 .. > StateMachineClient::RequestState,ResortStay,"keep, stub remap (SavedStacks.cs)"
 SnOneHook.WriteHook,one,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnManyHook.WriteHook,many,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnOneHook.PrecreateHook,one,Precreate,SaveNames.cs,PrecreateOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep

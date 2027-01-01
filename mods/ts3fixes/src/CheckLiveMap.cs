@@ -922,6 +922,8 @@ namespace Ts3Fixes
                 case "resetinusefree": return EpJoin(EpJoin(EpLive(typeof(PutDownInUseHook), 1), EpLive(typeof(ResetInUseHook), 1, "sIuActor", sIuActor, null)), EpLive(typeof(VoodooPutDownInUseHook), 0));
                 case "residentspawnslot": return EpLive(typeof(BRsHook), 1);
                 case "residentspawnwalk": return EpLive(typeof(BRsHook), 1);
+                case "resortdaysback": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RdbExtendHook), 1), EpLive(typeof(RdbOutHook), 1)), EpLive(typeof(RdbTowerHook), 1)), EpLive(typeof(RdbVipHook), 1)), EpLive(typeof(RsfHook), 1));
+                case "resortfreeze": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RdbExtendHook), 1), EpLive(typeof(RdbOutHook), 1)), EpLive(typeof(RdbTowerHook), 1)), EpLive(typeof(RdbVipHook), 1)), EpLive(typeof(RsfHook), 1));
                 case "resortpoolhygiene": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "resortpoolhygienehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "resortweddingalarm": return EpLive(typeof(ResortWeddingHook), 0, "sRwAlarm", sRwAlarm, null);

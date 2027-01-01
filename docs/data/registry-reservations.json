@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12714",
+      "kind": "doc",
+      "from": 12714,
+      "to": 12714,
+      "by": "resortstay",
+      "what": "resortfreeze, resortdaysback",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-123450",
+      "kind": "fixes",
+      "from": 123450,
+      "to": 123469,
+      "by": "resortstay",
+      "what": "resortfreeze 123450-123452, resortdaysback 123460-123462",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
