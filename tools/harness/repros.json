@@ -316930,7 +316930,7 @@
     "bug": "a transformation moodlet makes the shape of that day the original body shape of the Sim (docs/12708)",
     "fix": "ts3fixes ShapeKeeps.cs: shapekeeps (default on, EA bug fix), docs/12708",
     "save": "any world",
-    "note": "Late Night, Pets or Supernatural for the moodlet. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night, Pets or Supernatural for the moodlet. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b, multi-01c and multi-03a).",
     "expect": "A test Sim is made with weight 0.1 and fitness 0.2 and is 0.6 and 0.7 today; she gets a real transformation moodlet and loses it. off: her original shape is 0.6 and 0.7 from the start of the moodlet on, BROKEN. on: 0.1 and 0.2 all the time, and today's shape stays, FIXED.",
     "switches": [
       "shapekeeps"
@@ -317245,7 +317245,7 @@
     "bug": "an alien's shockwave, a failed Restoration spell and a failed experiment leave claw marks on furniture (docs/12708)",
     "fix": "ts3fixes ShapeKeeps.cs: clawmarks (default on, EA bug fix), docs/12708",
     "save": "any world",
-    "note": "Pets or Supernatural installed, else no furniture can be scratched. Food on the lot spoils. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets or Supernatural installed, else no furniture can be scratched. Food on the lot spoils. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b, multi-01c and multi-03a).",
     "expect": "The game's own shockwave, failed spell and failed experiment meet a dining chair and a television. off: the chair is scratched three times, BROKEN. on: never, FIXED. Both arms: the television breaks each time, and a cat's scratching still marks the chair.",
     "switches": [
       "clawmarks"
@@ -317502,7 +317502,7 @@
     "bug": "flies keep circling a bird cage that is clean again (docs/12708)",
     "fix": "ts3fixes ShapeKeeps.cs: cageflies (default on, EA bug fix), docs/12708",
     "save": "any world",
-    "note": "Pets (EP5) installed. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b, multi-01c and multi-03a).",
     "expect": "A cage is made very dirty, then clean, then half dirty by the game's own code; then flies from before meet the step after a load. off: the flies stay each time, BROKEN. on: they go, FIXED. Both arms: a very dirty cage has flies, also after a load.",
     "switches": [
       "cageflies"
@@ -317744,7 +317744,7 @@
     "bug": "a television with the Unbreakable upgrade breaks when a Plumbot takes power or an experiment fails (docs/12708)",
     "fix": "ts3fixes ShapeKeeps.cs: unbreakable (default on, EA bug fix), docs/12708",
     "save": "any world",
-    "note": "The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b, multi-01c and multi-03a).",
     "expect": "The game's own failed experiment meets a television without and with the upgrade, and the question the Plumbot's action asks is put to it. off: it breaks with the upgrade too, BROKEN. on: only without it, FIXED.",
     "switches": [
       "unbreakable"
@@ -317986,7 +317986,7 @@
     "bug": "nobody can get into a hot tub after a fairy's failed repair and a repair by magic (docs/12708)",
     "fix": "ts3fixes ShapeKeeps.cs: tubefree (default on, EA bug fix), docs/12708",
     "save": "any world",
-    "note": "A hot tub in the catalogue. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A hot tub in the catalogue. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b, multi-01c and multi-03a).",
     "expect": "A fairy's repair of a broken hot tub ends without success, then magic repairs the tub; then the same lock meets the step after a load, while a Sim has an order on the tub. off: the lock stays both times, BROKEN. on: it is gone, FIXED. Both arms: a fairy who never got to the tub does not open it while another works, and a tub in use stays locked at a load.",
     "switches": [
       "tubefree"

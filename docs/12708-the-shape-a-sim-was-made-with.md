@@ -1,6 +1,6 @@
 # 12708. The shape a Sim was made with, and four things that break or stay wrong (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/ShapeKeeps.cs` and `ShapeKeepsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01b, multi-01c and multi-03a). Sources `mods/ts3fixes/src/ShapeKeeps.cs` and `ShapeKeepsChecks.cs`. No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -40,3 +40,17 @@ Not covered: an original shape that is already lost cannot be found again. Marks
 ## Test
 
 `shapekeeps-force`, `clawmarks-force`, `cageflies-force`, `unbreakable-force` and `tubefree-force`, with a test Sim that is taken away again. The first puts on a real moodlet and takes it off. The others call the game's own code in one step. Forced: the break chance and radius of the shockwave, the fairy's place at the tub. Not shown in the game: saving and loading during a transformation, the walk and animation of the Plumbot and the fairy, and the bird tree, which has the same code as the cage.
+
+## Result (2027-01-01, run multi-01b, multi-01c and multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `shapekeeps` | A Sim made with weight 0.1 and fitness 0.2 takes today's shape (0.6 and 0.7) as the original one with a transformation moodlet | The original shape stays 0.1 and 0.2, today's shape is not changed |
+| `clawmarks` | A shockwave, a failed spell and a failed experiment scratch a chair as a cat does | No claw marks; a television still breaks. A cat still scratches |
+| `cageflies` | Flies stay round a cage that was cleaned or is only half dirty, also after a load | Gone. A very dirty cage keeps them |
+| `unbreakable` | A failed experiment and a Plumbot can break an object with the Unbreakable upgrade | They cannot. Without the upgrade nothing changes |
+| `tubefree` | After a fairy's failed repair and a repair by magic nobody may get into the hot tub, also after a load | Free again. While somebody works on it, it stays closed |
+
+Forced: the game's own code was called with test Sims and objects.
