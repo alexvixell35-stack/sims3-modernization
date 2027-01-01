@@ -325,6 +325,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FoqUndo(); sFoqSet = true; FoqSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFoqSet; FoqUndo(); return r; }
+            if (op == "curfew" && part == 0) { FoqUndo(); r["line"] = FoqCurfew(); return r; }
             if (!sFoqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 77044) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -676,6 +677,67 @@ namespace Ts3Agent
         {
             bug = sFoqBug;
             return sFoqWhat;
+        }
+
+        // A child of a family with a home, made in front of a community lot, with two orders for lots elsewhere; then EA's own
+        // EnforceChildCurfew. First with the curfew hours moved away (the same push, the orders stay), then within them (they must go).
+        static string FoqCurfew()
+        {
+            const string head = "ordersfirst curfew";
+            FieldInfo from = typeof(Sim).GetField("kChildStartCurfewHour", kFoqAll), to = typeof(Sim).GetField("kChildEndCurfewHour", kFoqAll);
+            if (from == null || to == null) throw new McpException(head + ": setup: EA's curfew hours not found");
+            Household home = null;
+            foreach (Household h in Household.sHouseholdList)
+                if (h != null && !h.IsActive && !h.IsSpecialHousehold && h.LotHome != null && !h.LotHome.IsWorldLot && h.LotHome.IsResidentialLot && h.NumMembers < 7) { home = h; break; }
+            if (home == null) throw new McpException(head + ": setup: no family with a home and a free place");
+            SimUtils.SimCreationSpec spec = new SimUtils.SimCreationSpec();
+            spec.Age = CASAgeGenderFlags.Child; spec.Gender = CASAgeGenderFlags.Female; spec.GivenName = "Made"; spec.FamilyName = "Foq";
+            object was = from.GetValue(null), wasTo = to.GetValue(null);
+            SimDescription d = spec.Instantiate(GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Everyday);
+            if (d == null) throw new McpException(head + ": setup: the game made no child");
+            try
+            {
+                home.Add(d);
+                Sim s = null;
+                foreach (Lot l in LotManager.AllLots)
+                    if (l != null && !l.IsWorldLot && l.IsCommunityLot && l.GetDistanceToObject(home.LotHome) > 100f) { s = d.Instantiate(l.Position); break; }
+                if (s == null || s.InteractionQueue == null) throw new McpException(head + ": setup: the child has no body");
+                if (!s.SimDescription.Child || s.LotHome != home.LotHome || s.LotCurrent == s.LotHome) throw new McpException(head + ": setup: child " + s.SimDescription.Child + ", has the home " + (s.LotHome == home.LotHome) + ", is away " + (s.LotCurrent != s.LotHome));
+                s.Autonomy.IncrementAutonomyDisabled();
+                float now = SimClock.HoursPassedOfDay;
+                from.SetValue(null, (now + 2f) % 24f); to.SetValue(null, (now + 3f) % 24f);
+                bool sentDay, sentNight;
+                int given, givenNight;
+                int day = FoqCurfewPush(s, out given, out sentDay);
+                from.SetValue(null, (now + 23f) % 24f); to.SetValue(null, (now + 1f) % 24f);
+                int night = FoqCurfewPush(s, out givenNight, out sentNight);
+                bool on = ModOn("ordersfirst") == true, proven = given == 2 && givenNight == 2 && sentDay && sentNight && day == (on ? 2 : 0);
+                return head + " (switch " + (on ? "on" : "off") + "): orders given " + given + "/" + givenNight + ", EA sent the child home " + sentDay + "/" + sentNight
+                    + ", orders left outside the curfew hours " + day + ", within them " + night + "; verdict: " + (!proven ? "NOCASE" : night == 0 ? "FIXED" : "BROKEN");
+            }
+            finally
+            {
+                from.SetValue(null, was); to.SetValue(null, wasTo);
+                FoqTest(null); sFoqFirst = null;
+                try { if (d.CreatedSim != null) { d.CreatedSim.InteractionQueue.CancelAllInteractions(); d.CreatedSim.Destroy(); } } catch (Exception) { }
+                try { Sims3.Gameplay.Socializing.Relationship.RemoveSimDescriptionRelationships(d); } catch (Exception) { }
+                try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }
+                try { d.Dispose(); } catch (Exception) { }
+            }
+        }
+
+        // Two orders, EA's curfew call, the number of orders left. sent: EA's GoHome or FollowParent is in the queue.
+        static int FoqCurfewPush(Sim s, out int given, out bool sent)
+        {
+            s.InteractionQueue.CancelAllInteractions();
+            InteractionInstance last = FoqOrders(s), first = sFoqFirst;
+            given = (FoqThere(s, first) ? 1 : 0) + (FoqThere(s, last) ? 1 : 0);
+            ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), s, typeof(Sim), "EnforceChildCurfew"))();
+            sent = false;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (!i.Cancelled && (i is GoHome || i.GetType().Name == "FollowParent")) sent = true;
+            int left = (FoqThere(s, first) ? 1 : 0) + (FoqThere(s, last) ? 1 : 0);
+            s.InteractionQueue.CancelAllInteractions();
+            return left;
         }
 
         static void FoqUndo()

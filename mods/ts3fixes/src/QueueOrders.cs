@@ -307,6 +307,16 @@ namespace Ts3Fixes
             return true;
         }
 
+        static readonly Type sOrdFollow = OrdNested(typeof(Sim), "FollowParent");
+
+        // EA sends a child home, or to a grown-up, because of the curfew (Sim.EnforceChildCurfew). The orders have to go as in EA: each
+        // one that stayed would lead him out again once he is home, and EA would turn him back every time.
+        static bool OrdCurfew(InteractionInstance e, Sim s, InteractionPriorityLevel level)
+        {
+            return level == InteractionPriorityLevel.High && !e.CancellableByPlayer && !e.Autonomous && (e is GoHome || e.GetType() == sOrdFollow)
+                && s.IsHuman && s.SimDescription.Child && SimClock.IsTimeBetweenTimes(SimClock.HoursPassedOfDay, Sim.ChildStartCurfewHour, Sim.ChildEndCurfewHour);
+        }
+
         // Where an action that EA adds at the end goes instead; -1 = where EA puts it. saved = the first order that EA would throw out.
         static int OrdPlace(InteractionQueue q, InteractionInstance e, bool next, out InteractionInstance saved, out bool first)
         {
@@ -319,7 +329,7 @@ namespace Ts3Fixes
             first = f != null && f.Mode == kOrdModeFirst && f.Kept != null && f.Kept.Contains(s);
             InteractionPriority p = e.GetPriority();
             if (!first && (next || p.Level <= InteractionPriorityLevel.UserDirected || OrdMustClear((int)p.Level) && !(e.GetType() == sOrdContraction)
-                || e is Sim.ClothesSpin)) return -1;  // ClothesSpin: the guest's meal follows later at the end of the queue
+                || OrdCurfew(e, s, p.Level) || e is Sim.ClothesSpin)) return -1;  // ClothesSpin: the guest's meal follows later at the end of the queue
             if (!first) { Type o = OrdOuter(e); if (o == typeof(SimArrestSituation) || o == typeof(CaughtSituation) || o == typeof(PoliceSituation)) return -1; }
             int at = -1;
             InteractionPriority top = p;

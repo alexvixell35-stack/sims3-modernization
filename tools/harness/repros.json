@@ -330015,7 +330015,7 @@
     "bug": "InteractionQueue.RemoveLowerPriorityInteractions cancels everything in front of a new entry with a higher priority. An action added with AddNext stands in front, so only the running one stops; the same action added with Add stands at the end, so the whole queue goes. EA uses Add for most reactions (docs/9000)",
     "fix": "ts3fixes QueueOrders.cs: ordersfirst (default on, EA bug fix: orders of the player are never cleared; NPCs unchanged), docs/9000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A ghost passes, a bar fight breaks out, someone goes into labour, a birthday cake is lit, a burglar comes, a Sim is shooed out of a room, a child breaks curfew: everything the player had queued for that Sim is gone. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A ghost passes, a bar fight breaks out, someone goes into labour, a birthday cake is lit, a burglar comes, a Sim is shooed out of a room: everything the player had queued for that Sim is gone. A child sent home because of the curfew is the exception: there the orders go as in EA, and the curfew step expects that. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 77000 up). on: 'verdict: FIXED' (fixed 77001 up). errors 77002 = 0.",
     "switches": [
       "ordersfirst"
@@ -330129,6 +330129,16 @@
       {
         "cmd": "ordersfirst_force",
         "args": {
+          "op": "curfew"
+        },
+        "mustMatch": "curfew \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm: EA sends a child home because of the curfew; the two orders go as in EA, and stay when the same push comes outside the curfew hours"
+      },
+      {
+        "cmd": "ordersfirst_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 1,
@@ -330159,6 +330169,15 @@
       }
     ],
     "regexCases": {
+      "curfew \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ordersfirst curfew (switch on): orders given 2/2, EA sent the child home True/True, orders left outside the curfew hours 2, within them 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ordersfirst curfew (switch on): orders given 2/2, EA sent the child home True/True, orders left outside the curfew hours 2, within them 2; verdict: BROKEN\"}",
+          "{\"line\": \"ordersfirst force (switch on): the order of the player is still in the queue True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"ordersfirst force (switch off): the order of the player is still in the queue False, the event comes first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
