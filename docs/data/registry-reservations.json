@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12734",
+      "kind": "doc",
+      "from": 12734,
+      "to": 12734,
+      "by": "homespots",
+      "what": "gohomeindoor, spotwait, burntchairout, storybedfree",
+      "at": "2027-01-01T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124240",
+      "kind": "fixes",
+      "from": 124240,
+      "to": 124279,
+      "by": "homespots",
+      "what": "gohomeindoor 124240-124242, spotwait 124250-124252, burntchairout 124260-124262, storybedfree 124270-124272",
+      "at": "2027-01-01T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
