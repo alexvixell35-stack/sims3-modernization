@@ -316930,7 +316930,7 @@
     "bug": "a promised wish for N traits or N new kinds of fish is dropped after a part of it is done (docs/12690)",
     "fix": "ts3fixes WishCounts.cs: countwishkept (default on, EA bug fix), docs/12690",
     "save": "any world",
-    "note": "Needs a resident with a home and three traits, and a grown Sim in the played family. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Needs a resident with a home and three traits, and a grown Sim in the played family. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2405b).",
     "expect": "Two traits are left and the wish asks for two; three kinds of fish are left and the wish asks for three. One is learned, one is caught, then the game tests the wish. off: both are dropped, BROKEN (would 2). on: both stay, FIXED (done 2). A new wish for too many is dropped in both.",
     "switches": [
       "countwishkept"
@@ -317095,7 +317095,7 @@
     "bug": "the last perfect plant does not count for the lifetime wish when it ripens (docs/12690)",
     "fix": "ts3fixes WishCounts.cs: perfectplants (default on, EA bug fix), docs/12690",
     "save": "any world",
-    "note": "The family is on its home lot with free ground near the front door. Two vegetables are planted one step before. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The family is on its home lot with free ground near the front door. Two vegetables are planted one step before. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2405b).",
     "expect": "The wish asks for one kind more than there is. The last plant ripens, first with normal quality, then perfect. off: the wish stays open, BROKEN (would 1). on: it is fulfilled by the perfect one only, FIXED (done 1).",
     "switches": [
       "perfectplants"
@@ -317356,7 +317356,7 @@
     "bug": "Scientific Specialist and Major Master stay open for a Sim who has done everything before (docs/12690)",
     "fix": "ts3fixes WishCounts.cs: ltwalreadydone (default on, EA bug fix), docs/12690",
     "save": "any world",
-    "note": "University Life (EP9) installed. The grown Sim has fewer degrees than Major Master asks for. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed. The grown Sim has fewer degrees than Major Master asks for. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2405b).",
     "expect": "The wishes are given by the game's own method, first with a bit missing, then with everything done. off: open in all cases, BROKEN (would 2). on: completed only with everything done, and paid a moment later, FIXED (done 2).",
     "switches": [
       "ltwalreadydone"
@@ -317613,7 +317613,7 @@
     "bug": "wishes about what your Sim knows about somebody look at what that Sim knows about yours (docs/12690)",
     "fix": "ts3fixes WishCounts.cs: wishknownside (default on, EA bug fix), docs/12690",
     "save": "any world",
-    "note": "Needs an evil resident or a snob with a home and three traits, and a grown Sim in the played family. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Needs an evil resident or a snob with a home and three traits, and a grown Sim in the played family. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2405b).",
     "expect": "The wish for two traits and the one for being evil (or a snob) are tested with three states. Open for both means nobody knows anything. off: when the Sim knows all they stay open, when only the other one does they are dropped, BROKEN. on: the other way round, FIXED.",
     "switches": [
       "wishknownside"

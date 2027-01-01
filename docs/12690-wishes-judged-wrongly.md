@@ -1,6 +1,6 @@
 # 12690. Wishes that are judged wrongly (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WishCounts.cs` (checks: `WishCountsChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2405b). Source `mods/ts3fixes/src/WishCounts.cs` (checks: `WishCountsChecks.cs`). No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -47,3 +47,22 @@ The lifetime wish Made the Most of My Time, which is not paid when the time stat
 `countwishkept-force`, `perfectplants-force`, `ltwalreadydone-force` and `wishknownside-force`. They use the wishes of the game's data, the game's events, its two-hourly test for one wish and its own way to give a lifetime wish. Forced: which traits of a resident are known, the number of kinds of fish caught, two planted vegetables and their stage, the number of plants the wish asks for (one more than there is), science level, a left medical career, and degrees.
 
 Put back at the end: all of these, what the Sim and the resident know about each other, the Sim's own lifetime wish, and the lifetime happiness points of a paid wish. The Fulfilled moodlet is taken away if the Sim did not have it before. Not put back: what the game's events and the paid wish set off beside that, for example messages, progress of other wishes, a stronger Fulfilled moodlet if the Sim had one already, and a first acquaintance with the resident. The Sim's own lifetime wish is given again and starts anew. The test game is not saved.
+
+## Result (2027-01-01, run solo-2405b)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `wishknownside` | Your Sim knows the traits already | The wish stays open | The wish is dropped |
+| `wishknownside` | Only the other Sim knows yours | The wish is dropped | The wish stays open |
+| `wishknownside` | One of two traits learned | Shown as 5/2 | Shown as 1/2 |
+| `countwishkept` | Two traits left to learn, one is learned | The wish is dropped | The wish is kept |
+| `countwishkept` | Three kinds of fish left, one is caught | The wish is dropped | The wish is kept |
+| `countwishkept` | A new wish that can't be reached any more | Dropped | Dropped |
+| `perfectplants` | The last perfect plant ripens | Not fulfilled | Fulfilled |
+| `perfectplants` | The last plant ripens, but not perfect | Not fulfilled | Not fulfilled |
+| `ltwalreadydone` | A lifetime wish is chosen that is done already | Never fulfilled | Fulfilled and paid |
+| `ltwalreadydone` | One skill level or one degree is missing | Open | Open |
+
+Forced: the game's own wish tests, on test Sims. Not seen in a natural run.
