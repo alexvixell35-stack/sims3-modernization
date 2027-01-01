@@ -330011,6 +330011,65 @@
     "cleanup": []
   },
   {
+    "id": "terrariumkeep-force",
+    "bug": "After a move to another town a terrarium or bird cage is put down empty, and its food falls to one serving (docs/2298)",
+    "fix": "ts3fixes TerrariumKeep.cs: terrariumkeep (default on), docs/2298",
+    "save": "Baseline-IP-1229",
+    "switches": [
+      "terrariumkeep"
+    ],
+    "note": "All four objects are made by the test and destroyed again; no move.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "terrariumkeep": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "terrariumkeep_force",
+        "args": {
+          "sw": "off"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "terrariumkeep": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "terrariumkeep_force",
+        "args": {
+          "sw": "on"
+        },
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
