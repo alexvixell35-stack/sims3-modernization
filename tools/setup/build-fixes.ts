@@ -1154,6 +1154,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
+    <kClothesBack value="True" />
+    <kMaternityPaint value="True" />
+    <kHuntSkin value="True" />
+    <kTrendWho value="True" />
+    <kSeaSwim value="True" />
+    <kPregnantSkin value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

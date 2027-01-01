@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12742",
+      "kind": "doc",
+      "from": 12742,
+      "to": 12742,
+      "by": "packwear",
+      "what": "clothesback, maternitypaint, huntskin, trendwho, seaswim, pregnantskin",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124440",
+      "kind": "fixes",
+      "from": 124440,
+      "to": 124499,
+      "by": "packwear",
+      "what": "clothesback 124440-124442, maternitypaint 124450-124452, huntskin 124460-124462, trendwho 124470-124472, seaswim 124480-124482, pregnantskin 124490-124492",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -316926,6 +316926,1806 @@
     }
   },
   {
+    "id": "clothesback-force",
+    "bug": "after stomping nectar a Sim puts on clothes from an earlier occasion (docs/12742)",
+    "fix": "ts3fixes PackWearChecks.cs: clothesback (default on, EA bug fix), docs/12742",
+    "save": "any world",
+    "note": "World Adventures installed. Sunset Valley, as for all six. The check makes the nectar maker itself, puts it outdoors on an ordinary community lot, fills it and takes it away. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim has the sleepwear noted, as after a hot tub, then wears formal wear and gets the real order to stomp grapes. off: sleepwear afterwards, BROKEN. on: formal wear, FIXED.",
+    "switches": [
+      "clothesback"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clothesback": false
+        },
+        "mustMatch": "\"clothesback\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "order started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clothesback": true
+        },
+        "mustMatch": "\"clothesback\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "order started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothesBackCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clothesback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "clothesback look (switch off): stomped in swimwear True; afterwards in Sleepwear; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "clothesback look (switch on): stomped in swimwear True; afterwards in Formalwear; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clothesback result (switch off): would 124440=1, done 124441=0, errors 124442=0"
+        ],
+        "noMatch": [
+          "clothesback result (switch off): would 124440=0, done 124441=0, errors 124442=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "clothesback look (switch on): stomped in swimwear True; afterwards in Formalwear; verdict: FIXED"
+        ],
+        "noMatch": [
+          "clothesback look (switch on): stomped in swimwear True; afterwards in Formalwear; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "clothesback result (switch on): would 124440=0, done 124441=1, errors 124442=0"
+        ],
+        "noMatch": [
+          "clothesback result (switch on): would 124440=0, done 124441=1, errors 124442=2",
+          "clothesback result (switch on): would 124440=0, done 124441=0, errors 124442=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "clothesback make (switch off): ready True"
+        ],
+        "noMatch": [
+          "clothesback make (switch off): not found"
+        ]
+      },
+      "order started True": {
+        "match": [
+          "clothesback force (switch off): order started True"
+        ],
+        "noMatch": [
+          "clothesback force (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "clothesback clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "clothesback clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "maternitypaint-force",
+    "bug": "face paint is back after the birth and never wears off (docs/12742)",
+    "fix": "ts3fixes PackWearChecks.cs: maternitypaint (default on, EA bug fix), docs/12742",
+    "save": "any world",
+    "note": "Seasons installed. Sunset Valley, as for all six. SIMULATED: the belly, without a pregnancy. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim is painted, the belly shows, the paint is taken off, the belly goes. off: the paint is still on the everyday clothes and the timer is gone, BROKEN. on: no paint, and the maternity clothes stayed the same, FIXED.",
+    "switches": [
+      "maternitypaint"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maternitypaint": false
+        },
+        "mustMatch": "\"maternitypaint\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maternitypaint": true
+        },
+        "mustMatch": "\"maternitypaint\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaternityPaintCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maternitypaint": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "maternitypaint force (switch off): painted True, belly shows with the paint True, maternity top differs True; paint taken off: gone from the maternity clothes True, these are still the same False, timer left False; after the birth the face is clean False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "maternitypaint force (switch on): painted True, belly shows with the paint True, maternity top differs True; paint taken off: gone from the maternity clothes True, these are still the same True, timer left False; after the birth the face is clean True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "maternitypaint result (switch off): would 124450=1, done 124451=0, errors 124452=0"
+        ],
+        "noMatch": [
+          "maternitypaint result (switch off): would 124450=0, done 124451=0, errors 124452=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "maternitypaint force (switch on): painted True, belly shows with the paint True, maternity top differs True; paint taken off: gone from the maternity clothes True, these are still the same True, timer left False; after the birth the face is clean True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "maternitypaint force (switch on): painted True, belly shows with the paint True, maternity top differs True; paint taken off: gone from the maternity clothes True, these are still the same True, timer left False; after the birth the face is clean True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "maternitypaint result (switch on): would 124450=0, done 124451=1, errors 124452=0"
+        ],
+        "noMatch": [
+          "maternitypaint result (switch on): would 124450=0, done 124451=1, errors 124452=2",
+          "maternitypaint result (switch on): would 124450=0, done 124451=0, errors 124452=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "maternitypaint make (switch off): ready True"
+        ],
+        "noMatch": [
+          "maternitypaint make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "maternitypaint clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "maternitypaint clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "huntskin-force",
+    "bug": "the tan, sunburn or werewolf skin of others is gone after a vampire's hunt (docs/12742)",
+    "fix": "ts3fixes PackWearChecks.cs: huntskin (default on, EA bug fix), docs/12742",
+    "save": "any world",
+    "note": "Seasons and Supernatural installed. Sunset Valley, as for all six. SIMULATED: the hunt begins without the vampire's walk; its steps and its end are the game's. The look cannot be read from the engine; the game's own colour step is recognised by the progress it sets, the werewolf and pink looks by the fix's own note of what it set last. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two sunburnt Sims, a plain one, a werewolf, a sunburnt werewolf and a Sim with pink skin are hunted until one is left, then a second hunt on a sunburnt Sim is broken off. off: no look is set again, six are lost, BROKEN. on: all six come back, both werewolves as werewolves, FIXED.",
+    "switches": [
+      "huntskin"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntskin": false
+        },
+        "mustMatch": "\"huntskin\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntskin": true
+        },
+        "mustMatch": "\"huntskin\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntSkinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntskin": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "huntskin force (switch off): hunt over, Sims left in its list 1: sunburn set again False False, hunt broken off: False; last look set again: werewolf nothing, sunburnt werewolf nothing, pink one nothing, plain one nothing; looks lost or given back 6; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "huntskin force (switch on): hunt over, Sims left in its list 1: sunburn set again True True, hunt broken off: True; last look set again: werewolf Werewolf, sunburnt werewolf Werewolf, pink one Genie, plain one nothing; looks lost or given back 6; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "huntskin result (switch off): would 124460=1, done 124461=0, errors 124462=0"
+        ],
+        "noMatch": [
+          "huntskin result (switch off): would 124460=0, done 124461=0, errors 124462=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "huntskin force (switch on): hunt over, Sims left in its list 1: sunburn set again True True, hunt broken off: True; last look set again: werewolf Werewolf, sunburnt werewolf Werewolf, pink one Genie, plain one nothing; looks lost or given back 6; verdict: FIXED"
+        ],
+        "noMatch": [
+          "huntskin force (switch on): hunt over, Sims left in its list 1: sunburn set again True True, hunt broken off: True; last look set again: werewolf Werewolf, sunburnt werewolf Werewolf, pink one Genie, plain one nothing; looks lost or given back 6; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "huntskin result (switch on): would 124460=0, done 124461=1, errors 124462=0"
+        ],
+        "noMatch": [
+          "huntskin result (switch on): would 124460=0, done 124461=1, errors 124462=2",
+          "huntskin result (switch on): would 124460=0, done 124461=0, errors 124462=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "huntskin make (switch off): ready True"
+        ],
+        "noMatch": [
+          "huntskin make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "huntskin clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "huntskin clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "trendwho-force",
+    "bug": "mummies, robots and pregnant Sims follow a trend, and a costume can be one (docs/12742)",
+    "fix": "ts3fixes PackWearChecks.cs: trendwho (default on, EA bug fix), docs/12742",
+    "save": "any world",
+    "note": "Into the Future and World Adventures installed. Sunset Valley, as for all six, no trip needed. SIMULATED: the belly, and the chance of 100 % for one step. The orders are taken back before they run. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own meeting with a trendsetter is run for a normal Sim, a mummy and a Sim with a belly, then once more with a trendsetter without clothes. off: all get the order, BROKEN. on: only the normal one, and nobody when there are no clothes, FIXED.",
+    "switches": [
+      "trendwho"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trendwho": false
+        },
+        "mustMatch": "\"trendwho\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trendwho": true
+        },
+        "mustMatch": "\"trendwho\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrendWhoCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trendwho": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "trendwho force (switch off): follows the trend: normal True, mummy True, with a belly True; trendsetter without clothes (True): normal True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "trendwho force (switch on): follows the trend: normal True, mummy False, with a belly False; trendsetter without clothes (True): normal False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trendwho result (switch off): would 124470=1, done 124471=0, errors 124472=0"
+        ],
+        "noMatch": [
+          "trendwho result (switch off): would 124470=0, done 124471=0, errors 124472=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "trendwho force (switch on): follows the trend: normal True, mummy False, with a belly False; trendsetter without clothes (True): normal False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "trendwho force (switch on): follows the trend: normal True, mummy False, with a belly False; trendsetter without clothes (True): normal False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "trendwho result (switch on): would 124470=0, done 124471=1, errors 124472=0"
+        ],
+        "noMatch": [
+          "trendwho result (switch on): would 124470=0, done 124471=1, errors 124472=2",
+          "trendwho result (switch on): would 124470=0, done 124471=0, errors 124472=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "trendwho make (switch off): ready True"
+        ],
+        "noMatch": [
+          "trendwho make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "trendwho clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "trendwho clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seaswim-force",
+    "bug": "a Sim in swimwear at the sea counts as badly dressed (docs/12742)",
+    "fix": "ts3fixes PackWearChecks.cs: seaswim (default on, EA bug fix), docs/12742",
+    "save": "any world",
+    "note": "A town with a sea; Sunset Valley, as for all six. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim in swimwear stands on the shore outside all lots, then far from the sea, and the game's minute check is asked at both places. off: badly dressed at both, BROKEN. on: only inland, FIXED.",
+    "switches": [
+      "seaswim"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seaswim": false
+        },
+        "mustMatch": "\"seaswim\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "moved inland True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seaswim": true
+        },
+        "mustMatch": "\"seaswim\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "moved inland True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeaSwimCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seaswim": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "seaswim look (switch off): badly dressed on the shore True, people are told True; inland True, people are told True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "seaswim look (switch on): badly dressed on the shore False, people are told False; inland True, people are told True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seaswim result (switch off): would 124480=1, done 124481=0, errors 124482=0"
+        ],
+        "noMatch": [
+          "seaswim result (switch off): would 124480=0, done 124481=0, errors 124482=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "seaswim look (switch on): badly dressed on the shore False, people are told False; inland True, people are told True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "seaswim look (switch on): badly dressed on the shore False, people are told False; inland True, people are told True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "seaswim result (switch on): would 124480=0, done 124481=1, errors 124482=0"
+        ],
+        "noMatch": [
+          "seaswim result (switch on): would 124480=0, done 124481=1, errors 124482=2",
+          "seaswim result (switch on): would 124480=0, done 124481=0, errors 124482=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "seaswim make (switch off): ready True"
+        ],
+        "noMatch": [
+          "seaswim make (switch off): not found"
+        ]
+      },
+      "moved inland True": {
+        "match": [
+          "seaswim force (switch off): moved inland True"
+        ],
+        "noMatch": [
+          "seaswim force (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "seaswim clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "seaswim clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pregnantskin-force",
+    "bug": "a genie cured while visibly pregnant is blue again after the birth (docs/12742)",
+    "fix": "ts3fixes PackWearChecks.cs: pregnantskin (default on, EA bug fix), docs/12742",
+    "save": "any world",
+    "note": "Sunset Valley, as for all six. SIMULATED: the blue skin and the belly; the change of skin is the one the cure calls. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim gets blue skin, the belly shows, the human skin is set for all outfits, the belly goes. off: blue again, BROKEN. on: human, and the maternity clothes stayed the same, FIXED.",
+    "switches": [
+      "pregnantskin"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregnantskin": false
+        },
+        "mustMatch": "\"pregnantskin\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregnantskin": true
+        },
+        "mustMatch": "\"pregnantskin\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantSkinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregnantskin": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "pregnantskin force (switch off): blue with the belly True, maternity top differs True; cured: human in the maternity clothes True, these are still the same False; after the birth human False, as many outfits as before True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pregnantskin force (switch on): blue with the belly True, maternity top differs True; cured: human in the maternity clothes True, these are still the same True; after the birth human True, as many outfits as before True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pregnantskin result (switch off): would 124490=1, done 124491=0, errors 124492=0"
+        ],
+        "noMatch": [
+          "pregnantskin result (switch off): would 124490=0, done 124491=0, errors 124492=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "pregnantskin force (switch on): blue with the belly True, maternity top differs True; cured: human in the maternity clothes True, these are still the same True; after the birth human True, as many outfits as before True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pregnantskin force (switch on): blue with the belly True, maternity top differs True; cured: human in the maternity clothes True, these are still the same True; after the birth human True, as many outfits as before True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "pregnantskin result (switch on): would 124490=0, done 124491=1, errors 124492=0"
+        ],
+        "noMatch": [
+          "pregnantskin result (switch on): would 124490=0, done 124491=1, errors 124492=2",
+          "pregnantskin result (switch on): would 124490=0, done 124491=0, errors 124492=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "pregnantskin make (switch off): ready True"
+        ],
+        "noMatch": [
+          "pregnantskin make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "pregnantskin clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "pregnantskin clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
