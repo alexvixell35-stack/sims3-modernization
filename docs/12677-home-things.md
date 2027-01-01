@@ -47,6 +47,8 @@ Within 6 metres a rider starts a chat with the back to the other Sim, because `S
 
 `toystay-force`, `sellsculpture-force`, `nectartaste-force`, `foodwaiter-force`, `shylook-force`. Each makes its own Sims, gives the game's own orders and reads what came of it. The case where a sale is cancelled by hand is not tested by itself: the check uses a station in use, which ends the walk with the same answer. The soccer and catch balls and a toy that stood on a table are not tested.
 
+Repair to the test `nectartaste-force`: the rack is open for tasting only from the step that puts the bottle in until the clean-up. It used to be open without a bottle before and after that, and a Sim who chose to taste there got a script error (1 Jan 2027, not yet run in game).
+
 Not covered: a toy in a guest's hands when you save and load goes home with him. So does a catch ball that the game hands to another visitor because the first one left the world in mid-game. Toys already lost do not come back.
 
 ## Result (2027-01-01, runs solo-2389a, solo-2389d, solo-2389f)

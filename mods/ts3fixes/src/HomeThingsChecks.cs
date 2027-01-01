@@ -47,6 +47,7 @@ namespace Ts3Fixes
         static float sHthDrop = -1f;
         static InteractionInstance sHthOne, sHthTwo, sHthThree;
         static FutureFoodSynthesizer sHthStaffed;
+        static NectarRack sHthRack;  // opened for tasting by the test
         static string sHthSaid;
         static int sHthWas, sHthStage;  // stage: what "look" waits for
 
@@ -82,6 +83,9 @@ namespace Ts3Fixes
             if (sHthDrop >= 0f) { PetStone.kPercentChanceDrop = sHthDrop; sHthDrop = -1f; }
             if (sHthStaffed != null && !sHthStaffed.HasBeenDestroyed) sHthRole.SetValue(sHthStaffed, null);
             sHthStaffed = null;
+            // first: a rack that is open for tasting without a bottle stops any Sim who picks it (EA picks from an empty list)
+            if (sHthRack != null && !sHthRack.HasBeenDestroyed) sHthRack.Tasteable = false;
+            sHthRack = null;
             foreach (GameObject g in sHthThings) try { if (!g.HasBeenDestroyed) g.Destroy(); } catch (ResetException) { throw; } catch (Exception) { bad++; }
             foreach (Sim s in sHthSims) try { if (!s.HasBeenDestroyed) { SimDescription d = s.SimDescription; s.Destroy(); d.Dispose(); } } catch (ResetException) { throw; } catch (Exception) { bad++; }
             sHthThings.Clear();
@@ -250,7 +254,13 @@ namespace Ts3Fixes
             {
                 string no = HthWoman(me, false);
                 if (no != null) return no;
-                rack.Tasteable = true;  // first: the game empties the rack and fills it with bottles of its own
+                if (!rack.Tasteable || sHthRack == rack)
+                {
+                    // opening empties the rack; closed again at once, because the game runs on before "start" puts our bottle in
+                    sHthRack = rack;
+                    rack.Tasteable = true;
+                    rack.Tasteable = false;
+                }
                 NectarBottle b = GlobalFunctions.CreateObjectOutOfWorld("NectarBottle") as NectarBottle;
                 if (b == null) return "the game made no nectar bottle";
                 sHthThings.Add(b);
@@ -265,7 +275,12 @@ namespace Ts3Fixes
             {
                 NectarBottle full = (NectarBottle)sHthThings[0];
                 if (full.HasBeenDestroyed) return "the new bottle is gone; verdict: SETUP";
-                if (!rack.Inventory.Contains(full) && !rack.Inventory.TryToAdd(full)) return "the rack did not take the bottle; verdict: SETUP";
+                if (sHthRack == rack) rack.Tasteable = true;  // empty since "make", so nothing of ours is thrown away
+                if (!rack.Inventory.Contains(full) && !rack.Inventory.TryToAdd(full))
+                {
+                    if (sHthRack == rack) rack.Tasteable = false;
+                    return "the rack did not take the bottle; verdict: SETUP";
+                }
                 if (her.IsSelectable || !rack.Tasteable || HthBottles(rack) < 1) return "townie " + her.IsNPC + ", tasting rack " + rack.Tasteable + ", bottles found " + HthBottles(rack) + ", ours in it " + rack.Inventory.Contains(full) + ", things in it " + rack.Inventory.NumItemsStored + ", counted " + rack.Inventory.AmountIn<NectarBottle>() + ", ours gone " + full.HasBeenDestroyed + ", class " + full.GetType().Name + "; verdict: SETUP";
                 sHthWas = me.LotHome.GetObjects<NectarBottle.NectarGlass>().Length;
                 return "order taken " + HthOrder(her, NectarRack.TasteNectar.Singleton, rack, false, out sHthOne);
