@@ -316926,6 +316926,98 @@
     }
   },
   {
+    "id": "vehresetengine-force",
+    "bug": "The hourly pass of vehresetpocket sends a fire engine home while its crew is still at the fire (docs/2662)",
+    "fix": "ts3fixes VehResetPocket.cs: vehresetpocket (default on), repair of 1 Jan 2027",
+    "save": "any world",
+    "note": "One arm only: there is no switch for the old behaviour.",
+    "expect": "The engine stays while the way back is set, and is freed when the call is over. errors 0, verdict FIXED.",
+    "switches": [
+      "vehresetpocket"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpocket": true,
+          "vehresetpockethh": true
+        },
+        "mustMatch": "\"vehresetpocket\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "engine"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*engine stays True.*errors 0; verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "two hourly passes with the crew out, two after the call"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpocket": true
+        },
+        "waitS": 1,
+        "note": "switch at its default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\): .*engine stays True.*errors 0; verdict: FIXED": {
+        "match": [
+          "vehresetpocket engine (switch on): crew on the way back: engine stays True; call over True: engine freed True, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "vehresetpocket engine (switch on): crew on the way back: engine stays False; call over True: engine freed True, errors 0; verdict: BROKEN"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

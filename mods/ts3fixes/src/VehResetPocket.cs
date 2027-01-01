@@ -35,7 +35,8 @@ namespace Ts3Fixes
     //   - hourly: an owned vehicle seen flagged, with no driver and no Sim in or using it, in two passes in a row (an hour
     //     apart, so never a get-in in progress) has its flag cleared and, when loose, takes EA's driverless
     //     Park(owner lot, null). This heals saves. A boat whose driver or passenger jumped off it and still swims, dives or
-    //     windsurfs is in use (DriverInTheWaterSimId, PassengersInTheWater): it waits for them and is left alone.
+    //     windsurfs is in use (DriverInTheWaterSimId, PassengersInTheWater): it waits for them and is left alone. A fire engine
+    //     whose crew is out at a fire, or is about to drive back, waits for them too (VrpOnCall).
     // ageupvehkeep [verified, AgingState.AgeTransitionCompleted, Sim.SetReservedVehicle]: a child that becomes a teen gets
     //   SetReservedVehicle(null), which clears with no park and no pocket (EA's own replace path pockets the old vehicle;
     //   TimePortal pockets before it clears). The child's bike or training broom stays in the rack or stand of the lot it
@@ -100,6 +101,19 @@ namespace Ts3Fixes
             if (VrpInWater(b.DriverInTheWaterSimId)) return true;
             if (b.PassengersInTheWater == null) return false;
             foreach (ulong id in b.PassengersInTheWater.Keys) if (VrpInWater(id)) return true;
+            return false;
+        }
+
+        // Is a firefighter's crew out with this engine? EA leaves it flagged and empty in front of the burning house until they drive back.
+        static bool VrpOnCall(Vehicle v)
+        {
+            if (!(v is Sims3.Gameplay.Objects.Vehicles.FireEngine)) return false;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || s.SimDescription == null) continue;
+                Sims3.Gameplay.ActiveCareer.ActiveCareers.ActiveFireFighter f = s.Occupation as Sims3.Gameplay.ActiveCareer.ActiveCareers.ActiveFireFighter;
+                if (f != null && f.mEmergencyVehicleGuid == v.ObjectId && (f.CurrentJob != null || f.HasReturnToStationAlarm)) return true;
+            }
             return false;
         }
 
@@ -169,7 +183,7 @@ namespace Ts3Fixes
                     bool gone = VlGone(v), hh = false, other = false;
                     if (!gone) VlWho(v, null, out hh, out other);
                     ulong id = v.ObjectId.Value;
-                    int act = VrpSweepAction(true, gone, !gone && v.Driver != null, !gone && (hh || other || v.InUse || VrpSwimmers(v)), sVrpSeen.ContainsKey(id));
+                    int act = VrpSweepAction(true, gone, !gone && v.Driver != null, !gone && (hh || other || v.InUse || VrpSwimmers(v) || VrpOnCall(v)), sVrpSeen.ContainsKey(id));
                     if (act == 0) continue;
                     if (act == 1) { now[id] = true; continue; }
                     Lot owner = v.GetOwnerLot();

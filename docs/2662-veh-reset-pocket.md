@@ -57,3 +57,11 @@ Forced repros, queue `tools/harness/queues/force-vehresetpocket-1222.json` (Base
 - docs/544 L1 / L6 (`vehgetinleak`): same hook site for the get-in; that switch exempts household vehicles by rule and never looks at the flag. The two never act on the same vehicle (this one skips NPC-generated and throwaway vehicles of NPCs).
 - docs/2527 (`npccarownerlot`), #1243 (`travelcarnew`): other paths.
 - NRaas, simler90: not found patching `SittingInVehicle.OnReset` or `Sim.SetReservedVehicle`. Overwatch tows stray cars nightly; with this on there are fewer.
+
+## Repaired 2027-01-01: a fire engine on a call
+
+EA leaves the engine flagged and empty in front of the burning house while the crew works. The hourly pass took it for a
+vehicle that was left behind and parked it at its owner lot after one to two hours. Now it is left alone while a
+firefighter with this engine has a job running or the way back to the station still set (`VrpOnCall`). When both are
+over, the hourly pass frees it as before. Check: `VehResetPocketCheck engine`, repro `vehresetengine-force`. The job is
+put on a Sim for one call; a real fire call of that length was not played.
