@@ -11,7 +11,7 @@ Two bugs of the game. Mutation run: skipped.
 ## yarddoor
 
 - Cause: `SimRoutingComponent.AboutToPlanRouteCallback` bans every door of a home for a Sim who is not greeted there. Gates and arches are left out, a real door in the wall of a yard is not. But `Lot.GetRoomConnectedToOutside` accepts a front door behind such a yard, and "Set As Front Door" is not offered on the yard door itself. So the bell hangs behind a door the visitor may not use.
-- When: a yard closed by full walls, without a roof, with a real door, and the front door of the house inside. Somebody of the family outdoors hides it, because the visitor then goes to that Sim. When the game itself picks the yard door as front door, ringing there works already.
+- When: a front yard without a roof, closed by a fence on at least one side and by a piece of wall with a real door in it, and the front door of the house inside. (A yard with full walls all round is a room for the game, also without a roof; there the yard door itself is the front door.) Somebody of the family outdoors hides it, because the visitor then goes to that Sim. When the game itself picks the yard door as front door, ringing there works already.
 - Fix: after the game's own method, a door with open air on both sides (light room 0 and 0, the same test the game uses for a yard) is taken off the ban, on home lots only.
 - Stays as it is: doors into the house, electronic gates, closed venues, a ban that another part of the game put on by hand, and every lock. A lock is another rule (`CommonDoor.IsAllowedThrough`), asked by the game for each door.
 - Cost: only for a Sim who is not greeted on the home he stands on or walks to. The yard doors of a home are looked up once in 10 game minutes, so a door built a moment ago can take that long.
@@ -30,5 +30,5 @@ Two bugs of the game. Mutation run: skipped.
 
 ## Test
 
-`yarddoor-force`: a room of walls and a floor, without a roof, is built beside the house with the game's tools; its door has open air on both sides. The game plans the walk of a visitor into the yard, into the house, and into the yard with the yard door locked. Only the planning is tested, not the whole way to a bell: the house's own front door is not inside that yard.
+`yarddoor-force`: a yard without a roof is built beside the house with the game's tools: three walls with a door, and a fence (`fence` in `build_layout`); its door has open air on both sides. The game plans the walk of a visitor into the yard, into the house, and into the yard with the yard door locked. Only the planning is tested, not the whole way to a bell: the house's own front door is not inside that yard.
 `doorfallback-force`: the front door of the home is set to a door between two rooms, which a stranger cannot reach, and a visitor gets the game's own visit order. Afterwards the lot's own front door is put back. The Oasis Landing visit (`AskToStayOverDescendantHome`) has no game check, and neither has the second try after a family member outdoors who cannot be reached.

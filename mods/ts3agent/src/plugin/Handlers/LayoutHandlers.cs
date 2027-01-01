@@ -28,6 +28,7 @@ namespace Ts3Agent
     //   lights (each checked by lot object, tile, facing). Auto roof. Live: X by Go Here, routing plans. Any miss = r["error"];
     //   r["passed"] true only when everything is there. Poll {result: true} with failOn "error".
     // margin_top: 0 makes the map's top row the room's own top wall (rotation 0), roof: false leaves it out (a GIF that must see inside).
+    // fence: true (with house): the room's -z side, away from the door, becomes a fence. With roof: false that is a yard the game calls open air.
     // Roof: World.LotDoAutoRoof is a no-op, its native worker 0xC0FD60 is a bare ret [verified static]. The Auto Roof button's route instead:
     //   SetAutoroofActive in Build, else the roof tool's drag; World.HasAnyRoof is the check (Lot.RoofLevel is 1 on an empty lot as well).
     // Door: Build shows walls as stubs at this camera, so the door tool has no face to hit: walls up for the step, hover like a mouse,
@@ -49,7 +50,7 @@ namespace Ts3Agent
             public LayoutPlan plan;
             public int ox, oz, rot, level, margin, lights, simTimeoutS, clearWaitS;
             public int hx0, hz0, hx1, hz1;   // footprint in lot vertices, with the margin
-            public bool house, clear, roof;
+            public bool house, clear, roof, fence;
             public Dictionary<char, BuildBuyProduct> prods = new Dictionary<char, BuildBuyProduct>();
             public Dictionary<char, double[]> nudge = new Dictionary<char, double[]>();   // cursor off the tile centre, in tiles (map x, z): which grid line an even-sized object snaps to
             public Dictionary<char, bool> loose = new Dictionary<char, bool>();   // an object of several tiles: where it lands is reported, not tested
@@ -114,6 +115,7 @@ namespace Ts3Agent
             l.level = (int)a.Long("level", 0);
             l.house = a.Bool("house", false);
             l.roof = l.house && a.Bool("roof", true);
+            l.fence = l.house && a.Bool("fence", false);
             l.margin = l.house ? (int)a.Long("margin", 1) : 0;
             l.lights = l.house ? (int)a.Long("lights", 2) : 0;
             l.clear = a.Bool("clear", true);
@@ -574,6 +576,27 @@ namespace Ts3Agent
             LotManager.SetWallsViewMode(view);
         }
 
+        static void LayFence(Lay l, ResourceKey wall, Dictionary<string, object> r)
+        {
+            LayPhase(r, "fence");
+            List<object> all = UserToolUtils.GetProductList(UserToolUtils.BuildBuyProductType.Fence);
+            BuildBuyProduct fence = all != null && all.Count > 0 ? all[0] as BuildBuyProduct : null;
+            if (fence == null) throw new McpException("no fence product");
+            Tool(0u, wall, -1);
+            UserToolUtils.SetUserToolMode(0u);
+            LayDrag(l, LayAt(l, l.hx0, l.hz0), LayAt(l, l.hx1, l.hz0), 2u);  // Ctrl: the player's wall delete
+            Ticks(30);
+            for (int x = l.hx0; x < l.hx1; x++)
+                if (World.WallExistsBetween(l.lot.LotId, new LotLocation(x, l.hz0 - 1, (sbyte)l.level, 0), new LotLocation(x, l.hz0, (sbyte)l.level, 0))) throw new McpException("wall delete: the wall at " + x + "," + l.hz0 + " is still there");
+            Tool(8u, fence.ProductResourceKey, -1);
+            UserToolUtils.SetUserToolMode(0u);
+            LayDrag(l, LayAt(l, l.hx0, l.hz0), LayAt(l, l.hx1, l.hz0), 0u);
+            Ticks(30);
+            r["fence"] = fence.CatalogName;
+            r["fence_rooms"] = World.GetRoomId(l.lot.LotId, LayAt(l, l.hx0 + 0.5, l.hz0 + 0.5), eRoomDefinition.PlacementBlocking) + " light " + World.GetRoomId(l.lot.LotId, LayAt(l, l.hx0 + 0.5, l.hz0 + 0.5), eRoomDefinition.LightBlocking);
+            SwLine("stove-wall: layout fence rooms " + r["fence_rooms"]);
+        }
+
         static void LayRoof(Lay l, Dictionary<string, object> r)
         {
             LayPhase(r, "roof");
@@ -803,6 +826,7 @@ namespace Ts3Agent
             r["funds_after_walls"] = Household.ActiveHousehold.FamilyFunds;
 
             if (l.house) LayDoor(l, wall.ProductResourceKey, r);
+            if (l.fence) LayFence(l, wall.ProductResourceKey, r);
             if (l.roof) LayRoof(l, r);
             Tool(4u, new ResourceKey(0uL, 0u, 0u), -1);
 

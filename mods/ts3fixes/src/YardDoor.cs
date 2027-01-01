@@ -19,7 +19,7 @@ namespace Ts3Fixes
     // Visitors who cannot reach the door (docs/12688). Two switches, both ON by default (EA bugs). No tuning change, nothing new in a save, nobody is moved.
     // [verified, decompiled]
     //   yarddoor       SimRoutingComponent.AboutToPlanRouteCallback bans every door of a home for a Sim who is not greeted there, also a door that only leads from
-    //                  the street into a walled yard without a roof. Lot.GetRoomConnectedToOutside lets the front door lie behind such a door, so nobody gets to the
+    //                  the street into a yard without a roof, closed by a fence and a piece of wall with a door. Lot.GetRoomConnectedToOutside lets the front door lie behind such a door, so nobody gets to the
     //                  bell. Here a door with open air on both sides is taken off the ban again. Locks are another rule (CommonDoor.IsAllowedThrough) and stay.
     //   doorfallback   VisitLot.Run and AskToStayOverDescendantHome.Run give up when the places before the front door cannot be walked to, although the guest stands on
     //                  the lot and the visit begins without a bell at a home that has no door. Here it begins in the same way. He is not greeted by it and waits outside.
