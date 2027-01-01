@@ -1,6 +1,6 @@
 # 12711. Shows, contests and deaths whose end goes wrong (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ShowsEnd.cs`, test `ShowsEndChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01b and multi-01c). Source `mods/ts3fixes/src/ShowsEnd.cs`, test `ShowsEndChecks.cs`. No tuning file changes, nothing new in a save.
 Six bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -36,3 +36,18 @@ Not covered: a show that was running when you saved leaves automatic lamps as in
 ## Test
 
 Six repros `<switch>-force` with Sims, a stage, a stand and a job of their own; no Sim of the family dies, and a theatre or stadium in which a concert or convention is on is left alone. A film or play of the town is put aside for the check, in the same call. `contestbuzzer` stops at the game's own question before the tickets, it does not count tickets. `firebystander` ends a made-up job, no real fire is fought. `showlamps` runs the game's lamp calls around its own show events, not a whole show.
+
+## Result (2027-01-01, run multi-01b and multi-01c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `showends` | After a concert the theatre and the stadium stay taken for the next performer, and the performer's job at a convention stops | Free again. A running concert is kept in both |
+| `filmseen` | A Sim called out of the cinema still gets the moodlet of the film | Only those who saw it to the end |
+| `contestbuzzer` | Who eats until the buzzer gets no tickets and the contest does not count | Tickets, and it counts. Who is called away gets none |
+| `showlamps` | After a show an automatic lamp counts as set by hand | Automatic again, also after a show that was broken off. A lamp set by hand stays so |
+| `firebystander` | A bystander who dies in a fire is not fetched by Death after the job | Death comes |
+| `deathwaits` | An elder under water is to be reaped again at once, and the grave of a ghost in a chess match goes in the middle of it | Once. The grave stays until the match is over; another one goes |
+
+Forced: the game's own code was called for each case. No whole show, contest or fire was played.

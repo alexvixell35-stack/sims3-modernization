@@ -316930,7 +316930,7 @@
     "bug": "the theatre stays in concert mode for good when the performer was reset (docs/12711)",
     "fix": "ts3fixes ShowsEnd.cs: showends (default on, EA bug fix), docs/12711",
     "save": "any world",
-    "note": "Needs a theatre or a stadium without a concert or convention (the stadium also without a game day); a film or play that is on is put aside for the check, in the same call. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Needs a theatre or a stadium without a concert or convention (the stadium also without a game day); a film or play that is on is put aside for the check, in the same call. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "The building starts a player's concert. With a performer inside it is asked for a new one, then without him but with the next performer on his way, then once more. off: it stays in concert mode, BROKEN. on: it is free, FIXED. Both arms: the concert with a performer inside goes on. The same with a psychic convention in the theatre, where the job of the performer must lose its mark too.",
     "switches": [
       "showends"
@@ -317207,7 +317207,7 @@
     "bug": "a Sim called out of the cinema still has the moodlet of the film (docs/12711)",
     "fix": "ts3fixes ShowsEnd.cs: filmseen (default on, EA bug fix), docs/12711",
     "save": "any world",
-    "note": "University Life (EP9) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "A test Sim leaves the film order for three reasons. off: also the one called out has the moodlet, BROKEN. on: only after a film seen to the end, FIXED.",
     "switches": [
       "filmseen"
@@ -317484,7 +317484,7 @@
     "bug": "a Sim who eats until the buzzer of the contest gets no tickets (docs/12711)",
     "fix": "ts3fixes ShowsEnd.cs: contestbuzzer (default on, EA bug fix), docs/12711",
     "save": "any world",
-    "note": "Seasons (EP8) installed. Four test Sims and a stand of our own; the game's buzzer is rung and its question before the tickets is read. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed. Four test Sims and a stand of our own; the game's buzzer is rung and its question before the tickets is read. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "Four eaters at the buzzer: still eating, winner, was sick, just called away. off: the first gets no tickets, BROKEN. on: he does, FIXED. Both arms: winner and the sick one do, the one called away does not.",
     "switches": [
       "contestbuzzer"
@@ -317761,7 +317761,7 @@
     "bug": "automatic lamps stay on day and night after a show (docs/12711)",
     "fix": "ts3fixes ShowsEnd.cs: showlamps (default on, EA bug fix), docs/12711",
     "save": "any world",
-    "note": "Showtime (EP6) installed and two lamps on the home lot that can be switched (fireplaces and fire pits do not count and are not touched). All lamps get their state back. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed and two lamps on the home lot that can be switched (fireplaces and fire pits do not count and are not touched). All lamps get their state back. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "A stage on the home lot gets the events of a show, with the lamp calls of the game between them, once to the end and once broken off. off: the automatic lamp counts as set by hand, BROKEN. on: it is automatic, FIXED. Both arms: the lamp set by hand stays so.",
     "switches": [
       "showlamps"
@@ -318038,7 +318038,7 @@
     "bug": "nobody comes for a bystander who died during a firefighter job (docs/12711)",
     "fix": "ts3fixes ShowsEnd.cs: firebystander (default on, EA bug fix), docs/12711",
     "save": "any world",
-    "note": "No real firefighter job may be on. The job is made up, on another lot whose entry point lies on the lot itself; the request for Death is taken back in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "note": "No real firefighter job may be on. The job is made up, on another lot whose entry point lies on the lot itself; the request for Death is taken back in the same step. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "The game ends a job three times: nobody died, a bystander died, a trapped Sim died. off: Death is not called for the bystander, BROKEN. on: he is, FIXED. Both arms: not called when nobody died, called for the trapped Sim.",
     "switches": [
       "firebystander"
@@ -318315,7 +318315,7 @@
     "bug": "an elder who dies while diving is reaped twice, and a stranger's grave is thrown away during the chess match for him (docs/12711)",
     "fix": "ts3fixes ShowsEnd.cs: deathwaits (default on, EA bug fix), docs/12711",
     "save": "any world",
-    "note": "Three test Sims are dead from the start. Death and the challenger are test Sims too. This Death never appears: his alarm is taken away. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Three test Sims are dead from the start. Death and the challenger are test Sims too. This Death never appears: his alarm is taken away. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "The reaping of an elder under water ends, and the time of two strangers' graves is over while a match is on for the first. off: the elder would be reaped again and both graves are gone, BROKEN. on: he would not, and the first grave stays, FIXED. Both arms: the other grave goes, and the first one too once the match is over.",
     "switches": [
       "deathwaits"
