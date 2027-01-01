@@ -316926,6 +316926,597 @@
     }
   },
   {
+    "id": "firstmemories-force",
+    "bug": "the memories of a first WooHoo ever, of a pregnancy by him, of a long trip and of all recipes never appear (docs/12704)",
+    "fix": "ts3fixes FirstMemories.cs: firstmemories (default on, EA bug fix), docs/12704",
+    "save": "any world",
+    "note": "Memories must be on in the options. Any town with the pizza service; World Adventures (EP1) installed for the trip. Four test Sims are made. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two test Sims kiss, have WooHoo twice, he and another man learn of her pregnancy, he learns the last two recipes and one more, and comes home from trips of 3, 5, 5 and 6 days. off: no page but the one of the first kiss, BROKEN. on: one page each, two for two long trips, those of the trips visible at once and all of them a moment later, FIXED. Both arms: none for a Sim who had WooHoo before, for the other man, for a Sim who knew all recipes long ago and for the short trip.",
+    "switches": [
+      "firstmemories"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firstmemories": false
+        },
+        "mustMatch": "\"firstmemories\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirstMemoriesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirstMemoriesCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirstMemoriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firstmemories": true
+        },
+        "mustMatch": "\"firstmemories\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirstMemoriesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirstMemoriesCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirstMemoriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirstMemoriesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firstmemories": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firstmemories force (switch off): first kiss 2; WooHoo 0+0, again 0, had it before 0; pregnant by him 0, by another 0; recipes one short 0, all 0, one more 0, long known 0; trip 3 days 0, 5 days 0, sent twice 0, next trip 0, visible at once 0; verdict: BROKEN",
+          "firstmemories look (switch off): visible in the book: WooHoo 0+0, pregnant by him 0, all recipes 0, long trips 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firstmemories force (switch on): first kiss 2; WooHoo 1+1, again 2, had it before 0; pregnant by him 1, by another 0; recipes one short 0, all 1, one more 1, long known 0; trip 3 days 0, 5 days 1, sent twice 1, next trip 2, visible at once 2; verdict: FIXED",
+          "firstmemories look (switch on): visible in the book: WooHoo 1+1, pregnant by him 1, all recipes 1, long trips 2; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firstmemories result (switch off): would 123120=1, done 123121=0, errors 123122=0"
+        ],
+        "noMatch": [
+          "firstmemories result (switch off): would 123120=0, done 123121=0, errors 123122=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "firstmemories force (switch on): first kiss 2; WooHoo 1+1, again 2, had it before 0; pregnant by him 1, by another 0; recipes one short 0, all 1, one more 1, long known 0; trip 3 days 0, 5 days 1, sent twice 1, next trip 2, visible at once 2; verdict: FIXED",
+          "firstmemories look (switch on): visible in the book: WooHoo 1+1, pregnant by him 1, all recipes 1, long trips 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firstmemories force (switch on): first kiss 2; WooHoo 1+1, again 2, had it before 0; pregnant by him 1, by another 0; recipes one short 0, all 1, one more 1, long known 0; trip 3 days 0, 5 days 1, sent twice 1, next trip 2, visible at once 2; verdict: WRONG",
+          "firstmemories look (switch on): visible in the book: WooHoo 1+1, pregnant by him 1, all recipes 1, long trips 2; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "firstmemories result (switch on): would 123120=0, done 123121=1, errors 123122=0"
+        ],
+        "noMatch": [
+          "firstmemories result (switch on): would 123120=0, done 123121=1, errors 123122=2",
+          "firstmemories result (switch on): would 123120=0, done 123121=0, errors 123122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foalmemory-force",
+    "bug": "the family has no memory of the foal of its mare, a rider none of the first jump (docs/12704)",
+    "fix": "ts3fixes FirstMemories.cs: foalmemory (default on, EA bug fix), docs/12704",
+    "save": "any world",
+    "note": "Pets (EP5) installed, memories on in the options, a teen or older human in the played family. Two mares, two stallions and a rider are made; one mare counts as a pet of the family while the events are sent. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The two events of a birth are sent, for the mare of the family and for a known mare of another household, and the event of a cloned horse, then a jump for the horse and four or more for the rider. off: only the horses have pages, BROKEN. on: the family has one about its mare, none about the father, the clone or the other mare, the rider two, and no more after more jumps, FIXED.",
+    "switches": [
+      "foalmemory"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Cavaletti",
+          "name": "jump",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real horse jump (cavaletti)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalmemory": false
+        },
+        "mustMatch": "\"foalmemory\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalmemory": true
+        },
+        "mustMatch": "\"foalmemory\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalMemoryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalmemory": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "foalmemory force (switch off): the family's page after the mare's event 0, after the father's 0, after a clone's 0, a neighbour's mare 0, the parents' own 4; first jump: rider 0+0, horse 2, rider after more jumps 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "foalmemory force (switch on): the family's page after the mare's event 1, after the father's 1, after a clone's 0, a neighbour's mare 0, the parents' own 4; first jump: rider 1+1, horse 2, rider after more jumps 2; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foalmemory result (switch off): would 123130=1, done 123131=0, errors 123132=0"
+        ],
+        "noMatch": [
+          "foalmemory result (switch off): would 123130=0, done 123131=0, errors 123132=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "foalmemory force (switch on): the family's page after the mare's event 1, after the father's 1, after a clone's 0, a neighbour's mare 0, the parents' own 4; first jump: rider 1+1, horse 2, rider after more jumps 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "foalmemory force (switch on): the family's page after the mare's event 1, after the father's 1, after a clone's 0, a neighbour's mare 0, the parents' own 4; first jump: rider 1+1, horse 2, rider after more jumps 2; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "foalmemory result (switch on): would 123130=0, done 123131=1, errors 123132=0"
+        ],
+        "noMatch": [
+          "foalmemory result (switch on): would 123130=0, done 123131=1, errors 123132=2",
+          "foalmemory result (switch on): would 123130=0, done 123131=0, errors 123132=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "littermother-force",
+    "bug": "the family remembers that the father of a litter gave birth (docs/12704)",
+    "fix": "ts3fixes FirstMemories.cs: littermother (default on, EA bug fix), docs/12704",
+    "save": "any world",
+    "note": "Pets (EP5) installed, memories on in the options, a teen or older human in the played family. Two cats and two dogs are made. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The two events of a birth are sent, for cats and for dogs. off: the family has two pages each, BROKEN. on: one each, FIXED. Both arms: each parent has its own page.",
+    "switches": [
+      "littermother"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "littermother": false
+        },
+        "mustMatch": "\"littermother\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterMotherCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterMotherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "littermother": true
+        },
+        "mustMatch": "\"littermother\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterMotherCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterMotherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterMotherCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "littermother": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "littermother force (switch off): the family's pages, cats: after the mother's event 1, after the father's 2; dogs: 1, 2; the parents' own 4; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "littermother force (switch on): the family's pages, cats: after the mother's event 1, after the father's 1; dogs: 1, 1; the parents' own 4; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "littermother result (switch off): would 123140=1, done 123141=0, errors 123142=0"
+        ],
+        "noMatch": [
+          "littermother result (switch off): would 123140=0, done 123141=0, errors 123142=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "littermother force (switch on): the family's pages, cats: after the mother's event 1, after the father's 1; dogs: 1, 1; the parents' own 4; verdict: FIXED"
+        ],
+        "noMatch": [
+          "littermother force (switch on): the family's pages, cats: after the mother's event 1, after the father's 1; dogs: 1, 1; the parents' own 4; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "littermother result (switch on): would 123140=0, done 123141=1, errors 123142=0"
+        ],
+        "noMatch": [
+          "littermother result (switch on): would 123140=0, done 123141=1, errors 123142=2",
+          "littermother result (switch on): would 123140=0, done 123141=0, errors 123142=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
