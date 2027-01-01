@@ -200,17 +200,17 @@ namespace Ts3Fixes
 
         // ---- clothesback: the real order at a real nectar maker ----
 
-        // The product of World Adventures with the script class NectarMaker. Trying every product instead does not work: making some of them stops the game.
-        const ulong kPwrMakerProduct = 0x00000000009896ECul;
+        // The product of World Adventures (group 0x08000000) with the script class NectarMaker. It is not in the list Buy mode gives for these flags, and trying every
+        // product instead does not work: making some of them stops the game.
+        static string sPwrMakerWas = "";
 
         static NectarMaker PwrNewMaker()
         {
-            foreach (object o in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
-            {
-                BuildBuyProduct p = o as BuildBuyProduct;
-                if (p != null && p.ProductResourceKey.InstanceId == kPwrMakerProduct) return GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as NectarMaker;
-            }
-            return null;
+            object o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x00000000009896ECul, 0x319E4F1Du, 0x08000000u));
+            NectarMaker m = o as NectarMaker;
+            sPwrMakerWas = o == null ? "nothing" : o.GetType().Name;
+            if (m == null && o is GameObject) ((GameObject)o).Destroy();
+            return m;
         }
 
         static bool PwrFill(NectarMaker m)
@@ -233,7 +233,7 @@ namespace Ts3Fixes
         static string PwrMakeNectar()
         {
             NectarMaker m = PwrNewMaker();
-            if (m == null) return "no product makes a nectar maker (World Adventures installed?); ready False";
+            if (m == null) return "the product of the nectar maker made " + sPwrMakerWas + " (World Adventures installed?); ready False";
             sPwrMakerId = m.ObjectId;
             Sim s = PwrBorn(PwrPerson("Nectar"), PwrStart());
             if (s == null) return "no test Sim; ready False";
