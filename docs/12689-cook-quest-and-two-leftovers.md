@@ -1,6 +1,6 @@
 # 12689. The cook's quest that never starts, and two things quests leave behind (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/CookQuest.cs` and `CookQuestChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2404a and solo-2404c). Sources `mods/ts3fixes/src/CookQuest.cs` and `CookQuestChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -44,3 +44,19 @@ Three bugs of the game. Mutation run: skipped.
 ## Test
 
 `groupservings-force` and `refusedgoods-force` run in one step on a played Sim with room for a career quest and put everything back. For `groupservings-force` the Sim is selected and carries a group dish, as the panel looks at it during the accept. `questflagleft-force` makes a test Sim in a set-up step, gives two quests for her and takes her out of the world. The step after it ends one quest after the other. Then the same is set up again, and the game's own update ends both quests at once because she died. The window itself is not opened: for "no" the test makes the same calls as the game.
+
+## Result (2027-01-01, runs solo-2404a and solo-2404c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `groupservings` | The quest is accepted by a Sim who carries a group dish | Stops with an error, no quest | Runs, with its recipe in the text |
+| `groupservings` | The quest is stored and read back as on a trip | (no quest) | The same recipe |
+| `questflagleft` | Two quests for a Sim out of the world end one after the other | Both marks stay | One mark goes with each quest |
+| `questflagleft` | That Sim dies and both quests end in one update | Both marks stay | Both marks are gone |
+| `refusedgoods` | The quests are refused | 3 onions kept, the kind of book unlocked | Nothing kept, nothing unlocked |
+| `refusedgoods` | The quests are accepted | 3 onions, the kind of book unlocked | The same |
+| `refusedgoods` | A quest starts without a window | The kind of book is unlocked | The same |
+
+Forced: the game's own ways to give, refuse and end a quest. Not seen in a natural run.

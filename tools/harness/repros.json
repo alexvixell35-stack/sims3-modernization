@@ -316930,7 +316930,7 @@
     "bug": "the cook's quest to make group servings of a recipe is accepted and never starts (docs/12689)",
     "fix": "ts3fixes CookQuest.cs: groupservings (default on, EA bug fix), docs/12689",
     "save": "any world",
-    "note": "A played Sim, teen or older, without a career quest. Source CookQuest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A played Sim, teen or older, without a career quest. Source CookQuest.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2404a and solo-2404c).",
     "expect": "The game's own way to give a quest without the window. The Sim is selected and carries a group dish. off: it stops with an error and no quest runs, BROKEN. on: it runs with its recipe, is stored and imported with the same recipe, and can be cancelled, FIXED.",
     "switches": [
       "groupservings"
@@ -317095,7 +317095,7 @@
     "bug": "the protection flag of a quest stays on its Sim when the quest ends while she is out of the world (docs/12689)",
     "fix": "ts3fixes CookQuest.cs: questflagleft (default on, EA bug fix), docs/12689",
     "save": "any world",
-    "note": "A played Sim, teen or older, without a career and a skill quest. Source CookQuest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A played Sim, teen or older, without a career and a skill quest. Source CookQuest.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2404a and solo-2404c).",
     "expect": "Two quests for a test Sim whose body is gone are ended one after the other, then two more in one update after her death. off: both flags stay, BROKEN. on: one flag goes with each quest, FIXED.",
     "switches": [
       "questflagleft"
@@ -317460,7 +317460,7 @@
     "bug": "the food of a refused quest is kept and the kind of book unlocked (docs/12689)",
     "fix": "ts3fixes CookQuest.cs: refusedgoods (default on, EA bug fix), docs/12689",
     "save": "any world",
-    "note": "A played Sim, teen or older, without a career quest. Source CookQuest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A played Sim, teen or older, without a career quest. Source CookQuest.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2404a and solo-2404c).",
     "expect": "A food quest and a book quest are refused, then accepted. off: three onions are kept and the book is unlocked, BROKEN. on: nothing after a refusal, FIXED. In both arms the accepted quests give their goods.",
     "switches": [
       "refusedgoods"
