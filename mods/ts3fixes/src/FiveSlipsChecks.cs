@@ -23,7 +23,7 @@ namespace Ts3Fixes
         delegate bool FsKnows();
 
         public static object EnergyPaintCheck(string what) { return FsCheck("energypaint", kFsPaint, what, FsPaintForce); }
-        public static object PetDoorLockCheck(string what) { return FsCheck("petdoorlock", kFsDoor, what, FsDoorForce); }
+        public static object PetDoorLockCheck(string what) { return FsCheck("petdoorlock", kFsDoor, what, what == "list" ? (FsForce)FsDoorListForce : FsDoorForce); }
         public static object ThankYouGoneCheck(string what) { return FsCheck("thankyougone", kFsNote, what, FsNoteForce); }
         public static object PonderBuffCheck(string what) { return FsCheck("ponderbuff", kFsPonder, what, FsPonderForce); }
         public static object TriviaBooksCheck(string what) { return FsCheck("triviabooks", kFsTrivia, what, FsTriviaForce); }
@@ -84,13 +84,75 @@ namespace Ts3Fixes
                 bool set = door.IsAllowedThrough(b) && !door.IsAllowedThrough(c);
                 if (!set) return "the lock does not work before the scratch; verdict: UNKNOWN";
                 try { route = door.RouteSimToSlotWithoutPassingThroughDoor(b, Slot.None).ToString(); }
-                catch (Exception ex) { route = ex.GetType().Name; }  // the slot does not exist on purpose: nobody walks in this check
+                catch (Exception ex) { route = ex.GetType().Name; }  // no real slot: the route may fail or succeed (both were seen), the verdict does not depend on it
                 kept = door.LockOwner == a.SimDescription && door.LockType == CommonDoor.tLock.SelectedHousehold;
                 member = FsPass(door, b);
                 stranger = FsPass(door, c);
             }
             finally { door.SetLockTypeAndOwner(kind, owner, side); }
             return "door locked for the household, scratch route " + route + "; owner kept " + kept + ", household member may pass " + member + ", stranger may pass " + stranger + FsVerdict(kept && member == "True" && stranger == "False", !kept && stranger != "False", on);
+        }
+
+        // A lock with a list of Sims: the scratch must not end in an error, and the door must still hear it when a listed Sim leaves the household.
+        // "the call by Invoke" is the way before the repair, made here once to show the case: it throws when another fix has swapped CommonDoor.SetHouseholdCallback.
+        static string FsDoorListForce(Sim a, Sim b, bool on)
+        {
+            FieldInfo ev = typeof(Household).GetField("HouseholdSimsChanged", kFsInst);
+            if (ev == null || sFsOwnerWatch == null) return "missing: " + (ev == null ? "Household.HouseholdSimsChanged" : "CommonDoor.SetHouseholdCallback") + "; verdict: UNKNOWN";
+            Household home = a.LotHome == null ? null : a.LotHome.Household;
+            if (home == null) return "no household at home; verdict: UNKNOWN";
+            CommonDoor door = null;
+            foreach (CommonDoor d in Sims3.Gameplay.Queries.GetObjects<CommonDoor>(a.LotHome)) if (d.LotCurrent == a.LotHome) { door = d; break; }
+            if (door == null) return "no door at home; verdict: UNKNOWN";
+            CommonDoor.tLock kind = door.LockType;
+            SimDescription owner = door.LockOwner;
+            int side = door.OneWayRoomDestinationId;
+            List<ulong> was = new List<ulong>(door.OwnerList);
+            bool heard = FsListener(ev, home, door) != null;
+            MethodInfo byInvoke = typeof(CommonDoor).GetMethod("SetHouseholdCallback", kFsInst);  // swapinvoke-ok: the old way, called once to show that it throws
+            string old = "works", route;
+            bool before, after, listed, left = false;
+            try
+            {
+                List<SimDescription> two = new List<SimDescription>();
+                two.Add(a.SimDescription);
+                two.Add(b.SimDescription);
+                door.SetLockTypeOwnerList(two);
+                before = FsListener(ev, home, door) != null;
+                if (!before || door.OwnerList.Count != 2) return "the list lock was not set (listener " + before + ", names " + door.OwnerList.Count + "); verdict: UNKNOWN";
+                try { byInvoke.Invoke(door, null); }
+                catch (ResetException) { throw; }
+                catch (Exception ex) { old = "throws " + ex.GetType().Name; }
+                try { route = door.RouteSimToSlotWithoutPassingThroughDoor(b, Slot.None).ToString(); }  // True or False are both fine here, only an error counts
+                catch (ResetException) { throw; }
+                catch (Exception ex) { route = "threw " + ex.GetType().Name; }
+                listed = door.LockType == CommonDoor.tLock.OwnerList && door.OwnerList.Count == 2 && door.OwnerList.Contains(a.SimDescription.SimDescriptionId) && door.OwnerList.Contains(b.SimDescription.SimDescriptionId);
+                Household.HouseholdSimsChangedCallback hears = FsListener(ev, home, door);
+                after = hears != null;
+                if (after)
+                {
+                    hears(HouseholdEvent.kSimRemoved, b, home);  // only this door is told, nobody leaves
+                    left = door.OwnerList.Count == 1 && !door.OwnerList.Contains(b.SimDescription.SimDescriptionId);
+                }
+            }
+            finally
+            {
+                door.SetLockTypeAndOwner(kind, owner, side);
+                door.OwnerList.Clear();
+                door.OwnerList.AddRange(was);
+                if (heard) ((FsWatch)Bind(typeof(FsWatch), door, sFsOwnerWatch))();
+            }
+            bool calm = route == "True" || route == "False";
+            return "door locked with a list of two, the call by Invoke " + old + "; scratch route " + route + ", list kept " + listed + ", door listens before " + before + " after " + after + ", a listed Sim who leaves is taken off " + left
+                + FsVerdict(calm && listed && after && left, calm && listed && !after, on);
+        }
+
+        // this door's own entry among those who are told when the household changes
+        static Household.HouseholdSimsChangedCallback FsListener(FieldInfo ev, Household home, CommonDoor door)
+        {
+            Delegate all = (Delegate)ev.GetValue(home);
+            if (all != null) foreach (Delegate d in all.GetInvocationList()) if (d.Target == (object)door) return (Household.HouseholdSimsChangedCallback)d;
+            return null;
         }
 
         static Sim FsStranger(Sim a)

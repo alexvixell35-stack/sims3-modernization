@@ -29,6 +29,7 @@ namespace Ts3Fixes
         static readonly Type sFsNotes = typeof(Mailbox).GetNestedType("WriteThankYouNotes", BindingFlags.NonPublic | BindingFlags.Public);
         static readonly FieldInfo sFsCouple = sFsNotes == null ? null : sFsNotes.GetField("mCouplesRel", kFsInst);
         static readonly FieldInfo sFsChance = typeof(Sim.PonderMeaningOfSelf).GetField("kBuffChance", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        delegate void FsWatch();  // SetHouseholdCallback may be hooked by another fix: never by Invoke, that throws on a swapped method
         static readonly MethodInfo sFsOwnerWatch = typeof(CommonDoor).GetMethod("SetHouseholdCallback", kFsInst);
         static float sFsEaChance = -1f;
 
@@ -87,7 +88,7 @@ namespace Ts3Fixes
                 finally
                 {
                     door.SetLockTypeAndOwner(kind, owner, side);
-                    if (kind == CommonDoor.tLock.OwnerList && sFsOwnerWatch != null) sFsOwnerWatch.Invoke(door, null);  // EA drops this listener with every other kind of lock
+                    if (kind == CommonDoor.tLock.OwnerList && sFsOwnerWatch != null) ((FsWatch)Bind(typeof(FsWatch), door, sFsOwnerWatch))();  // EA drops this listener with every other kind of lock
                     if (loses) PatchCounters()[kFsDoor + 1]++;
                 }
                 return actor.DoRoute(route);

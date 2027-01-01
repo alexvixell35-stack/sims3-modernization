@@ -23,7 +23,7 @@ Fix: after EA's method the painting bonus is taken off Painting and given back t
 
 Callers: scratching at the front door, visiting a lot, staying over at a descendant's home, and the scratch interaction in `Sim`.
 
-Fix: kind, owner and side are put back together, and the listener is set again. A lock that lost its owner earlier is not repaired: set it again once.
+Fix: kind, owner and side are put back together, and the listener is set again. Repaired: our code set that listener by reflection, and that call throws when another fix has hooked the same method (`secondhomeorders`, #2067), so the scratch ended in a script error; it is now called through a delegate, and the check has a word `list` for a door locked with a list of Sims (1 Jan 2027, not yet run in game). A lock that lost its owner earlier is not repaired: set it again once.
 
 ## thankyougone
 

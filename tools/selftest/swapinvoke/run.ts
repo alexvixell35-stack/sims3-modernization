@@ -15,6 +15,8 @@ export function findSwapInvokes(files: Record<string, string>): string[] {
   const all = Object.values(files).join('\n');
   const patched = new Set<string>();
   for (const m of all.matchAll(/Patch\(\s*[^,"()]+(?:\([^()]*\))?,\s*"(\w+)"/g)) patched.add(m[1]);
+  // a helper around Patch that takes a name first: SorPatch("lock list", typeof(CommonDoor), "SetHouseholdCallback", ...)
+  for (const m of all.matchAll(/Patch\(\s*"[^"\n]*",(?:[^;"()]|\((?:[^()]|\([^()]*\))*\))+,\s*"(\w+)"/g)) patched.add(m[1]);
   const hits: string[] = [];
   for (const [name, text] of Object.entries(files)) {
     for (const m of text.matchAll(/(\w+)\s*=\s*(?:[^;=]|==)*?(?:\.GetMethod\(|\bB12M\([^,;]+,\s*)"(\w+)"/g)) {
@@ -42,6 +44,15 @@ const fx = findSwapInvokes({
 const ok = fx.length === 3 && fx[0].startsWith('B.cs:2:') && fx[1].startsWith('B.cs:7:') && fx[2].startsWith('C.cs:2:');
 console.assert(ok, 'fixture: ' + JSON.stringify(fx));
 if (!ok) process.exit(1);
+
+// fixture: swapped through a helper whose first argument is a name (hit)
+const fh = findSwapInvokes({
+  'E.cs': 'XyPatch("row", f == null ? null : typeof(Door), "Listen", null, typeof(H), "LH", "LO");\nXyPatch("two", Xy(typeof(Bed), null, "Sell"), "Test", null, typeof(H), "TH", "TO");',
+  'F.cs': 'MethodInfo w = typeof(Door).GetMethod("Listen", f);\nw.Invoke(door, null);\nMethodInfo x = t.GetMethod("Test");\nx.Invoke(d, a);\nMethodInfo y = t.GetMethod("Sell");\ny.Invoke(d, a);',
+});
+const okH = fh.length === 2 && fh[0].startsWith('F.cs:2:') && fh[1].startsWith('F.cs:4:');
+console.assert(okH, 'helper fixture: ' + JSON.stringify(fh));
+if (!okH) process.exit(1);
 
 const SRC = resolve(import.meta.dirname, '..', '..', '..', 'mods', 'ts3fixes', 'src');
 const files: Record<string, string> = {};

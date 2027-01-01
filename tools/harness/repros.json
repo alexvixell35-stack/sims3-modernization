@@ -317102,8 +317102,8 @@
     "bug": "a pet that scratches at a locked door takes the owner off its lock; a household lock then lets everybody in or throws (docs/12601)",
     "fix": "ts3fixes FiveSlips.cs: petdoorlock (default on), docs/12601",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2259b).",
-    "expect": "a door is locked for the household and scratched at (the slot does not exist on purpose, so nobody walks). off: the lock has no owner, a stranger may pass (simler90's core) or the question throws (EA), BROKEN. on: owner kept, the household may pass, a stranger may not, FIXED.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2259b). Steps with the word list added 2027-01-01, not yet run in game. They print whether the call by Invoke still works: 'throws TargetException' only in a build that also has secondhomeorders (#2067), and only there the repaired case has happened. FIXED alone does not prove the repair: in a run with #2067 the list step of the on arm must match 'petdoorlock list \\(switch on\\): .*the call by Invoke throws TargetException.*verdict: FIXED'. The off arm shows only the listener that EA loses, not the error.",
+    "expect": "a door is locked for the household and scratched at (without a real slot: the route may fail or succeed, True was seen with the switch on, and the verdict does not depend on it). off: the lock has no owner, a stranger may pass (simler90's core) or the question throws (EA), BROKEN. on: owner kept, the household may pass, a stranger may not, FIXED. list: a door locked with a list of two Sims is scratched at. off: the list stays but the door no longer listens to the household, BROKEN. on: no error, list kept, the door listens and a Sim who leaves is taken off, FIXED.",
     "switches": [
       "petdoorlock"
     ],
@@ -317171,6 +317171,19 @@
         "args": {
           "path": "Ts3Fixes.Fixes.PetDoorLockCheck",
           "args": [
+            "list"
+          ]
+        },
+        "mustMatch": "petdoorlock list \\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm, a door locked with a list of Sims"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetDoorLockCheck",
+          "args": [
             "result"
           ]
         },
@@ -317201,6 +317214,19 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetDoorLockCheck",
+          "args": [
+            "list"
+          ]
+        },
+        "mustMatch": "petdoorlock list \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, a door locked with a list of Sims"
       },
       {
         "cmd": "set_speed",
@@ -317265,6 +317291,22 @@
         ],
         "noMatch": [
           "petdoorlock result (switch on): would 120840=1, done 120841=1, errors 120842=2"
+        ]
+      },
+      "petdoorlock list \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petdoorlock list (switch off): door locked with a list of two, the call by Invoke works; scratch route False, list kept True, door listens before True after False, a listed Sim who leaves is taken off False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petdoorlock list (switch on): door locked with a list of two, the call by Invoke throws TargetException; scratch route False, list kept True, door listens before True after True, a listed Sim who leaves is taken off True; verdict: FIXED"
+        ]
+      },
+      "petdoorlock list \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petdoorlock list (switch on): door locked with a list of two, the call by Invoke throws TargetException; scratch route True, list kept True, door listens before True after True, a listed Sim who leaves is taken off True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petdoorlock list (switch on): door locked with a list of two, the call by Invoke throws TargetException; scratch route threw TargetException, list kept True, door listens before True after False, a listed Sim who leaves is taken off False; verdict: WRONG"
         ]
       }
     }
