@@ -317031,7 +317031,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 60,
+          "maxS": 180,
           "hollow": "\"look\" gave no verdict in time"
         }
       },
@@ -317107,7 +317107,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 60,
+          "maxS": 180,
           "hollow": "\"look\" gave no verdict in time"
         }
       },

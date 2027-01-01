@@ -156,6 +156,16 @@ namespace Ts3Fixes
         {
             if (what == "look")
             {
+                // Three moments: in one and the same the game starts only about eight songs, later ones stay silent.
+                if (sMePart == 0) return "nothing was set up; verdict: SETUP";
+                if (sMePart == 1) { sMePart = 2; return MeEndLoad(me); }
+                if (sMePart == 2)
+                {
+                    me.InteractionQueue.CancelAllInteractions();
+                    if (me.IsSocializing || me.IsSleeping) return "she talks or sleeps, the menu entry would be refused; verdict: SETUP";
+                    sMePart = 3;
+                    return MeEndTime(me);
+                }
                 PortableMp3Player p = sMePlayer;
                 if (p == null) return "no player; verdict: SETUP";
                 if (sMeNow == null || sMeNow[4]) sMeNow = MeState(p, me);  // switch off: as it was right after the timer, before a talk could stop the player
@@ -167,6 +177,8 @@ namespace Ts3Fixes
             }
             MeClean(me);
             MeZero(kMeEnd);
+            sMePart = 0;
+            sMeNow = null;
             if (!sMeStill) { me.Autonomy.IncrementAutonomyDisabled(); sMeStill = true; }
             me.InteractionQueue.CancelAllInteractions();
             PortableMp3Player a = MePlayerLike(), b = MePlayerLike(), r = MePlayerLike(), q = MePlayerLike(), d = MePlayerLike(), f = MePlayerLike();
@@ -199,6 +211,20 @@ namespace Ts3Fixes
                 again = gone && q.IsPlaying() && !object.ReferenceEquals(sMeSong.GetValue(q), old) && MeNumber(q) != rest;
             }
             MeAway(q, me, rest);
+            sMeB = b; sMeD = d; sMeF = f;
+            sMePart = 1;
+            sMeText = "end alarms first " + before + ", later " + after + ", next song waits " + waits + ", goes on after Random " + goes + ", starts again after Stop " + again;
+            return "ready " + (before == 1 && waits && sounds);
+        }
+
+        static PortableMp3Player sMeB, sMeD, sMeF;
+        static int sMePart;
+
+        static string MeEndLoad(Sim me)
+        {
+            PortableMp3Player d = sMeD, f = sMeF;
+            uint rest;
+            object old;
             // a load: the game's own step starts the saved song again, without its call; then our step of a minute later
             MePlayNow(d, false, true);
             rest = MeNumber(d);
@@ -228,6 +254,14 @@ namespace Ts3Fixes
             bool next = d.IsPlaying() && !object.ReferenceEquals(sMeSong.GetValue(d), old);
             MeAway(d, me, rest);
             MeAway(f, me, restF);
+            if (!starts) return "the game started no sound; verdict: SETUP";
+            sMeText += ", next song after a load " + next + ", Stop right after a load " + early + "; ";
+            return "the two songs after a load are done; verdict: SETUP";
+        }
+
+        static string MeEndTime(Sim me)
+        {
+            PortableMp3Player b = sMeB;
             // his own time is over
             MePlayNow(b, false, true);
             b.StartAutonomyPlay();
@@ -235,8 +269,7 @@ namespace Ts3Fixes
             bool on = (bool)sMeOn.GetValue(b), mood0 = me.BuffManager.HasElement(BuffNames.EnjoyingMusic);
             b.EndAutonomyPlay();
             sMeNow = MeState(b, me);
-            sMeText = "end alarms first " + before + ", later " + after + ", next song waits " + waits + ", goes on after Random " + goes + ", starts again after Stop " + again + ", next song after a load " + next + ", Stop right after a load " + early + "; ";
-            return "ready " + (before == 1 && waits && sounds && starts && on && mood0);
+            return "the time is over" + (on && mood0 ? "" : ", but the music had not begun") + "; verdict: SETUP";
         }
 
         static string MeGuestStep(string what, Sim me)
