@@ -316926,6 +316926,1254 @@
     }
   },
   {
+    "id": "dominowins-force",
+    "bug": "a won game of dominoes or juice pong does not count as a won game (docs/12733)",
+    "fix": "ts3fixes LooseEnds.cs: dominowins (default on, EA bug fix), docs/12733",
+    "save": "any world",
+    "note": "Showtime (EP6) and University Life (EP9) installed, free ground outside on the home lot, room for two more Sims in the family. Two Sims are made in the family. Source LooseEnds.cs. The counters are set to 0 before each game. Expected counts at the end: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two Sims play dominoes, then juice pong, from the order to the end. off: no message that a game was played, won or lost, BROKEN. on: five messages, each once and for the right Sim, FIXED.",
+    "switches": [
+      "dominowins"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DominoTable",
+          "name": "domino",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a domino table on the home lot; the check adds chairs"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PingPongTable",
+          "name": "ping pong",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a table for juice pong on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominowins": false
+        },
+        "mustMatch": "\"dominowins\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two Sims ready True, domino table with chairs ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "dominoes ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "pong"
+          ]
+        },
+        "mustMatch": "juice pong ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+            "args": [
+              "ponglook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"ponglook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "ponglook"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominowins": true
+        },
+        "mustMatch": "\"dominowins\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two Sims ready True, domino table with chairs ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "dominoes ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "pong"
+          ]
+        },
+        "mustMatch": "juice pong ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+            "args": [
+              "ponglook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"ponglook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "ponglook"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoWinsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominowins": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dominowins look (switch off): a game of dominoes played to its end True; counted as played, won and lost by the right Sims False, messages 0; verdict: BROKEN",
+          "dominowins ponglook (switch off): a game of juice pong played to its end True; counted as played, won and lost by the right Sims False, messages 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dominowins look (switch on): a game of dominoes played to its end True; counted as played, won and lost by the right Sims True, messages 5; verdict: FIXED",
+          "dominowins ponglook (switch on): a game of juice pong played to its end True; counted as played, won and lost by the right Sims True, messages 5; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dominowins result (switch off): would 124200=1, done 124201=0, errors 124202=0"
+        ],
+        "noMatch": [
+          "dominowins result (switch off): would 124200=0, done 124201=0, errors 124202=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dominowins look (switch on): a game of dominoes played to its end True; counted as played, won and lost by the right Sims True, messages 5; verdict: FIXED",
+          "dominowins ponglook (switch on): a game of juice pong played to its end True; counted as played, won and lost by the right Sims True, messages 5; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dominowins look (switch on): a game of dominoes played to its end True; counted as played, won and lost by the right Sims True, messages 5; verdict: WRONG",
+          "dominowins ponglook (switch on): a game of juice pong played to its end True; counted as played, won and lost by the right Sims True, messages 5; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dominowins result (switch on): would 124200=0, done 124201=1, errors 124202=0"
+        ],
+        "noMatch": [
+          "dominowins result (switch on): would 124200=0, done 124201=1, errors 124202=2",
+          "dominowins result (switch on): would 124200=0, done 124201=0, errors 124202=0"
+        ]
+      },
+      "two Sims ready True, domino table with chairs ready True": {
+        "match": [
+          "dominowins make (switch off): two Sims ready True, domino table with chairs ready True"
+        ],
+        "noMatch": [
+          "dominowins make (switch off): not found"
+        ]
+      },
+      "dominoes ordered True": {
+        "match": [
+          "dominowins start (switch off): dominoes ordered True"
+        ],
+        "noMatch": [
+          "dominowins start (switch off): not found"
+        ]
+      },
+      "juice pong ordered True": {
+        "match": [
+          "dominowins pong (switch off): juice pong ordered True"
+        ],
+        "noMatch": [
+          "dominowins pong (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "dominowins clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "dominowins clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jarfree-force",
+    "bug": "an insect jar stays grey in the pocket after a meal that did not happen (docs/12733)",
+    "fix": "ts3fixes LooseEnds.cs: jarfree (default on, EA bug fix), docs/12733",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. A Sim with a butterfly jar is made in the family; within one step she stands outside the world, where no free spot is. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim with no room around her is told to eat an insect from her pocket. off: the jar stays in use, BROKEN. on: it is free, FIXED. In both arms a jar that another order had marked stays marked.",
+    "switches": [
+      "jarfree"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jarfree": false
+        },
+        "mustMatch": "\"jarfree\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "Sim with a jar ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jarfree": true
+        },
+        "mustMatch": "\"jarfree\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "Sim with a jar ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JarFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jarfree": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "jarfree force (switch off): no room to eat True, eaten False; the jar stays in use True; the mark of another order stays True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "jarfree force (switch on): no room to eat True, eaten False; the jar stays in use False; the mark of another order stays True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jarfree result (switch off): would 124210=1, done 124211=0, errors 124212=0"
+        ],
+        "noMatch": [
+          "jarfree result (switch off): would 124210=0, done 124211=0, errors 124212=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "jarfree force (switch on): no room to eat True, eaten False; the jar stays in use False; the mark of another order stays True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "jarfree force (switch on): no room to eat True, eaten False; the jar stays in use False; the mark of another order stays True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "jarfree result (switch on): would 124210=0, done 124211=1, errors 124212=0"
+        ],
+        "noMatch": [
+          "jarfree result (switch on): would 124210=0, done 124211=1, errors 124212=2",
+          "jarfree result (switch on): would 124210=0, done 124211=0, errors 124212=0"
+        ]
+      },
+      "Sim with a jar ready True": {
+        "match": [
+          "jarfree make (switch off): Sim with a jar ready True"
+        ],
+        "noMatch": [
+          "jarfree make (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "jarfree clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "jarfree clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "grownpunished-force",
+    "bug": "a grounded teen is still grounded as a young adult when another Sim was selected at the end of the birthday (a cake, or the player changed the Sim) (docs/12733)",
+    "fix": "ts3fixes LooseEnds.cs: grownpunished (default on, EA bug fix), docs/12733",
+    "save": "any world",
+    "note": "Generations (EP4) installed. A teen is made in the family and punished by the selected Sim. SIMULATED: the birthday's own step for moodlets is called with the new age, not a whole birthday, which opens dialogs for a played teen. Another Sim is selected, as in a birthday with a cake; for the selected Sim the game ends the punishment itself at the end of AgeUp.Run (ForceSelectActor), so there is no bug there. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "While another Sim is selected, a punished teen goes through the birthday's step for moodlets, first as a new teen, then as a new young adult. off: the young adult is still punished, BROKEN. on: she is free of it, FIXED. In both arms the new teen stays punished.",
+    "switches": [
+      "grownpunished"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grownpunished": false
+        },
+        "mustMatch": "\"grownpunished\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "teen ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grownpunished": true
+        },
+        "mustMatch": "\"grownpunished\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "teen ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrownPunishedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grownpunished": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "grownpunished force (switch off): another Sim is selected True, punished True; still punished as a new teen True; as a new young adult free of it False, punishment ended False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "grownpunished force (switch on): another Sim is selected True, punished True; still punished as a new teen True; as a new young adult free of it True, punishment ended True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "grownpunished result (switch off): would 124220=1, done 124221=0, errors 124222=0"
+        ],
+        "noMatch": [
+          "grownpunished result (switch off): would 124220=0, done 124221=0, errors 124222=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "grownpunished force (switch on): another Sim is selected True, punished True; still punished as a new teen True; as a new young adult free of it True, punishment ended True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "grownpunished force (switch on): another Sim is selected True, punished True; still punished as a new teen True; as a new young adult free of it True, punishment ended True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "grownpunished result (switch on): would 124220=0, done 124221=1, errors 124222=0"
+        ],
+        "noMatch": [
+          "grownpunished result (switch on): would 124220=0, done 124221=1, errors 124222=2",
+          "grownpunished result (switch on): would 124220=0, done 124221=0, errors 124222=0"
+        ]
+      },
+      "teen ready True": {
+        "match": [
+          "grownpunished make (switch off): teen ready True"
+        ],
+        "noMatch": [
+          "grownpunished make (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "grownpunished clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "grownpunished clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "diveglow-force",
+    "bug": "a diving spot marked by the resort clerk stops glowing early and is not marked again (docs/12733)",
+    "fix": "ts3fixes LooseEnds.cs: diveglow (default on, EA bug fix), docs/12733",
+    "save": "any world",
+    "note": "Island Paradise (EP10) installed, a town without diving lots of its own (Sunset Valley); in another one the check says SETUP. The home lot passes for a diving lot within one step; the marks of the player are put back. Source LooseEnds.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A spot marked an hour ago, then a lot is cleaned; then a spot marked 7 hours ago, and the clerk is asked. off: the glow is gone and no new mark comes, BROKEN. on: it glows on and is marked again, FIXED. In both arms a mark of 7 hours ago goes and a live one is not made anew.",
+    "switches": [
+      "diveglow"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveglow": false
+        },
+        "mustMatch": "\"diveglow\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveGlowCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveGlowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveglow": true
+        },
+        "mustMatch": "\"diveglow\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveGlowCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveGlowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "diveglow": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "diveglow force (switch off): after a lot was cleaned the spot still glows False, a mark of 7 hours ago is gone True; asked again after 7 hours, marked again False, a live mark stays as it is True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "diveglow force (switch on): after a lot was cleaned the spot still glows True, a mark of 7 hours ago is gone True; asked again after 7 hours, marked again True, a live mark stays as it is True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "diveglow result (switch off): would 124230=1, done 124231=0, errors 124232=0"
+        ],
+        "noMatch": [
+          "diveglow result (switch off): would 124230=0, done 124231=0, errors 124232=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "diveglow force (switch on): after a lot was cleaned the spot still glows True, a mark of 7 hours ago is gone True; asked again after 7 hours, marked again True, a live mark stays as it is True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "diveglow force (switch on): after a lot was cleaned the spot still glows True, a mark of 7 hours ago is gone True; asked again after 7 hours, marked again True, a live mark stays as it is True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "diveglow result (switch on): would 124230=0, done 124231=1, errors 124232=0"
+        ],
+        "noMatch": [
+          "diveglow result (switch on): would 124230=0, done 124231=1, errors 124232=2",
+          "diveglow result (switch on): would 124230=0, done 124231=0, errors 124232=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

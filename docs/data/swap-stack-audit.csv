@@ -538,6 +538,12 @@ LsfFruitHook.ExtendHook,AgingState,ExtendElderLifeSpan,LifeStageFix.cs,ExtendOri
 LsfCloseHook.CloseHook,AgingManager,SimIsCloseToAging,LifeStageFix.cs,CloseOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfPetAgingHook.OptionsHook,AgingManager,SetAgingLengthFromOptions,LifeStageFix.cs,OptionsOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfLifespanHook.AverageHook,AgingManager,GetAverageSimLifespanInDays,LifeStageFix.cs,AverageOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
+LsnDominoHook.WinHook,DominoTable.PlayDominoes,ActorWinsTheGame,LooseEnds.cs,WinOrig,yes,DominoTable+PlayDominoes::ActorWinsTheGame > InteractionInstance::AnimateSim > StateMachineClient::RequestState,LooseEnds,"keep, stub remap (SavedStacks.cs)"
+LsnPongHook.RunHook,PingPongTable.PlayJuicePong,Run,LooseEnds.cs,RunOrig,yes,PingPongTable+PlayJuicePong::Run > InteractionInstance::AnimateJoinSims > StateMachineClient::RequestState,LooseEnds,"keep, stub remap (SavedStacks.cs)"
+LsnJarHook.EatHook,Terrarium.EatBug,RunFromInventory,LooseEnds.cs,EatOrig,yes,Terrarium+EatBug::RunFromInventory > Terrarium+EatBug::TryToEatBug > StateMachineClient::RequestState,LooseEnds,"keep, stub remap (SavedStacks.cs)"
+LsnGrownHook.AgeHook,AgeUp,FixupBuffsOnAging,LooseEnds.cs,AgeOrig,yes,AgeUp::FixupBuffsOnAging > BuffManager::RemoveElement > .. 7 .. > StateMachineClient::RequestState,LooseEnds,"keep, stub remap (SavedStacks.cs)"
+LsnGlowHook.CleanHook,Household,CleanupHighlightedDiveLotDictionary,LooseEnds.cs,CleanOrig,no,no path to a yield in 1 overload(s),LooseEnds,keep
+LsnClerkHook.AskHook,ResortFrontDesk.AskAboutDivingSpots,OnPostAnimate,LooseEnds.cs,AskOrig,yes,ResortFrontDesk+AskAboutDivingSpots::OnPostAnimate > Sim::ShowTNSIfSelectable > .. 11 .. > Simulator::Sleep,LooseEnds,"keep, stub remap (SavedStacks.cs)"
 LtwCashHook.CashHook,DnpFunctions,NSimoleonsInCashCountFunction,LtwFix.cs,CashOrig,?,not recomputed (no call graph here),LtwFix,"keep, stub remap (SavedStacks.cs)"
 LtwBsHook.RemoveHook,BoardingSchool,RemoveCommon,LtwFix.cs,RemoveOrig,?,not recomputed (no call graph here),LtwFix,"keep, stub remap (SavedStacks.cs)"
 LtwBsHook.TopHook,DreamsAndPromisesManager,GetTopMajorDreamMatches,LtwFix.cs,TopOrig,?,not recomputed (no call graph here),LtwFix,"keep, stub remap (SavedStacks.cs)"
