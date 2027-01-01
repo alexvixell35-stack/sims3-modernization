@@ -83,6 +83,8 @@ namespace Ts3Fixes
             FieldInfo level = typeof(CelebrityManager).GetField("mLevel", kInstAll);
             if (level == null || sPpgStar.CelebrityManager == null) return "no celebrity level to set; verdict: SETUP";
             level.SetValue(sPpgStar.CelebrityManager, 1u);
+            // A stranger may not follow anybody on his own account on a lot where nobody has greeted him.
+            if (pap.LotCurrent != null && !pap.LotCurrent.IsWorldLot) { pap.GreetSimOnLot(pap.LotCurrent); star.GreetSimOnLot(pap.LotCurrent); }
             sPpgPap.AssignedRole = (Role)Activator.CreateInstance(typeof(RolePaparazzi), true);
             bool ready = sPpgStar.IsCelebrity && RolePaparazzi.IsSimPaparazzi(pap), own = PpcExempt(pap, star);
             if (!ready || own) return "celebrity and paparazzo ready " + ready + ", of the played family " + own + "; verdict: SETUP";
