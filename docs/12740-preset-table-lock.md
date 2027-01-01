@@ -1,6 +1,6 @@
 # 12740. The table of parsed preset templates gets a lock, and a count of released resources (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `native/ts3native/eafix.cpp` (`PresetTableLock`) and `native/ts3native/condemned.cpp` (`[CondemnedCount]`), self-checks `TestPresetTableLock` and `TestCondemnedCount` in `eafix-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
+Status: run in game on 1 January 2027 without harm, but only one thread used the table there; the fault itself was only made outside the game. Source `native/ts3native/eafix.cpp` (`PresetTableLock`) and `native/ts3native/condemned.cpp` (`[CondemnedCount]`), self-checks `TestPresetTableLock` and `TestCondemnedCount` in `eafix-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
 
 ## Release facts
 
@@ -76,7 +76,18 @@ All exe files on the build machine are Steam 1.67. The functions can't be proven
 
 ## Proof status
 
-Built from code, not yet run in game. Offline:
+Two game runs in Bridgeport on 1 January 2027, lock on, both without a crash (repro `devlist-age-outfit` with many age-ups and outfit changes; then `store-cas-browse`, Create-a-Sim opened and seven categories shown, followed by the first one again):
+
+| Run | Lookups main / sim / other | Inserts main / sim / other | Waits | Clears |
+|---|---|---|---|---|
+| multi-13preset | 0 / 19,147 / 0 | 0 / 247 / 0 | 0 | at most one, when the world was left |
+| multi-13cas | 0 / 23,066 / 0 | 0 / 267 / 0 | 0 | one, on the main thread, when the world was left |
+
+**The lock does no harm, but it was never needed.** Only the sim thread used the table while playing. The calls from the main thread are in the code, but neither run reached them, so a real clash has not been seen. This stays a draft until a run shows the main thread at the table.
+
+`CondemnedCount` in the same runs: no push off the main thread (asked 6,618 and 9,935 times, all on the main thread). No fix is needed for that vector as far as these runs go.
+
+Offline:
 
 - Self-checks: the stub's two ways out with registers and stack kept, a second insert, the clear, a wait counted for its thread, two threads one at a time with whole templates; for the count: the answer passed on, threads, callers, the shared Release stepped over, largest sizes.
 - The game's own code, read from a local exe into a small test program at its own addresses (not in the repository), was run by two threads that look up, miss and insert the same 400 keys in a fresh table. The heap was replaced by `malloc`, and the resource manager by one that has nothing; the templates were made by the test with the game's own functions. **Without the lock** none of seven runs got through: four crashed (two at `0x5B86A3`, the copy; one at `0x5B7250`, the reset; one outside the game's code), one reported a hang, two gave no answer until the time limit. Up to 524 lookups before the crash returned a template with missing parts. **With `PresetTableLock`** on the same bytes three runs of 250 rounds (600,000 lookups each) ended with every template whole and the right number of entries each round.
