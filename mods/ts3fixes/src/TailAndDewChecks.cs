@@ -129,19 +129,22 @@ namespace Ts3Fixes
                 sWsoSuit = suit.Key;
                 sWsoWatch = s;
                 sWsoAsked = 0;
+                sWsoSaid = null;
                 s.InteractionQueue.CancelAllInteractions();
                 Sim.SwitchToOutfit i = (Sim.SwitchToOutfit)Sim.SwitchToOutfit.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 i.OutfitKey = suit.Key;
                 return "pregnant shape " + d.IsUsingMaternityOutfits + ", change of clothes queued " + s.InteractionQueue.Add(i);
             }
+            if (sWsoSaid != null) return sWsoSaid;  // asked again: the shape is taken off after the first answer
             bool busy = s.IsOutfitPending() || s.InteractionQueue.HasInteractionOfType(Sim.SwitchToOutfit.Singleton), pregnant = d.IsUsingMaternityOutfits, wears = worn == sWsoSuit;
             if (busy || sWsoAsked == 0 || !pregnant || !d.HasSpecialOutfit("TadSuit")) return "still changing " + busy + ", asked for by key " + sWsoAsked + ", pregnant shape " + pregnant + ", suit known " + d.HasSpecialOutfit("TadSuit") + "; verdict: SETUP";
             sWsoWatch = null;
             d.ForceSetBodyShape(0f, 0f, 0f, 0f);
-            return "put on by its key while pregnant: change over True, suit worn " + wears + "; verdict: " + (wears ? "FIXED" : "BROKEN");
+            return sWsoSaid = "put on by its key while pregnant: change over True, suit worn " + wears + "; verdict: " + (wears ? "FIXED" : "BROKEN");
         }
 
         static ResourceKey sWsoSuit;
+        static string sWsoSaid;
 
         static string WsoForce(Sim me, string what)
         {
