@@ -257,10 +257,19 @@ namespace Ts3Fixes
             return sent;
         }
 
+        // The setting under test is about the selected Sim, and that may be a child or somebody away: a grown one at home is selected for this call.
         static string LbcWill(Sim me)
         {
+            Sim chosen = Sim.ActiveActor;
+            if (me == chosen) return LbcWillOf(me);
+            PlumbBob.ForceSelectActor(me);
+            try { return Sim.ActiveActor == me ? LbcWillOf(me) : "a grown Sim at home selected False; verdict: SETUP"; }
+            finally { PlumbBob.ForceSelectActor(chosen); }
+        }
+
+        static string LbcWillOf(Sim me)
+        {
             Lot home = me.LotHome;
-            if (me != Sim.ActiveActor) return "the selected Sim is grown and at home False; verdict: SETUP";
             Sim user = null;
             foreach (Sim s in me.Household.Sims) if (s != null && s != me) { user = s; break; }
             List<GameObject> baths = new List<GameObject>();
