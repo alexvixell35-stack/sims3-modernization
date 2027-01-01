@@ -332160,6 +332160,19 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "names"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "asking for the switch leaves nothing behind in the switch cache"
+      },
+      {
         "cmd": "patches",
         "args": {
           "traitsocialeff": true,
@@ -332197,11 +332210,13 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"traitsocialeff force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21870\": 0}"
+          "{\"line\": \"traitsocialeff force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21870\": 0}",
+          "traitsocialeff names (switch on): same answers True, 300 asks leave 0 entries, the old way 300 (longest search then 301 steps), new/old 100/3000 us, old/new 3000/100 us; verdict: FIXED"
         ],
         "noMatch": [
           "{\"line\": \"traitsocialeff force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21870\": 1}",
-          "{\"line\": \"traitsocialeff force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21870\": 0}"
+          "{\"line\": \"traitsocialeff force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21870\": 0}",
+          "traitsocialeff names (switch on): same answers True, 300 asks leave 300 entries, the old way 300 (longest search then 301 steps), new/old 100/3000 us, old/new 3000/100 us; verdict: WRONG"
         ]
       },
       "\"traitsocialeff\":false": {

@@ -155,9 +155,9 @@ namespace Ts3Fixes
         static void TaErr(int fix) { PatchCounters()[TaErrSlot(fix)]++; }
         static int TaGet(int slot) { return PatchCounters()[slot]; }
         // TaOn, and when it is false the bug case was seen with the switch off (or the Sim out of its scope): would counted.
-        static bool TaGate(int fix, string name, bool player, int cases)
+        static bool TaGate(int fix, string name, string nameHh, bool player, int cases)
         {
-            if (TaOn(name, player)) return true;
+            if (TaOn(name, nameHh, player)) return true;
             TaWould(fix, cases);
             return false;
         }
@@ -215,7 +215,9 @@ namespace Ts3Fixes
             Patch(typeof(Sims3.Gameplay.Objects.DreamsAndPromises.DreamsAndPromisesDelegateFunctions), "CollectedFestivalTicketsFeedbackFunction", new Type[] { typeof(Sims3.Gameplay.EventSystem.Event), typeof(Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode) }, typeof(TaTicketWishHook), "FeedbackHook", "FeedbackOrig");
         }
 
-        static bool TaOn(string name, bool player) { return TraitAuditCore.Applies(ShortcutOn(name), ShortcutOn(name + "hh"), player); }
+        // Both names as written in the code: the switch cache (SwitchCacheCore.cs) keeps one entry per string object, so a name put together here
+        // (name + "hh") left one more entry at every ask.
+        static bool TaOn(string name, string nameHh, bool player) { return TraitAuditCore.Applies(ShortcutOn(name), ShortcutOn(nameHh), player); }
 
         // ---- 1. traitcommodityload ---------------------------------------------------------------------------------
         // Instantiator's world-load handler: the snapshot for TraitAuditCheck, then the first pass.
@@ -362,7 +364,7 @@ namespace Ts3Fixes
             AlarmManager am = AlarmManager.Global;
             IDictionary timers = am == null ? null : sTaTimers.GetValue(am) as IDictionary;
             if (timers == null || !TraitAuditCore.StaleHandle(true, timers.Contains(a.NeuroticCheckHandle))) return;
-            if (!TaGate(kTaNeurotic, "traitneuroticstale", IsPlayerSim(a), 1)) return;
+            if (!TaGate(kTaNeurotic, "traitneuroticstale", "traitneuroticstalehh", IsPlayerSim(a), 1)) return;
             a.NeuroticCheckHandle = AlarmHandle.kInvalidHandle;
             TaFixed(kTaNeurotic, 1);
         }
@@ -395,7 +397,7 @@ namespace Ts3Fixes
             if (gained.Count == 0) return;
             bool hasHh = baby.Household != null;
             bool player = TraitAuditCore.BabyIsPlayer(hasHh, hasHh && IsPlayerDesc(baby), mom != null, mom != null && IsPlayerDesc(mom), dad != null, dad != null && IsPlayerDesc(dad));
-            if (!TaGate(kTaMarker, "traitmarkerinherit", player, gained.Count)) return;
+            if (!TaGate(kTaMarker, "traitmarkerinherit", "traitmarkerinherithh", player, gained.Count)) return;
             foreach (ulong g in gained) { baby.TraitManager.RemoveElement((TraitNames)g); TaFixed(kTaMarker, 1); }
         }
 
@@ -419,7 +421,7 @@ namespace Ts3Fixes
             try
             {
                 sd = sTnDesc.GetValue(tm) as SimDescription;
-                if (TaOn("traitoppositeself", IsPlayerDesc(sd))) return true;  // no description = unknown scope
+                if (TaOn("traitoppositeself", "traitoppositeselfhh", IsPlayerDesc(sd))) return true;  // no description = unknown scope
                 // switch off: EA picks; would counts the traits whose pick list holds the trait itself (read-only; the two
                 // methods run once per clone drone or OppositeTraits reward)
                 int self = 0;
@@ -538,7 +540,7 @@ namespace Ts3Fixes
                 try
                 {
                     sd = sTaSwapSim.GetValue(bi) as SimDescription;
-                    on = sd != null && sd.TraitManager != null && TaGate(kTaSwap, "traittempswap", IsPlayerDesc(sd), 1);
+                    on = sd != null && sd.TraitManager != null && TaGate(kTaSwap, "traittempswap", "traittempswaphh", IsPlayerDesc(sd), 1);
                 }
                 catch (Exception) { TaErr(kTaSwap); }
                 if (!on) { AddOrig(trait); return; }
@@ -607,7 +609,7 @@ namespace Ts3Fixes
             TraitManager tm = sd == null ? null : sd.TraitManager;
             if (tm == null || sTnDesc == null) return false;
             if (!TraitAuditCore.BoundElsewhere(object.ReferenceEquals(sTnDesc.GetValue(tm), sd))) return false;
-            if (!TaGate(kTaRebindN, "traitcasrebind", IsPlayerDesc(sd), 1)) return false;
+            if (!TaGate(kTaRebindN, "traitcasrebind", "traitcasrebindhh", IsPlayerDesc(sd), 1)) return false;
             tm.SetSimDescription(sd);
             TaFixed(kTaRebindN, 1);
             return true;
@@ -654,7 +656,7 @@ namespace Ts3Fixes
             if (existing == null || cur == null || !object.ReferenceEquals(cur.TraitManager, tm)) return null;
             List<ulong> keep = TaNotVisible(tm);
             // switch off: EA's clear drops every one of them (read-only list, as on the on path)
-            return TaGate(kTaCasKeep, "traitcaskeep", IsPlayerDesc(existing), keep.Count > 0 ? 1 : 0) ? keep : null;
+            return TaGate(kTaCasKeep, "traitcaskeep", "traitcaskeephh", IsPlayerDesc(existing), keep.Count > 0 ? 1 : 0) ? keep : null;
         }
 
         static List<ulong> TaNotVisible(TraitManager tm)
@@ -694,7 +696,7 @@ namespace Ts3Fixes
         {
             float fix = TraitAuditCore.JumpCorrection(adding, 1f - Sims3.Gameplay.TuningValues.TraitTuning.HatesJumpingSkillMultiplier, before);
             if (fix == 0f) return;
-            if (!TaGate(kTaJumpN, "traithatesjump", IsPlayerDesc(actor), 1)) return;
+            if (!TaGate(kTaJumpN, "traithatesjump", "traithatesjumphh", IsPlayerDesc(actor), 1)) return;
             actor.SkillManager.AddToSkillGainModifier(Sims3.Gameplay.Skills.SkillNames.Jumping, fix);
             TaFixed(kTaJumpN, 1);
         }
@@ -762,7 +764,7 @@ namespace Ts3Fixes
             if (!has) return;
             bool running = TaHasAlarm(s, "CluelessPetDelegate");  // read-only walk of the Sim's alarms, once per CluelessPet gain
             if (!TraitAuditCore.StartIdle(has, running)) { sTaCluelessRunning++; return; }
-            if (!TaGate(kTaCluelessN, "traitcluelesspet", IsPlayerDesc(actor), 1)) return;
+            if (!TaGate(kTaCluelessN, "traitcluelesspet", "traitcluelesspethh", IsPlayerDesc(actor), 1)) return;
             s.CluelessPetAlarm();  // EA's start, the one Sim.AddTraitAlarms calls
             TaFixed(kTaCluelessN, 1);
         }
@@ -789,7 +791,7 @@ namespace Ts3Fixes
             foreach (Trait t in tm.List)
                 if (t != null && t.Guid != TraitNames.Unstable && t.IsVisible) now.Add((ulong)t.Guid);
             List<ulong> temp = TraitAuditCore.TempTraits(now, i.mStoredTraits);
-            if (temp.Count == 0 || !TaGate(kTaDelusionalN, "traitdelusional", IsPlayerSim(a), temp.Count)) return;
+            if (temp.Count == 0 || !TaGate(kTaDelusionalN, "traitdelusional", "traitdelusionalhh", IsPlayerSim(a), temp.Count)) return;
             foreach (ulong g in temp)
             {
                 Trait own = tm.GetElement(g);
@@ -832,7 +834,7 @@ namespace Ts3Fixes
             foreach (Trait t in tm.List)
                 if (t != null && TraitAuditCore.EffCounts((ulong)t.Guid, sTaEffLeaving)) kept.Add(TaEffFlags(t.Guid, increased));
             if (!TraitAuditCore.EffOwned(kept, (int)type)) return;
-            if (!TaGate(kTaEff, "traitsocialeff", IsPlayerSim(s), 1)) return;
+            if (!TaGate(kTaEff, "traitsocialeff", "traitsocialeffhh", IsPlayerSim(s), 1)) return;
             if (increased) sc.AddIncreasedEffectiveness(type); else sc.AddReducedEffectiveness(type);
             TaFixed(kTaEff, 1);
         }
@@ -888,7 +890,7 @@ namespace Ts3Fixes
                 {
                     Sim s = d == null ? null : d.CreatedSim;
                     SocialComponent sc = s == null ? null : s.SocialComponent;
-                    if (sc == null || d.TraitManager == null || !TaOn("traitsocialeff", IsPlayerDesc(d))) continue;
+                    if (sc == null || d.TraitManager == null || !TaOn("traitsocialeff", "traitsocialeffhh", IsPlayerDesc(d))) continue;
                     int before = TaEffCount(sc);
                     d.TraitManager.UpdateEffectiveness(sc);
                     int added = TaEffCount(sc) - before;
@@ -961,7 +963,7 @@ namespace Ts3Fixes
                     // a known stack (or an add outside live mode) re-added: EA would multiply and count it again. Would counts
                     // only a Festival Frequenter's (the multiplier); the event goes out for every Sim.
                     if (sim != null && t != null && !TraitAuditCore.TicketFresh(TaTicketKnown(objAdded), Sims3.Gameplay.GameStates.IsLiveState && !Sims3.Gameplay.GameStates.IsTravelling))
-                        mergeOnly = TaGate(kTaTickets, "traitfestivaltickets", IsPlayerSim(sim), sim.HasTrait(TraitNames.FestivalFrequenter) ? 1 : 0);
+                        mergeOnly = TaGate(kTaTickets, "traitfestivaltickets", "traitfestivalticketshh", IsPlayerSim(sim), sim.HasTrait(TraitNames.FestivalFrequenter) ? 1 : 0);
                 }
                 catch (Exception) { TaErr(kTaTickets); mergeOnly = false; }
                 if (mergeOnly) TaTicketMerge(t, sim, inv);
@@ -981,7 +983,7 @@ namespace Ts3Fixes
                 try
                 {
                     Sims3.Gameplay.Interfaces.IFestivalTicket t = e == null ? null : e.TargetObject as Sims3.Gameplay.Interfaces.IFestivalTicket;
-                    if (t != null && node != null && TaOn("traitfestivaltickets", IsPlayerSim(node.Owner)))
+                    if (t != null && node != null && TaOn("traitfestivaltickets", "traitfestivalticketshh", IsPlayerSim(node.Owner)))
                     {
                         // shortcut: nodes and ids stay listed until the next world load (a few per session), prune when that shows in memory
                         List<ulong> counted;
@@ -1041,7 +1043,8 @@ namespace Ts3Fixes
                 if (lines.Count == 0) return "traitaudit: result: no switch " + only;
                 return string.Join("\n", lines.ToArray());
             }
-            if (op != "status") return "traitaudit <status|result [switch]|pass>";
+            if (op == "names") return TaNamesCheck();
+            if (op != "status") return "traitaudit <status|result [switch]|pass|names>";
             int now = -1;
             try { now = TaEmptyNow(); } catch (Exception) { TaErr(kTaCommodity); }
             int errors = 0;
@@ -1054,6 +1057,45 @@ namespace Ts3Fixes
                     + EpSwapCount(typeof(TaJumpAddHook)) + EpSwapCount(typeof(TaJumpRemoveHook)) + EpSwapCount(typeof(TaEffectsHook)) + EpSwapCount(typeof(TaDelusionalHook)) + EpSwapCount(typeof(TaEffIncHook)) + EpSwapCount(typeof(TaEffRedHook)) + EpSwapCount(typeof(TaEffTraitHook)) + EpSwapCount(typeof(TaTicketHook)) + EpSwapCount(typeof(TaTicketWishHook))) + "/17"
                 + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap") + TaSw("traitcasrebind") + TaSw("traitcaskeep") + TaSw("traithatesjump") + TaSw("traitcluelesspet") + TaSw("traitdelusional") + TaSw("traitsocialeff") + TaSw("traitfestivaltickets")
                 + (sTaMissing.Length > 0 ? " not-found=" + sTaMissing.Replace(' ', ',') : "");
+        }
+
+        // "names": 300 asks for traitsocialeff with both names from the code, and 300 the old way (the second name put together at each ask).
+        // Same answers; the switch cache must not grow with the new way. The cache is built anew before, between and after.
+        static uint TaAskTime(string name, string nameHh)
+        {
+            uint t = SrcNowUs();
+            for (int i = 0; i < 300; i++) TaOn(name, nameHh ?? name + "hh", false);
+            return SrcNowUs() - t;
+        }
+
+        static string TaNamesCheck()
+        {
+            const string kName = "traitsocialeff", kHh = "traitsocialeffhh";
+            string line = kName + " names (switch " + (ShortcutOn(kName) ? "on" : "off") + "): ";
+            SwitchesChanged();
+            bool same = true;
+            string built = kName;
+            for (int i = 0; i < 2; i++) if (TaOn(kName, kHh, i > 0) != TaOn(built, built + "hh", i > 0)) same = false;
+            SwitchesChanged();
+            TaOn(kName, kHh, false);
+            SwitchCache t = SwCurrent();
+            if (t == null) return line + "the switch cache is off; verdict: SETUP";
+            int at = t.Used;
+            uint n1 = TaAskTime(kName, kHh);
+            int grewNew = SwCurrent().Used - at;
+            uint o1 = TaAskTime(kName, null);
+            int grewOld = SwCurrent().Used - at - grewNew;
+            int probe = SwCurrent().MaxProbe();
+            SwitchesChanged();
+            TaOn(kName, kHh, false);
+            uint o2 = TaAskTime(kName, null);
+            SwitchesChanged();
+            TaOn(kName, kHh, false);
+            uint n2 = TaAskTime(kName, kHh);
+            line += "same answers " + same + ", 300 asks leave " + grewNew + " entries, the old way " + grewOld + " (longest search then " + probe + " steps), new/old " + n1 + "/" + o1 + " us, old/new " + o2 + "/" + n2
+                + " us; verdict: " + (grewOld < 300 ? "SETUP (the old way left no entries)" : same && grewNew == 0 ? "FIXED" : "WRONG");
+            DiagLine(line);
+            return line;
         }
 
         static string TaSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }

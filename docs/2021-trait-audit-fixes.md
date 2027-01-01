@@ -44,7 +44,11 @@ The `...hh` switches are on by default: each bug is EA's, and each fix restores 
 lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one, EA's own
 SimDescription add and remove, the manager's own Sim, the traits the Sim had, the skill path's sign, the idle start
 of Sim creation, EA's own effectiveness rebuild), so household Sims
-get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing. Counters 21840-21879 (block `fixes-21840`, docs/registry.md): fix n (1-12 as
+get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing.
+
+Repair: the fixes now ask for the `...hh` switch by a fixed name. The name was put together at each ask, which left one more entry in the switch cache each time and made other questions slower until the next load (1 Jan 2027, not yet run in game); check: `names`.
+
+Counters 21840-21879 (block `fixes-21840`, docs/registry.md): fix n (1-12 as
 below) has would 21840+3(n-1), fixed 21841+3(n-1) and errors 21842+3(n-1); 21876-21879 hold the extra counts named in Check.
 
 ## 1. Trait social commodities are lost on every load
