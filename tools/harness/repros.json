@@ -128457,6 +128457,145 @@
     ]
   },
   {
+    "id": "woohoosnap-bedload",
+    "bug": "A Sim our fix put on the closed side of a double bed cannot get out of bed any more once the game was saved and loaded while they lay there (docs/12697)",
+    "fix": "ts3fixes WooHooSnap.cs, ShowerShare.cs: the way out is known again after a load (part of woohoosnap / woohoosnaphh, default on), docs/12697",
+    "save": "Sunset Valley, a family on its home lot with a free double bed and a grown Sim at home",
+    "note": "Built 2027-01-01 from code, not yet run in game. There is no switch for the old behaviour: the step bedload first asks the game's own question with nobody remembered (closed: True), then runs the event of a finished load. No game is saved or loaded. The bookcase is a copy of one in town.",
+    "expect": "The side is closed for the game and open for the Sim after the load, the Sim gets up and can walk in the bedroom: FIXED.",
+    "switches": [
+      "woohoosnap",
+      "woohoosnaphh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoosnap": true,
+          "woohoosnaphh": true
+        },
+        "mustMatch": "\"woohoosnaphh\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
+          "args": [
+            "bedgo"
+          ]
+        },
+        "mustMatch": "bedgo .*: ready True",
+        "max": 900,
+        "waitS": 60,
+        "timeoutS": 60,
+        "note": "a grown Sim is told to lie down in a double bed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
+          "args": [
+            "bedblock"
+          ]
+        },
+        "mustMatch": "bedblock .*side closed True",
+        "max": 900,
+        "waitS": 5,
+        "timeoutS": 60,
+        "note": "a bookcase on the side the Sim lies on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
+          "args": [
+            "bedload"
+          ]
+        },
+        "mustMatch": "bedload .*closed for the game True.*verdict: FIXED",
+        "max": 900,
+        "waitS": 30,
+        "timeoutS": 60,
+        "note": "the game's answer, the load, the answer after it, and the order to get up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
+          "args": [
+            "bedlook"
+          ]
+        },
+        "mustMatch": "bedlook .*out of bed True.*verdict: FIXED",
+        "max": 900,
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "out of bed, and a way through the bedroom"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
+          "args": [
+            "bedclean"
+          ]
+        },
+        "max": 900,
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "the bookcase is taken away"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoosnap": true,
+          "woohoosnaphh": true
+        },
+        "waitS": 1,
+        "note": "the defaults"
+      }
+    ],
+    "regexCases": {
+      "bedgo .*: ready True": {
+        "match": [
+          "woohoosnap bedgo (woohoosnaphh on): ready True"
+        ],
+        "noMatch": [
+          "woohoosnap bedgo (woohoosnaphh on): ready False: grown Sim at home True, free double bed False; verdict: SETUP"
+        ]
+      },
+      "bedblock .*side closed True": {
+        "match": [
+          "woohoosnap bedblock (woohoosnaphh on): the Sim lies in the bed True, side closed True"
+        ],
+        "noMatch": [
+          "woohoosnap bedblock (woohoosnaphh on): the Sim lies in the bed False; verdict: WAIT"
+        ]
+      },
+      "bedload .*closed for the game True.*verdict: FIXED": {
+        "match": [
+          "woohoosnap bedload (woohoosnaphh on): closed for the game True; after the load closed False, remembered True, told to get up True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "woohoosnap bedload (woohoosnaphh on): closed for the game True; after the load closed True, remembered False, told to get up True; verdict: BROKEN"
+        ]
+      },
+      "bedlook .*out of bed True.*verdict: FIXED": {
+        "match": [
+          "woohoosnap bedlook (woohoosnaphh on): out of bed True, can walk in the bedroom True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "woohoosnap bedlook (woohoosnaphh on): out of bed False; verdict: BROKEN"
+        ]
+      }
+    }
+  },
+  {
     "id": "pairsnap-check",
     "bug": "A paired social (kiss, hug: ActionData.SocialJig other than one-person) between two Sims standing within 3 m ends with the route-fail balloon when SocialInteraction.SetupTwoPersonSocial finds no ring place or jig place (a counter, furniture or a wall next to them), or when the walk to the place fails (docs/686 §20)",
     "fix": "ts3fixes WooHooSnap.cs: pairsnap (pairs of NPCs), pairsnaphh (pairs with a household or selected Sim), pairsnaplog, default off, docs/686 §20",
@@ -316921,6 +317060,336 @@
           "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=2",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "honeykeeps-force",
+    "bug": "honey and beeswax are of normal quality after a trip or a move to another town, sea shells and bottles are worth nothing, and a message in a bottle has another text (docs/12697)",
+    "fix": "ts3fixes TakenAlong.cs: honeykeeps (default on, EA bug fix), docs/12697",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed for honey; the bottles and the shells need Island Paradise (EP10). Source TakenAlong.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Perfect honey and beeswax, normal honey, a perfect apple, two bottles and a sea shell go through the game's own export and import. off: honey and wax arrive normal at a lower price, the bottles with another text, bottles and shell worth 0, BROKEN. on: all as they were, FIXED. Normal honey and the apple are unchanged in both arms.",
+    "switches": [
+      "honeykeeps"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "honeykeeps": false
+        },
+        "mustMatch": "\"honeykeeps\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoneyKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoneyKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "honeykeeps": true
+        },
+        "mustMatch": "\"honeykeeps\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoneyKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoneyKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "honeykeeps": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "honeykeeps force (switch off): Honey Perfect -> Neutral, same price False; BeesWax Perfect -> Neutral, same price False; Honey Neutral -> Neutral, same price True; Apple Perfect -> Perfect, same price True; bottle same text False, same price False; island bottle same text False, same price False; shell same price False; controls (normal honey, perfect apple) True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "honeykeeps force (switch on): Honey Perfect -> Perfect, same price True; BeesWax Perfect -> Perfect, same price True; Honey Neutral -> Neutral, same price True; Apple Perfect -> Perfect, same price True; bottle same text True, same price True; island bottle same text True, same price True; shell same price True; controls (normal honey, perfect apple) True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "honeykeeps result (switch off): would 122900=1, done 122901=0, errors 122902=0"
+        ],
+        "noMatch": [
+          "honeykeeps result (switch off): would 122900=0, done 122901=0, errors 122902=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "honeykeeps force (switch on): Honey Perfect -> Perfect, same price True; BeesWax Perfect -> Perfect, same price True; Honey Neutral -> Neutral, same price True; Apple Perfect -> Perfect, same price True; bottle same text True, same price True; island bottle same text True, same price True; shell same price True; controls (normal honey, perfect apple) True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "honeykeeps force (switch on): Honey Perfect -> Perfect, same price True; BeesWax Perfect -> Perfect, same price True; Honey Neutral -> Neutral, same price True; Apple Perfect -> Perfect, same price True; bottle same text True, same price True; island bottle same text True, same price True; shell same price True; controls (normal honey, perfect apple) True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "honeykeeps result (switch on): would 122900=0, done 122901=1, errors 122902=0"
+        ],
+        "noMatch": [
+          "honeykeeps result (switch on): would 122900=0, done 122901=1, errors 122902=2",
+          "honeykeeps result (switch on): would 122900=0, done 122901=0, errors 122902=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "birdfriend-force",
+    "bug": "the friendship with a parrot, macaw or cockatoo is gone after a move to another town (docs/12697)",
+    "fix": "ts3fixes TakenAlong.cs: birdfriend (default on, EA bug fix), docs/12697",
+    "save": "any world",
+    "note": "Pets (EP5) installed, two Sims of school age or older in the family. Source TakenAlong.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim with a liking of 60 for a cockatoo; the bird goes through the game's own export and import. off: 0 for the new Sim, BROKEN. on: 60, FIXED. A second copy in the same town stays at 0 in both arms.",
+    "switches": [
+      "birdfriend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birdfriend": false
+        },
+        "mustMatch": "\"birdfriend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirdFriendCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirdFriendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birdfriend": true
+        },
+        "mustMatch": "\"birdfriend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirdFriendCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirdFriendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "birdfriend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "birdfriend force (switch off): liking before 60; after the move 0; with the old id 0; a second copy in town 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "birdfriend force (switch on): liking before 60; after the move 60; with the old id 60; a second copy in town 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "birdfriend result (switch off): would 122910=1, done 122911=0, errors 122912=0"
+        ],
+        "noMatch": [
+          "birdfriend result (switch off): would 122910=0, done 122911=0, errors 122912=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "birdfriend force (switch on): liking before 60; after the move 60; with the old id 60; a second copy in town 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "birdfriend force (switch on): liking before 60; after the move 60; with the old id 60; a second copy in town 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "birdfriend result (switch on): would 122910=0, done 122911=1, errors 122912=0"
+        ],
+        "noMatch": [
+          "birdfriend result (switch on): would 122910=0, done 122911=1, errors 122912=2",
+          "birdfriend result (switch on): would 122910=0, done 122911=0, errors 122912=0"
         ]
       }
     }

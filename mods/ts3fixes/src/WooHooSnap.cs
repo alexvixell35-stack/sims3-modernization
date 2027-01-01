@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -354,6 +355,64 @@ namespace Ts3Fixes
             return sBuExits.TryGetValue(s.ObjectId.Value, out x) && x.Obj != 0UL && x.Obj == obj.ObjectId.Value;
         }
 
+        // ---- a Sim that lay in bed when the save was loaded (docs/12697)
+
+        // sBuExits lives in memory only. After a load a Sim we had put on the closed side of a double bed was stuck there: GetOutOfBed asks for that side,
+        // gets EA's "closed" and ends with the route fail animation, for every order. Which Sims lay in a bed is read from the game at the load; the side is
+        // looked at when the Sim gets up, as the house is complete then. A single bed changes sides by itself and is left to the game. Nothing is saved.
+        static readonly Dictionary<ulong, ulong> sBuLoadedBeds = new Dictionary<ulong, ulong>();  // Sim object id -> bed object id
+
+        static Bed BuBedOf(Sim s)
+        {
+            Posture p = s.Posture;
+            return p != null && !(p.Container is BedSingle) ? p.Container as Bed : null;
+        }
+
+        static void BuBedsLoaded(object sender, EventArgs e)
+        {
+            try
+            {
+                sBuLoadedBeds.Clear();
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    Bed b = s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.IsHuman ? BuBedOf(s) : null;
+                    if (b != null) sBuLoadedBeds[s.ObjectId.Value] = b.ObjectId.Value;
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { WhsError(false, 4, ex); }
+        }
+
+        // True: the side is closed, not by a Sim, and the Sim was let onto it, so it may leave. It is remembered like after a snap (BuAfterPlan puts it back
+        // into the room when its next route fails). The first answer for its own side, or another place, ends the note of the load.
+        static bool BuBedAsked(GameObject obj, Sim s, Slot slot, bool closed, BlockedStatus why)
+        {
+            try
+            {
+                ulong bed, id = s.ObjectId.Value;
+                if (!sBuLoadedBeds.TryGetValue(id, out bed) || bed != obj.ObjectId.Value) return false;
+                Bed b = BuBedOf(s);
+                BedData part = b != null && b.ObjectId.Value == bed ? b.GetPartContaining(s) : null;
+                if (part == null) { sBuLoadedBeds.Remove(id); return false; }
+                if (part.RoutingSlot == null || part.RoutingSlot.Length == 0 || part.RoutingSlot[0] != slot) return false;
+                if (closed && why == BlockedStatus.BlockedBySim) return false;  // a Sim goes away again: asked once more next time
+                if (!closed) { sBuLoadedBeds.Remove(id); return false; }
+                bool mine = IsPlayerSim(s);
+                if (!(mine ? ShortcutOn("woohoosnaphh") || ShortcutOn("blockedusehh") : ShortcutOn("woohoosnap") || ShortcutOn("blockeduse"))) return false;
+                sBuLoadedBeds.Remove(id);
+                Vector3 pos = b.GetPositionOfSlot(slot, s.SimDescription.AgeGenderSpecies, false), to, fwd;
+                if (!BuValid(pos)) return false;
+                World.FindGoodLocationParams f = new World.FindGoodLocationParams(b.PositionOnFloor);
+                f.RequiredRoomID = b.RoomId;
+                if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocation(s, f, out to, out fwd)) to = Vector3.Invalid;  // BuOutPre looks for a place then
+                WhsRemember(s, b, to, pos, 1);
+                WhsLine(BuWho(s) + " " + s.FullName + ": in bed since the load on a closed side (" + why + "), may get up; way out at " + BuAt(to));
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { WhsError(false, 4, e); return false; }
+        }
+
         // ---- pairsnap ----
 
         static int PrsCoverOf(SocialInteraction mine, SocialInteraction other, SocialInteraction starter, Sim a, Sim b)
@@ -632,6 +691,7 @@ namespace Ts3Fixes
         {
             if (what == "result") return WhsCounters();
             if (what == "lot") { try { return WhsLot(); } catch (ResetException) { throw; } catch (Exception e) { WhsError(false, 4, e); return sWhsLastError; } }
+            if (what != null && what.StartsWith("bed", StringComparison.Ordinal)) return BxCheck(what);  // BedExitChecks.cs (docs/12697)
             if (what != "run") return "woohoosnap <run|result|lot>";
             bool on = ShortcutOn("woohoosnap"), hh = ShortcutOn("woohoosnaphh");
             int why;

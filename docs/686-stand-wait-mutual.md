@@ -1838,6 +1838,9 @@ objects | kept, <why>`, `...: snap out from ... to ...`; errors always: `woohoos
 
 - `node tools/selftest/woohoosnap/run.ts`: 56 checks. `WooHooSnapCheck run | result | lot`, `PairSnapCheck run |
   result | lot`. Repros `woohoosnap-check`, `pairsnap-check` (rules, counters, lot lists). Not run.
+- After a load (1 Jan 2027, not yet run in game): the list of Sims put on a closed slot lives in memory only, so a Sim on the closed side of a
+  double bed could not get up after a save and a load. Sims who lie in a bed when the load ends are noted, and their side is looked at when they
+  get up. A single bed changes sides by itself. Repro `woohoosnap-bedload`, docs/12697.
 - Forced repro `woohoosnap-force` (outline): `make_household` two young adult partners (romantic interest set) on an
   empty lot, `build_layout` a room with a double bed in the middle, `bed_setup` closes one side with a fridge on its
   routing slot (as `makebedboth-force`), autonomy off; order WooHoo on the bed. Off: the second Sim's

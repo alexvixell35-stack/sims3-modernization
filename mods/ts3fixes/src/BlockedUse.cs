@@ -95,6 +95,8 @@ namespace Ts3Fixes
             if (!Patch(typeof(ScriptCore.Route), "AddDestination", new Type[] { typeof(RouteDestination) }, typeof(RouteBackoffHook), "BuDestHook", "BuDestOrig")) sBuMissing += "Route.AddDestination ";
             if (!Patch(typeof(ScriptCore.Route), "ClearDestinationList", Type.EmptyTypes, typeof(RouteBackoffHook), "BuClearHook", "BuClearOrig")) sBuMissing += "Route.ClearDestinationList ";
             if (!Patch(typeof(SimRoutingComponent), "DoRoute", new Type[] { typeof(Route) }, typeof(BuRouteHook), "RouteHook", "RouteOrig")) sBuMissing += "SimRoutingComponent.DoRoute ";
+            World.OnWorldLoadFinishedEventHandler -= BuBedsLoaded;
+            World.OnWorldLoadFinishedEventHandler += BuBedsLoaded;  // WooHooSnap.cs
             sBuMissing = sBuMissing.Trim();
             if (sBuMissing.Length > 0) AppliedLog().Add("blockeduse: not found: " + sBuMissing);
         }

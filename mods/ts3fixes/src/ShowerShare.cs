@@ -426,6 +426,13 @@ namespace Ts3Fixes
 
             public bool ObstructedHook(Sim s, Slot slotName, GameObject objectToIgnore, bool checkForSims, Route.RouteOption routeOptions, CASAgeGenderFlags agsFlags, bool isExitSlot, out BlockedStatus blockedStatus)
             {
+                bool closed = ObstructedHook_v037(s, slotName, objectToIgnore, checkForSims, routeOptions, agsFlags, isExitSlot, out blockedStatus);
+                // a Sim that lay in this bed when the save was loaded (WooHooSnap.cs, docs/12697)
+                if (sBuLoadedBeds.Count != 0 && s != null && !isExitSlot && BuBedAsked(this, s, slotName, closed, blockedStatus)) { blockedStatus = BlockedStatus.Unobstructed; return false; }
+                return closed;
+            }
+            public bool ObstructedHook_v037(Sim s, Slot slotName, GameObject objectToIgnore, bool checkForSims, Route.RouteOption routeOptions, CASAgeGenderFlags agsFlags, bool isExitSlot, out BlockedStatus blockedStatus)
+            {
                 if (sShsArmed > 0 && s != null && slotName == Slot.RoutingSlot_0)
                 {
                     int gate = ShsExitGate(this, s);
