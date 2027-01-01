@@ -293,6 +293,7 @@ namespace Ts3Fixes
 
         static bool RcRefusePair(Sims3.Gameplay.Autonomy.Autonomy a, InteractionObjectPair iop)
         {
+            if (sPetChFar.Count != 0 && PetChLeavesFloor(a, iop)) return true;  // horsefloor (PetChoices.cs, docs/12741); here, so that the hook's own body stays the released one
             if (sRcMemo.Count == 0) return false;
             int[] c = PatchCounters();
             try
