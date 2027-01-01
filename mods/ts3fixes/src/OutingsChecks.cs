@@ -100,6 +100,7 @@ namespace Ts3Fixes
         static void OtgAway()
         {
             OtgChances(false);
+            OtgUnwall();
             if (sOtgVenue != null && !sOtgVenue.HasBeenDestroyed)
             {
                 OtgShowEnds();
@@ -396,6 +397,67 @@ namespace Ts3Fixes
             finally { jig.Destroy(); }
         }
 
+        static readonly List<GameObject> sOtgWall = new List<GameObject>();
+        static void OtgUnwall()
+        {
+            foreach (GameObject o in sOtgWall) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sOtgWall.Clear();
+        }
+
+        // No such place in reach: four things are put around a free point of the home lot, closer and closer, until she still fits between
+        // them and the jig no longer does at any angle, while it has room a little further on. Taken away with the Sims.
+        static bool OtgBox(Sim s, Lot home)
+        {
+            SocialJigTwoPerson jig = GlobalFunctions.CreateObjectOutOfWorld("SocialJigTwoPerson") as SocialJigTwoPerson;
+            if (jig == null) return false;
+            int open = 0, things = 0, fits = 0, her = 0, none = 0;
+            try
+            {
+                jig.SetOpacity(0f, 0f);
+                jig.SetForward(s.ForwardVector);
+                jig.AddToWorld();
+                Vector3 from = home.EntryPoint(), away = s.Position;
+                for (int i = 0; i < 2401 && open < 12; i++)
+                {
+                    Vector3 v = new Vector3(from.x + (i % 49) - 24, 0f, from.z + (i / 49) - 24);
+                    if (LotManager.GetLotAtPoint(v) != home) continue;
+                    v.y = World.GetTerrainHeight(v.x, v.z);
+                    jig.SetPosition(v);
+                    if (!World.TestObjectPlacement(jig.ObjectId, TestObjectPlacementBooleans.Routable, v)) continue;
+                    open++;
+                    foreach (string name in new string[] { "tableBakeSale", "scrapPile", "WeatherStone", "magicGnomeSinger" })
+                        for (float far = 1.6f; far > 0.5f; far -= 0.2f)
+                        {
+                            OtgUnwall();
+                            jig.SetPosition(away);
+                            for (int k = 0; k < 4; k++)
+                            {
+                                GameObject o = GlobalFunctions.CreateObjectOutOfWorld(name) as GameObject;
+                                if (o == null || o is Sims3.Gameplay.Core.FailureObject) { if (o != null) o.Destroy(); break; }
+                                sOtgWall.Add(o);
+                                o.SetPosition(v + new Vector3(k == 0 ? far : k == 1 ? -far : 0f, 0f, k == 2 ? far : k == 3 ? -far : 0f));
+                                o.SetForward(k < 2 ? new Vector3(1f, 0f, 0f) : new Vector3(0f, 0f, 1f));
+                                o.AddToWorld();
+                            }
+                            if (sOtgWall.Count < 4) break;
+                            things++;
+                            if (!World.TestObjectPlacement(s.ObjectId, TestObjectPlacementBooleans.Routable, v)) { her++; continue; }
+                            jig.SetPosition(v);
+                            Vector3 p = v, f = s.ForwardVector;
+                            if (!GlobalFunctions.FindGoodLocationNearby(jig, ref p, ref f)) { none++; continue; }
+                            if ((p - v).Length() < 0.5f) { fits++; continue; }
+                            s.SetPosition(v);
+                            sOtgStood = s.Position;
+                            return true;
+                        }
+                }
+                sOtgWhy += "; boxed in " + things + " times at " + open + " free points: still room for two " + fits + ", none for her " + her + ", nothing nearby " + none;
+                OtgUnwall();
+                return false;
+            }
+            finally { jig.Destroy(); }
+        }
+
         static string OtgWolfStep(string what, Sim me)
         {
             if (what == "make")
@@ -413,7 +475,7 @@ namespace Ts3Fixes
             if (!OtgThere(sOtgA) || !OtgThere(sOtgB)) return "no Sims; verdict: SETUP";
             if (what == "start")
             {
-                if (!OtgTight(sOtgA, me.LotHome)) return "no narrow place on 8 lots (" + sOtgWhy + "); verdict: SETUP";
+                if (!OtgTight(sOtgA, me.LotHome) && !OtgBox(sOtgA, me.LotHome)) return "no narrow place on 8 lots (" + sOtgWhy + "); verdict: SETUP";
                 OtgZero(kOtgWolf);
                 sOtgSpot = sOtgStood;
                 sOtgOrder = OccultWerewolf.PracticeFight.Singleton.CreateInstance(sOtgB, sOtgA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
