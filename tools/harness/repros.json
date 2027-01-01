@@ -316930,7 +316930,7 @@
     "bug": "a Neurotic young adult never gets the talk Share Worries (docs/12725)",
     "fix": "ts3fixes FairTalks.cs: shareworries (default on, EA bug fix), docs/12725",
     "save": "any world",
-    "note": "Base game, any ordinary town. No mod that changes this talk. The switch must be on when the world loads (the default). Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Base game, any ordinary town. No mod that changes this talk. The switch must be on when the world loads (the default). Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-03a).",
     "expect": "First: the real world load had changed the talk. Then the game's own test of the talk, for test Sims with worries, as shipped and after the step of a world load. off: young adults are refused on both sides, BROKEN. on: allowed, FIXED. In both arms two adults may and a child may not.",
     "switches": [
       "shareworries"
@@ -317207,7 +317207,7 @@
     "bug": "after a talk about snow the listener has no Small Talk moodlet (docs/12725)",
     "fix": "ts3fixes FairTalks.cs: snowtalk (default on, EA bug fix), docs/12725",
     "save": "any world",
-    "note": "Seasons (EP8) installed; no snow needed. The switch must be on when the world loads (the default). Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed; no snow needed. The switch must be on when the world loads (the default). Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-03a).",
     "expect": "First: the real world load had changed the talk. Then the game's step at the end of a talk, for the three results of Talk About Snow. off: the listener never has the moodlet, BROKEN. on: always, FIXED. In both arms the speaker has it, and rain gives it to both.",
     "switches": [
       "snowtalk"
@@ -317484,7 +317484,7 @@
     "bug": "a couple that married on a trip never has a wedding anniversary (docs/12725)",
     "fix": "ts3fixes FairTalks.cs: tripanniversary (default on, EA bug fix), docs/12725",
     "save": "any world",
-    "note": "Seasons (EP8) installed, an ordinary town. Source FairTalks.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed, an ordinary town. Source FairTalks.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-03a).",
     "expect": "The game's copy step of the way home, for a pair that married abroad, one with a spouse met on the trip, and one that was married before. off: no anniversary, BROKEN. on: the first two have one for today with its alarm, and only one, FIXED. In both arms couples from before or from Create-a-Sim are left alone.",
     "switches": [
       "tripanniversary"
@@ -317761,7 +317761,7 @@
     "bug": "a child brought back to life has no school (docs/12725)",
     "fix": "ts3fixes FairTalks.cs: revivedschool (default on, EA bug fix), docs/12725",
     "save": "any world",
-    "note": "Base game, a town with a school. Build mode and loads stay out of the test, they heal it. Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Base game, a town with a school. Build mode and loads stay out of the test, they heal it. Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-03a).",
     "expect": "A test child with a school dies and is brought back with the game's own steps, as the Reanimate spell does. off: no school, BROKEN. on: an elementary school with its place, FIXED.",
     "switches": [
       "revivedschool"

@@ -1,6 +1,6 @@
 # 12725. Worries of young adults, talks about snow, a wedding abroad and a revived child's school (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/FairTalks.cs` and `FairTalksChecks.cs`. No tuning file changes, no type of ours in a save. Four bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-03a). Sources `mods/ts3fixes/src/FairTalks.cs` and `FairTalksChecks.cs`. No tuning file changes, no type of ours in a save. Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -29,3 +29,16 @@ Not covered: couples who came home from such a trip before this fix. They look t
 ## Test
 
 `shareworries-force`, `snowtalk-force`, `tripanniversary-force` and `revivedschool-force`, each with test Sims of its own that are taken away again. No world is left: the copy step of the way home is called directly, both ways round as the game does, with a relationship set to married. A spouse met on the trip is made with the game's own step for it. No real trip is made. The checks of the two talks first say whether the real world load of that session had changed the talk; if not, they say WRONG. Then they put it back and do the step of a load again. No snow is needed for the talk, because the weather is asked only in the menu.
+
+## Result (2027-01-01, run multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `shareworries` | Young adults cannot share their worries | They can, with each other and with adults. A child still cannot |
+| `snowtalk` | After 3 talks about snow only the speaker has the moodlet, and one the listener had is lost | Both have it. Rain already gave it to both |
+| `tripanniversary` | Who marries on a trip has no wedding anniversary at home | They have one, on the right day and with its alarm, also with a spouse met on the trip. Married before the trip: unchanged |
+| `revivedschool` | A child who is brought back to life has no school | Has a school again, with a place to go to |
+
+Forced: the game's own code was called with test Sims. No real trip. The two talks were also changed by the real world load of this game.
