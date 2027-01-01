@@ -316926,6 +316926,848 @@
     }
   },
   {
+    "id": "fineistaken-force",
+    "bug": "the police notice says that you are fined, but no money is taken when the arrest failed (docs/12696)",
+    "fix": "ts3fixes RightPay.cs: fineistaken (default on, EA bug fix), docs/12696",
+    "save": "any world",
+    "note": "A family with a teen or a child, and a grown Sim at home. Streaking and street art need University Life, the check does not. The family funds are put back in the same step. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own states for the arrest and for the lecture at home are entered with a teen (or a child) of the family, whom the game refuses because of the age, then the arrest once more with only 200 in the family. off: the refused arrest takes 0, BROKEN. on: 500, and 200 from the poor family, FIXED. Both arms: the refused lecture takes 500, once.",
+    "switches": [
+      "fineistaken"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fineistaken": false
+        },
+        "mustMatch": "\"fineistaken\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FineIsTakenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FineIsTakenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fineistaken": true
+        },
+        "mustMatch": "\"fineistaken\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FineIsTakenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FineIsTakenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FineIsTakenCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fineistaken": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fineistaken force (switch off): arrest refused, notice shown True: taken 0; lecture refused at home, notice shown True: taken 500; family with 200: taken 0; caught a child; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fineistaken force (switch on): arrest refused, notice shown True: taken 500; lecture refused at home, notice shown True: taken 500; family with 200: taken 200; caught a child; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fineistaken result (switch off): would 122850=1, done 122851=0, errors 122852=0"
+        ],
+        "noMatch": [
+          "fineistaken result (switch off): would 122850=0, done 122851=0, errors 122852=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "fineistaken force (switch on): arrest refused, notice shown True: taken 500; lecture refused at home, notice shown True: taken 500; family with 200: taken 200; caught a child; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fineistaken force (switch on): arrest refused, notice shown True: taken 500; lecture refused at home, notice shown True: taken 500; family with 200: taken 200; caught a child; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "fineistaken result (switch on): would 122850=0, done 122851=1, errors 122852=0"
+        ],
+        "noMatch": [
+          "fineistaken result (switch on): would 122850=0, done 122851=1, errors 122852=2",
+          "fineistaken result (switch on): would 122850=0, done 122851=0, errors 122852=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "raidskill-force",
+    "bug": "the raid on the criminal hideout counts Athletic and Logic only at level 10 (docs/12696)",
+    "fix": "ts3fixes RightPay.cs: raidskill (default on, EA bug fix), docs/12696",
+    "save": "any world",
+    "note": "Any world, the selected family has a grown Sim at home. A test Sim gets the skills. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own score for a test Sim without skills, with 9 and 9, and with 10 and 10. off: 9 and 9 give 0.0, BROKEN. on: 1.8, FIXED. Both arms: 0.0 without skills and 2.0 with 10 and 10.",
+    "switches": [
+      "raidskill"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidskill": false
+        },
+        "mustMatch": "\"raidskill\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidSkillCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidskill": true
+        },
+        "mustMatch": "\"raidskill\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidSkillCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidSkillCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidskill": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "raidskill force (switch off): no skills: 0.0; levels 9 and 9: 0.0, at mood 0 failure; levels 10 and 10: 2.0, at mood 0 big; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "raidskill force (switch on): no skills: 0.0; levels 9 and 9: 1.8, at mood 0 big; levels 10 and 10: 2.0, at mood 0 big; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "raidskill result (switch off): would 122860=1, done 122861=0, errors 122862=0"
+        ],
+        "noMatch": [
+          "raidskill result (switch off): would 122860=0, done 122861=0, errors 122862=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "raidskill force (switch on): no skills: 0.0; levels 9 and 9: 1.8, at mood 0 big; levels 10 and 10: 2.0, at mood 0 big; verdict: FIXED"
+        ],
+        "noMatch": [
+          "raidskill force (switch on): no skills: 0.0; levels 9 and 9: 1.8, at mood 0 big; levels 10 and 10: 2.0, at mood 0 big; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "raidskill result (switch on): would 122860=0, done 122861=1, errors 122862=0"
+        ],
+        "noMatch": [
+          "raidskill result (switch on): would 122860=0, done 122861=1, errors 122862=2",
+          "raidskill result (switch on): would 122860=0, done 122861=0, errors 122862=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petcalled-force",
+    "bug": "a pet that is called over comes, and the Sim does nothing with it (docs/12696)",
+    "fix": "ts3fixes RightPay.cs: petcalled (default on, EA bug fix), docs/12696",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a grown Sim of the family at home with free ground 9 to 14 m away (the game wants 7 m). A kitten is added to the family and taken away again. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A kitten with a deed that can be praised: the game refuses both talks of its coin, so chance plays no part. First the order after a rescue from death, then a real call. off: nothing is ordered, BROKEN. on: plain petting both times, FIXED.",
+    "switches": [
+      "petcalled"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petcalled": false
+        },
+        "mustMatch": "\"petcalled\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetCalledCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petcalled": true
+        },
+        "mustMatch": "\"petcalled\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetCalledCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetCalledCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petcalled": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petcalled start (switch off): allowed: praise False, auto accept False, plain True; after a rescue ordered False; call taken True; verdict: BROKEN",
+          "petcalled look (switch off): allowed: praise False, auto accept False, plain True; after a rescue ordered False; the pet came True, then ordered False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petcalled start (switch on): allowed: praise False, auto accept False, plain True; after a rescue ordered True; call taken True; verdict: FIXED",
+          "petcalled look (switch on): allowed: praise False, auto accept False, plain True; after a rescue ordered True; the pet came True, then ordered True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petcalled result (switch off): would 122870=1, done 122871=0, errors 122872=0"
+        ],
+        "noMatch": [
+          "petcalled result (switch off): would 122870=0, done 122871=0, errors 122872=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petcalled start (switch on): allowed: praise False, auto accept False, plain True; after a rescue ordered True; call taken True; verdict: FIXED",
+          "petcalled look (switch on): allowed: praise False, auto accept False, plain True; after a rescue ordered True; the pet came True, then ordered True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petcalled start (switch on): allowed: praise False, auto accept False, plain True; after a rescue ordered True; call taken True; verdict: WRONG",
+          "petcalled look (switch on): allowed: praise False, auto accept False, plain True; after a rescue ordered True; the pet came True, then ordered True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petcalled result (switch on): would 122870=0, done 122871=1, errors 122872=0"
+        ],
+        "noMatch": [
+          "petcalled result (switch on): would 122870=0, done 122871=1, errors 122872=2",
+          "petcalled result (switch on): would 122870=0, done 122871=0, errors 122872=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petcalled make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petcalled make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sculptwatch-force",
+    "bug": "a Sim watches the body sculptor for good although the other Sim never starts (docs/12696)",
+    "fix": "ts3fixes RightPay.cs: sculptwatch (default on, EA bug fix), docs/12696",
+    "save": "any world",
+    "note": "Any world (the machine is from the base game), a grown Sim of the family at home. The machine and two test Sims are made by the check. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own state after the talk, with the machine taken by a third Sim, with a free one, and with the other Sim giving up a moment later. off: the asker is sent to watch and stays, BROKEN. on: he is not, FIXED. Both arms: with a free machine he watches.",
+    "switches": [
+      "sculptwatch"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptwatch": false
+        },
+        "mustMatch": "\"sculptwatch\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWatchCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptwatch": true
+        },
+        "mustMatch": "\"sculptwatch\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWatchCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWatchCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptwatch": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "sculptwatch force (switch off): machine ready True; taken by a third Sim: other Sim goes False, asker watches True; free: goes True, watches True; the other gives up: watches True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "sculptwatch force (switch on): machine ready True; taken by a third Sim: other Sim goes False, asker watches False; free: goes True, watches True; the other gives up: watches False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sculptwatch result (switch off): would 122890=1, done 122891=0, errors 122892=0"
+        ],
+        "noMatch": [
+          "sculptwatch result (switch off): would 122890=0, done 122891=0, errors 122892=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "sculptwatch force (switch on): machine ready True; taken by a third Sim: other Sim goes False, asker watches False; free: goes True, watches True; the other gives up: watches False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sculptwatch force (switch on): machine ready True; taken by a third Sim: other Sim goes False, asker watches False; free: goes True, watches True; the other gives up: watches False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "sculptwatch result (switch on): would 122890=0, done 122891=1, errors 122892=0"
+        ],
+        "noMatch": [
+          "sculptwatch result (switch on): would 122890=0, done 122891=1, errors 122892=2",
+          "sculptwatch result (switch on): would 122890=0, done 122891=0, errors 122892=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

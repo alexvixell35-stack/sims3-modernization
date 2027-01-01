@@ -370,6 +370,7 @@ namespace Ts3Fixes
                 case "fightbroadcastend": return EpLive(typeof(BFbHook), 1);
                 case "fightstaycap": return EpLive(typeof(FightStayCapHook), 1);
                 case "filtergridleak": return EpLive(typeof(FglHook), 0);
+                case "fineistaken": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RgpCallHook), 1), EpLive(typeof(RgpFineHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpGrimHook), 0)), EpLive(typeof(RgpShapeHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpTrickHook), 0, "sRgpLikes", sRgpLikes, null, "sRgpLikes", sRgpLikes, "static"));
                 case "fireblastbake": return EpJoin(EpJoin(EpLive(typeof(WlgEndHook), 0), EpLive(typeof(WlgFireHook), 0, "sWlgGood", sWlgGood, typeof(bool), "sWlgEpic", sWlgEpic, typeof(bool))), EpLive(typeof(WlgJigHook), 0, "sWlgPreSync", sWlgPreSync, typeof(int), "sWlgPreSync", sWlgPreSync, "static"));
                 case "firebravepanic": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfrBraveHook), 0), EpLive(typeof(FfrFireHook), 0)), EpLive(typeof(FfrReactHook), 0)), EpLive(typeof(FfrStartHook), 0));
                 case "fireclip": return EpJoin(EpLive(typeof(FcpRemoveHook), 0, "sFcpCur", sFcpCur, null), EpLive(typeof(FcrPlanHook), 0));
@@ -800,6 +801,7 @@ namespace Ts3Fixes
                 case "petbffactorhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petbonushuman": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petbonushumanhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
+                case "petcalled": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RgpCallHook), 1), EpLive(typeof(RgpFineHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpGrimHook), 0)), EpLive(typeof(RgpShapeHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpTrickHook), 0, "sRgpLikes", sRgpLikes, null, "sRgpLikes", sRgpLikes, "static"));
                 case "petdreamtimer": return EpLive(typeof(B12PdHook), 1, "sPdTimer", sPdTimer, typeof(float), "sPdTimer", sPdTimer, null, "sPdFreq", sPdFreq, typeof(float), "sPdFreq", sPdFreq, "static");
                 case "petfireplan": return EpLive(typeof(PetFirePlanHook), 1);
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
@@ -883,6 +885,7 @@ namespace Ts3Fixes
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "raidback": return EpJoin(EpLive(typeof(CrbkLawHook), 3), EpLive(typeof(CrbkPressHook), 3));
+                case "raidskill": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RgpCallHook), 1), EpLive(typeof(RgpFineHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpGrimHook), 0)), EpLive(typeof(RgpRaidHook), 0)), EpLive(typeof(RgpShapeHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpTrickHook), 0, "sRgpLikes", sRgpLikes, null, "sRgpLikes", sRgpLikes, "static"));
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "rakedeadpos": return EpLive(typeof(RdpHook), 1);
                 case "rakepick": return EpLive(typeof(RkpHook), 1);
@@ -973,6 +976,7 @@ namespace Ts3Fixes
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "scubalotskip": return EpLive(typeof(WgHook), 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
+                case "sculptwatch": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RgpCallHook), 1), EpLive(typeof(RgpFineHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpGrimHook), 0)), EpLive(typeof(RgpShapeHook), 0, "sRgpParent", sRgpParent, null)), EpLive(typeof(RgpTrickHook), 0, "sRgpLikes", sRgpLikes, null, "sRgpLikes", sRgpLikes, "static"));
                 case "seashellfade": return EpLive(typeof(SsfdHook), 0);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));

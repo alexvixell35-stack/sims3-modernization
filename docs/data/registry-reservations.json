@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12696",
+      "kind": "doc",
+      "from": 12696,
+      "to": 12696,
+      "by": "rightpay",
+      "what": "fineistaken, raidskill, petcalled, sculptwatch",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-122850",
+      "kind": "fixes",
+      "from": 122850,
+      "to": 122899,
+      "by": "rightpay",
+      "what": "fineistaken 122850-122852, raidskill 122860-122862, petcalled 122870-122872, sculptwatch 122890-122892",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
