@@ -352,7 +352,12 @@ namespace Ts3Fixes
 
         public class LncExtraHook
         {
-            public bool ExtraHook(Sim s) { return ExtraOrig(s) && LncCrowd(s); }
+            // "Promote Movie" is for teens and older; EA's test lets a child through, who then holds a place nobody can use.
+            public bool ExtraHook(Sim s)
+            {
+                return ExtraOrig(s) && LncCrowd(s)
+                    && !((object)this is PromoteMovieSituation && s.SimDescription.ChildOrBelow && LncAct("audiencehuman", kLncHuman));
+            }
             public bool ExtraOrig(Sim s) { return false; }
         }
 

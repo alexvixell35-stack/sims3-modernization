@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
@@ -130,6 +131,8 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { WceUndo(); sWceSet = true; WceSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sWceSet; WceUndo(); return r; }
+            if (sw == "audiencehuman" && op == "childsetup") { WceUndo(); WceChildSetup(); r["made"] = sWceCast.Count; return r; }
+            if (sw == "audiencehuman" && op == "child") { r["line"] = WceChildCase(); return r; }
             if (!sWceSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 67041) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -465,8 +468,58 @@ namespace Ts3Agent
             return sWceWhat;
         }
 
+        // audiencehuman for the job "promote the new movie": a townie child and a grown townie, made for the test, stand on a community lot and
+        // EA's own PromoteMovieSituation counts who can be given a flyer. Two steps, because EA's lot list knows them only in the next one.
+        static readonly List<SimDescription> sWceCast = new List<SimDescription>();
+        static Lot sWceLot;
+        static void WceChildSetup()
+        {
+            foreach (Lot l in LotManager.AllLots) if (l != null && l.IsCommunityLot && !l.IsDivingLot && !string.IsNullOrEmpty(l.Name)) { sWceLot = l; break; }
+            if (sWceLot == null) throw new McpException("setup: no community lot");
+            foreach (CASAgeGenderFlags age in new CASAgeGenderFlags[] { CASAgeGenderFlags.Child, CASAgeGenderFlags.Adult })
+            {
+                SimDescription d = Genetics.MakeSim(age);
+                if (d == null) throw new McpException("setup: the game made no Sim");
+                sWceCast.Add(d);
+                Household h = Household.Create(); h.Name = "Wce"; h.Add(d);
+                Vector3 at = Vector3.Invalid;
+                for (int i = 0; i < 40 && at == Vector3.Invalid; i++)
+                {
+                    Vector3 p = sWceLot.GetRandomPosition(false, true);
+                    if (LotManager.GetLotAtPoint(p) == sWceLot) at = p;
+                }
+                if (at == Vector3.Invalid) throw new McpException("setup: no place on the lot");
+                Sim s = d.Instantiate(at);
+                if (s == null) throw new McpException("setup: the test Sim has no body");
+                s.Autonomy.IncrementAutonomyDisabled();
+            }
+        }
+
+        static string WceChildCase()
+        {
+            if (sWceCast.Count != 2) throw new McpException("audiencehuman_force: run op childsetup first");
+            Sim child = sWceCast[0].CreatedSim, grown = sWceCast[1].CreatedSim, owner = WcePick(child, grown);
+            List<Sim> here = new List<Sim>(sWceLot.GetSims());
+            bool[] ok = { here.Contains(child), here.Contains(grown), child.SimDescription.Child, child.IsNPC && grown.IsNPC, !child.IsAtWork && !grown.IsAtWork };
+            if (Array.IndexOf(ok, false) >= 0) throw new McpException("setup: child on the lot " + ok[0] + ", adult on the lot " + ok[1] + ", is a child " + ok[2] + ", both townies " + ok[3] + ", both free " + ok[4]);
+            PromoteMovieSituation job = PromoteMovieSituation.Create(owner, sWceLot, 2, false);
+            bool kid, adult;
+            try { kid = job.IsInTargetsList(child); adult = job.IsInTargetsList(grown); }
+            finally { job.Exit(); }
+            bool? on = ModOn("audiencehuman");
+            return "audiencehuman movie case (switch " + (on == false ? "off" : "on") + "): on the lot a child and an adult; the child counts for a flyer " + kid + ", the adult " + adult
+                + "; verdict: " + (!adult ? "NOBUG" : kid ? "BROKEN" : "FIXED");
+        }
+
         static void WceUndo()
         {
+            foreach (SimDescription d in sWceCast)
+            {
+                if (d.CreatedSim != null) d.CreatedSim.Destroy();
+                if (d.Household != null) d.Household.Remove(d);
+                d.Dispose();
+            }
+            sWceCast.Clear(); sWceLot = null;
             if (sWceSim != null && sWceLevel != null && sWceSim.CelebrityManager != null) WceSet(sWceSim.CelebrityManager, typeof(CelebrityManager), "mLevel", sWceLevel.Value);
             if (sWceSit != null)
             {

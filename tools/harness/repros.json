@@ -331443,8 +331443,8 @@
     "bug": "The Sim tests handed to RouteRandomNPCSimsHere have no species test, and three of them no age test (docs/7900)",
     "fix": "ts3fixes CelebFixes.cs: audiencehuman (default on, EA bug fix), docs/7900",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA counts the Sim as one of those it wants, whether or not the Sim comes. SIMULATED: EA's RouteRandomNPCSimsHere is called for one Sim with a test that says yes to a pet or toddler; BROKEN = EA stops asking there. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 67021 up). on: 'verdict: FIXED' (fixed 67022 up). errors 67023 = 0.",
+    "note": "Case trace: EA counts the Sim as one of those it wants, whether or not the Sim comes. SIMULATED: EA's RouteRandomNPCSimsHere is called for one Sim with a test that says yes to a pet or toddler; BROKEN = EA stops asking there. Built 2026-12-22 from code, not yet run in game. Ops childsetup and child (1 Jan 2027, not yet run in game): EA's own PromoteMovieSituation on a lot with a made townie child and adult; the adult is the control.",
+    "expect": "off: 'verdict: BROKEN' (would 67021 up). on: 'verdict: FIXED' (fixed 67022 up). errors 67023 = 0. Movie case: off the child counts for a flyer (BROKEN), on only the adult does (FIXED).",
     "switches": [
       "audiencehuman"
     ],
@@ -331511,6 +331511,36 @@
         "note": "off arm: undo the setup"
       },
       {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "childsetup"
+        },
+        "waitS": 3,
+        "note": "off arm: a townie child and adult on a community lot",
+        "max": 700,
+        "timeoutS": 60
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "child"
+        },
+        "waitS": 1,
+        "note": "off arm: audiencehuman movie case",
+        "max": 700,
+        "mustMatch": "audiencehuman movie case \\(switch off\\).*verdict: BROKEN",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: movie case undone",
+        "max": 700
+      },
+      {
         "cmd": "patches",
         "args": {
           "audiencehuman": true
@@ -331561,6 +331591,36 @@
         },
         "waitS": 1,
         "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "childsetup"
+        },
+        "waitS": 3,
+        "note": "on arm: a townie child and adult on a community lot",
+        "max": 700,
+        "timeoutS": 60
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "child"
+        },
+        "waitS": 1,
+        "note": "on arm: audiencehuman movie case",
+        "max": 700,
+        "mustMatch": "audiencehuman movie case \\(switch on\\).*verdict: FIXED",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "audiencehuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: movie case undone",
+        "max": 700
       },
       {
         "cmd": "patches",
@@ -331638,6 +331698,22 @@
           "audiencehuman result (switch off): would 67021=1, fixed 67022=0, errors 67023=0",
           "audiencehuman result (switch on): would 67021=1, fixed 67022=1, errors 67023=2",
           "audiencehuman result (switch on): would 67021=1, fixed 67022=0, errors 67023=0"
+        ]
+      },
+      "audiencehuman movie case \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "audiencehuman movie case (switch off): on the lot a child and an adult; the child counts for a flyer True, the adult True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "audiencehuman movie case (switch on): on the lot a child and an adult; the child counts for a flyer False, the adult True; verdict: FIXED"
+        ]
+      },
+      "audiencehuman movie case \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "audiencehuman movie case (switch on): on the lot a child and an adult; the child counts for a flyer False, the adult True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "audiencehuman movie case (switch on): on the lot a child and an adult; the child counts for a flyer False, the adult False; verdict: NOBUG"
         ]
       }
     }
