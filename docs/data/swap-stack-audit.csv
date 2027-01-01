@@ -516,8 +516,8 @@ FfmBirthHook.BirthHook,Pregnancy,CreateNewborns,FamilyFix.cs,BirthOrig,?,not rec
 FfmPapHook.PickHook,RolePaparazzi,GetRandomHighCelebrityLevelLot,FamilyFix.cs,PickOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmPapHook.LevelHook,RolePaparazzi,CalculateLotCelebrityLevel,FamilyFix.cs,LevelOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmFundsHook.FundsHook,GameplayMovingModel,GetHouseholdFunds,FamilyFix.cs,FundsOrig,?,not recomputed (no call graph here),Derives from EA's base class for its protected fields; `this` is the,"keep, stub remap (SavedStacks.cs)"
-FmHook.AddHook,LifeEventManager,ShouldAddLifeEvent,FirstMemories.cs,AddOrig,no,no path to a yield in 1 overload(s),FirstMemories,keep
-FmQueueHook.QueueHook,LifeEventManager,AddLifeEventToQueue,FirstMemories.cs,QueueOrig,yes,LifeEventManager::AddLifeEventToQueue > ActiveNodeBase+NodeSubject::Update > .. 9 .. > Simulator::Sleep,FirstMemories,"keep, stub remap (SavedStacks.cs)"
+FmdpdHook.AddHook,LifeEventManager,ShouldAddLifeEvent,FirstMemories.cs,AddOrig,no,no path to a yield in 1 overload(s),FirstMemories,keep
+FmdpdQueueHook.QueueHook,LifeEventManager,AddLifeEventToQueue,FirstMemories.cs,QueueOrig,yes,LifeEventManager::AddLifeEventToQueue > ActiveNodeBase+NodeSubject::Update > .. 9 .. > Simulator::Sleep,FirstMemories,"keep, stub remap (SavedStacks.cs)"
 FddBuyHook.BuyHook,ShoppingRegister,BuyAndEatFood,FoodData.cs,BuyOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddStoreHook.DictHook,FoodStoreRegister,ItemDictionary,FoodData.cs,DictOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddFridgeHook.PutHook,Fridge,PutServingContainerInFridge,FoodData.cs,PutOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
