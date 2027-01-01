@@ -38,7 +38,7 @@ otherwise.
 - Fix: the stay comes first. When it was cancelled, the money is not taken and the donation does not count, neither for the wish nor for the
   Philanthropist statue. A finished donation goes through the game's own code.
 - Repair: the first version let the game take the money and then gave it back. The donation still counted, so the donation part of
-  the Philanthropist statue (it also needs a lottery win) cost nothing, and a family with less money than the donation got more back than it had paid (1 Jan 2027, not yet run in game).
+  the Philanthropist statue (it also needs a lottery win) cost nothing, and a family with less money than the donation got more back than it had paid (1 Jan 2027, proven in game, run solo-1804r).
 
 ## Overlap
 
