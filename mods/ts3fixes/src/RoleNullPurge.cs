@@ -34,7 +34,7 @@ namespace Ts3Fixes
 
         static void RolePurgeNulls(Dictionary<Role.RoleType, List<Role>> roles)
         {
-            if (roles == null) return;
+            if (roles == null || RgrIsMark(roles)) return;   // NRaas Register's mark is not damage (docs/2310)
             List<Role.RoleType> drop = null;
             foreach (KeyValuePair<Role.RoleType, List<Role>> kv in roles)
             {

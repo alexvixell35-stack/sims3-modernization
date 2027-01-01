@@ -330011,6 +330011,382 @@
     "cleanup": []
   },
   {
+    "id": "registerroles-force",
+    "bug": "With NRaas Register every load adds paparazzi and animals that no role list knows (docs/2310)",
+    "fix": "ts3fixes RegisterRoles.cs: registerroles (default on), docs/2310",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "registerroles"
+    ],
+    "expect": "off: 'verdict: BROKEN' after one load of a save made while the game runs. on: 'verdict: FIXED'. Needs NRaas Register.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 13
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "role_orphans",
+        "args": {
+          "seed": 8
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "free town Sims, or nobody can be hired"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "role_orphans",
+        "args": {},
+        "max": 900,
+        "waitS": 2,
+        "note": "roles before the save"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "registerroles": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "RoleQ"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "RoleQ.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "RoleQ.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "role_orphans",
+        "args": {
+          "expect": "more"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "one load of a running game: new roles in no list",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "RoleQ"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "RoleQ.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "RoleQ.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "role_orphans",
+        "args": {},
+        "max": 900,
+        "waitS": 2,
+        "note": "a second load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "registerroles": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "RoleQ"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "RoleQ.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "RoleQ.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25
+      },
+      {
+        "cmd": "role_orphans",
+        "args": {
+          "expect": "none"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "none new, the old ones back in the list or ended",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "RoleQ"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "RoleQ.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "RoleQ.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "role_orphans",
+        "args": {},
+        "max": 900,
+        "waitS": 2,
+        "note": "still paused: Register's mark stands in place of the lists"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "RoleD"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "RoleD.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "RoleD.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25
+      },
+      {
+        "cmd": "role_orphans",
+        "args": {
+          "expect": "none"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a save made while the mark stood there gets its roles back",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
