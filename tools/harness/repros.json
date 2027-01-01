@@ -316926,6 +316926,1114 @@
     }
   },
   {
+    "id": "bathroomcounts-force",
+    "bug": "the all-in-one bathroom and the Sonic Shower do not count in an architect's bathroom job (docs/12727)",
+    "fix": "ts3fixes JobGaps.cs: bathroomcounts (default on, EA bug fix), docs/12727",
+    "save": "any world",
+    "note": "No job and no pack needed: the two things are made with the game's class on the looks of a fish bowl. Two empty residential lots without an owner in the town, no architect job running. Source JobGaps.cs. Expected counts: off would 13, on done 11. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own question of a job (toilet, sink, shower, shower or tub, bed) for four things. Then its look at two finished lots where the new things are the only toilet and shower, and its count of toilets when they are sold and placed. off: nothing for the two new ones, both lots refused, BROKEN. on: toilet, sink and both showers for the all-in-one bathroom, both showers for the Sonic Shower, both lots fine, and selling one that was never counted takes nothing off, FIXED. In both arms a toilet and a shower count as themselves only, and a lot without beds is refused.",
+    "switches": [
+      "bathroomcounts"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathroomcounts": false
+        },
+        "mustMatch": "\"bathroomcounts\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test things ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathroomcounts": true
+        },
+        "mustMatch": "\"bathroomcounts\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test things ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomCountsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathroomcounts": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bathroomcounts force (switch off): a toilet counts as Toilet, a shower as Shower+ShowerOrTub; the all-in-one bathroom as nothing, the Sonic Shower as nothing; finished lot with the all-in-one bathroom only False, with a toilet and the Sonic Shower False, without beds for the family False; toilets after old one sold, new one placed, sold, old one sold beside a toilet: 0 0 0 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bathroomcounts force (switch on): a toilet counts as Toilet, a shower as Shower+ShowerOrTub; the all-in-one bathroom as Toilet+Sink+Shower+ShowerOrTub, the Sonic Shower as Shower+ShowerOrTub; finished lot with the all-in-one bathroom only True, with a toilet and the Sonic Shower True, without beds for the family False; toilets after old one sold, new one placed, sold, old one sold beside a toilet: 0 1 0 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bathroomcounts result (switch off): would 123970=1, done 123971=0, errors 123972=0"
+        ],
+        "noMatch": [
+          "bathroomcounts result (switch off): would 123970=0, done 123971=0, errors 123972=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bathroomcounts force (switch on): a toilet counts as Toilet, a shower as Shower+ShowerOrTub; the all-in-one bathroom as Toilet+Sink+Shower+ShowerOrTub, the Sonic Shower as Shower+ShowerOrTub; finished lot with the all-in-one bathroom only True, with a toilet and the Sonic Shower True, without beds for the family False; toilets after old one sold, new one placed, sold, old one sold beside a toilet: 0 1 0 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bathroomcounts force (switch on): a toilet counts as Toilet, a shower as Shower+ShowerOrTub; the all-in-one bathroom as Toilet+Sink+Shower+ShowerOrTub, the Sonic Shower as Shower+ShowerOrTub; finished lot with the all-in-one bathroom only True, with a toilet and the Sonic Shower True, without beds for the family False; toilets after old one sold, new one placed, sold, old one sold beside a toilet: 0 1 0 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bathroomcounts result (switch on): would 123970=0, done 123971=1, errors 123972=0"
+        ],
+        "noMatch": [
+          "bathroomcounts result (switch on): would 123970=0, done 123971=1, errors 123972=2",
+          "bathroomcounts result (switch on): would 123970=0, done 123971=0, errors 123972=0"
+        ]
+      },
+      "test things ready True": {
+        "match": [
+          "bathroomcounts make (switch off): test things ready True"
+        ],
+        "noMatch": [
+          "bathroomcounts make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "bathroomcounts clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "bathroomcounts clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "noboybeard-force",
+    "bug": "a stylist gets the job to give a small boy a new beard (docs/12727)",
+    "fix": "ts3fixes JobGaps.cs: noboybeard (default on, EA bug fix), docs/12727",
+    "save": "any world",
+    "note": "No career needed; the test boy has no school, so any day will do. Source JobGaps.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own question whether a job suits a Sim. off: a beard for a boy is fine, BROKEN. on: it is not, FIXED. In both arms a boy may get a hairstyle, and a teen and a man a beard.",
+    "switches": [
+      "noboybeard"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noboybeard": false
+        },
+        "mustMatch": "\"noboybeard\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noboybeard": true
+        },
+        "mustMatch": "\"noboybeard\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoBoyBeardCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noboybeard": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "noboybeard force (switch off): new hairstyle for a boy True; new beard for a teen True, a man True, a woman False, a boy True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "noboybeard force (switch on): new hairstyle for a boy True; new beard for a teen True, a man True, a woman False, a boy False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "noboybeard result (switch off): would 123980=1, done 123981=0, errors 123982=0"
+        ],
+        "noMatch": [
+          "noboybeard result (switch off): would 123980=0, done 123981=0, errors 123982=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "noboybeard force (switch on): new hairstyle for a boy True; new beard for a teen True, a man True, a woman False, a boy False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "noboybeard force (switch on): new hairstyle for a boy True; new beard for a teen True, a man True, a woman False, a boy False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "noboybeard result (switch on): would 123980=0, done 123981=1, errors 123982=0"
+        ],
+        "noMatch": [
+          "noboybeard result (switch on): would 123980=0, done 123981=1, errors 123982=2",
+          "noboybeard result (switch on): would 123980=0, done 123981=0, errors 123982=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "noboybeard make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "noboybeard make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "noboybeard clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "noboybeard clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fishbowldrag-force",
+    "bug": "a fish dragged from the fridge or the floor into a fish bowl does not count for the wishes (docs/12727)",
+    "fix": "ts3fixes JobGaps.cs: fishbowldrag (default on, EA bug fix), docs/12727",
+    "save": "any world",
+    "note": "The selected Sim has a home with free ground and room in the inventory. Not in map view, nothing on the mouse. Source JobGaps.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's hand tool holds a fish from a pocket, from the fridge and from the floor, and the bowl takes it. off: only the one from the pocket counts, BROKEN. on: each counts once, FIXED.",
+    "switches": [
+      "fishbowldrag"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fishbowldrag": false
+        },
+        "mustMatch": "\"fishbowldrag\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test things ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fishbowldrag": true
+        },
+        "mustMatch": "\"fishbowldrag\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test things ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishbowlDragCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fishbowldrag": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fishbowldrag force (switch off): times it counted: from a pocket 1, from the fridge 0, from the floor 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fishbowldrag force (switch on): times it counted: from a pocket 1, from the fridge 1, from the floor 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fishbowldrag result (switch off): would 123990=1, done 123991=0, errors 123992=0"
+        ],
+        "noMatch": [
+          "fishbowldrag result (switch off): would 123990=0, done 123991=0, errors 123992=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "fishbowldrag force (switch on): times it counted: from a pocket 1, from the fridge 1, from the floor 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fishbowldrag force (switch on): times it counted: from a pocket 1, from the fridge 1, from the floor 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "fishbowldrag result (switch on): would 123990=0, done 123991=1, errors 123992=0"
+        ],
+        "noMatch": [
+          "fishbowldrag result (switch on): would 123990=0, done 123991=1, errors 123992=2",
+          "fishbowldrag result (switch on): would 123990=0, done 123991=0, errors 123992=0"
+        ]
+      },
+      "test things ready True": {
+        "match": [
+          "fishbowldrag make (switch off): test things ready True"
+        ],
+        "noMatch": [
+          "fishbowldrag make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "fishbowldrag clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "fishbowldrag clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dipreason-force",
+    "bug": "the order Join Skinny Dipping vanishes when the Sim is pregnant, tired or afraid of water (docs/12727)",
+    "fix": "ts3fixes JobGaps.cs: dipreason (default on, EA bug fix), docs/12727",
+    "save": "any world",
+    "note": "A town with a pool that has no child or teen near it at that moment; the check looks for one in the whole town and says SETUP when there is none. Nobody walks there. Source JobGaps.cs. Expected counts: off would 3, on done 3. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own menu test and the start of its two orders, read from the queue. off: offered to a pregnant Sim, and a tired Sim and one afraid of water get no order, BROKEN. on: grey with the game's text, and both orders are there, FIXED. In both arms a Sim who can goes, and a tired Sim does not go by herself or as a guest.",
+    "switches": [
+      "dipreason"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dipreason": false
+        },
+        "mustMatch": "\"dipreason\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dipreason": true
+        },
+        "mustMatch": "\"dipreason\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DipReasonCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dipreason": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dipreason force (switch off): a Sim who can: offered and goes True; pregnant: offered True, grey with the game's reason False; tired: goes on the player's order False, by herself False, asked as a guest False; afraid of water and asked: goes False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dipreason force (switch on): a Sim who can: offered and goes True; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dipreason result (switch off): would 124000=1, done 124001=0, errors 124002=0"
+        ],
+        "noMatch": [
+          "dipreason result (switch off): would 124000=0, done 124001=0, errors 124002=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dipreason force (switch on): a Sim who can: offered and goes True; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dipreason force (switch on): a Sim who can: offered and goes True; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dipreason result (switch on): would 124000=0, done 124001=1, errors 124002=0"
+        ],
+        "noMatch": [
+          "dipreason result (switch on): would 124000=0, done 124001=1, errors 124002=2",
+          "dipreason result (switch on): would 124000=0, done 124001=0, errors 124002=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "dipreason make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "dipreason make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "dipreason clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "dipreason clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

@@ -68,6 +68,7 @@ namespace Ts3Fixes
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bartendercount": return EpLive(typeof(BtcHook), 1);
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
+                case "bathroomcounts": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JgpAskRunHook), 1), EpLive(typeof(JgpBeardHook), 1)), EpLive(typeof(JgpBowlHook), 1)), EpLive(typeof(JgpJoinRunHook), 1)), EpLive(typeof(JgpJoinTestHook), 1)), EpLive(typeof(JgpLotHook), 0)), EpLive(typeof(JgpNeedHook), 0)), EpLive(typeof(JgpPushHook), 1)), EpLive(typeof(JgpTakenHook), 0));
                 case "bathsituationfx": return EpLive(typeof(BBsfTubHook), 1, "sBsFx", sBsFx, null);
                 case "bcastorder": return EpLive(typeof(BoHook), 1);
                 case "beanluck": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BnlLuckyHook), 0), EpLive(typeof(BnlUnluckyHook), 0)), EpLive(typeof(DutHook), 0)), EpLive(typeof(FpwLightHook), 0)), EpLive(typeof(FpwOutHook), 0)), EpLive(typeof(FwkSkillHook), 0));
@@ -270,6 +271,7 @@ namespace Ts3Fixes
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
                 case "digsitecleanup": return EpLive(typeof(DscHook), 0);
                 case "digsiteemptypick": return EpLive(typeof(BDsHook), 1, "sDsLeft", sDsLeft, null, "sDsLeft", sDsLeft, typeof(int));
+                case "dipreason": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JgpAskRunHook), 1), EpLive(typeof(JgpBeardHook), 1)), EpLive(typeof(JgpBowlHook), 1)), EpLive(typeof(JgpJoinRunHook), 1)), EpLive(typeof(JgpJoinTestHook), 1)), EpLive(typeof(JgpLotHook), 0)), EpLive(typeof(JgpNeedHook), 0)), EpLive(typeof(JgpPushHook), 1)), EpLive(typeof(JgpTakenHook), 0));
                 case "discouragetrait": return EpLive(typeof(DtsHook), 1);
                 case "discskillthrow": return EpLive(typeof(DstHook), 1);
                 case "dishbcastend": return EpLive(typeof(DbeHook), 1);
@@ -388,6 +390,7 @@ namespace Ts3Fixes
                 case "firetrapcount": return EpJoin(EpLive(typeof(FtcJobHook), 1, "sFtcSpec", sFtcSpec, null, "sFtcPositions", sFtcPositions, null), EpLive(typeof(FtcSitHook), 2));
                 case "firewalkskill": return EpLive(typeof(FwsHook), 1);
                 case "fireworkswatchlate": return EpLive(typeof(FireworksWatchLateHook), 0);
+                case "fishbowldrag": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JgpAskRunHook), 1), EpLive(typeof(JgpBeardHook), 1)), EpLive(typeof(JgpBowlHook), 1)), EpLive(typeof(JgpJoinRunHook), 1)), EpLive(typeof(JgpJoinTestHook), 1)), EpLive(typeof(JgpLotHook), 0)), EpLive(typeof(JgpNeedHook), 0)), EpLive(typeof(JgpPushHook), 1)), EpLive(typeof(JgpTakenHook), 0));
                 case "fishfeeder": return EpLive(typeof(FbfTestHook), 1);
                 case "flagwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
                 case "flagwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
@@ -724,6 +727,7 @@ namespace Ts3Fixes
                 case "newcartest": return EpJoin(EpLive(typeof(NcCarHook), 0), EpLive(typeof(NcTestHook), 2));
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "newsstoryagent": return EpJoin(EpJoin(EpLive(typeof(CrbkLawHook), 3), EpLive(typeof(CrbkPressHook), 3)), EpLive(typeof(CrbkTopicHook), 1));
+                case "noboybeard": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JgpAskRunHook), 1), EpLive(typeof(JgpBeardHook), 1)), EpLive(typeof(JgpBowlHook), 1)), EpLive(typeof(JgpJoinRunHook), 1)), EpLive(typeof(JgpJoinTestHook), 1)), EpLive(typeof(JgpLotHook), 0)), EpLive(typeof(JgpNeedHook), 0)), EpLive(typeof(JgpPushHook), 1)), EpLive(typeof(JgpTakenHook), 0));
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
                 case "notraittips": return EpLive(typeof(NttHook), 1);
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
