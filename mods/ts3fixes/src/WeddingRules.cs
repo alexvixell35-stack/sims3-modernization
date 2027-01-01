@@ -209,6 +209,7 @@ namespace Ts3Fixes
         {
             public void InitHook(WeddingCeremony parent)
             {
+                sWdfRefA = null; sWdfRefB = null;  // a refusal from before this ceremony says nothing about its rings
                 InitOrig(parent);
                 try
                 {
