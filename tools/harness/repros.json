@@ -317457,7 +317457,7 @@
             "force"
           ]
         },
-        "mustMatch": "customer sent True, her money True, played False",
+        "mustMatch": "customer sent True, asked in False, her money True, played False",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm set-up"
@@ -317607,7 +317607,7 @@
             "force"
           ]
         },
-        "mustMatch": "customer sent True, her money True, played False",
+        "mustMatch": "customer sent True, asked in False, her money True, played False",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm set-up"
@@ -317787,9 +317787,9 @@
           "saleeat make (switch off): not found"
         ]
       },
-      "customer sent True, her money True, played False": {
+      "customer sent True, asked in False, her money True, played False": {
         "match": [
-          "saleeat force (switch off): customer sent True, her money True, played False"
+          "saleeat force (switch off): customer sent True, asked in False, her money True, played False"
         ],
         "noMatch": [
           "saleeat force (switch off): not found"

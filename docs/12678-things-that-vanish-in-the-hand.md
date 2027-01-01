@@ -17,7 +17,7 @@ Six bugs of the game. Mutation run: skipped.
 `Inventory.TryToAdd` destroys most things that go to a Sim who is not played, and still answers that they were added. That keeps the pockets of townspeople empty. But some actions give a Sim a thing this way and then use it:
 
 - **paperread**: `Sim.ReadSomethingInInventory` makes a newspaper for a townsperson in a park or salon, for a shopper, and for a suspect who is being watched. Nine times out of ten it is the newspaper and not a book. It is destroyed as it is made and the action ends in nothing.
-- **saleeat**: `BakeSaleTable.PurchaseBakedGood`. Only Sims who are not played buy here, so every customer pays, and the pastry is gone before the order to eat it.
+- **saleeat**: `BakeSaleTable.PurchaseBakedGood`. Only Sims who are not played buy here, so every customer pays, and the pastry is gone before the order to eat it. In front of a house there is a second obstacle: a passer-by may buy there uninvited, but may not eat there on his own (`AllowNonGreetedSimsIfObjectOutside` in the tuning of `Eat` and `EatHeldFood`), so he puts the pastry down. The first test run showed it. He now gets the eating as an order, which the game allows outside. Vampires and robots keep their own rule.
 - **jailpockets**: `PoliceStation.GoToJail` takes everything out of a Sim's pockets and gives it back at the end. If he is no longer played by then, all of it is destroyed.
 - **rawpick**: raw food (werewolves), candy bar, candy and honey lying about, and the sample for an experiment at the science station. A visitor who picks one up goes on with nothing in the hand, and your sample is gone.
 

@@ -144,9 +144,10 @@ namespace Ts3Fixes
                 FieldInfo f = HktField(typeof(Sim), "kChanceOfReadingBookRatherThanNewsaperWhenReadingOutdoors");
                 if (sPprChance < 0f) sPprChance = (float)f.GetValue(null);
                 f.SetValue(null, 0f);  // never the book
+                foreach (Sim s in sHktSims) { s.GreetSimOnLot(me.LotHome); s.Motives.SetValue(Sims3.Gameplay.Autonomy.CommodityKind.Fun, 0f); }  // uninvited guests may not, and nobody reads who has fun enough
                 int n = 0;
                 foreach (Sim s in sHktSims) if (HktOrder((InteractionDefinition)Sim.ReadSomethingInInventory.Singleton, s, s, true)) n++;
-                return "orders taken " + n + (n == 2 ? "" : ", on the world lot " + sHktSims[0].LotCurrent.IsWorldLot + " (rain also refuses); verdict: SETUP");
+                return "orders taken " + n + (n == 2 ? "" : ", on the world lot " + sHktSims[0].LotCurrent.IsWorldLot + ", at home " + (sHktSims[0].LotCurrent == me.LotHome) + ", guest " + sHktSims[0].IsGreetedOnLot(me.LotHome) + ", outside " + sHktSims[0].IsOutside + " (rain also refuses); verdict: SETUP");
             }
             int[] c = PatchCounters();
             if (what == "look")
@@ -218,7 +219,7 @@ namespace Ts3Fixes
                 table.SetSeller(sHktSims[1]);
                 sHktEars.Add(EventTracker.AddListener(EventTypeId.kBakeSaleTableItemSold, SleHear));
                 bool sent = HktOrder(HktDef(typeof(BakeSaleTable).GetNestedType("PurchaseAutonomously", kInstAll)), table, her, true);
-                return "customer sent " + sent + ", her money " + (her.FamilyFunds >= 10) + ", played " + her.IsSelectable + (sent ? "" : ", stocked " + table.CurrentlyStocked() + "; verdict: SETUP");
+                return "customer sent " + sent + ", asked in " + her.IsGreetedOnLot(me.LotHome) + ", her money " + (her.FamilyFunds >= 10) + ", played " + her.IsSelectable + (sent ? "" : ", stocked " + table.CurrentlyStocked() + "; verdict: SETUP");
             }
             int[] c = PatchCounters();
             if (what == "look")
@@ -286,10 +287,9 @@ namespace Ts3Fixes
                 IngredientData data;
                 if (!IngredientData.NameToDataMap.TryGetValue("Apple", out data)) return "no apple in the game's list; verdict: SETUP";
                 sRpkApple = Ingredient.Create(data);
-                sRpkSecond = Ingredient.Create(data);
                 sRpkEaten = CandyBar.CreateCandyBar(CandyBar.CandyBarType.CarmelCrunch);
-                if (sRpkApple == null || sRpkSecond == null || sRpkEaten == null) return "apples " + (sRpkApple != null) + " " + (sRpkSecond != null) + ", candy bar " + (sRpkEaten != null) + "; verdict: SETUP";
-                foreach (GameObject g in new GameObject[] { sRpkApple, sRpkSecond, sRpkEaten })
+                if (sRpkApple == null || sRpkEaten == null) return "apple " + (sRpkApple != null) + ", candy bar " + (sRpkEaten != null) + "; verdict: SETUP";
+                foreach (GameObject g in new GameObject[] { sRpkApple, sRpkEaten })
                 {
                     sHktThings.Add(g);
                     HktSpot(g, me.Position);
@@ -319,6 +319,11 @@ namespace Ts3Fixes
                 FieldInfo f = HktField(typeof(HorticultureExperiment), "kExperimentLoopDuration");
                 if (sRpkLoop < 0f) sRpkLoop = (float)f.GetValue(null);
                 f.SetValue(null, 60f);  // minutes: long enough for a look while the apple is on the station
+                IngredientData data;
+                if (IngredientData.NameToDataMap.TryGetValue("Apple", out data)) sRpkSecond = Ingredient.Create(data);  // new: the family tidies up what lies about for hours
+                sHktThings.Add(sRpkSecond);
+                HktSpot(sRpkSecond, me.Position);
+                sRpkSecond.SetOwnerLot(me.LotHome);
                 bool there = RpkHome(sRpkSecond, me.LotHome), sent = there && HktOrder(HorticultureExperiment.Singleton, sRpkSecond, sHktSims[1], false);
                 return "second order taken " + sent + (sent ? "" : ", second apple at home " + there + "; verdict: SETUP");
             }

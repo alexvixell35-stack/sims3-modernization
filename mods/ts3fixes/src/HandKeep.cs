@@ -48,11 +48,14 @@ namespace Ts3Fixes
         static readonly FieldInfo sJpkList = sJpkRun == null ? null : sJpkRun.GetField("mInmatesObjects", kInstAll), sPprOurs = typeof(Newspaper).GetField("mFromReadSomethingInInventory", kInstAll),
             sSpbFx = typeof(BubblingSprings).GetField("mBubbleVfx", kInstAll);
 
+        static readonly MethodInfo sSleFlag = typeof(InteractionInstance).GetMethod("LoadFieldAutonomous", kInstAll);  // on his own (true) or as an order (false)
+
         static void ApplyHandKeep()
         {
             if (sJpkRun == null || sJpkList == null) AppliedLog().Add("jailpockets: not found: PoliceStation+GoToJail or its mInmatesObjects");
             if (sRpkRaw == null || sRpkBar == null || sRpkCandy == null || sRpkHoney == null) AppliedLog().Add("rawpick: not found: one of EatRaw, CandyBar+EatCandyBar, Candy+EatCandy, Honey+Drink");
             if (sPprOurs == null) AppliedLog().Add("paperread: not found: Newspaper.mFromReadSomethingInInventory");
+            if (sSleFlag == null) AppliedLog().Add("saleeat: not found: InteractionInstance.LoadFieldAutonomous");
             Patch(typeof(Inventory), "TryToAdd", new Type[] { typeof(IGameObject), typeof(bool) }, typeof(HkpHook), "AddHook", "AddOrig");
             if (sJpkList != null) Patch(sJpkRun, "Cleanup", Type.EmptyTypes, typeof(JpkHook), "EndHook", "EndOrig");
             World.OnWorldLoadFinishedEventHandler += HkpLoaded;
@@ -147,7 +150,19 @@ namespace Ts3Fixes
             sHkp.Add(n);
             // another customer at the table has marked every plate as his too, and a pastry in use cannot be eaten
             if (n.Slot == kSle) for (int i = n.Thing.ActorsUsingMe.Count - 1; i >= 0; i--) n.Thing.RemoveFromUseList(n.Thing.ActorsUsingMe[i]);
+            if (n.Slot == kSle) SleEatHere(n.Who);
             HkpWake();
+        }
+
+        // Somebody who passes by may buy at a sale in front of a house, but what he does on his own he may not do there as long as nobody has asked him in:
+        // he would put the pastry down. As an order he may, outside. The seller's half of the sale hands this on to the eating.
+        static void SleEatHere(Sim s)
+        {
+            Lot lot = s.LotCurrent;
+            if (lot == null || !lot.IsResidentialLot || s.IsGreetedOnLot(lot) || s.SimDescription.IsVampire || s.SimDescription.IsRobot) return;
+            if (sSleFlag == null) return;
+            InteractionInstance half = s.InteractionQueue.RunningInteraction, sale = half == null ? null : half.LinkedInteractionInstance;
+            if (sale is BakeSaleTable.BrowseOrPurchaseFromSim) sSleFlag.Invoke(sale, new object[] { false });
         }
 
         static void HkpWake()
