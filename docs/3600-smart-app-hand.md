@@ -47,7 +47,7 @@ No verdict from the game yet: two loads (2026-12-22) stopped before the reset, b
 2. Once the hand object is out, the Sim is reset (`SetObjectToReset`).
 3. The step asks the phone what `PlaceCall` asks first. Off: hand object held, phone busy, would 35200 up (BROKEN). On: put away, phone free, 35201 up (FIXED). Errors 0.
 
-Repair of 2027-01-01 (an app that goes on after a load keeps its phone): found by reading, built, not yet run in game. Mutation run: skipped. Forced repro `smartappgoeson-force`, one command, needs University Life: two smartphones in the hand, one with EA's Stream Video running, then the world-load pass. The first must stay, also when a call comes in, and be freed once the app is gone; the second must be put away at once. Nothing is saved or loaded in it.
+Repair of 2027-01-01 (an app that goes on after a load keeps its phone): found by reading, proven in game on 2027-01-01 (forced, run solo-1498s). Mutation run: skipped. Forced repro `smartappgoeson-force`, one command, needs University Life: two smartphones in the hand, one with EA's Stream Video running, then the world-load pass. The first must stay, also when a call comes in, and be freed once the app is gone; the second must be put away at once. Nothing is saved or loaded in it.
 
 Not covered: an app that does not come back after a load, although it was running when the pass looked, keeps the phone busy until the next call check. That check frees it before the call is refused.
 
