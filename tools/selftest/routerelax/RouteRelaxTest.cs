@@ -55,6 +55,13 @@ static class RouteRelaxTest
                     int mine = Scan(st, cls, null, -1f, out stopped, out offered);
                     cases++;
                     Check(ea == mine && !stopped, "one scan = EA's stages, set " + st + " code " + code + " len " + len);
+                    if ((st & RouteRelaxCore.kStIn) != 0)
+                    {
+                        // fglinbound's indoors stage first, then the one scan over the later stages: EA's spot again
+                        int split = Array.IndexOf(cls, I);
+                        if (split < 0) split = Scan(RouteRelaxCore.AfterIndoors(st), cls, null, -1f, out stopped, out offered);
+                        Check(ea == split && !stopped, "indoors first, then one scan = EA's stages, set " + st + " code " + code + " len " + len);
+                    }
                     // with a margin: a spot is taken exactly when EA takes one, never further out than EA's, and at most
                     // the margin past the nearest spot any stage takes
                     int near = Scan(st, cls, null, 2f, out stopped, out offered);

@@ -1,6 +1,6 @@
 # 12591. The proven cuts in the search for a free spot are on (2026-12-28)
 
-Status: defaults changed; shadow run on this version PASS 2026-12-28 (gcall-4s, Bridgeport) for the first two; `[FglInside]` was not asked in it. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: defaults changed; shadow run on this version PASS 2026-12-28 (gcall-4s, Bridgeport) for the first two; `[FglInside]` was not asked in it (see the repair below). No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 When a Sim steps into town or something is put down, `FindGoodLocation` tries tiles until one is free. Three cuts were built and tested in November and stayed off. docs/931 already recommended the first one as "the biggest remaining native saving for every caller".
 
@@ -12,6 +12,12 @@ When a Sim steps into town or something is put down, `FindGoodLocation` tries ti
 
 `[FglMemo]` is not provably the game's answer: nothing checks that the caller moved an object in the 20 ms between two searches. `fglinboundhh` is on because fixes apply to every Sim (docs/1024).
 
+## Repair: `fglnonescan` kept `fglinbound` from being asked (1 Jan 2027, not yet run in game)
+
+`fglnonescan` (docs/675, on) answers every call that has two or more of the lot-wide stages (indoors, outdoors, same lot), and it was asked first. Nearly all slow calls are of that kind, so the indoors stage was hardly ever announced and `[FglInside]` had nothing to do. That is the likely reason for the "none" in both runs below. Now `fglnonescan` lets `fglinbound` search the announced indoors stage first. Only when that finds nothing does the one scan run, for the later stages. The order is the game's, so the spot is the same. When ts3native does not answer, or `fglnnearspot` is on, the one scan does everything as before. On a lot with no free spot at all there is one extra pass over the indoor tiles.
+
+Test: `fglinbound-check`, step `chain`: whole calls from indoor tiles of many lots by the game's own body, by the one scan alone and by the new order. It prints the spots that differ (must be 0) and the times from starts without a free indoor spot. The times only count with `[FglInside] Shadow=0`: a shadow run still makes every test, so nothing is saved there and the step may say `NOT FASTER`.
+
 ## Test
 
 A natural run with `Shadow=1` for all three: nothing is answered, every held answer is compared. Then a long run with them on.
@@ -22,7 +28,7 @@ A natural run with `Shadow=1` for all three: nothing is answered, every held ans
 |---|---|---|
 | `[FglFacing]` | 2,053 (469 proven tiles, 1,018 searches) | 0 |
 | `[FglMemo]` | 41,126 | 0 |
-| `[FglInside]` | 0: no lot-wide indoor search came up | - |
+| `[FglInside]` | 0: no search was ever announced to it, see the repair above | - |
 
 For `[FglInside]` only the November runs count (s227: 0 mismatches, s228: 193-197 ms became 40-41 ms).
 
