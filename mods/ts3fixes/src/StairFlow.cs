@@ -59,7 +59,7 @@ namespace Ts3Fixes
         static string sSflMissing = "", sSflLast = "";
 
         // world quit: each record pins EA's portal action (Sim, Route, adaptors, portal) of the old world
-        internal static void SflWorldQuit() { sSflUseOf.Clear(); sSflNoStopActions.Clear(); }
+        internal static void SflWorldQuit() { sSflUseOf.Clear(); sSflNoStopActions.Clear(); FrwWorldQuit(); }
 
         static void ApplyStairFlow()
         {
@@ -243,6 +243,18 @@ namespace Ts3Fixes
         public abstract class SflRouteHook : FollowRouteAction
         {
             public ActionResult PerformHook(RouteStartFlags routeStartFlags)
+            {
+                FrwStart(this);   // FrozenWalk.cs (docs/12713): notes the walk. The body below stays here and not in a
+                // call to _v037: a saved walk must show this one frame, with nothing after the game's body (SaveStackHooks.cs)
+                if ((routeStartFlags & RouteStartFlags.UseStopAnim) != 0 && this is PortalAnimateThroughAction)
+                {
+                    bool drop;
+                    drop = sSflNoStopActions.Remove(this);
+                    if (drop) routeStartFlags &= ~RouteStartFlags.UseStopAnim;
+                }
+                return PerformOrig(routeStartFlags);
+            }
+            public ActionResult PerformHook_v037(RouteStartFlags routeStartFlags)
             {
                 if ((routeStartFlags & RouteStartFlags.UseStopAnim) != 0 && this is PortalAnimateThroughAction)
                 {

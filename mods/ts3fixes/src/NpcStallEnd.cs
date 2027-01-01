@@ -69,9 +69,10 @@ namespace Ts3Fixes
         {
             sNse.Clear(); sNseOutfitWait.Clear();
             NslWorldLoad();
+            FrwWorldLoad();   // FrozenWalk.cs (docs/12713)
             if (AlarmManager.Global == null) return;
             if (sNseAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sNseAlarm);
-            sNseAlarm = AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, delegate { try { NsePass(); } catch (Exception) { PatchCounters()[kNse + 3]++; } },
+            sNseAlarm = AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, delegate { try { NsePass(); } catch (Exception) { PatchCounters()[kNse + 3]++; } FrwPass(); },
                 10f, TimeUnit.Minutes, "Ts3Fixes.NpcStallEnd", AlarmType.NeverPersisted, null);
         }
 
