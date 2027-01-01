@@ -7,10 +7,11 @@ otherwise.
 Rules, the same for all careers:
 
 - Only a job that the player accepted, that is set up and not done. The Sim never picks a job, a style, a talk or anything that costs money.
-- An order of the player always wins. Nothing is added while one is in the queue. What is added has a priority just below an order, so EA takes it off by itself the moment the player gives one. It shows in the queue and can be cancelled like any order.
-- After any other order, or after the player cancelled such a step, the Sim is left alone. It starts again when the player does the work by hand (vaccinate, promote ...) or sends the Sim to the job again.
+- An order of the player always wins. Nothing is added while one is in the queue, and nothing while something the game itself put there has not ended (a reaction, the walk to the job). What is added has a priority just below an order, so EA takes it off by itself the moment the player gives one. It shows in the queue and can be cancelled like any order.
+- What counts as an order: all that the player picks in a pie menu, on an object, the ground ("go here"), the map or the phone, and what follows from it (EA's flag `UserDirected`, set in `PieMenu` and handed on by `SetAsContinuation`); and what has the priority level `UserDirected` without the flag (the home button, a yes to an invitation, a number dialled on the smartphone), except the other half of a talk that another Sim began. EA's reactions have neither, although they are not autonomous. The walk to this job is never another order, whoever began it; only when it is cancelled on the way, the Sim is left alone.
+- After any other order, or after the player cancelled such a step, the Sim is left alone (the look comes once a game minute: an order that is over before the next look is not seen). It starts again when the player does the work by hand (vaccinate, promote ...) or sends the Sim to the job again.
 - Nothing is added while a need is in EA's red range, while the Sim takes care of hunger, bladder, energy or hygiene, or while he sleeps.
-- The way back to a job only when the Sim left on his own, in working hours, and once each time he leaves.
+- The way back to a job only when the Sim left on his own, in working hours, and once each time he leaves (again when a reaction pushed it out of the queue).
 
 One look a minute at the played household, and only while one of them has such a job; it costs nothing otherwise.
 
@@ -60,6 +61,12 @@ One look a minute at the played household, and only while one of them has such a
 - Starting the next job on the list: the player's choice.
 - Teachers and the self-employed have no jobs on the map.
 
+## Repairs
+
+- Until now every action that is not autonomous counted as an order. So the walk to the job, the player's or ours, and every reaction to a SimBot, mummy, ghost or death stopped the help, often right at the arrival: the first patient or fan was not taken. Now only an order of the player does (1 Jan 2027, not yet run in game).
+- A reaction that comes while the Sim does a step we added takes that step off the queue (EA's `RemoveLowerPriorityInteractions`, reason `HigherPriorityNext`). That looked like a cancel by the player and ended the help. Now the step is tried again after the reaction, at the job and on the way back; a cancel by the player still ends it (1 Jan 2027, not yet run in game). A walk the player ordered himself is not repeated: when a reaction pushes that one out before he is on the lot, it is gone, as in EA's game.
+- The way back to the hospital or studio at the end of a job asked the same loose question: a waiting reaction or our own next step counted as other plans of the player, and he was not sent. Now only an order does, and the way to work is put behind a waiting reaction (1 Jan 2027, not yet run in game).
+
 ## Needs of occults and robots (corrected 2026-12-22)
 
 The first version did not see that a vampire who left the workplace to drink was seeing to a need, and could send him back before he had drunk. All fixes that let a Sim carry on now ask one shared helper, `UrgentNeeds.cs`: hunger, sleep and bladder, and what stands in their place, a vampire's thirst, a mermaid's hydration, an alien's
@@ -69,4 +76,9 @@ stress limit for hunger is -62). The file is the same on every branch that has i
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `doctorcarryon-force` also proves, with the switch on, that a reaction only delays the next
+patient while a click and the home button end the help (op `marks`), and the whole way (op `way`): the click on the map tag, EA's own setup
+and walk, the first patient, a break outside, the way back, the next patient. Op `way` reads FIXED only if the walk was still in the queue at a look
+on the lot, at the first arrival once and at the second twice. Op `pushed` (also in `stylistcarryon-force`, for the way back) lets a
+reaction, a click or a cancel take our step off the queue, and op `plans` asks the question of the end of a job; that the doctor then goes
+back to work is not covered by a forced test.

@@ -28,8 +28,9 @@ namespace Ts3Fixes
     // Rules for all of them. The Sim does nothing here that the player did not begin: the job is accepted, set up and not done. An
     // order of the player always wins: nothing is added while one is in the queue, what is added has a lower priority than an
     // order (EA then takes it off by itself), and after an order or a cancel the Sim is left alone until the player sends him to
-    // the job again. Nothing happens while a need is in EA's red range, or while the Sim takes care of one. Money, style, talk
-    // and the choice of the job stay with the player.
+    // the job again. What the game itself puts in the queue (a reaction, the walk to the job) only has to end first. Nothing
+    // happens while a need is in EA's red range, or while the Sim takes care of one. Money, style, talk and the choice of the job
+    // stay with the player.
     public static partial class Fixes
     {
         const int kCryDoctor = 79180, kCryFilm = 79183, kCryStylist = 79186, kCryMap = 79189;
@@ -60,6 +61,8 @@ namespace Ts3Fixes
         {
             public Job Job;
             public ulong Group;          // the last action we added (and what it led to)
+            public ulong Trip;           // the walk to the job that somebody else began, the player or EA (and what it led to)
+            public InteractionInstance Mine;  // ... the last of them that was seen in the queue
             public Sim Target;           // ... on whom
             public int Progress = -1;    // ... and how many were done then
             public bool Stop, Away, Went;
@@ -92,6 +95,9 @@ namespace Ts3Fixes
 
         // Our last step is out of the queue and nothing came of it, although the one it was for is still waiting: cancelled.
         internal static bool CryGivenUp(bool added, bool queued, int before, int now, bool stillWaiting) { return added && !queued && now <= before && stillWaiting; }
+
+        // EA's queue took it off for something more important (RemoveLowerPriorityInteractions). That is no cancel by the player.
+        internal static bool CryPushedOut(bool cancelled, ExitReason why) { return cancelled && why == ExitReason.HigherPriorityNext; }
 
         // ---- the driver ------------------------------------------------------------------------------------------------------
 
@@ -127,19 +133,46 @@ namespace Ts3Fixes
             if (busy == 0 && sCryPulse != AlarmHandle.kInvalidHandle) { AlarmManager.Global.RemoveAlarm(sCryPulse); sCryPulse = AlarmHandle.kInvalidHandle; }
         }
 
-        static bool CryOrdered(Sim s, CryState st)
+        // An order of the player? EA's flag UserDirected is on all he picks in a pie menu (objects, "go here", the map, the phone) and
+        // on what follows from it. The home button, a yes to an invitation and a number dialled on the smartphone lack it, but have the
+        // level UserDirected. The reactions of EA have neither: not autonomous, without the flag, and mostly of the level High.
+        // A talk that another Sim begins gives him the other half of it, of the same level.
+        internal static bool CryPlayers(bool autonomous, bool flag, bool level, bool otherHalf) { return !autonomous && (flag || level && !otherHalf); }
+
+        static bool CryPlayers(InteractionInstance i)
         {
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (!i.Autonomous && i.GroupId != st.Group) return true;
-            return false;
+            return CryPlayers(i.Autonomous, i.GetInteractionParameters().UserDirected, i.GetPriority().Level == InteractionPriorityLevel.UserDirected, i is SocialInteractionB);
+        }
+
+        // The walk to this job: the click on its map tag or message, and EA's trip to the lot that follows.
+        static bool CryTrip(Sim s, InteractionInstance i, Job job, Lot lot)
+        {
+            if (i is ITakeSimToWorkLocation) return lot != null && (object)i.Target == (object)lot;
+            GoToOccupationJobLocation.Definition go = i.InteractionDefinition as GoToOccupationJobLocation.Definition;
+            return go != null && go.GetJobForLot(s, i.GetInteractionParameters()) == job;
+        }
+
+        // What is in the queue that the Sim did not choose himself and we did not add. The most important one counts.
+        const int kCryNothing = 0, kCryWait = 1, kCryTrip = 2, kCryOrder = 3;
+        static int CryLook(Sim s, CryState st, Job job, Lot lot)
+        {
+            int found = kCryNothing;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                if (i.Autonomous || st.Group != 0uL && i.GroupId == st.Group) continue;
+                if (CryTrip(s, i, job, lot)) st.Trip = i.GroupId;
+                found = Math.Max(found, st.Trip != 0uL && i.GroupId == st.Trip ? kCryTrip : CryPlayers(i) ? kCryOrder : kCryWait);
+            }
+            return found;
         }
 
         // The player does the work of the job by hand.
-        static bool CryJobOrder(Sim s)
+        static bool CryJobOrder(Sim s, CryState st)
         {
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
             {
                 SocialInteractionA.Definition d = i.InteractionDefinition as SocialInteractionA.Definition;
-                if (d != null && !i.Autonomous && (d.ActionKey == "Vaccinate" || d.ActionKey == "Diagnose" || d.ActionKey == "Promote Movie" || d.ActionKey == "Hold Audition")) return true;
+                if (d != null && i.GroupId != st.Group && CryPlayers(i) && (d.ActionKey == "Vaccinate" || d.ActionKey == "Diagnose" || d.ActionKey == "Promote Movie" || d.ActionKey == "Hold Audition")) return true;
             }
             return false;
         }
@@ -150,7 +183,30 @@ namespace Ts3Fixes
         static bool CryQueued(Sim s, CryState st)
         {
             if (st.Group == 0uL) return false;
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GroupId == st.Group) return true;
+            bool queued = false;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GroupId == st.Group) { st.Mine = i; queued = true; }
+            return queued;
+        }
+
+        // A reaction came in the middle of our step: as if it had not been there, the next look tries again. An order that pushed it
+        // out is seen in the queue (CryLook), and then it counts as the end of our step.
+        static void CryForget(CryState st, int look, bool queued)
+        {
+            if (look == kCryOrder) st.Mine = null;
+            if (queued || st.Mine == null || !CryPushedOut(st.Mine.Cancelled, st.Mine.CancelledReason)) return;
+            st.Mine = null;
+            st.Group = 0uL;
+            st.Target = null;
+            st.Went = false;
+        }
+
+        // Something else that the player wants, apart from what he does now. What we added ourselves is not.
+        public static bool CryPlans(Sim s)
+        {
+            CryState st;
+            ulong ours = sCryStates.TryGetValue(s, out st) ? st.Group : 0uL;
+            InteractionInstance head = s.InteractionQueue.GetCurrentInteraction();
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != head && (ours == 0uL || i.GroupId != ours) && CryPlayers(i)) return true;
             return false;
         }
 
@@ -166,17 +222,27 @@ namespace Ts3Fixes
                 CryState st;
                 if (!sCryStates.TryGetValue(s, out st) || st.Job != job) { st = new CryState(); st.Job = job; sCryStates[s] = st; }
                 Lot lot = ((JobCreationSpec)sCrySpec.GetValue(job)).mLot;
-                bool order = CryOrdered(s, st), queued = CryQueued(s, st);
+                int look = CryLook(s, st, job, lot);
+                bool queued = CryQueued(s, st);
+                CryForget(st, look, queued);
                 if (s.LotCurrent == lot)
                 {
-                    if (st.Away) { st.Away = st.Went = st.Stop = false; st.Group = 0uL; st.Target = null; }  // arrived
-                    CryAtJob(s, st, slot, job, order, queued);
+                    if (st.Away)  // arrived, but our trip may still be on its way from the border to the door
+                    {
+                        st.Away = st.Went = st.Stop = false;
+                        if (!queued) st.Group = 0uL;
+                        st.Target = null;
+                        st.Progress = -1;
+                    }
+                    CryAtJob(s, st, slot, job, look, queued);
                     return;
                 }
-                // he left: on an order, he is left alone; also when an order comes later
+                // he left: on an order, he is left alone; also when an order comes later. The player's own trip to the job counts here
+                // (he may cancel it); the arrival ends that.
+                bool order = look >= kCryTrip;
                 if (!st.Away) { st.Away = true; st.Stop = order; st.Group = 0uL; return; }
                 st.Stop |= order || st.Went && !queued;  // or our trip was cancelled, or failed
-                if (st.Went || !s.Occupation.IsWorkHour(SimClock.CurrentTime()) || !CryMay(st.Stop, order, CryNeed(s), s.Motives.InMotiveDistress, s.IsSleeping)) return;
+                if (st.Went || !s.Occupation.IsWorkHour(SimClock.CurrentTime()) || !CryMay(st.Stop, look != kCryNothing, CryNeed(s), s.Motives.InMotiveDistress, s.IsSleeping)) return;
                 InteractionDefinition def;
                 GameObject target;
                 job.GetInteractionDefinitionAndTargetToGoToWork(out def, out target);
@@ -184,7 +250,7 @@ namespace Ts3Fixes
                 InteractionInstance trip = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected, -1f), false, true);
                 TerrainInteraction ground = trip as TerrainInteraction;
                 if (ground != null) ground.SetTargetPosition(lot.GetEntraceTargetPoint());
-                st.Went = true;  // once each time he leaves
+                st.Went = true;  // once each time he leaves, and again after a reaction pushed it out
                 CryPush(s, st, slot, trip);
             }
             catch (ResetException) { throw; }
@@ -194,16 +260,17 @@ namespace Ts3Fixes
         static bool CryPush(Sim s, CryState st, int slot, InteractionInstance i)
         {
             st.Group = i.GroupId;
+            st.Mine = i;
             bool ok = s.InteractionQueue.Add(i);
             if (!ok) st.Stop = true;
             else CryDone(true, slot);
             return ok;
         }
 
-        static void CryAtJob(Sim s, CryState st, int slot, Job job, bool order, bool queued)
+        static void CryAtJob(Sim s, CryState st, int slot, Job job, int look, bool queued)
         {
-            if (order) { st.Stop = !CryJobOrder(s); return; }
-            if (queued) return;
+            if (look == kCryOrder) { st.Stop = !CryJobOrder(s, st); return; }
+            if (queued || look != kCryNothing) return;  // first the walk or the reaction ends
             int done = 0;
             Sim next = null;
             string social = null;
@@ -238,7 +305,7 @@ namespace Ts3Fixes
                 waits = next != null;
             }
             if (CryGivenUp(st.Group != 0uL, queued, st.Progress, done, waits)) { st.Stop = true; return; }
-            if (next == null || !CryMay(st.Stop, order, CryNeed(s), s.Motives.InMotiveDistress, s.IsSleeping) || !CryTry(CrySwitch(slot), slot)) return;
+            if (next == null || !CryMay(st.Stop, false, CryNeed(s), s.Motives.InMotiveDistress, s.IsSleeping) || !CryTry(CrySwitch(slot), slot)) return;
             InteractionDefinition what = social == null ? Medical.GiveFollowUpExamInteraction.Singleton : new SocialInteractionA.Definition(social, new string[0], null, false);
             st.Target = next;
             st.Progress = done;
@@ -269,11 +336,14 @@ namespace Ts3Fixes
                     // EA does this for the film career (FilmJob.OnCompletion), but takes a Sim who comes out of an errand for one on the way to work
                     bool errand = s.CurrentInteraction is ITakeSimToWorkLocation;
                     if (!errand && (slot == kCryFilm || m.IsSimGoingToWork())) return;
-                    InteractionInstance head = s.InteractionQueue.GetCurrentInteraction();
-                    foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != head && !i.Autonomous) return;  // the player has other plans
+                    if (CryPlans(s)) return;
                     if (s.Motives.InMotiveDistress || !CryTry(CrySwitch(slot), slot)) return;
                     InteractionInstance work = m.GetInteractionToTakeSimToWork();
-                    if (work != null) CryDone(s.InteractionQueue.AddNext(work), slot);
+                    if (work == null) return;
+                    // in front of a waiting reaction EA's queue would take it off again at once
+                    bool behind = false;
+                    foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetPriority() > work.GetPriority()) behind = true;
+                    CryDone(behind ? s.InteractionQueue.Add(work) : s.InteractionQueue.AddNext(work), slot);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { if (slot != 0) PatchCounters()[slot + 2]++; }

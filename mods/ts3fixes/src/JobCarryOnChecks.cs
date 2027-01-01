@@ -1,3 +1,5 @@
+using Sims3.Gameplay.Actors;
+
 namespace Ts3Fixes
 {
     // Harness checks of JobCarryOn.cs (docs/9203). Read-only.
@@ -23,7 +25,11 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = CryMay(false, false, false, false, false) && !CryMay(true, false, false, false, false) && !CryMay(false, true, false, false, false) && !CryMay(false, false, true, false, false) && !CryMay(false, false, false, true, false) && !CryMay(false, false, false, false, true) && CryGivenUp(true, false, 2, 2, true) && !CryGivenUp(true, false, 2, 3, true) && !CryGivenUp(true, false, 2, 2, false) && !CryGivenUp(false, false, -1, 0, true) && UrnRows();
+            bool rows = CryMay(false, false, false, false, false) && !CryMay(true, false, false, false, false) && !CryMay(false, true, false, false, false) && !CryMay(false, false, true, false, false) && !CryMay(false, false, false, true, false) && !CryMay(false, false, false, false, true) && CryGivenUp(true, false, 2, 2, true) && !CryGivenUp(true, false, 2, 3, true) && !CryGivenUp(true, false, 2, 2, false) && !CryGivenUp(false, false, -1, 0, true) && UrnRows()
+                // clicked / a reaction / the home button / a talk another Sim began / of his own free will
+                && CryPlayers(false, true, true, false) && CryPlayers(false, true, false, false) && !CryPlayers(false, false, false, false) && CryPlayers(false, false, true, false) && !CryPlayers(false, false, true, true) && !CryPlayers(true, false, true, false)
+                // pushed out by EA's queue / cancelled by the player / ended
+                && CryPushedOut(true, ExitReason.HigherPriorityNext) && !CryPushedOut(true, ExitReason.UserCanceled) && !CryPushedOut(false, ExitReason.None);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
