@@ -1457,7 +1457,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
-        [Tunable] public static bool kJuicePaid = true;  // ON by default (EA bug); juicepaid (docs/12671): the proprietor of a show venue takes money and gives Juiced only when the customer took a glass, ON
         [Tunable] public static bool kBreathEnd = true;  // ON by default (EA bug); breathend (docs/12671): the winner of a breath-holding contest wins although the loser has left the pool, ON
         [Tunable] public static bool kPicnicPlate = true;  // ON by default (EA bug); picnicplate (docs/12671): a hungry Sim who serves a picnic basket on a picnic table takes a plate as on a blanket, ON
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)

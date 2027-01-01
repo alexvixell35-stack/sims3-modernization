@@ -1154,7 +1154,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
-    <kJuicePaid value="True" />
     <kBreathEnd value="True" />
     <kPicnicPlate value="True" />
     <kTownJobs value="True" />

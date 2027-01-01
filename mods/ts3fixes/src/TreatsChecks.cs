@@ -26,27 +26,15 @@ using Sims3.UI;
 namespace Ts3Fixes
 {
     // Harness checks of Treats.cs (docs/12671). Everything made here is taken away by "clean" some seconds later. Test game only, never saved.
-    //   juicepaid    make: a proprietor with a tray of two glasses, three customers: the played Sim, kept busy with EA's "wait", and two test Sims. start: EA's own round, the played
-    //                Sim pays for all three; the played Sim's own drink is cancelled while it waits in the queue, by the call a click makes. look: who paid, who got a glass.
     //   breathend    EA's own end of the winner's turn, once as the asking Sim (control) and once as the asked Sim beside a loser who stands.
     //   picnicplate  EA's own steps of serving, on a table, without the hand tool (which waits for the mouse), then the line EA ends with, then the fix's step.
     // Every check first asks the generated map (CkLive) whether the hooks of its switch are in place.
     public static partial class Fixes
     {
-        delegate IGlass JpdMakeGlass();
         delegate void PplVoid();
         delegate void BheLoop(StateMachineClient smc, InteractionInstance.LoopData ld);
         static readonly List<Sim> sTrtSims = new List<Sim>();
         static readonly List<GameObject> sTrtMade = new List<GameObject>();
-        static Sim sJpdHost;
-        static Sim[] sJpdBuyers;
-        static bool[] sJpdGot;
-        static BarTray sJpdTray;
-        static Bar sJpdBar;
-        static int sJpdFunds;
-        static bool sJpdOff, sJpdStop;
-        static InteractionInstance sJpdBusy;
-
         static Sim TrtNpc(Sim near)
         {
             SimDescription d = Service.CreateSimDescription(PizzaDelivery.Instance, CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female);
@@ -77,10 +65,6 @@ namespace Ts3Fixes
         static string TrtClean()
         {
             int n = 0, bad = 0;
-            sJpdStop = true;
-            if (sJpdBuyers != null && sJpdBuyers[0] != null && !sJpdBuyers[0].HasBeenDestroyed)
-                try { JpdRelease(sJpdBuyers[0]); sJpdBuyers[0].BuffManager.RemoveElement(BuffNames.Juiced); } catch (ResetException) { throw; } catch (Exception) { bad++; }
-            sJpdBuyers = null;
             foreach (Sim s in sTrtSims)
                 try { if (!s.HasBeenDestroyed) { SimDescription d = s.SimDescription; d.AssignedRole = null; s.Destroy(); d.Dispose(); n++; } } catch (ResetException) { throw; } catch (Exception) { bad++; }
             foreach (GameObject g in sTrtMade)
@@ -88,116 +72,6 @@ namespace Ts3Fixes
             sTrtSims.Clear();
             sTrtMade.Clear();
             return "Sims taken away " + n + ", failed " + bad;
-        }
-
-        // ---- juicepaid -----------------------------------------------------------------------------------------------------
-
-        static string JpdMake(Sim me)
-        {
-            sJpdHost = TrtNpc(me);
-            sJpdBuyers = new Sim[] { me, TrtNpc(me), TrtNpc(me) };
-            sJpdBar = TrtBuy("bar", typeof(Bar), me.LotHome) as Bar;
-            // The catalogue has no stage for us: EA's stage class on the bar's model. It is never put in the world.
-            GameObject stage = sJpdBar == null ? null : Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(sJpdBar.GetResourceKey(), typeof(ShowStageSmall).FullName, null) as ShowStage;
-            if (stage != null) sTrtMade.Add(stage);
-            sJpdTray = sJpdHost == null ? null : Sims3.Gameplay.GlobalFunctions.CreateObject("barTray", sJpdHost.Position, sJpdHost.Level, Vector3.UnitZ) as BarTray;
-            if (sJpdHost == null || sJpdBuyers[1] == null || sJpdBuyers[2] == null || sJpdBar == null || stage == null || sJpdTray == null)
-                return "proprietor " + (sJpdHost != null) + ", customers " + (sJpdBuyers[1] != null && sJpdBuyers[2] != null) + ", bar " + (sJpdBar != null) + ", stage " + (stage != null) + ", tray " + (sJpdTray != null) + "; verdict: SETUP";
-            sTrtMade.Add(sJpdTray);
-            typeof(GameObject).GetField("mLotCurrent", kInstAll).SetValue(stage, me.LotHome);  // the stage only says on which lot the customers must be
-            Proprietor role = new Proprietor();
-            typeof(Role).GetField("mSim", kInstAll).SetValue(role, sJpdHost.SimDescription);
-            typeof(Role).GetField("mRoleGivingObject", kInstAll).SetValue(role, stage);
-            sJpdHost.SimDescription.AssignedRole = role;
-            JpdFill();
-            me.BuffManager.RemoveElement(BuffNames.Juiced);
-            me.InteractionQueue.CancelAllInteractions();
-            sJpdBusy = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(sJpdHost, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            me.InteractionQueue.AddNext(sJpdBusy);
-            return "proprietor and three customers ready, glasses on the tray " + JpdGlasses(sJpdTray) + ", tray in hand " + (sJpdHost.GetObjectInRightHand() == sJpdTray);
-        }
-
-        // Two glasses on the tray, the tray in the hand. Asked again right before the round: a Sim who stands about puts away what is in the hand.
-        static void JpdFill()
-        {
-            if (sJpdTray == null || sJpdTray.HasBeenDestroyed)
-            {
-                sJpdTray = Sims3.Gameplay.GlobalFunctions.CreateObject("barTray", sJpdHost.Position, sJpdHost.Level, Vector3.UnitZ) as BarTray;
-                if (sJpdTray == null) return;
-                sTrtMade.Add(sJpdTray);
-            }
-            JpdMakeGlass glass = (JpdMakeGlass)Delegate.CreateDelegate(typeof(JpdMakeGlass), typeof(Bar).GetMethod("MakeGlass", BindingFlags.Static | BindingFlags.NonPublic));  // bind-ok
-            for (int i = 0; i < 2; i++)
-            {
-                if (sJpdTray.GetContainedObject(BarTray.ContainmentSlots[i]) != null) continue;
-                IGlass g = glass();
-                g.SetHiddenFlags(HiddenFlags.Nothing);
-                g.ParentToSlot(sJpdTray, BarTray.ContainmentSlots[i]);
-            }
-            if (sJpdHost.GetObjectInRightHand() != sJpdTray) sJpdTray.ParentToSlot(sJpdHost, Sim.ContainmentSlots.RightHand);
-        }
-
-        // Only a wait that still stands in the queue and is already tied to the tray, as the player finds it on the screen.
-        static void JpdCallOff(Sim me)
-        {
-            foreach (InteractionInstance i in new List<InteractionInstance>(me.InteractionQueue.InteractionList))
-            {
-                if (!(i is BarAdvanced.WaitForOrderedDrink) || i.LinkedInteractionInstance == null || me.CurrentInteraction == i) continue;
-                me.InteractionQueue.CancelInteraction(i.Id);  // what a click on it does
-                sJpdOff = !me.InteractionQueue.HasInteraction(i);
-                JpdRelease(me);
-                return;
-            }
-        }
-
-        static void JpdRelease(Sim me)
-        {
-            InteractionInstance busy = sJpdBusy;
-            sJpdBusy = null;
-            if (busy != null && me.InteractionQueue.HasInteraction(busy)) me.InteractionQueue.CancelInteraction(busy, false);
-        }
-
-        static void JpdWatch()
-        {
-            for (int n = 0; n < 20000 && !sJpdStop && sJpdBuyers != null; n++)
-            {
-                if (!sJpdOff) JpdCallOff(sJpdBuyers[0]);
-                for (int i = 0; i < sJpdBuyers.Length; i++) if (!sJpdBuyers[i].HasBeenDestroyed && sJpdBuyers[i].GetObjectInRightHand() is IGlass) sJpdGot[i] = true;
-                Simulator.Sleep(1u);
-            }
-        }
-
-        static string JpdStart(Sim me)
-        {
-            if (sJpdHost == null || sJpdHost.HasBeenDestroyed) return "the proprietor is gone; verdict: SETUP";
-            JpdFill();
-            if (sJpdTray == null || sJpdHost.GetObjectInRightHand() != sJpdTray || JpdGlasses(sJpdTray) != 2) return "the tray is not ready: in hand " + (sJpdTray != null && sJpdHost.GetObjectInRightHand() == sJpdTray) + ", glasses " + (sJpdTray == null ? -1 : JpdGlasses(sJpdTray)) + "; verdict: SETUP";
-            if (sJpdBuyers[0] != me || sJpdBusy == null || me.CurrentInteraction != sJpdBusy) return "the played Sim is not in the wait that keeps it busy; verdict: SETUP";
-            Proprietor role = (Proprietor)sJpdHost.SimDescription.AssignedRole;
-            Lot at = role.RoleGivingObject.LotCurrent;
-            foreach (Sim s in sJpdBuyers) if (s.LotCurrent != at) return "a customer is on another lot than the stage; verdict: SETUP";
-            foreach (Sim s in sJpdBuyers) role.Customers.Add(new Proprietor.CustomerList(s, me));
-            sJpdGot = new bool[3];
-            sJpdOff = sJpdStop = false;
-            sJpdFunds = me.FamilyFunds;
-            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(JpdWatch));
-            InteractionInstance round = ShowStage.JuiceDelivery.Singleton.CreateInstance(sJpdBar, sJpdHost, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            return "the round is in the proprietor's queue " + sJpdHost.InteractionQueue.AddNext(round) + ", orders " + role.Customers.Count;
-        }
-
-        static string JpdLook(Sim me)
-        {
-            Proprietor role = sJpdHost == null || sJpdHost.SimDescription == null ? null : sJpdHost.SimDescription.AssignedRole as Proprietor;
-            if (role == null || sJpdGot == null) return "nothing was started; verdict: SETUP";
-            int each = ShowStage.kCostPerDrink, paid = sJpdFunds - me.FamilyFunds, got = 0;
-            foreach (bool g in sJpdGot) if (g) got++;
-            bool juiced = sJpdBuyers[0].BuffManager.HasElement(BuffNames.Juiced), left = false;
-            foreach (Proprietor.CustomerList o in role.Customers) if (o.mCustomer == sJpdBuyers[0]) left = true;
-            bool gone = PatchCounters()[kJpd + 4] > 0;
-            string line = "called off " + sJpdOff + ", its wait gone before the tray came " + gone + ", that customer Juiced " + juiced + ", still on the list " + left + ", glasses taken " + got + ", paid for " + (each == 0 ? -1 : paid / each)
-                + " (" + sJpdGot[0] + "/" + sJpdGot[1] + "/" + sJpdGot[2] + "); verdict: ";
-            if (!sJpdOff || !gone || each == 0 || role.TimeLastServedDrinksInTicks == 0 || !sJpdGot[1]) return line + "SETUP";
-            return line + (juiced && paid > got * each ? "BROKEN" : !juiced && !left && paid == got * each && got == 2 ? "FIXED" : "WRONG");
         }
 
         // ---- breathend -----------------------------------------------------------------------------------------------------
@@ -304,11 +178,10 @@ namespace Ts3Fixes
                 else if (what == "clean") line += TrtClean();
                 else if (live.Length != 0) line += "the hook is not in place: " + live + "; verdict: SETUP";
                 else if (me == null || me.LotHome == null || PizzaDelivery.Instance == null) line += "no selected Sim with a home, or no service for test Sims; verdict: SETUP";
-                else if (what == "look") line += JpdLook(me);
                 else
                 {
                     if (what != "start") for (int i = 0; i < 5; i++) c[slot + i] = 0;
-                    line += what == "make" ? JpdMake(me) : what == "start" ? JpdStart(me) : what != "force" ? "unknown word; verdict: SETUP" : sw == "breathend" ? BheForce(me) : PplForce(me);
+                    line += what != "force" ? "unknown word; verdict: SETUP" : sw == "breathend" ? BheForce(me) : PplForce(me);
                 }
             }
             catch (ResetException) { throw; }
@@ -317,7 +190,6 @@ namespace Ts3Fixes
             return line;
         }
 
-        public static object JuicePaidCheck(string what) { return TrtCheck("juicepaid", what, kJpd); }
         public static object BreathEndCheck(string what) { return TrtCheck("breathend", what, kBhe); }
         public static object PicnicPlateCheck(string what) { return TrtCheck("picnicplate", what, kPpl); }
     }
