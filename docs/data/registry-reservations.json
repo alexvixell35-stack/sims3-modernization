@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12738",
+      "kind": "doc",
+      "from": 12738,
+      "to": 12738,
+      "by": "packmix3",
+      "what": "mascotspot, skatecoat, resortcurfew, caselots",
+      "at": "2027-01-01T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124340",
+      "kind": "fixes",
+      "from": 124340,
+      "to": 124379,
+      "by": "packmix3",
+      "what": "mascotspot 124340-124342, skatecoat 124350-124352, resortcurfew 124360-124362, caselots 124370-124372",
+      "at": "2027-01-01T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -316926,6 +316926,1229 @@
     }
   },
   {
+    "id": "mascotspot-force",
+    "bug": "the mascot costume picked at a dresser swaps its name with another special outfit (docs/12738)",
+    "fix": "ts3fixes PackMix3.cs: mascotspot (default on, EA bug fix), docs/12738",
+    "save": "Baseline-SV",
+    "note": "Seasons and University Life installed (the other special outfit is the skating one). Sunset Valley, as for all four. Source PackMix3.cs. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "A test Sim owns two special outfits, wears the mascot costume at the second place, and the game marks it as picked. off: the two names are exchanged and the other outfit is deleted with the costume, BROKEN. on: each name keeps its own, FIXED.",
+    "switches": [
+      "mascotspot"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mascotspot": false
+        },
+        "mustMatch": "\"mascotspot\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mascotspot": true
+        },
+        "mustMatch": "\"mascotspot\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MascotSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mascotspot": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "mascotspot force (switch off): two special outfits, the second one picked: each name has its own outfit False, knows it is worn False, choice of the player noted True; the picked one taken away: the other is still there False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "mascotspot force (switch on): two special outfits, the second one picked: each name has its own outfit True, knows it is worn True, choice of the player noted True; the picked one taken away: the other is still there True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mascotspot result (switch off): would 124340=1, done 124341=0, errors 124342=0"
+        ],
+        "noMatch": [
+          "mascotspot result (switch off): would 124340=0, done 124341=0, errors 124342=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "mascotspot force (switch on): two special outfits, the second one picked: each name has its own outfit True, knows it is worn True, choice of the player noted True; the picked one taken away: the other is still there True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mascotspot force (switch on): two special outfits, the second one picked: each name has its own outfit True, knows it is worn True, choice of the player noted True; the picked one taken away: the other is still there True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "mascotspot result (switch on): would 124340=0, done 124341=1, errors 124342=0"
+        ],
+        "noMatch": [
+          "mascotspot result (switch on): would 124340=0, done 124341=1, errors 124342=2",
+          "mascotspot result (switch on): would 124340=0, done 124341=0, errors 124342=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "mascotspot make (switch off): ready True"
+        ],
+        "noMatch": [
+          "mascotspot make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "mascotspot clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "mascotspot clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skatecoat-force",
+    "bug": "a coat put on on the way to the rink is gone after skating (docs/12738)",
+    "fix": "ts3fixes PackMix3.cs: skatecoat (default on, EA bug fix), docs/12738",
+    "save": "Baseline-SV",
+    "note": "Seasons installed. Sunset Valley, as for all four. The check makes the rink itself and tries one community lot after the other (no dive site, port, island or houseboat) until it fits outdoors. It is taken away when the last arm is done, or by the cleanup. Source PackMix3.cs. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "A test Sim gets the real skating order in everyday clothes; the coat is put on as soon as the walk begins. She is told to stop when she has her skates on. off: everyday clothes afterwards, BROKEN. on: the coat, FIXED.",
+    "switches": [
+      "skatecoat"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "rink"
+          ]
+        },
+        "mustMatch": "rink placed True",
+        "max": 400,
+        "waitS": 1,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "makes an ice rink and puts it outdoors on the first ordinary community lot with room for it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skatecoat": false
+        },
+        "mustMatch": "\"skatecoat\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skatecoat": true
+        },
+        "mustMatch": "\"skatecoat\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkateCoatCheck",
+          "args": [
+            "gone"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skatecoat": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "skatecoat look (switch off): coat put on on the way True, on skates in the house clothes; afterwards in the house clothes; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "skatecoat look (switch on): coat put on on the way True, on skates in the coat; afterwards in the coat; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skatecoat result (switch off): would 124350=1, done 124351=0, errors 124352=0"
+        ],
+        "noMatch": [
+          "skatecoat result (switch off): would 124350=0, done 124351=0, errors 124352=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "skatecoat look (switch on): coat put on on the way True, on skates in the coat; afterwards in the coat; verdict: FIXED"
+        ],
+        "noMatch": [
+          "skatecoat look (switch on): coat put on on the way True, on skates in the coat; afterwards in the coat; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "skatecoat result (switch on): would 124350=0, done 124351=1, errors 124352=0"
+        ],
+        "noMatch": [
+          "skatecoat result (switch on): would 124350=0, done 124351=1, errors 124352=2",
+          "skatecoat result (switch on): would 124350=0, done 124351=0, errors 124352=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "skatecoat make (switch off): ready True"
+        ],
+        "noMatch": [
+          "skatecoat make (switch off): not found"
+        ]
+      },
+      "started True": {
+        "match": [
+          "skatecoat force (switch off): started True"
+        ],
+        "noMatch": [
+          "skatecoat force (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "skatecoat clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "skatecoat clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortcurfew-force",
+    "bug": "teens and children who are guests of a resort are treated as out after curfew (docs/12738)",
+    "fix": "ts3fixes PackMix3.cs: resortcurfew (default on, EA bug fix), docs/12738",
+    "save": "Baseline-SV",
+    "note": "Sunset Valley, as for all four. The lot needs no resort. No hour needed: the curfew is asked directly. Source PackMix3.cs. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "A test teen and child on a lot with a stand-in resort: before the check-in, as guests, after the check-out. off: as guests the teen counts as out and the child gets an order to leave, BROKEN. on: neither, and both other times as before, FIXED.",
+    "switches": [
+      "resortcurfew"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcurfew": false
+        },
+        "mustMatch": "\"resortcurfew\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcurfew": true
+        },
+        "mustMatch": "\"resortcurfew\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortCurfewCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcurfew": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "resortcurfew force (switch off): no guests: teen in order False, child sent away 1; guests: teen in order False, child in order False, sent away 1; checked out: teen in order False, child sent away 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "resortcurfew force (switch on): no guests: teen in order False, child sent away 1; guests: teen in order True, child in order True, sent away 0; checked out: teen in order False, child sent away 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortcurfew result (switch off): would 124360=1, done 124361=0, errors 124362=0"
+        ],
+        "noMatch": [
+          "resortcurfew result (switch off): would 124360=0, done 124361=0, errors 124362=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "resortcurfew force (switch on): no guests: teen in order False, child sent away 1; guests: teen in order True, child in order True, sent away 0; checked out: teen in order False, child sent away 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resortcurfew force (switch on): no guests: teen in order False, child sent away 1; guests: teen in order True, child in order True, sent away 0; checked out: teen in order False, child sent away 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "resortcurfew result (switch on): would 124360=0, done 124361=1, errors 124362=0"
+        ],
+        "noMatch": [
+          "resortcurfew result (switch on): would 124360=0, done 124361=1, errors 124362=2",
+          "resortcurfew result (switch on): would 124360=0, done 124361=0, errors 124362=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "resortcurfew make (switch off): ready True"
+        ],
+        "noMatch": [
+          "resortcurfew make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "resortcurfew clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "resortcurfew clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "caselots-force",
+    "bug": "a private eye case marks dive sites, ports and undiscovered islands to snoop on (docs/12738)",
+    "fix": "ts3fixes PackMix3.cs: caselots (default on, EA bug fix), docs/12738",
+    "save": "Baseline-SV",
+    "note": "Ambitions installed. Sunset Valley, as for all four (6 ordinary community lots or more are needed). Stand-ins take the part of the port, the dive site and the hidden tomb. Source PackMix3.cs. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "The game draws the lots of a case 40 times while most lots of the town stand in for a port, a dive site or a hidden tomb. off: some cases get such a lot, BROKEN. on: none, and always three lots with the right one first, FIXED. With no other lot left the game still finds three in both arms.",
+    "switches": [
+      "caselots"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caselots": false
+        },
+        "mustMatch": "\"caselots\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caselots": true
+        },
+        "mustMatch": "\"caselots\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseLotsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caselots": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "caselots force (switch off): town with no such lots of its own; 40 cases: with a lot nobody can go to some, three lots and the right one first 40; no other lot left, 5 cases: three lots 5; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "caselots force (switch on): town with no such lots of its own; 40 cases: with a lot nobody can go to none, three lots and the right one first 40; no other lot left, 5 cases: three lots 5; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caselots result (switch off): would 124370=1, done 124371=0, errors 124372=0"
+        ],
+        "noMatch": [
+          "caselots result (switch off): would 124370=0, done 124371=0, errors 124372=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "caselots force (switch on): town with no such lots of its own; 40 cases: with a lot nobody can go to none, three lots and the right one first 40; no other lot left, 5 cases: three lots 5; verdict: FIXED"
+        ],
+        "noMatch": [
+          "caselots force (switch on): town with no such lots of its own; 40 cases: with a lot nobody can go to none, three lots and the right one first 40; no other lot left, 5 cases: three lots 5; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "caselots result (switch on): would 124370=0, done 124371=1, errors 124372=0"
+        ],
+        "noMatch": [
+          "caselots result (switch on): would 124370=0, done 124371=1, errors 124372=2",
+          "caselots result (switch on): would 124370=0, done 124371=0, errors 124372=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "caselots make (switch off): ready True"
+        ],
+        "noMatch": [
+          "caselots make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "caselots clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "caselots clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

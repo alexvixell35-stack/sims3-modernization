@@ -587,6 +587,11 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+PkmMascotHook.MarkHook,Sim,MarkUserDirectedClothingChange,PackMix3.cs,MarkOrig,no,no path to a yield in 1 overload(s),PackMix3,keep
+PkmSkateHook.ApproachHook,SkatingRink.Skate,ApproachRink,PackMix3.cs,ApproachOrig,yes,SkatingRink+Skate::ApproachRink > SkatableTerrain::RouteUpToSkatingLocation > .. 4 .. > StateMachineClient::RequestState,PackMix3,"keep, stub remap (SavedStacks.cs)"
+PkmGuestHook.SupervisedHook,Sim,IsSupervised,PackMix3.cs,SupervisedOrig,no,no path to a yield in 1 overload(s),PackMix3,keep
+PkmGuestHook.ChildHook,Sim,EnforceChildCurfew,PackMix3.cs,ChildOrig,yes,Sim::EnforceChildCurfew > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,PackMix3,"keep, stub remap (SavedStacks.cs)"
+PkmCaseHook.FindHook,OpportunityManager,FindValidTargets,PackMix3.cs,FindOrig,yes,OpportunityManager::FindValidTargets > Opportunity::AddOpportunityFx > .. 7 .. > StateMachineClient::RequestState,PackMix3,"keep, stub remap (SavedStacks.cs)"
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
