@@ -1,6 +1,6 @@
 # 12739. Two fixes that were not ready for the second thread (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `VenueIntensity.cs`, `NearVenue.cs`, `AutShadow.cs` and `ScoreThread.cs` (shared), all in `mods/ts3fixes/src`. Checks in `ScoreThreadChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-15a, multi-15b). Sources `VenueIntensity.cs`, `NearVenue.cs`, `AutShadow.cs` and `ScoreThread.cs` (shared), all in `mods/ts3fixes/src`. Checks in `ScoreThreadChecks.cs`. No tuning file changes, nothing new in a save.
 Both are faults of our own code. Mutation run: skipped.
 
 | Switch (both there before, both on) | New counters |
@@ -47,3 +47,14 @@ What they show: the hooks' two ways give the same numbers, and nothing shared is
 - `venueintensity-force`: simler90's core mod is installed in the harness, and its `GetIntensity` already reads the right column (found for #1839, docs/11500). With the switch off the answers were right and the check said WRONG. It now asks the installed body first and says NOBUG for that arm. The code on main before #1839 exchanges the two columns around that body too, which makes the answer wrong; the copies used here hold the right value in both columns, so the answer is right with either body.
 - `nearvenue-force`: none of the first 15 townspeople had two lots of one type that want him. It now looks at up to 80 and says how close it came.
 - Second run (`multi-15a`): `venueintensity-force` passed (NOBUG with the switch off, FIXED on). `nearvenue-force` still found at most one lot that wanted the same Sim: a lot that wants less than one more Sim throws dice once a day. For the length of the command the check now makes every throw a yes and then puts the numbers back.
+
+## Result (2027-01-01, run multi-15b (nearvenue) and multi-15a (venueintensity))
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `nearvenue` | The distance is missing in the scores the second thread would give: 4 of 4 lots wrong | All lots have the same number as on the game thread: 2 lowered, 2 raised, none handed back. A lot that is not the one being scored is handed back |
+| `venueintensity` | simler90 core is installed in the test game and reads the right column by itself: nothing wrong to see (NOBUG) | 100 questions with a second call in the middle of each: all answers right, the two columns never seen exchanged and unchanged afterwards |
+
+Forced: the second thread's way was asked on the game's thread; for the length of the command every lot's daily throw of the dice was a yes. Not shown: two real threads in it at once, and `venueintensity` in a game without simler90's core.

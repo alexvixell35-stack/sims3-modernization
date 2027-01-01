@@ -316930,7 +316930,7 @@
     "bug": "the fix for the exchanged venue columns writes to an object that a second thread reads (docs/12739)",
     "fix": "ts3fixes VenueIntensity.cs, ScoreThread.cs, AutShadow.cs: venueintensity on the second thread (default on, fix of our own code), docs/12739",
     "save": "any world",
-    "note": "Any town with a townsperson in it. Nobody moves. For the length of the command the world is read as Sunset Valley and then as Bridgeport. The second thread's way runs on the game's thread. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Any town with a townsperson in it. Nobody moves. For the length of the command the world is read as Sunset Valley and then as Bridgeport. The second thread's way runs on the game's thread. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-15a, multi-15b).",
     "expect": "Every venue type with two values is asked in both kinds of world, with a second call in the middle of each. off: the answers use the other world's value, BROKEN. on: both ways give the right one, the two fields are never seen exchanged and are the same afterwards, FIXED. With the code before 1 Jan 2027 the fields are seen exchanged and the answers are wrong, also with the switch on. The numbers of venue types depend on the Sim's traits.",
     "switches": [
       "venueintensity"
@@ -317095,7 +317095,7 @@
     "bug": "the second thread hands back every community lot because it cannot work out the distance (docs/12739)",
     "fix": "ts3fixes NearVenue.cs, ScoreThread.cs, AutShadow.cs: nearvenue on the second thread (default on, fix of our own code), docs/12739",
     "save": "any world",
-    "note": "Any town with two open community lots of one type, such as parks. Nobody moves, and the hour is only handed to the game's method. The second thread's way runs on the game's thread. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Any town with two open community lots of one type, such as parks. Nobody moves, and the hour is only handed to the game's method. The second thread's way runs on the game's thread. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-15a, multi-15b).",
     "expect": "off: the scores are the game's own, without the distance, BROKEN. on: the same numbers as on the game's thread, none handed back, FIXED. With the code before 1 Jan 2027 every such lot is handed back with the score unchanged, also with the switch on.",
     "switches": [
       "nearvenue"
