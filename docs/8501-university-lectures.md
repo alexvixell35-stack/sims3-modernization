@@ -23,10 +23,10 @@ Why `lecturestart` is off: each note taken gives 2 points of academic performanc
 
 - Cause: GivingLecture.CleanUp cancels every action of every student, and five minutes later EverybodyLeave.GoHomeAndQuit sends every student home, household Sims too; the lab does the second part.
 - When: Queue something for the Sim during the lecture: at the end hour it is gone, and he goes home.
-- Repair (1 Jan 2027, not yet run in game): a lab pushes a new action until it has ended, and that is after everyone is sent home. Until
+- Repair (1 Jan 2027, proven in game, run solo-1736r): a lab pushes a new action until it has ended, and that is after everyone is sent home. Until
   then the fix took this last action for an order of the player, so a household student without orders stayed on the lot after every lab.
   Now the lab's own actions do not count; EA's way home stands in the queue behind the action he is in.
-- Repair (1 Jan 2027, not yet run in game): the same after a lecture, when its last action (still on the way to the hall, or asking a
+- Repair (1 Jan 2027, proven in game, run solo-1736r): the same after a lecture, when its last action (still on the way to the hall, or asking a
   question) needed more than five minutes to stop. An action that is cancelled and only winds down is no order any more, and the actions
   of the lecture are remembered until everyone is sent home.
 - Fix: for a household Sim with orders in the queue only the actions the lecture itself pushed are cancelled, and he is not sent home five minutes later; he leaves the lecture (role, frozen motives, attendance event, first-lecture moodlet) as EA's end does it. A household Sim without orders goes home as before.
