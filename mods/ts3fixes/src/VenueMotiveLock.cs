@@ -157,11 +157,11 @@ namespace Ts3Fixes
                     ulong id = s.SimDescription == null ? 0UL : s.SimDescription.SimDescriptionId;
                     MetaAutonomyTuning t = MetaAutonomyManager.GetTuning(venueType);
                     if (t == null || !t.HasSpecialMotiveLockForNpcs) { sVmlOwn.Remove(id); return; }
-                    // put into the world by a load (no old lot, the kinds still frozen from before the save): nobody knows who froze them, so no
-                    // memory and EA's rule on leaving. An empty memory would mean "not frozen here" and they would stay frozen.
-                    if (oldLot == null && before.Count > 0) { sVmlOwn.Remove(id); return; }
                     List<CommodityKind> froze = new List<CommodityKind>();
                     foreach (CommodityKind k in VmlFrozenKinds(s.Motives)) if (!before.Contains(k)) froze.Add(k);
+                    // put into the world by a load (no old lot, every kind still frozen from before the save): nobody knows who froze them, so no
+                    // memory and EA's rule on leaving. An empty memory would mean "not frozen here" and they would stay frozen.
+                    if (oldLot == null && froze.Count == 0 && before.Count > 0) { sVmlOwn.Remove(id); return; }
                     sVmlOwn[id] = froze;
                 }
                 catch (ResetException) { throw; }

@@ -57,8 +57,8 @@ counter 29614), so a Sim frozen before the load is still restored as EA intends.
 
 Repaired 2027-01-01: the load itself puts the Sim on the venue again with no old lot, and the hook then stored an empty
 memory, because both kinds were frozen already. An empty memory means "not frozen by this lock", so after such a load a
-townsperson never got tired or dirty again once he had left. Now a Sim placed with no old lot and kinds already frozen gets
-no memory. Check: `VenueMotiveLockCheck loaded`, part of `venuemotivelock-force`. It empties the memory and calls EA's method
+townsperson never got tired or dirty again once he had left. Now a Sim placed with no old lot and every
+kind already frozen gets no memory. Check: `VenueMotiveLockCheck loaded`, part of `venuemotivelock-force`. It empties the memory and calls EA's method
 as a load does; a real save and load was not run.
 
 ## Counters
