@@ -34,7 +34,6 @@ namespace Ts3Fixes
     //   sellsculpture  EA's order twice: at a free station, and at one in use, where EA's walk ends with "no".
     //   nectartaste    EA's tasting, given to a townie at a rack with one bottle.
     //   foodwaiter     EA's own order step, again and again, with two machines and one waiter. Forced: the waiter's job, in memory only.
-    //   rideface       EA's own way to mount and to start a chat; the other woman is put behind the horse.
     //   shylook        EA's own number for every object in the room, as a Shy Sim and as one without traits.
     public static partial class Fixes
     {
@@ -125,7 +124,6 @@ namespace Ts3Fixes
         public static object SellSculptureCheck(string what) { return HthCheck("sellsculpture", what, kSsl, HthSale); }
         public static object NectarTasteCheck(string what) { return HthCheck("nectartaste", what, kNts, HthTaste); }
         public static object FoodWaiterCheck(string what) { return HthCheck("foodwaiter", what, kFwa, HthFood); }
-        public static object RideFaceCheck(string what) { return HthCheck("rideface", what, kRfc, HthRide); }
         public static object ShyLookCheck(string what) { return HthCheck("shylook", what, kShl, HthShy); }
 
         // ---- toystay
@@ -324,68 +322,6 @@ namespace Ts3Fixes
                 catch (Exception ex) { sHthSaid = "failed: " + ex.GetType().Name + " " + ex.Message + "; verdict: WRONG"; }
             }));
             return "orders begin True";
-        }
-
-        // ---- rideface
-
-        static string HthRide(string what, Sim me)
-        {
-            if (what == "make")
-            {
-                string no = HthWoman(me, false) ?? HthWoman(me, false) ?? HthWoman(me, true);
-                if (no != null) return no;
-                Relationship r = Relationship.Get(sHthSims[0], sHthSims[2], true);
-                r.LTR.SetLiking(80f);
-                Relationship.Get(sHthSims[0], sHthSims[1], true).LTR.SetLiking(60f);
-                InteractionInstance m = Sim.Mount.Singleton.CreateInstance(sHthSims[2], sHthSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                if (m == null || !m.Test()) return "the game does not let her mount: same household " + (sHthSims[0].Household == sHthSims[2].Household) + ", liking " + r.CurrentLTRLiking.ToString("0")
-                    + ", grown horse " + (sHthSims[2].IsHorse && sHthSims[2].SimDescription.AdultOrAbove) + ", asleep " + sHthSims[2].IsSleeping + ", pregnant " + sHthSims[2].SimDescription.IsPregnant + "; verdict: SETUP";
-                return "ready True";
-            }
-            Sim her = sHthSims[0], other = sHthSims[1], horse = sHthSims[2];
-            if (what == "mount")
-            {
-                InteractionInstance i;
-                return "she goes to the horse " + HthOrder(her, Sim.Mount.Singleton, horse, false, out i);
-            }
-            if (sHthStage == 0)
-            {
-                if (her.RidingPosture != null && her.CurrentInteraction != null) her.InteractionQueue.CancelAllInteractions();  // somebody spoke to her
-                if (her.RidingPosture == null || her.InteractionQueue.Count > 0 || horse.InteractionQueue.Count > 0) return "on the horse " + (her.RidingPosture != null) + ", her orders " + her.InteractionQueue.Count + ", the horse's " + horse.InteractionQueue.Count + ", doing " + (her.CurrentInteraction == null ? "nothing" : her.CurrentInteraction.GetType().Name) + "; verdict: SETUP";
-                // another way round at every try: behind her may be a wall of the house
-                if (sHthWas++ > 0) { Vector3 f = horse.ForwardVector; horse.SetForward(new Vector3(0.7071f * (f.x - f.z), 0f, 0.7071f * (f.x + f.z))); }
-                other.GreetSimOnLot(me.LotHome);
-                // Put there now, asked a step later: the game may not know her new room in the same step.
-                Vector3 back = horse.Position - 4f * horse.ForwardVector;
-                back.y = World.GetTerrainHeight(back.x, back.z);
-                other.SetPosition(back);
-                Vector3 to = horse.Position - back;  // she faces the rider: looking away she would walk round the horse first, and the rider faced her without any fix
-                to.y = 0f;
-                other.SetForward(to.Normalize());
-                sHthStage = 1;
-                return "the other woman was put behind her; verdict: SETUP";
-            }
-            if (sHthStage == 1)
-            {
-                sHthStage = 0;  // when something is not right she is put there again at the next look
-                if (her.RidingPosture == null || her.InteractionQueue.Count > 0 || horse.InteractionQueue.Count > 0) return "the rider is busy again; verdict: SETUP";
-                float far = her.GetDistanceToObject(other);
-                bool seen = her.PointIsInVisionCone(other.Position), near = her.CanBeInSameGroupTalkAsMe(other), back2 = other.CanBeInSameGroupTalkAsMe(her);
-                if (seen || far > 6f || !near || !back2) return "behind her " + !seen + ", distance " + far.ToString("0.0") + ", the game lets them chat from there " + near + " and " + back2 + ", same room " + (her.RoomId == other.RoomId) + ", the other sees her " + other.PointIsInVisionCone(her.Position) + ", both greeted " + her.IsGreetedOnLot(her.LotCurrent) + "/" + other.IsGreetedOnLot(other.LotCurrent) + "; verdict: SETUP";
-                sRfcAsked = 0;
-                // the entry a rider gets in the menu
-                if (!HthOrder(her, new MountedSocialInteractionA.MountedSocialDefinition("Chat", new string[0], null, false, false), other, false, out sHthOne)) return "the chat was not taken; verdict: SETUP";
-                sHthStage = 2;
-                return "the other woman stands behind her, chat ordered; verdict: SETUP";
-            }
-            if (sRfcAsked < 2)
-            {
-                if (sRfcAsked == 0 && HthBusy(her, sHthOne)) return "the chat has not begun; verdict: SETUP";
-                sHthStage = 0;
-                return "the chat ended before it began, asked " + sRfcAsked + ", why " + her.ExitReason + ", on the horse " + (her.RidingPosture != null) + ", distance " + her.GetDistanceToObject(other).ToString("0.0")
-                    + ", the other does " + (other.CurrentInteraction == null ? "nothing" : other.CurrentInteraction.GetType().Name) + "; verdict: SETUP";
-            }
-            return "chat agreed from 4 metres behind the horse, she faces the other woman " + (sRfcAsked == 3) + "; verdict: " + (sRfcAsked == 3 ? "FIXED" : "BROKEN");
         }
 
         // ---- shylook

@@ -1,7 +1,7 @@
-# 12677. Toys that leave with a guest, and five more slips around the house (2027-01-01)
+# 12677. Toys that leave with a guest, and four more slips around the house (2027-01-01)
 
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/HomeThings.cs` (checks: `HomeThingsChecks.cs`). No tuning file changes, nothing new in a save.
-Six bugs of the game. Mutation run: skipped.
+Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -9,7 +9,6 @@ Six bugs of the game. Mutation run: skipped.
 | `sellsculpture` | on | 121970-121972: sales without a walk or a piece (off) / refused (on) / errors |
 | `nectartaste` | on | 121980-121983: tastings that lost the bottle (off) / kept it (on) / errors / bottles taken back after a broken-off tasting |
 | `foodwaiter` | on | 121990-121992: orders lost though a waiter was there (off) / saved (on) / errors |
-| `rideface` | on | 122000-122003: chats with the back to the other Sim (off) / horse turned (on) / errors / horse not free or could not turn, chat as before |
 | `shylook` | on | 122010-122012: objects worth a look left out (off) / counted as for everyone else (on) / errors |
 
 ## toystay
@@ -36,20 +35,16 @@ Left alone: what the player orders a Sim of his own to take, a guest's own toy, 
 
 `FutureFoodSynthesizer.SetupWaiterInteraction` draws as many times as there are machines, and may draw the same one again. With two machines and one waiter a quarter of the orders is lost after the Sim has sat down. Now it draws again when it hit only machines without a waiter. This sits beside `synthwaiter` (docs/12326), which is about the seat and the plate and does not touch this method.
 
-## rideface
-
-Before a chat the game asks whether the Sims face each other (`Sim.CanBeInSameGroupTalkAsMe`). For a rider it asks about the place of his own horse, which is always in view. So within 6 metres he chats with his back to the other.
-
-The question itself also decides whether a running chat goes on, so it stays as it is. Instead the horse turns on the spot once, just before the chat, also for a rider who is spoken to. It gets the game's own order to stand still for that, but only when it has nothing else to do. As soon as that order runs it is cut loose from the chat, and it ends after the turn, so what happens to the horse no longer ends the chat.
-
-The rider waits at most one Sim minute for a busy horse and one more for the order to begin, because whoever asked waits only 15 for an answer. If the horse is not free by then or cannot turn, they chat as before. There is no second try and no longer way.
-
 ## shylook
 
 `LookAtManager.LookAtPriority` leaves out everyone who is not a friend of a Shy Sim. An object is nobody's friend, so a Shy Sim looks at no television, painting or fire. The rule for people stays; for objects the same number is worked out as for everyone else.
 
+## Left out: a rider who chats with the back turned
+
+Within 6 metres a rider starts a chat with the back to the other Sim, because `Sim.CanBeInSameGroupTalkAsMe` asks about the place of his own horse. A try to turn the horse first did not work in the game (run solo-2389d: the rider still looked away when the chat began), so it is not part of this change. Counters 122000-122009 are unused.
+
 ## Test
 
-`toystay-force`, `sellsculpture-force`, `nectartaste-force`, `foodwaiter-force`, `rideface-force`, `shylook-force`. Each makes its own Sims, gives the game's own orders and reads what came of it. The case where a sale is cancelled by hand is not tested by itself: the check uses a station in use, which ends the walk with the same answer. The soccer and catch balls, a toy that stood on a table, and a rider who is spoken to are not tested.
+`toystay-force`, `sellsculpture-force`, `nectartaste-force`, `foodwaiter-force`, `shylook-force`. Each makes its own Sims, gives the game's own orders and reads what came of it. The case where a sale is cancelled by hand is not tested by itself: the check uses a station in use, which ends the walk with the same answer. The soccer and catch balls and a toy that stood on a table are not tested.
 
 Not covered: a toy in a guest's hands when you save and load goes home with him. So does a catch ball that the game hands to another visitor because the first one left the world in mid-game. Toys already lost do not come back.

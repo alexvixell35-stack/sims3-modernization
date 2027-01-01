@@ -17520,7 +17520,7 @@
       "from": 12677,
       "to": 12677,
       "by": "homethings",
-      "what": "toystay, sellsculpture, nectartaste, foodwaiter, rideface, shylook",
+      "what": "toystay, sellsculpture, nectartaste, foodwaiter, shylook",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 121960,
       "to": 122019,
       "by": "homethings",
-      "what": "toystay 121960-121962, sellsculpture 121970-121972, nectartaste 121980-121982, foodwaiter 121990-121992, rideface 122000-122002, shylook 122010-122012",
+      "what": "toystay 121960-121962, sellsculpture 121970-121972, nectartaste 121980-121982, foodwaiter 121990-121992, shylook 122010-122012",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     }

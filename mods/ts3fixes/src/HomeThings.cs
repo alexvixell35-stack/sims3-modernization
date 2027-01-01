@@ -27,13 +27,12 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // Six slips around the house (docs/12677), all ON by default (EA bugs). No tuning change, nothing new in a save.
+    // Five slips around the house (docs/12677), all ON by default (EA bugs). No tuning change, nothing new in a save.
     // toystay: a toy taken from the floor ends in the pocket of whoever played with it. A guest took the hacky sack or the ball home; a pet stone was
     //   destroyed, because the game destroys most things that go to a Sim who is not played. He plays as before and the toy is put down after it.
     // sellsculpture: the order does not look whether the walk succeeded, nor whether the piece is still there.
     // nectartaste: the bottle for a tasting was given to a Sim who is not played in the way that destroys it, and the tasting had none.
     // foodwaiter: the order draws a food synthesizer as often as there are machines, and can draw only those without a waiter.
-    // rideface: before a chat a rider asks whether he faces his own horse, not the other Sim.
     // shylook: a Shy Sim is not to look at people who are not friends; the test forgot that an object is nobody's friend either.
     public static partial class Fixes
     {
@@ -41,7 +40,6 @@ namespace Ts3Fixes
         const int kSsl = 121970;  // sales without a walk or a piece (off) / refused (on) / errors
         const int kNts = 121980;  // tastings that lost the bottle (off) / that kept it (on) / errors / bottles taken back after a broken-off tasting
         const int kFwa = 121990;  // orders lost though a waiter was there (off) / saved (on) / errors
-        const int kRfc = 122000;  // chats with the back to the other Sim (off) / horse turned (on) / errors / not free or could not turn, chats as before
         const int kShl = 122010;  // objects worth a look that were left out (off) / looked at like by everyone else (on) / errors
         const BindingFlags kHthAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -50,9 +48,8 @@ namespace Ts3Fixes
         delegate float ShlOf(GameObject candidate);
 
         static readonly Type sTtyStone = typeof(PetStone).GetNestedType("Play", kHthAll), sTtyPick = typeof(PlayCatchObject).GetNestedType("PlayCatchPickUpBall", kHthAll),
-            sSslSell = typeof(SculptingStation).GetNestedType("Sell", kHthAll), sRfcAnswer = typeof(Sim).GetNestedType("GroupChatBWhileMounted", kHthAll);
+            sSslSell = typeof(SculptingStation).GetNestedType("Sell", kHthAll);
         static readonly FieldInfo sTtyDropped = sTtyStone == null ? null : sTtyStone.GetField("mDroppedRock", kHthAll),
-            sRfcSlaveA = typeof(MountedSocialInteractionA).GetField("mHorseInteraction", kHthAll), sRfcSlaveB = sRfcAnswer == null ? null : sRfcAnswer.GetField("mHorseInteraction", kHthAll),
             sShlOwner = typeof(LookAtManager).GetField("mOwner", kHthAll), sShlInvalid = typeof(LookAtManager).GetField("mCurrentObjectIsInvalid", kHthAll),
             sShlBefore = typeof(LookAtManager).GetField("mLastEnvironmentLookAt", kHthAll), sShlPrio = typeof(LookAtManager).GetField("mEnvironmentPriority", kHthAll),
             sShlBehind = typeof(LookAtManager).GetField("sProportionLostForObjectsBehindYou", kHthAll), sShlRecent = typeof(LookAtManager).GetField("sProportionOfScoreLostIfRecentlySeen", kHthAll),
@@ -81,12 +78,6 @@ namespace Ts3Fixes
                 Patch(typeof(NectarRack.TasteNectar), "Run", Type.EmptyTypes, typeof(NtsHook), "TasteHook", "TasteOrig");
             Patch(typeof(FutureFoodSynthesizer), "SetupWaiterInteraction", new Type[] { typeof(Sim), typeof(TableDining), typeof(string), typeof(Recipe), typeof(string[]), typeof(Recipe.MealDestination), typeof(Recipe.MealQuantity),
                 typeof(Recipe.MealRepetition), typeof(ChairDining) }, typeof(FwaHook), "OrderHook", "OrderOrig");
-            if (sRfcSlaveA == null || sRfcSlaveB == null) AppliedLog().Add("rideface: not found: mHorseInteraction of MountedSocialInteractionA or Sim+GroupChatBWhileMounted");
-            else
-            {
-                Patch(typeof(MountedSocialInteractionA), "PreRegisterGroupTalk", Type.EmptyTypes, typeof(RfcAskHook), "ReadyHook", "ReadyOrig");
-                Patch(sRfcAnswer, "PreRegisterGroupTalk", Type.EmptyTypes, typeof(RfcAnswerHook), "ReadyHook", "ReadyOrig");
-            }
             if (sShlOwner == null || sShlInvalid == null || sShlBefore == null || sShlPrio == null || sShlBehind == null || sShlRecent == null || sShlLong == null || sShlSeen == null || sShlFar == null || sShlTune == null)
                 AppliedLog().Add("shylook: not found: a member of LookAtManager");
             else Patch(typeof(LookAtManager), "LookAtPriority", new Type[] { typeof(GameObject), typeof(bool) }, typeof(ShlHook), "PriorityHook", "PriorityOrig");
@@ -440,92 +431,6 @@ namespace Ts3Fixes
                 }
             }
             public static bool OrderOrig(Sim actor, TableDining target, string text, Recipe recipe, string[] path, Recipe.MealDestination to, Recipe.MealQuantity many, Recipe.MealRepetition again, ChairDining chair) { return false; } // receives FutureFoodSynthesizer.SetupWaiterInteraction
-        }
-
-        // ---- rideface
-
-        static int sRfcAsked;  // for the check, the last rider who asked: 0 nobody, 1 no chat, 2 a chat with the back turned, 3 face to face
-
-        static Vector3 RfcPlace(Sim s) { return s.RidingPosture == null ? s.Position : s.RidingPosture.Container.Position; }
-
-        // The horse turns on the spot, once. For that it gets EA's own order to stand still for a chat on horseback, but only when it has nothing else to do, and the order is
-        // cut loose from the chat as soon as it runs: what happens to the horse then no longer ends the chat. All waiting together is at most 2 Sim minutes, because whoever
-        // asked waits only 15 for the answer.
-        static void RfcTurn(InteractionInstance i, Sim rider, Sim other, FieldInfo slave)
-        {
-            int[] c = PatchCounters();
-            Sim horse = null;
-            MountedSlaveSocialInteraction s = null;
-            try
-            {
-                if (rider == null || other == null || rider.RidingPosture == null || rider.PointIsInVisionCone(RfcPlace(other))) return;
-                if (!ShortcutOn("rideface")) { c[kRfc]++; return; }
-                horse = rider.RidingPosture.Container as Sim;
-                if (horse == null || horse.InteractionQueue == null) return;
-                if (slave.GetValue(i) == null)  // else EA has just ridden nearer and the horse stands still already
-                {
-                    DateAndTime since = SimClock.CurrentTime();
-                    while (horse.InteractionQueue.Count > 0) if (!RfcWait(rider, since)) { c[kRfc + 3]++; return; }
-                    MountedSlaveSocialInteraction n = MountedSlaveSocialInteraction.SocialSingleton.CreateInstance(rider, horse, i.GetPriority(), i.Autonomous, i.CancellableByPlayer) as MountedSlaveSocialInteraction;
-                    if (n == null || !horse.InteractionQueue.AddNext(n)) { c[kRfc + 3]++; return; }
-                    s = n;
-                    s.RiderInteraction = i;  // EA asks for it when the order begins
-                    rider.LoopIdle();
-                    since = SimClock.CurrentTime();
-                    while (horse.InteractionQueue.RunningInteraction != s) if (!horse.InteractionQueue.HasInteraction(s) || !RfcWait(rider, since)) { c[kRfc + 3]++; return; }
-                    s.RiderInteraction = null;
-                }
-                if (rider.RidingPosture == null) return;
-                Route r = horse.CreateRouteTurnToFace(RfcPlace(other));
-                r.ExecutionFromNonSimTaskIsSafe = true;
-                r.DoRouteFail = false;
-                if (!horse.DoRoute(r)) horse.RemoveExitReason(ExitReason.RouteFailed);  // else EA's order for the horse would end the chat
-                c[rider.RidingPosture != null && rider.PointIsInVisionCone(RfcPlace(other)) ? kRfc + 1 : kRfc + 3]++;
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { c[kRfc + 2]++; }
-            finally { if (s != null) RfcLetGo(horse, s); }
-        }
-
-        static bool RfcWait(Sim rider, DateAndTime since)
-        {
-            if (rider.RidingPosture == null || rider.HasExitReason(ExitReason.Default) || SimClock.ElapsedTime(TimeUnit.Minutes, since) > 1f) return false;
-            Simulator.Sleep(0u);
-            return true;
-        }
-
-        // Our order for the horse ends, also when the rider is reset meanwhile. Nothing here waits.
-        static void RfcLetGo(Sim horse, MountedSlaveSocialInteraction s)
-        {
-            s.RiderInteraction = null;
-            if (horse.HasBeenDestroyed || horse.InteractionQueue == null) return;
-            if (horse.InteractionQueue.RunningInteraction == s) horse.AddExitReason(ExitReason.Finished);
-            else if (horse.InteractionQueue.HasInteraction(s)) horse.InteractionQueue.CancelInteraction(s, false);
-        }
-
-        public class RfcAskHook
-        {
-            public bool ReadyHook()
-            {
-                bool r = ReadyOrig();
-                MountedSocialInteractionA i = (MountedSocialInteractionA)(object)this;
-                if (r) RfcTurn(i, i.Actor, i.Target, sRfcSlaveA);
-                sRfcAsked = r ? i.Actor != null && i.Target != null && i.Actor.PointIsInVisionCone(RfcPlace(i.Target)) ? 3 : 2 : 1;
-                return r;
-            }
-            public bool ReadyOrig() { return false; } // receives MountedSocialInteractionA.PreRegisterGroupTalk
-        }
-
-        public class RfcAnswerHook : Interaction<Sim, Sim>
-        {
-            protected override bool Run() { return false; } // never used
-            public bool ReadyHook()
-            {
-                bool r = ReadyOrig();
-                if (r) RfcTurn(this, Actor, Target, sRfcSlaveB);
-                return r;
-            }
-            public bool ReadyOrig() { return false; } // receives Sim.GroupChatBWhileMounted.PreRegisterGroupTalk
         }
 
         // ---- shylook

@@ -544,8 +544,6 @@ SslHook.SellHook,sSslSell,Run,HomeThings.cs,SellOrig,?,not found in the index: s
 NtsServeHook.EndHook,NectarBottle.ServeNectar,Cleanup,HomeThings.cs,EndOrig,yes,NectarBottle+ServeNectar::Cleanup > InteractionInstance::Cleanup > .. 2 .. > StateMachineClient::RequestState,HomeThings,"keep, stub remap (SavedStacks.cs)"
 NtsHook.TasteHook,NectarRack.TasteNectar,Run,HomeThings.cs,TasteOrig,yes,NectarRack+TasteNectar::Run > NectarRack::AnimateGetBottle > StateMachineClient::RequestState,HomeThings,"keep, stub remap (SavedStacks.cs)"
 FwaHook.OrderHook,FutureFoodSynthesizer,SetupWaiterInteraction,HomeThings.cs,OrderOrig,yes,FutureFoodSynthesizer::SetupWaiterInteraction > StateMachineClient::RequestState,HomeThings,"keep, stub remap (SavedStacks.cs)"
-RfcAskHook.ReadyHook,MountedSocialInteractionA,PreRegisterGroupTalk,HomeThings.cs,ReadyOrig,yes,MountedSocialInteractionA::PreRegisterGroupTalk > Simulator::Sleep,HomeThings,"keep, stub remap (SavedStacks.cs)"
-RfcAnswerHook.ReadyHook,sRfcAnswer,PreRegisterGroupTalk,HomeThings.cs,ReadyOrig,?,not found in the index: sRfcAnswer::PreRegisterGroupTalk,HomeThings,"keep, stub remap (SavedStacks.cs)"
 ShlHook.PriorityHook,LookAtManager,LookAtPriority,HomeThings.cs,PriorityOrig,yes,LookAtManager::LookAtPriority > RockGemMetalBase::GetLookAtInterestingness > .. 3 .. > StateMachineClient::RequestState,HomeThings,"keep, stub remap (SavedStacks.cs)"
 LftLearnHook.LearnHook,Relationship,ConsiderLearningAboutTargetSim,Leftovers.cs,LearnOrig,?,not recomputed (no call graph here),Leftovers,"keep, stub remap (SavedStacks.cs)"
 LsfGhostHook.GhostHook,Urnstone,GhostToSim,LifeStageFix.cs,GhostOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"

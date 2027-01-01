@@ -1158,7 +1158,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSellSculpture value="True" />
     <kNectarTaste value="True" />
     <kFoodWaiter value="True" />
-    <kRideFace value="True" />
     <kShyLook value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
