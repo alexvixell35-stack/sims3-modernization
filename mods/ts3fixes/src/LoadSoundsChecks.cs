@@ -38,6 +38,7 @@ namespace Ts3Fixes
         static WashingMachine sLsWasher;
 
         static Sim sLsWho;
+        static string sLsAt = "";  // how far the set-up came
 
         // The selected Sim, or a grown one of the household when a child is selected. The same one until "clean".
         static Sim LsWho()
@@ -69,7 +70,11 @@ namespace Ts3Fixes
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + "; verdict: SETUP"; }
+            catch (Exception ex)
+            {
+                string at = ex.StackTrace ?? "";
+                line += "failed: " + ex.GetType().Name + ", at " + sLsAt + "; verdict: SETUP; " + (at.Length > 900 ? at.Substring(0, 300) + " ... " + at.Substring(at.Length - 500) : at).Replace("\n", " ");
+            }
             DiagLine(line);
             return line;
         }
@@ -242,10 +247,13 @@ namespace Ts3Fixes
         {
             if (what == "make")
             {
+                sLsAt = "search";
                 foreach (WashingMachine w in Sims3.Gameplay.Queries.GetObjects<WashingMachine>()) if (w.LotCurrent == me.LotHome && (w.IsUsable || sLsWashState.GetValue(w).ToString() == "Running")) { sLsWasher = w; break; }
                 if (sLsWasher == null) return "no free washing machine on the home lot";
                 // the second arm finds the wash of the first one still running
+                sLsAt = "start of the wash, state " + sLsWashState.GetValue(sLsWasher);
                 if (sLsWasher.IsUsable) ((LsSimFn)Bind(typeof(LsSimFn), sLsWasher, typeof(WashingMachine).GetMethod("StartWashCycle", kInstAll)))(me);
+                sLsAt = "alarms, state " + sLsWashState.GetValue(sLsWasher);
                 // a wash takes half an hour, too short for both arms: its end comes a day later, and it does not begin to shake
                 FieldInfo end = typeof(WashingMachine).GetField("mWashCycleAlarmHandle", kInstAll), shake = typeof(WashingMachine).GetField("mShakeViolentlyAlarmHandle", kInstAll);
                 AlarmTimerCallback stop = (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), sLsWasher, typeof(WashingMachine).GetMethod("StopWashCycle", kInstAll));
@@ -255,6 +263,7 @@ namespace Ts3Fixes
                 AlarmHandle later = sLsWasher.AddAlarm(1f, TimeUnit.Days, stop, "Ts3Fixes.LoadSounds check", AlarmType.AlwaysPersisted);
                 sLsWasher.AlarmWillYield(later);
                 end.SetValue(sLsWasher, later);
+                sLsAt = "end";
                 return "state " + sLsWashState.GetValue(sLsWasher);
             }
             if (sLsWasher == null) return "nothing was set up; verdict: SETUP";
