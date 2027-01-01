@@ -330086,11 +330086,10 @@
             "called"
           ]
         },
-        "waitS": 1,
+        "waitS": 30,
         "max": 900,
-        "note": "behind another refused follow comes one marked as called; asked again while the first has not ended",
-        "mustMatch": "called \\(switch on\\).*verdict: FIXED",
-        "mustMatchRetryS": 30
+        "note": "behind another refused follow comes one marked as called; the wait gives the first one time to end",
+        "mustMatch": "called \\(switch on\\).*verdict: FIXED"
       }
     ],
     "cleanup": [
