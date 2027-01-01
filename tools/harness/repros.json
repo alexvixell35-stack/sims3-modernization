@@ -316930,7 +316930,7 @@
     "bug": "on a trip the real estate window sells ordinary houses, and the move there swaps them for the base camp (docs/12724)",
     "fix": "ts3fixes FiveLeft.cs: triphouses (default on, EA bug fix), docs/12724",
     "save": "any world",
-    "note": "A home town with a free house or lot; the selected Sim has a home there. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A home town with a free house or lot; the selected Sim has a home there. Source FiveLeft.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "The game's two lists at home and with the game believing to be in Oasis Landing. off: houses are for sale and the owned one is offered for the move, BROKEN. on: neither, FIXED. Both arms: both lists are full at home, and venues stay.",
     "switches": [
       "triphouses"
@@ -317121,7 +317121,7 @@
     "bug": "Try for Baby in the time machine brings no child when only the father has a machine (docs/12724)",
     "fix": "ts3fixes FiveLeft.cs: machinebaby (default on, EA bug fix), docs/12724",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, a town with a free lot, the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, a town with a free lot, the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "The game's own alarm step for a father with a time machine at home and a mother without one. off: no child, BROKEN. on: one child in the mother's family, FIXED. Both arms: the alarm is over.",
     "switches": [
       "machinebaby"
@@ -317436,7 +317436,7 @@
     "bug": "everybody watching an arcade game walks off when a second order for the machine is taken back (docs/12724)",
     "fix": "ts3fixes FiveLeft.cs: arcadewatchers (default on, EA bug fix), docs/12724",
     "save": "any world",
-    "note": "University Life (EP9) installed for the arcade machine and table; the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed for the arcade machine and table; the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "One plays, one watches; the player's second order is cancelled, then another Sim's is refused. Then the other Sim plays and the first one's next order is refused. At both kinds of machine. off: the watcher is sent away all three times, BROKEN. on: he stays, and the player's moodlet stays paused as long as he plays, FIXED. Both arms: the moodlet of the Sim who no longer plays runs again, and the watcher is sent away when the game is over.",
     "switches": [
       "arcadewatchers"
@@ -317713,7 +317713,7 @@
     "bug": "a hopscotch game never ends, or ends too early, when somebody leaves (docs/12724)",
     "fix": "ts3fixes FiveLeft.cs: hopscotchleave (default on, EA bug fix), docs/12724",
     "save": "any world",
-    "note": "Generations (EP4) installed for the hopscotch court; the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed for the hopscotch court; the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "The end of a turn in four games: nobody leaves, A leaves late, A leaves early, two leave. off: the second goes on, the third ends at once with A as winner, BROKEN. on: B wins the second, the third goes on, the last is void, FIXED. Both arms: the first ends with B as winner.",
     "switches": [
       "hopscotchleave"
@@ -317990,7 +317990,7 @@
     "bug": "a pupil at boarding school is not sent home when the last parent dies and a roommate lives in the house (docs/12724)",
     "fix": "ts3fixes FiveLeft.cs: lastparentpupil (default on, EA bug fix), docs/12724",
     "save": "any world",
-    "note": "Generations (EP4) installed, the selected Sim has a home. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, the selected Sim has a home. Source FiveLeft.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "The game's own question for a family of two grown-ups and a pupil. off: with the parent dead and only a roommate left the pupil stays at school, BROKEN. on: comes home, FIXED. Both arms: stays at school while a grown-up of the family is alive.",
     "switches": [
       "lastparentpupil"

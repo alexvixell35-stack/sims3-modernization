@@ -1,6 +1,6 @@
 # 12724. Five small ones left over (2027-01-01)
 
-Status: built from code. `arcadewatchers`, `hopscotchleave` and `lastparentpupil` passed their forced tests in game on 2027-01-01 (off BROKEN, on FIXED); `triphouses` and `machinebaby` have NO VERDICT yet, their tests stopped at the set-up and were repaired. Sources `mods/ts3fixes/src/FiveLeft.cs` and `FiveLeftChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-05a). Sources `mods/ts3fixes/src/FiveLeft.cs` and `FiveLeftChecks.cs`. No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -32,3 +32,17 @@ Not covered: with no time machine at either parent's home (a try at a friend's h
 ## Test
 
 `triphouses-force`, `machinebaby-force`, `arcadewatchers-force`, `hopscotchleave-force` and `lastparentpupil-force`. Test Sims, the time machine, the arcade machine and table and the hopscotch court are made on the home lot and taken away again; nobody else can use these objects. Each runs the game's own code in one step; the state before it (the world the game believes to be in, the homes, who plays, who has hopped, the mark of the dead parent) is set for that step only. No natural game, trip or death is played. The two families of `machinebaby-force` are in the game's list of households until they are taken away: only there the game finds the parents. `triphouses-force` and `machinebaby-force` first wait until the game lets a family move in; it refuses while the Grim Reaper is at the home.
+
+## Result (2027-01-01, run multi-05a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `triphouses` | With the game believing to be in Oasis Landing, 37 houses are for sale and the owned one is offered for the move | None for sale and none offered. The 23 other places stay. At home nothing changes |
+| `machinebaby` | The day comes and there is no child | One child, teen or older, in the mother's family |
+| `arcadewatchers` | The watcher is sent away when a second order is cancelled or refused, at both kinds of machine | The watcher stays until the game is over |
+| `hopscotchleave` | A leaves after his hop: the game goes on. A leaves before it: over at once, A wins | Over after the last hop, B wins. A leaves before it: the others play on |
+| `lastparentpupil` | Parent dead, a roommate left: the pupil stays at school | The pupil comes home. With another grown-up of the family left, the pupil stays in both |
+
+Forced: each case was set up by hand and the game's own code was called. No real trip was made.
