@@ -233,6 +233,7 @@ namespace Ts3Fixes
     // (rule 12-27, SgWriteJudge); it is logged and counted. Rules: CloudedSaveGuardCore.
     public static partial class Fixes
     {
+        static bool sSgFailOnce;   // harness only (saveguard-fail-once): the first retry of the save ends the refusal
         static bool sSgOff, sSgFailIn, sSgThrow;   // harness only (saveguard-off / -fail / -throw), cleared by saveguard-on; every save logs them
         static ulong sKoLot;   // harness only (saveguard-keepout:<lot>): every page-in of this lot is refused, in a save or not; 0 = off, cleared by saveguard-on
         static ulong sSgHalf;   // harness only (saveguard-half:<lot>): the next page-in of this re-clouded lot loses every third object
@@ -1008,6 +1009,7 @@ namespace Ts3Fixes
                     else if (CbIndex(id) >= 0 && id != sSpiFlight) SgWaited(id);
                 }
                 left = SgRetryLeft(); tries++;
+                if (sSgFailOnce) sSgFailOnce = sSgFailIn = false;
             }
             if (left > 0 && (travel || sSgMove || sThLast)) left = SgLastTry(paged);
             else if (left > 0 && SgOutAsked(SgOut())) left = SgLastTry(paged);   // sec. 233: a doubled spawn is better than no save
@@ -1678,7 +1680,8 @@ namespace Ts3Fixes
         static string SgOp(string op)
         {
             if (op == "saveguard-off") sSgOff = true;
-            else if (op == "saveguard-fail") sSgFailIn = true;
+            else if (op == "saveguard-fail") { sSgFailIn = true; sSgFailOnce = false; }
+            else if (op == "saveguard-fail-once") sSgFailIn = sSgFailOnce = true;
             else if (op == "saveguard-on") { sSgOff = sSgFailIn = sSgThrow = false; sSgHalf = sKoLot = 0; }
             else if (op == "saveguard-throw")
             {

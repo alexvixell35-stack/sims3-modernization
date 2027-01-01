@@ -30,7 +30,7 @@ const SAVE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/, WORLD = /^[A-Za-z0-9][A-Za-z0-
 export type Counts = { total: number; names: Record<string, number> };
 export type LotStore = Map<string, Counts>;
 type Answer = { ok: boolean; result?: string; error?: string };
-type Args = { name?: string; world?: string; lot?: string; label?: string; hollow?: boolean; same?: string; lost?: string; only?: string; except?: string; randWas?: string; randNow?: string; maxS?: number; show?: string; fold?: string };
+type Args = { name?: string; world?: string; lot?: string; label?: string; hollow?: boolean; same?: string; lost?: string; only?: string; except?: string; randWas?: string; randNow?: string; maxS?: number; show?: string; fold?: string; ignore?: string };
 
 const count = (names: string[], total = names.length): Counts => { const n: Record<string, number> = {}; for (const x of names) n[x] = (n[x] ?? 0) + 1; return { total, names: n }; };
 const fewer = (was: Counts, now: Counts): string[] => [
@@ -61,6 +61,9 @@ export function judge(cmd: string, a: Args, now: Counts, store: LotStore): Answe
   const rand = (x: Counts, t?: string): Counts => { if (t === undefined) return x; const n = { ...x.names }; for (const [, k, v] of t.matchAll(/(0x[0-9A-F]{16}):(\d+)/g)) if (k in n) n[k] = Math.max(0, n[k] - Number(v)); return { total: Object.values(n).reduce((p, q) => p + q, 0), names: n }; };
   if ((a.randWas === undefined) !== (a.randNow === undefined)) return { ok: false, error: `${cmd}: randWas and randNow go together` };
   [was, now] = [rand(pick(was), a.randWas), rand(pick(now), a.randNow)];
+  // ignore (regex): names matching it are not compared (a car of a lived-in home drives off)
+  const kept = (c: Counts): Counts => { if (!a.ignore) return c; const re = new RegExp(a.ignore), n = Object.fromEntries(Object.entries(c.names).filter(([k]) => !re.test(k))); return { ...c, total: Object.values(n).reduce((p, q) => p + q, 0), names: n }; };
+  [was, now] = [kept(was), kept(now)];
   // fold (regex, same only): names matching it count as ONE class on both sides (at load the live names of planted HarvestPlant become Big Ol' Tree / Ground Vines; the script classes in the file stay the same, rerun11); the sum may not shrink
   const folded = (c: Counts): Counts => { if (!a.fold || a.same === undefined) return c; const re = new RegExp(a.fold), n: Record<string, number> = {}; for (const [k, v] of Object.entries(c.names)) { const key = re.test(k) ? '<folded>' : k; n[key] = (n[key] ?? 0) + v; } return { total: c.total, names: n }; };
   const [wasF, nowF] = [folded(was), folded(now)];
@@ -124,6 +127,8 @@ if (process.argv[1]?.endsWith('lot-check.ts') && process.argv[2] === '--self-tes
   assert.equal(judge('save_lot', { same: 'ref' }, c({ Bed: 2, Sofa: 1, Lamp: 5, Leaf: 1 }), st).result, 'save_lot same=yes objects=9 of 8 more=2');
   assert.equal(judge('save_lot', { same: 'ref' }, c({ Bed: 1, Sofa: 1, Lamp: 6 }), st).error, 'save_lot same=NO objects=8 of 8 more=1: fewer Bed 2->1; more Lamp 5->6', 'a swap keeps the total, the name shows it');
   assert.match(judge('save_lot', { same: 'ref' }, c({}), st).error!, /same=NO objects=0 of 8/);
+  assert.equal(judge('save_lot', { same: 'ref', ignore: '^Sofa$' }, c({ Bed: 2, Lamp: 5 }), st).result, 'save_lot same=yes objects=7 of 7 more=0');
+  assert.match(judge('save_lot', { same: 'ref', ignore: '^Sofa$' }, c({ Bed: 1, Lamp: 5 }), st).error!, /same=NO objects=6 of 7/);
   assert.equal(judge('save_lot', { lost: 'ref' }, c({}), st).result, 'save_lot lost=yes objects=0 of 8');
   assert.equal(judge('save_lot', { lost: 'ref' }, c({ Lamp: 4 }), st).result, 'save_lot lost=no objects=4 of 8');
   // lot "all": the names are lot ids; a lot without objects shows in the label line, a shorter one in the lost line

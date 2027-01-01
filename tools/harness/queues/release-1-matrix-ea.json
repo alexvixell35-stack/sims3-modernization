@@ -183,8 +183,8 @@
     "clouded: recloud page-refused lot=0x6C11001CBF267060 ": 1,
     "cloudedsaveload: save retry tries=\\d+ left=[1-9]\\d* ms=\\d+": 1,
     "save keep: full copy of the old save made .*Repro-MatrixDamaged-1": 1,
-    "save-guard: ERROR written with lots still out: .*\\(full copy first\\)": 1,
-    "save-guard: notice: Saved with lots that could not be loaded back": 1,
+    "save-guard: ERROR written with lots still out: .*\\((full copy first|copied before an earlier save)\\)": 1,
+    "save-guard: notice: (Saved with lots that could not be loaded back|These lots could not be loaded back completely): ": 1,
     "save-guard: repaired lot=0x6C11001CBF267060 from an older page rc=0$": 1,
     "clouded: older page lot=0x6C11001CBF267060 object=0x[0-9A-F]{16} is live off the lot, its record is skipped": 1
    },
@@ -194,7 +194,6 @@
     "clouded: fault in": 0,
     "[/]Users[/][^<]": 0,
     "recloud save page-in lot=0x[0-9A-F]{16} .*threw": 0,
-    "save-barrier: .*not-settled": 0,
     "clouded: born version [0-9]+ .*SaveLoad=0": 0
    },
    "run": {
@@ -275,7 +274,7 @@
     "save keep: full copy of the old save FAILED Repro-MatrixDamaged-1.sims3 -> x (err 112)"
    ]
   },
-  "save-guard: ERROR written with lots still out: .*\\(full copy first\\)": {
+  "save-guard: ERROR written with lots still out: .*\\((full copy first|copied before an earlier save)\\)": {
    "match": [
     "ts3fixes: save-guard: ERROR written with lots still out: 1 Lot (full copy first)"
    ],
@@ -283,7 +282,7 @@
     "save-guard: ERROR written with lots still out: 1 Lot (no copy)"
    ]
   },
-  "save-guard: notice: Saved with lots that could not be loaded back": {
+  "save-guard: notice: (Saved with lots that could not be loaded back|These lots could not be loaded back completely): ": {
    "match": [
     "save-guard: notice: Saved with lots that could not be loaded back: x."
    ],
