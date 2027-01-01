@@ -318074,6 +318074,33 @@
         "note": "time for it to happen"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "a tub just bought may still be held for a moment",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 40,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.TubeFreeCheck",
@@ -318129,6 +318156,33 @@
         },
         "waitS": 3,
         "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "a tub just bought may still be held for a moment",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 40,
+          "hollow": "\"force\" gave no verdict in time"
+        }
       },
       {
         "cmd": "reflect_call",

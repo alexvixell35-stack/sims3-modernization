@@ -256,7 +256,12 @@ namespace Ts3Fixes
         {
             HotTubBase t = null;
             foreach (HotTubBase x in me.LotHome.GetObjects<HotTubBase>()) if (!x.InUse && x.ReferenceList.Count == 0) { t = x; break; }
-            if (t == null) return "no free hot tub at home; verdict: SETUP";
+            if (t == null)
+            {
+                string why = "";
+                foreach (HotTubBase x in me.LotHome.GetObjects<HotTubBase>()) why += " [in use " + x.InUse + ", held by " + x.ReferenceList.Count + "]";
+                return "no free hot tub at home" + why + "; verdict: SETUP";
+            }
             InteractionDefinition def = (InteractionDefinition)sTbfRun.GetField("Singleton", kShkAll).GetValue(null);
             try
             {
