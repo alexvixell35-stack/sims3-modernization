@@ -40,7 +40,8 @@ namespace Ts3Fixes
         static WallJump sSmeJump;
         static InteractionInstance sSmeRide;
         static DateAndTime sSmeSince;
-        static float sSmeFun;
+        static float sSmeFun, sSmeSocial;
+        static readonly FieldInfo sSmeLodAt = typeof(Autonomy).GetField("mLODCheckTick", kInstAll);
         static int sSmeStage;
         static string sSmeSaid, sSmeRead;
 
@@ -270,6 +271,20 @@ namespace Ts3Fixes
         public static object RockHungryCheck(string what) { return SmeCheck("rockhungry", what, kSmeRock, SmeRockStep); }
 
         // ---- coursefun: make, look (asked again and again until it has a verdict) ----
+        // EA lets the needs of a Sim live only when she is of the played family, on its lot, beside the selected Sim or on the screen. Ours is none of that:
+        // without SmeNear her needs stand still in both arms. And every ride, course or not, gives Fun AND Social the same bit at each update (BeingRiddenPosture.
+        // kBenefitSimCommoditiesToUpdate), while the course's own row has Fun and no Social: what Fun rises more than Social is the course's share.
+
+        const float kSmeCourseFun = 40f;  // an hour, EA's table
+
+        // The state EA gives every Sim of the played family; the next look whether she is far away never comes due. Only our own rider, who is taken away after the test.
+        static bool SmeNear(Sim s)
+        {
+            if (sSmeLodAt == null) return false;
+            sSmeLodAt.SetValue(s.Autonomy, long.MaxValue / 2);
+            s.Autonomy.SetIsHighAutonomyLOD(true);
+            return s.Autonomy.IsRunningHighLODSimulation;
+        }
 
         static bool SmePark(Lot l) { return l.CommercialLotSubType == CommercialLotSubType.kBigPark || l.CommercialLotSubType == CommercialLotSubType.kSmallPark; }
         static float SmeWide(Lot l) { Vector3 c = l.GetCenterPosition() - l.Corners[0]; return c.x * c.x + c.z * c.z; }
@@ -327,6 +342,8 @@ namespace Ts3Fixes
                 // No house is theirs: on their own they would leave as tourists do, in the middle of the test.
                 rider.Autonomy.IncrementAutonomyDisabled();
                 mount.Autonomy.IncrementAutonomyDisabled();
+                if (!SmeNear(rider)) return "the rider's needs cannot be kept running; verdict: SETUP";
+                if (rider.TraitManager.HasElement(TraitNames.SocialButterfly)) rider.TraitManager.RemoveElement(TraitNames.SocialButterfly);  // her Social falls faster: the two needs would differ without the course
                 Relationship.Get(rider, mount, true).LTR.UpdateLiking(90f);
                 sSmeMounts = 1;
                 bool taken = SmeMount(rider, mount);
@@ -379,8 +396,12 @@ namespace Ts3Fixes
                 if (!queued) return "the course ended before it began, exit reason " + rider.ExitReason + "; verdict: SETUP";
                 Sim horse = rider.Posture.Container as Sim;
                 if (rider.CurrentInteraction != sSmeRide || horse == null || !horse.IsRouting) return "waiting: course not begun";
-                rider.Motives.SetValue(CommodityKind.Fun, -50f);
+                // above 0, where EA ends a ride that gives no Fun for want of Social; a fine view (walls of Into the Future) gives Fun as well
+                rider.BuffManager.RemoveElement(BuffNames.SoothingScenery);
+                rider.Motives.SetValue(CommodityKind.Fun, 30f);
+                rider.Motives.SetValue(CommodityKind.Social, 30f);
                 sSmeFun = rider.Motives.GetValue(CommodityKind.Fun);
+                sSmeSocial = rider.Motives.GetValue(CommodityKind.Social);
                 sSmeSince = SimClock.CurrentTime();
                 sSmeStage = 2;
                 return "waiting: riding";
@@ -390,10 +411,15 @@ namespace Ts3Fixes
                 float min = SimClock.ElapsedTime(TimeUnit.Minutes, sSmeSince);
                 if (!queued) return "the course ended after " + min.ToString("0") + " minutes, exit reason " + rider.ExitReason + "; verdict: SETUP";
                 if (min < 15f) return "waiting: riding";
-                bool gives = sSmeRide.IsInteractionProvidingSatiableMotive(CommodityKind.Fun), up = rider.Motives.GetValue(CommodityKind.Fun) > sSmeFun + 2f;
-                DiagLine("coursefun: Fun " + sSmeFun.ToString("0.0") + " to " + rider.Motives.GetValue(CommodityKind.Fun).ToString("0.0") + " in " + min.ToString("0") + " minutes");
-                sSmeRead = "riding: the course gives Fun " + gives + ", Fun went up " + up;
-                sSmeStage = gives && up ? 3 : !gives && !up ? 4 : 5;
+                bool gives = sSmeRide.IsInteractionProvidingSatiableMotive(CommodityKind.Fun), near = rider.Autonomy.IsRunningHighLODSimulation;
+                float fun = rider.Motives.GetValue(CommodityKind.Fun), social = rider.Motives.GetValue(CommodityKind.Social);
+                float share = (fun - sSmeFun) - (social - sSmeSocial), due = kSmeCourseFun * min / 60f;
+                sSmeRead = "riding: the course gives Fun " + gives + ", in " + min.ToString("0") + " minutes Fun " + sSmeFun.ToString("0.0") + " to " + fun.ToString("0.0") + ", Social " + sSmeSocial.ToString("0.0") + " to " + social.ToString("0.0")
+                    + ", the course's share " + share.ToString("0.0") + " of " + due.ToString("0.0");
+                if (!near || social - sSmeSocial < 1f)
+                    return sSmeRead + "; her needs stand still: simulated in full " + near + ", motives on " + AutonomyRestrictions.IsMotiveDecayEnabled(rider) + "; verdict: SETUP";
+                bool up = share > due * 0.5f, none = Math.Abs(share) < due * 0.25f;
+                sSmeStage = gives && up ? 3 : !gives && none ? 4 : 5;
                 rider.InteractionQueue.CancelInteraction(sSmeRide, true);
                 return "waiting: course cancelled";
             }

@@ -22,7 +22,8 @@ namespace Ts3Fixes
     //                keeps the finished gathering and never starts another. Here it is exited and the pit is free again. Finished ones of an old save: once after loading.
     //                Picnic baskets end another way and are left alone (PicnicExit.cs, docs/645).
     //  rockhungry    RockingChair.Rock asks about its time only when the child is not sleepy; a sleepy child who is too hungry to sleep is rocked for ever.
-    //  coursefun     HorseJump.RunJumpingCourse never begins its own gains (Fun 40 an hour in EA's table); HorseJump.Jump does.
+    //  coursefun     HorseJump.RunJumpingCourse never begins its own gains (Fun 40 an hour in EA's table); HorseJump.Jump does. The rider gets only what any ride gives,
+    //                and each jump of the course takes the missing Fun for "full", which ends the ride early.
     //  threeromances the wish for three romances at once has no trigger and no check in EA's table, so nothing ever fulfils it.
     public static partial class Fixes
     {

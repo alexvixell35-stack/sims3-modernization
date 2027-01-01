@@ -317361,11 +317361,11 @@
   },
   {
     "id": "coursefun-force",
-    "bug": "riding a whole jumping course gives no Fun (docs/12729)",
+    "bug": "riding a whole jumping course gives no Fun of its own (docs/12729)",
     "fix": "ts3fixes SmallEnds.cs: coursefun (default on, EA bug fix), docs/12729",
     "save": "any world",
     "note": "Pets (EP5) installed, room for a horse jump on a far community lot and on one without jumps. Normal speed. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "A rider and a horse are made, she mounts and rides the course for 15 minutes with Fun set to -50, then it is cancelled. off: the course gives no Fun and it does not rise, BROKEN. on: it does, and the ride ends its gains itself after the cancel, FIXED.",
+    "expect": "A rider and a horse are made, she mounts and rides the course for 15 minutes with Fun and Social set to 30, then it is cancelled. Every ride lifts both alike; the course's share is what Fun rises more. off: the course gives no Fun, share about 0, BROKEN. on: share about 10 (40 an hour), and the ride ends its gains itself after the cancel, FIXED. Needs that stand still: SETUP.",
     "switches": [
       "coursefun"
     ],
@@ -317598,10 +317598,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "coursefun look (switch off): riding: the course gives Fun False, Fun went up False; broken off: the ride ended its gains False, still running False; verdict: BROKEN"
+          "coursefun look (switch off): riding: the course gives Fun False, in 16 minutes Fun 30.0 to 37.5, Social 30.0 to 37.5, the course's share 0.0 of 10.7; broken off: the ride ended its gains False, still running False; verdict: BROKEN"
         ],
         "noMatch": [
-          "coursefun look (switch on): riding: the course gives Fun True, Fun went up True; broken off: the ride ended its gains True, still running False; verdict: FIXED"
+          "coursefun look (switch on): riding: the course gives Fun True, in 16 minutes Fun 30.0 to 48.1, Social 30.0 to 37.5, the course's share 10.6 of 10.7; broken off: the ride ended its gains True, still running False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317614,10 +317614,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "coursefun look (switch on): riding: the course gives Fun True, Fun went up True; broken off: the ride ended its gains True, still running False; verdict: FIXED"
+          "coursefun look (switch on): riding: the course gives Fun True, in 16 minutes Fun 30.0 to 48.1, Social 30.0 to 37.5, the course's share 10.6 of 10.7; broken off: the ride ended its gains True, still running False; verdict: FIXED"
         ],
         "noMatch": [
-          "coursefun look (switch on): riding: the course gives Fun True, Fun went up True; broken off: the ride ended its gains True, still running False; verdict: WRONG"
+          "coursefun look (switch on): riding: the course gives Fun True, in 16 minutes Fun 30.0 to 48.1, Social 30.0 to 37.5, the course's share 10.6 of 10.7; broken off: the ride ended its gains True, still running False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
