@@ -40,26 +40,53 @@ namespace Ts3Fixes
         static int sPwrAt;
         static bool sPwrSwam;
 
+        static bool sPwrBusy;
+
+        // "make" and "force" run in a task of their own. SimBuilder.Clear only asks the main thread to empty the builder and lets the calling task wait. Called through
+        // the harness (MethodInfo.Invoke) that wait is lost, and the builder is emptied while it is being filled. Ask the same step again until the answer is there.
         static object PwrCheck(string sw, string what, int slot, PwrStep step)
         {
-            string line = sw + " " + what + " (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
+            bool on = ShortcutOn(sw);
+            string head = sw + " " + what + " (switch " + (on ? "on" : "off") + "): ", key = sw + what + on;
+            if (sPwrBusy) return head + "running";
+            if (what != "result" && what != "clean" && sPwrSaid.Length > 0 && sPwrAsked == key) return head + sPwrSaid;  // asked again: the same answer
+            if (what == "make" || what == "force")
+            {
+                sPwrBusy = true;
+                Simulator.AddObject(new LoopTask(delegate
+                {
+                    try { PwrRun(head, key, what, slot, step); }
+                    finally { sPwrBusy = false; }
+                }));
+                return head + "running";
+            }
+            return PwrRun(head, key, what, slot, step);
+        }
+
+        static string PwrRun(string head, string key, string what, int slot, PwrStep step)
+        {
+            string line = head;
             try
             {
                 int[] c = PatchCounters();
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
                 else if (what == "clean") line += PwrClean();
-                else if (what != "make" && sPwrSaid.Length > 0 && sPwrAsked == sw + what) line += sPwrSaid;  // asked again: the same answer
                 else
                 {
                     if (what == "make") PwrClean();
                     if (what == "force") for (int i = 0; i < 10; i++) c[slot + i] = 0;
                     string r = step(what);
-                    if (what != "make" && r.IndexOf("verdict: WAIT", StringComparison.Ordinal) < 0) { sPwrSaid = r; sPwrAsked = sw + what; }
+                    if (r.IndexOf("verdict: WAIT", StringComparison.Ordinal) < 0) { sPwrSaid = r; sPwrAsked = key; }
                     line += r;
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
+            catch (Exception ex)
+            {
+                string f = "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < ");
+                if (what == "make" || what == "force") { sPwrSaid = f; sPwrAsked = key; }
+                line += f;
+            }
             DiagLine(line);
             return line;
         }
@@ -188,8 +215,10 @@ namespace Ts3Fixes
                 (says ? named : rest).Add(p.ProductResourceKey);
             }
             named.AddRange(rest);
+            int tried = 0;
             foreach (ResourceKey key in named)
             {
+                if (++tried % 20 == 0) Simulator.Sleep(0u);  // thousands of products: let the game go on in between
                 GameObject g = null;
                 try { g = GlobalFunctions.CreateObjectOutOfWorld(key) as GameObject; }
                 catch (ResetException) { throw; }
