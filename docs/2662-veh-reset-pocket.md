@@ -65,3 +65,4 @@ vehicle that was left behind and parked it at its owner lot after one to two hou
 firefighter with this engine has a job running or the way back to the station still set (`VrpOnCall`). When both are
 over, the hourly pass frees it as before. Check: `VehResetPocketCheck engine`, repro `vehresetengine-force`. The job is
 put on a Sim for one call; a real fire call of that length was not played.
+Proven in game 2027-01-01 (run solo-1421s): the engine stayed while the way back was set and was freed when the call was over, errors 0.
