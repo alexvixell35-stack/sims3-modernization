@@ -316930,7 +316930,7 @@
     "bug": "the ding of an expensive stove and the last phrase of a talking bird are heard again at every load (docs/12681)",
     "fix": "ts3fixes QuietSlips.cs: onceding (default on, EA bug fix), docs/12681",
     "save": "any world",
-    "note": "A bird is made if Pets (EP5) is installed; without it the line says \"none in this game\", and the expected text does not fit. Sound must be on: without it the game gives no number and the check says SETUP. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A bird is made if Pets (EP5) is installed; without it the line says \"none in this game\", and the expected text does not fit. Sound must be on: without it the game gives no number and the check says SETUP. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2394a, solo-2394b, solo-2394c, solo-2394d).",
     "expect": "The stove dings and the bird squawks by the game's own code, their sounds are put in the state a load leaves and the game's own step starts them again; then the step after a load runs. off: both go on, BROKEN. on: both are silent, FIXED.",
     "switches": [
       "onceding"
@@ -317272,7 +317272,7 @@
     "bug": "a cancelled look in the mirror gives the I Am Beautiful moodlet (docs/12681)",
     "fix": "ts3fixes QuietSlips.cs: admiredone (default on, EA bug fix), docs/12681",
     "save": "any world",
-    "note": "A snobbish woman of another household, asked in, and the floor mirror of the base game, which needs no wall and which she can reach. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A snobbish woman of another household, asked in, and the floor mirror of the base game, which needs no wall and which she can reach. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2394a, solo-2394b, solo-2394c, solo-2394d).",
     "expect": "The woman is told to admire herself and is cancelled at the mirror, then she is told again and may finish. off: moodlet after the cancelled one, BROKEN. on: none, FIXED. Both arms: moodlet after the whole one.",
     "switches": [
       "admiredone"
@@ -317602,7 +317602,7 @@
     "bug": "the first level beyond the top of an active career does not raise the job pay (docs/12681)",
     "fix": "ts3fixes QuietSlips.cs: overmaxpay (default on, EA bug fix), docs/12681",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, or another pack with an active career. The career is a copy nobody has. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, or another pack with an active career. The career is a copy nobody has. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2394a, solo-2394b, solo-2394c, solo-2394d).",
     "expect": "The game is asked for the pay of one job at the top level, one and two levels beyond. off: the first one beyond pays the same, BROKEN. on: 5 percent more, and 5 percent more again, FIXED.",
     "switches": [
       "overmaxpay"
@@ -317767,7 +317767,7 @@
     "bug": "one laughing Sim at the dartboard silences all others (docs/12681)",
     "fix": "ts3fixes QuietSlips.cs: dartcheer (default on, EA bug fix), docs/12681",
     "save": "any world",
-    "note": "Late Night (EP3) installed. Two Sims are made, an evil one and a party animal; they must stand idle, so the check asks again until they can react. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night (EP3) installed. Two Sims are made, an evil one and a party animal; they must stand idle, so the check asks again until they can react. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2394a, solo-2394b, solo-2394c, solo-2394d).",
     "expect": "60 throws with the evil Sim before the party animal in the line. off: the party animal misses about a quarter of them, BROKEN. on: cheers every time, FIXED.",
     "switches": [
       "dartcheer"
@@ -318082,7 +318082,7 @@
     "bug": "a love letter to the own partner in another world is judged as one to somebody else's partner (docs/12681)",
     "fix": "ts3fixes QuietSlips.cs: letterpartner (default on, EA bug fix), docs/12681",
     "save": "any world",
-    "note": "Seasons (EP8) installed. Three Sims without a body are made and taken away in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed. Three Sims without a body are made and taken away in the same step. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2394a, solo-2394b, solo-2394c, solo-2394d).",
     "expect": "A couple with liking 15 writes and the receiver decides. off: no, BROKEN. on: yes, FIXED. Both arms: yes at 60, no at -20, and no when the receiver is somebody else's partner.",
     "switches": [
       "letterpartner"
@@ -318247,7 +318247,7 @@
     "bug": "a comedian is tipped from afar when the walk to the tip spot failed (docs/12681)",
     "fix": "ts3fixes QuietSlips.cs: comedytip (default on, EA bug fix), docs/12681",
     "save": "any world",
-    "note": "A family with at least 500 simoleons and a place on the map that cannot be reached. A Sim is made as the comedian; there is no show. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A family with at least 500 simoleons and a place on the map that cannot be reached. A Sim is made as the comedian; there is no show. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2394a, solo-2394b, solo-2394c, solo-2394d).",
     "expect": "The Sim gives a tip at a spot he can reach, then at one he cannot. off: the second is paid, too, BROKEN. on: it is not, FIXED. Both arms: the first is paid.",
     "switches": [
       "comedytip"

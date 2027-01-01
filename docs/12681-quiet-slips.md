@@ -1,6 +1,6 @@
 # 12681. Six small slips: sounds, a moodlet, pay, cheers, letters and tips (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/QuietSlips.cs` (checks: `QuietSlipsChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2394a, solo-2394b, solo-2394c, solo-2394d). Source `mods/ts3fixes/src/QuietSlips.cs` (checks: `QuietSlipsChecks.cs`). No tuning file changes, nothing new in a save.
 Six bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -38,3 +38,18 @@ Six bugs of the game. Mutation run: skipped.
 ## Test
 
 `onceding-force`, `admiredone-force`, `overmaxpay-force`, `dartcheer-force`, `letterpartner-force` and `comedytip-force`. No real save and load: the sounds are put in the state a load leaves, and the game's own step starts them. The career is a copy nobody has. The letter's three Sims have no body in this world, which is the same branch of the code as another world. The dartboard is asked directly, nobody throws. The tip is asked of the game's own watching action, but there is no show. Only the mirror is tested, the vanity dresser has the same code.
+
+## Result (2027-01-01, runs solo-2394a, solo-2394b, solo-2394c, solo-2394d)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `onceding` | A stove bell and a bird's squawk in the state a load leaves | Both sound again | Both are quiet after the step of the load |
+| `admiredone` | A snob is stopped at the mirror, then may finish | The moodlet comes after the stopped look too | Only after the whole look |
+| `overmaxpay` | Interior designer, one promotion beyond the top level | 1240, as before it | 1301; two beyond: 1367 |
+| `dartcheer` | 60 dart throws watched by a party animal | Reacts to 42 and 50 | Reacts to all 60, both times |
+| `letterpartner` | A love letter to the own partner at liking 15 | No | Yes; still no at -20 and to somebody else's partner |
+| `comedytip` | A tip for a comedian with no way to the spot | Paid and counted | Neither; a tip at a spot that can be reached is paid in both |
+
+Forced. Not seen in a natural run.
