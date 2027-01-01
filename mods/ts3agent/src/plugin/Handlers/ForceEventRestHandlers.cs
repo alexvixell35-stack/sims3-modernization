@@ -201,7 +201,18 @@ namespace Ts3Agent
                     sFerqLevel = (uint)sFerqLevelF.GetValue(null);
                     sFerqLevelF.SetValue(null, 0u);
                     sFerqStatics = true;
-                    if (!NpcParty.StartNpcParty(FerqLater(), OutfitCategories.Everyday, Party.PartyType.NpcParty)) throw new McpException("EA found no host or guests for an NPC party");
+                    // EA draws: one time in four only people the active family knows may be the host (for a new family nobody fits), and
+                    // the order of hosts and a celebrity guest are random too. All residents are asked here, up to 20 draws.
+                    FieldInfo known = typeof(NpcParty).GetField("kChanceForceKnownNpcPartyHost", BindingFlags.Static | BindingFlags.NonPublic);
+                    object was = known == null ? null : known.GetValue(null);
+                    bool begun = false;
+                    try
+                    {
+                        if (known != null) known.SetValue(null, 0f);
+                        for (int i = 0; i < 20 && !begun; i++) begun = NpcParty.StartNpcParty(FerqLater(), OutfitCategories.Everyday, Party.PartyType.NpcParty);
+                    }
+                    finally { if (known != null) known.SetValue(null, was); }
+                    if (!begun) throw new McpException("EA found no host or guests for an NPC party in 20 draws among " + NpcParty.GetCandidateHosts(Party.PartyType.NpcParty).Count + " people");
                     sFerqTest = (NpcParty)sFerqPartyF.GetValue(null);
                     break;
                 }
