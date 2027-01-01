@@ -316926,6 +316926,501 @@
     }
   },
   {
+    "id": "phonekeeps-force",
+    "bug": "photos in a smartphone, its ringtone and its silence are gone after a trip or a move to another town (docs/12703)",
+    "fix": "ts3fixes PhoneKeeps.cs: phonekeeps (default on, EA bug fix), docs/12703",
+    "save": "any world",
+    "note": "University Life (EP9) installed, any town. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim's pocket with a smartphone (2 photos, a ringtone, silenced) and one more photo goes through the game's own store and back. off: no photo in the phone and it rings again, BROKEN. on: 2 photos, ringtone and silence as before, FIXED. Then the phone arrives for a Sim who holds one with room for one more photo: off: its photos are gone. on: one moves over, the other is in the pocket. Last the way home from a trip: off: the game takes both photos out of the phone (a played Sim has them in the pocket then; the test Sim is not played, and the game throws photos in such a pocket away). on: both are in the phone.",
+    "switches": [
+      "phonekeeps"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonekeeps": false
+        },
+        "mustMatch": "\"phonekeeps\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonekeeps": true
+        },
+        "mustMatch": "\"phonekeeps\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phonekeeps": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "phonekeeps force (switch off): phone photos 2 -> 0, pocket photos 1 -> 1, ringtone and silence kept False; phone that stays (room for 2) 1 -> 1, rest in the pocket 0, settings taken over False; way home from a trip: phone photos 2 -> 0, pocket photos 0 -> 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "phonekeeps force (switch on): phone photos 2 -> 2, pocket photos 1 -> 1, ringtone and silence kept True; phone that stays (room for 2) 1 -> 2, rest in the pocket 1, settings taken over True; way home from a trip: phone photos 2 -> 2, pocket photos 0 -> 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "phonekeeps result (switch off): would 123090=1, done 123091=0, errors 123092=0"
+        ],
+        "noMatch": [
+          "phonekeeps result (switch off): would 123090=0, done 123091=0, errors 123092=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "phonekeeps force (switch on): phone photos 2 -> 2, pocket photos 1 -> 1, ringtone and silence kept True; phone that stays (room for 2) 1 -> 2, rest in the pocket 1, settings taken over True; way home from a trip: phone photos 2 -> 2, pocket photos 0 -> 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "phonekeeps force (switch on): phone photos 2 -> 2, pocket photos 1 -> 1, ringtone and silence kept True; phone that stays (room for 2) 1 -> 2, rest in the pocket 1, settings taken over True; way home from a trip: phone photos 2 -> 2, pocket photos 0 -> 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "phonekeeps result (switch on): would 123090=0, done 123091=1, errors 123092=0"
+        ],
+        "noMatch": [
+          "phonekeeps result (switch on): would 123090=0, done 123091=1, errors 123092=2",
+          "phonekeeps result (switch on): would 123090=0, done 123091=0, errors 123092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "herbkeeps-force",
+    "bug": "leftovers with an added herb have no herb after a trip or a move to another town (docs/12703)",
+    "fix": "ts3fixes PhoneKeeps.cs: herbkeeps (default on, EA bug fix), docs/12703",
+    "save": "any world",
+    "note": "Any town. The herb data is in the base game. Source PhoneKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A dish with perfect basil and one without go through the pocket's store and back, as group meals and as single plates. off: no basil, BROKEN. on: perfect basil on the one that had it, FIXED. The other one has none in both arms.",
+    "switches": [
+      "herbkeeps"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "herbkeeps": false
+        },
+        "mustMatch": "\"herbkeeps\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HerbKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HerbKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "herbkeeps": true
+        },
+        "mustMatch": "\"herbkeeps\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HerbKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HerbKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "herbkeeps": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "herbkeeps force (switch off): Group: dishes 2, with Basil Perfect 1 -> 0, without 1 -> 2; Single: dishes 2, with Basil Perfect 1 -> 0, without 1 -> 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "herbkeeps force (switch on): Group: dishes 2, with Basil Perfect 1 -> 1, without 1 -> 1; Single: dishes 2, with Basil Perfect 1 -> 1, without 1 -> 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "herbkeeps result (switch off): would 123100=1, done 123101=0, errors 123102=0"
+        ],
+        "noMatch": [
+          "herbkeeps result (switch off): would 123100=0, done 123101=0, errors 123102=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "herbkeeps force (switch on): Group: dishes 2, with Basil Perfect 1 -> 1, without 1 -> 1; Single: dishes 2, with Basil Perfect 1 -> 1, without 1 -> 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "herbkeeps force (switch on): Group: dishes 2, with Basil Perfect 1 -> 1, without 1 -> 1; Single: dishes 2, with Basil Perfect 1 -> 1, without 1 -> 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "herbkeeps result (switch on): would 123100=0, done 123101=1, errors 123102=0"
+        ],
+        "noMatch": [
+          "herbkeeps result (switch on): would 123100=0, done 123101=1, errors 123102=2",
+          "herbkeeps result (switch on): would 123100=0, done 123101=0, errors 123102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "catchkeeps-force",
+    "bug": "nobody knows which cat caught an animal, fish or beetle after a trip or a move to another town (docs/12703)",
+    "fix": "ts3fixes PhoneKeeps.cs: catchkeeps (default on, EA bug fix), docs/12703",
+    "save": "any world",
+    "note": "Pets (EP5) installed, any town. The played Sim stands in for the cat. Source PhoneKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A small animal, a fish and a beetle go through the pocket's store and back. off: caught by nobody, BROKEN. on: caught by the same one, and by the new id after a move that gave one, FIXED. Prey that was never caught stays so in both arms.",
+    "switches": [
+      "catchkeeps"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catchkeeps": false
+        },
+        "mustMatch": "\"catchkeeps\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatchKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatchKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catchkeeps": true
+        },
+        "mustMatch": "\"catchkeeps\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatchKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatchKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "catchkeeps": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "catchkeeps force (switch off): caught by, after a trip: small animal nobody, fish nobody, beetle nobody; after a move where the cat got a new id: small animal nobody, fish nobody, beetle nobody; never caught: small animal nobody, fish nobody, beetle nobody; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "catchkeeps force (switch on): caught by, after a trip: small animal same id, fish same id, beetle same id; after a move where the cat got a new id: small animal new id, fish new id, beetle new id; never caught: small animal nobody, fish nobody, beetle nobody; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "catchkeeps result (switch off): would 123110=1, done 123111=0, errors 123112=0"
+        ],
+        "noMatch": [
+          "catchkeeps result (switch off): would 123110=0, done 123111=0, errors 123112=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "catchkeeps force (switch on): caught by, after a trip: small animal same id, fish same id, beetle same id; after a move where the cat got a new id: small animal new id, fish new id, beetle new id; never caught: small animal nobody, fish nobody, beetle nobody; verdict: FIXED"
+        ],
+        "noMatch": [
+          "catchkeeps force (switch on): caught by, after a trip: small animal same id, fish same id, beetle same id; after a move where the cat got a new id: small animal new id, fish new id, beetle new id; never caught: small animal nobody, fish nobody, beetle nobody; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "catchkeeps result (switch on): would 123110=0, done 123111=1, errors 123112=0"
+        ],
+        "noMatch": [
+          "catchkeeps result (switch on): would 123110=0, done 123111=1, errors 123112=2",
+          "catchkeeps result (switch on): would 123110=0, done 123111=0, errors 123112=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

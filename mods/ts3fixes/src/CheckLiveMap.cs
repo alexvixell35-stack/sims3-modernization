@@ -177,6 +177,7 @@ namespace Ts3Fixes
                 case "castfill": return EpLive(typeof(CastFillHook), 1);
                 case "castintreset": return EpLive(typeof(CasTintHook), 2);
                 case "castquick": return EpLive(typeof(CastFillHook), 1);
+                case "catchkeeps": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CtkBugHook), 0), EpLive(typeof(CtkFishHook), 0)), EpLive(typeof(CtkPetHook), 0)), EpLive(typeof(PhkPocketHook), 0));
                 case "catchpreyodds": return EpLive(typeof(B12CpHook), 1, "sCpSkill", sCpSkill, null, "sCpAdjust", sCpAdjust, 2, "sCpChance", sCpChance, null, "sCpChance", sCpChance, "static");
                 case "catgymwatch": return EpLive(typeof(BCgHook), 1);
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
@@ -488,6 +489,7 @@ namespace Ts3Fixes
                 case "hecklefailscale": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "hecklefailscalehh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "heirfamilyinv": return EpLive(typeof(HfiHook), 1);
+                case "herbkeeps": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CtkBugHook), 0), EpLive(typeof(CtkFishHook), 0)), EpLive(typeof(CtkPetHook), 0)), EpLive(typeof(HbkHook), 0)), EpLive(typeof(PhkPocketHook), 0));
                 case "hhbabymotive": return EpLive(typeof(HbmHook), 1);
                 case "hhbirthcap": return EpLive(typeof(HbcHook), 1);
                 case "hhcleanupdup": return EpLive(typeof(BHhCleanupHook), 1, "sHdNpc", sHdNpc, null, "sHdNpc", sHdNpc, "static", "sHdLotHome", sHdLotHome, null, "sHdTourist", sHdTourist, null, "sHdTourist", sHdTourist, "static");
@@ -817,6 +819,7 @@ namespace Ts3Fixes
                 case "phonedatecooldown": return EpLive(typeof(DfPhoneHook), 1);
                 case "phonefixup": return EpLive(typeof(PhoneFixUpHook), 1);
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
+                case "phonekeeps": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CtkBugHook), 0), EpLive(typeof(CtkFishHook), 0)), EpLive(typeof(CtkPetHook), 0)), EpLive(typeof(PhkMergeHook), 0)), EpLive(typeof(PhkPocketHook), 0)), EpLive(typeof(PhkTripHook), 0));
                 case "phonelistfast": return EpLive(typeof(PhoneListFastHook), 0);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
                 case "photofunds": return EpLive(typeof(BPhHook), 2);

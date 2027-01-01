@@ -595,6 +595,17 @@ PfSniffHook.SniffHook,SocialCallback,LetSniffHandProcAfter,PetFix.cs,SniffOrig,?
 PfTreatHook.TreatHook,SocialCallback,FeedTreatAfterCallback,PetFix.cs,TreatOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfNauseaHook.MultHook,PetManager,GetSkittishPetNausousMultiplier,PetFix.cs,MultOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfLazyHook.AddHook,Racing,OnSkillAddition,PetFix.cs,AddOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
+PhkPocketHook.InHook,Inventory,ImportContent,PhoneKeeps.cs,InOrig,yes,Inventory::ImportContent > Lot::ImportContent > Simulator::Sleep,PhoneKeeps,"keep, stub remap (SavedStacks.cs)"
+PhkTripHook.HomeHook,GameStates,CopyPhotosToInventory,PhoneKeeps.cs,HomeOrig,yes,GameStates::CopyPhotosToInventory > Inventory::TryToMove > .. 7 .. > StateMachineClient::RequestState,PhoneKeeps,"keep, stub remap (SavedStacks.cs)"
+PhkMergeHook.MakeHook,bin,CreateSimInventories,PhoneKeeps.cs,MakeOrig,?,not found in the index: bin::CreateSimInventories,PhoneKeeps,"keep, stub remap (SavedStacks.cs)"
+HbkHook.InHook,ServingContainer,ImportContent,PhoneKeeps.cs,InOrig,yes,ServingContainer::ImportContent > PreparedFood::ImportContent > .. 3 .. > StateMachineClient::RequestState,PhoneKeeps,"keep, stub remap (SavedStacks.cs)"
+HbkHook.OutHook,ServingContainer,ExportContent,PhoneKeeps.cs,OutOrig,no,no path to a yield in 1 overload(s),PhoneKeeps,keep
+CtkPetHook.InHook,MinorPet,ImportContent,PhoneKeeps.cs,InOrig,yes,MinorPet::ImportContent > GameObject::ImportContent > .. 2 .. > StateMachineClient::RequestState,PhoneKeeps,"keep, stub remap (SavedStacks.cs)"
+CtkPetHook.OutHook,MinorPet,ExportContent,PhoneKeeps.cs,OutOrig,no,no path to a yield in 1 overload(s),PhoneKeeps,keep
+CtkFishHook.InHook,Fish,ImportContent,PhoneKeeps.cs,InOrig,yes,Fish::ImportContent > Ingredient::ImportContent > .. 2 .. > StateMachineClient::RequestState,PhoneKeeps,"keep, stub remap (SavedStacks.cs)"
+CtkFishHook.OutHook,Fish,ExportContent,PhoneKeeps.cs,OutOrig,no,no path to a yield in 1 overload(s),PhoneKeeps,keep
+CtkBugHook.InHook,Terrarium,ImportContent,PhoneKeeps.cs,InOrig,yes,Terrarium::ImportContent > GameObject::ImportContent > .. 2 .. > StateMachineClient::RequestState,PhoneKeeps,"keep, stub remap (SavedStacks.cs)"
+CtkBugHook.OutHook,Terrarium,ExportContent,PhoneKeeps.cs,OutOrig,no,no path to a yield in 1 overload(s),PhoneKeeps,keep
 PhCheckHook.CheckHook,CaregiverRoutingMonitor.ChildPlaceholder,CheckForCaregiver,PlaceholderUnseen.cs,CheckOrig,yes,CaregiverRoutingMonitor+ChildPlaceholder::CheckForCaregiver > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,fakemetaseen / placeholderunseen (docs/854),"keep, stub remap (SavedStacks.cs)"
 RhHhCarpoolDbgHook.RunHook,t,Run,CloudedRabbitHoleHousehold.cs,RunOrig,?,not found in the index: t::Run,debug carpool cheat (Terrain DEBUG_Carpool.Run -> ScheduleCarpoolDebug reads,"keep, stub remap (SavedStacks.cs)"
 RhHhBegHook.BegHook,Sims3.Gameplay.Socializing.SocialCallback,BeggedForJobBack,CloudedRabbitHoleHousehold.cs,BegOrig,yes,SocialCallback::BeggedForJobBack > Sim::AcquireOccupation > .. 4 .. > Simulator::Sleep,beg for job back: EA re-hires at the target's (the boss's) location only when it is,"keep, stub remap (SavedStacks.cs)"
