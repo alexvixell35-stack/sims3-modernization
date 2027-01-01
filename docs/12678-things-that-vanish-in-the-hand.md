@@ -1,6 +1,6 @@
 # 12678. Things that vanish in the hand (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/HandKeep.cs` and `HandKeepChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2392a, solo-2392b, solo-2392c). Sources `mods/ts3fixes/src/HandKeep.cs` and `HandKeepChecks.cs`. No tuning file changes, nothing new in a save.
 Six bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -47,3 +47,18 @@ Not covered: what a visitor's experiment makes when it turns into something else
 ## Test
 
 `paperread-force`, `saleeat-force`, `jailpockets-force`, `rawpick-force`, `sculptworth-force`, `springbubbles-force`. The first two and the fourth give the game's own orders to women made for the test, who are not played, and look what is in their hands. When the reading or the meal is broken off, the game itself removes the paper or food; so the test also puts a paper and a pastry in a pocket where no action uses them, which only the look once a minute takes away. For the experiment a second apple is used: the woman is reset while it is on the station. Not tested: a paper left in the hand, a roommate, a paper in the middle of a save. No real save and load is made for the spring: its alarm is removed and its number stays.
+
+## Result (2027-01-01, runs solo-2392a, solo-2392b, solo-2392c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `jailpockets` | Three things are taken from a woman on her arrest | None is given back | All three are given back |
+| `paperread` | Two women who are not played take out a newspaper | Both papers vanish, nobody reads | Both read; no paper is left over |
+| `saleeat` | A passer-by who was not asked in buys at a bake sale | The pastry is gone, she does not eat | She eats it |
+| `rawpick` | A candy bar to eat and an apple for an experiment are picked up; then a second apple, and she is reset while it is on the station | All vanish | The bar is there while it is eaten, both apples are back in the house |
+| `sculptworth` | The request for a sculpture worth 3000 | One worth 50 is taken | It is refused, one worth 3500 is taken |
+| `springbubbles` | The step of a load for a spring | Its alarm is gone | It is there |
+
+Forced. Not seen in a natural run.

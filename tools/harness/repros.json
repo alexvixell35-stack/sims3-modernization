@@ -316930,7 +316930,7 @@
     "bug": "townspeople who want to read a newspaper lose it at once (docs/12678)",
     "fix": "ts3fixes HandKeep.cs: paperread (default on, EA bug fix), docs/12678",
     "save": "any world",
-    "note": "No rain, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "No rain, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2392a, solo-2392b, solo-2392c).",
     "expect": "Two women who are not played get the game's own reading order. off: both papers vanish and nobody reads, BROKEN. on: both read; one is cancelled, the other reset, no paper is left, and a paper forgotten in a pocket is taken away, FIXED.",
     "switches": [
       "paperread"
@@ -317363,7 +317363,7 @@
     "bug": "a bake sale customer pays and the pastry vanishes (docs/12678)",
     "fix": "ts3fixes HandKeep.cs: saleeat (default on, EA bug fix), docs/12678",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, room for a table, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, room for a table, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2392a, solo-2392b, solo-2392c).",
     "expect": "A woman who is not played buys at a table with a seller. off: the pastry is destroyed, BROKEN. on: she eats it, and a pastry forgotten in her pocket is taken away, FIXED.",
     "switches": [
       "saleeat"
@@ -317810,7 +317810,7 @@
     "bug": "a Sim who is not played when he leaves jail loses everything he carried (docs/12678)",
     "fix": "ts3fixes HandKeep.cs: jailpockets (default on, EA bug fix), docs/12678",
     "save": "any world",
-    "note": "A town with a police station, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a police station, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2392a, solo-2392b, solo-2392c).",
     "expect": "The game's jail action ends for a woman who is not played, with three candy bars taken from her. off: none come back, BROKEN. on: all three, FIXED.",
     "switches": [
       "jailpockets"
@@ -318037,7 +318037,7 @@
     "bug": "food and samples a visitor picks up vanish in the hand (docs/12678)",
     "fix": "ts3fixes HandKeep.cs: rawpick (default on, EA bug fix), docs/12678",
     "save": "any world",
-    "note": "University Life (EP9) installed for the science station, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed for the science station, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2392a, solo-2392b, solo-2392c).",
     "expect": "Two women who are not played take a candy bar and an apple from the floor, one to eat, one for an experiment. off: both vanish, BROKEN. on: the bar is there while it is eaten and the apple is back in the house; a second apple comes back too when she is reset while it is on the station, FIXED.",
     "switches": [
       "rawpick"
@@ -318484,7 +318484,7 @@
     "bug": "the request for a sculpture worth 3000 takes any sculpture (docs/12678)",
     "fix": "ts3fixes HandKeep.cs: sculptworth (default on, EA bug fix), docs/12678",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2392a, solo-2392b, solo-2392c).",
     "expect": "The test of the real request on a piece worth 50 and one worth 3500. off: both are taken, BROKEN. on: only the second, FIXED.",
     "switches": [
       "sculptworth"
@@ -318661,7 +318661,7 @@
     "bug": "a bubbling spring never bubbles again after loading (docs/12678)",
     "fix": "ts3fixes HandKeep.cs: springbubbles (default on, EA bug fix), docs/12678",
     "save": "any world",
-    "note": "Island Paradise (EP10) for a real one; the test makes its own. The selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) for a real one; the test makes its own. The selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2392a, solo-2392b, solo-2392c).",
     "expect": "A spring is started as new, loses its alarm but not the number, and is started again as after a load. off: no alarm, BROKEN. on: a new one, FIXED.",
     "switches": [
       "springbubbles"
