@@ -798,6 +798,11 @@ FtrUnicornHook.AddHook,UnicornCreator,AddCharacteristics,SimbotWater.cs,AddOrig,
 FtrMaidHook.InitHook,MaidSituation.HangAroundBeforeLeaving,Init,SimbotWater.cs,InitOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
 XmhHook.AddHook,OccultMermaid,OnAddition,SimbotWater.cs,AddOrig,?,not recomputed (no call graph here),---- 4. mermaidhydrophobic,"keep, stub remap (SavedStacks.cs)"
 XwgPoolHook.TestHook,pool,Test,SimbotWater.cs,TestOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
+SmeFireHook.EndHook,PicnicSituation,EndPicnic,SmallEnds.cs,EndOrig,yes,PicnicSituation::EndPicnic > AlarmManager::RemoveAlarm > .. 4 .. > StateMachineClient::RequestState,SmallEnds,"keep, stub remap (SavedStacks.cs)"
+SmeRockHook.LoopHook,RockingChair.Rock,RockLoop,SmallEnds.cs,LoopOrig,yes,RockingChair+Rock::RockLoop > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,SmallEnds,"keep, stub remap (SavedStacks.cs)"
+SmeCoursePlanHook.PlanHook,sSmeCourse,DoPlan,SmallEnds.cs,PlanOrig,?,not found in the index: sSmeCourse::DoPlan,SmallEnds,"keep, stub remap (SavedStacks.cs)"
+SmeCourseRunHook.RunHook,sSmeCourse,Run,SmallEnds.cs,RunOrig,?,not found in the index: sSmeCourse::Run,SmallEnds,"keep, stub remap (SavedStacks.cs)"
+SmeWishHook.CheckHook,DreamsAndPromisesDelegateFunctions,DefaultCheckFunction,SmallEnds.cs,CheckOrig,no,no path to a yield in 1 overload(s),SmallEnds,keep
 SavGetHook.GetHook,ActionAvailabilityData,GetInternal,SocialAvail.cs,GetOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.KissHook,SocialTest,TestJuicedKiss,SocialAvail.cs,KissOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.MakeOutHook,SocialTest,TestJuicedMakeOut,SocialAvail.cs,MakeOutOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"

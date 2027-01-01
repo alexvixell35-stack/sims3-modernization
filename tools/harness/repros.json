@@ -316926,6 +316926,897 @@
     }
   },
   {
+    "id": "firepitends-force",
+    "bug": "the gathering at a fire pit never ends for family and friends, and the next fire gathers nobody (docs/12729)",
+    "fix": "ts3fixes SmallEnds.cs: firepitends (default on, EA bug fix), docs/12729",
+    "save": "any world",
+    "note": "A pack with a fire pit installed, free ground on the home lot. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two Sims of one household are made on the lot, near the pit. Fire on, fire out, fire on again, then an end as without the fix and the step after a load. off: somebody is still at the gathering, the pit is taken, the second fire gathers nobody, BROKEN. on: none of it, FIXED.",
+    "switches": [
+      "firepitends"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FirePit",
+          "name": "fire pit",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real fire pit; the check makes a copy of it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepitends": false
+        },
+        "mustMatch": "\"firepitends\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitEndsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitEndsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepitends": true
+        },
+        "mustMatch": "\"firepitends\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitEndsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitEndsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitEndsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepitends": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firepitends force (switch off): both at the first fire True; fire out: somebody still at it True, pit still taken True; second fire gathers False; after a load: old one still there True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firepitends force (switch on): both at the first fire True; fire out: somebody still at it False, pit still taken False; second fire gathers True; after a load: old one still there False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firepitends result (switch off): would 124040=1, done 124041=0, errors 124042=0"
+        ],
+        "noMatch": [
+          "firepitends result (switch off): would 124040=0, done 124041=0, errors 124042=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "firepitends force (switch on): both at the first fire True; fire out: somebody still at it False, pit still taken False; second fire gathers True; after a load: old one still there False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firepitends force (switch on): both at the first fire True; fire out: somebody still at it False, pit still taken False; second fire gathers True; after a load: old one still there False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "firepitends result (switch on): would 124040=0, done 124041=1, errors 124042=0"
+        ],
+        "noMatch": [
+          "firepitends result (switch on): would 124040=0, done 124041=1, errors 124042=2",
+          "firepitends result (switch on): would 124040=0, done 124041=0, errors 124042=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "firepitends make (switch off): ready True"
+        ],
+        "noMatch": [
+          "firepitends make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rockhungry-force",
+    "bug": "a parent rocks a child who is too hungry to sleep for ever (docs/12729)",
+    "fix": "ts3fixes SmallEnds.cs: rockhungry (default on, EA bug fix), docs/12729",
+    "save": "any world",
+    "note": "Generations (EP4) installed, free ground on the home lot. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The loop step of the chair is asked for a tired toddler, fed and then very hungry, before and after the time of the chair. off: it does not end for the hungry one, BROKEN. on: it ends after the time and not before, FIXED. Both arms: the fed one gets the sleep order and is rocked on.",
+    "switches": [
+      "rockhungry"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "RockingChair",
+          "name": "rocking",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real rocking chair; the check makes a copy of it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockhungry": false
+        },
+        "mustMatch": "\"rockhungry\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockHungryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockHungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockhungry": true
+        },
+        "mustMatch": "\"rockhungry\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockHungryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockHungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockHungryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockhungry": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "rockhungry force (switch off): fed child: sleeps True, rocking ends False; hungry child: tired True, too hungry True, sleeps False, rocking ends before its time False, after it False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rockhungry force (switch on): fed child: sleeps True, rocking ends False; hungry child: tired True, too hungry True, sleeps False, rocking ends before its time False, after it True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rockhungry result (switch off): would 124050=1, done 124051=0, errors 124052=0"
+        ],
+        "noMatch": [
+          "rockhungry result (switch off): would 124050=0, done 124051=0, errors 124052=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "rockhungry force (switch on): fed child: sleeps True, rocking ends False; hungry child: tired True, too hungry True, sleeps False, rocking ends before its time False, after it True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rockhungry force (switch on): fed child: sleeps True, rocking ends False; hungry child: tired True, too hungry True, sleeps False, rocking ends before its time False, after it True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "rockhungry result (switch on): would 124050=0, done 124051=1, errors 124052=0"
+        ],
+        "noMatch": [
+          "rockhungry result (switch on): would 124050=0, done 124051=1, errors 124052=2",
+          "rockhungry result (switch on): would 124050=0, done 124051=0, errors 124052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coursefun-force",
+    "bug": "riding a whole jumping course gives no Fun (docs/12729)",
+    "fix": "ts3fixes SmallEnds.cs: coursefun (default on, EA bug fix), docs/12729",
+    "save": "any world",
+    "note": "Pets (EP5) installed, room for a horse jump on a far community lot and on one without jumps. Normal speed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A rider and a horse are made, she mounts and rides the course for 15 minutes with Fun set to -50, then it is cancelled. off: the course gives no Fun and it does not rise, BROKEN. on: it does, and the ride ends its gains itself after the cancel, FIXED.",
+    "switches": [
+      "coursefun"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallJump",
+          "name": "wall",
+          "max_tries": 20000,
+          "free": true,
+          "near": "@far",
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real jump on a far community lot; the check makes a copy of it on another one"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coursefun": false
+        },
+        "mustMatch": "\"coursefun\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CourseFunCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CourseFunCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CourseFunCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CourseFunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coursefun": true
+        },
+        "mustMatch": "\"coursefun\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CourseFunCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CourseFunCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CourseFunCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CourseFunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CourseFunCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coursefun": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "coursefun look (switch off): riding: the course gives Fun False, Fun went up False; broken off: the ride ended its gains False, still running False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "coursefun look (switch on): riding: the course gives Fun True, Fun went up True; broken off: the ride ended its gains True, still running False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coursefun result (switch off): would 124060=1, done 124061=0, errors 124062=0"
+        ],
+        "noMatch": [
+          "coursefun result (switch off): would 124060=0, done 124061=0, errors 124062=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "coursefun look (switch on): riding: the course gives Fun True, Fun went up True; broken off: the ride ended its gains True, still running False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "coursefun look (switch on): riding: the course gives Fun True, Fun went up True; broken off: the ride ended its gains True, still running False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "coursefun result (switch on): would 124060=0, done 124061=1, errors 124062=0"
+        ],
+        "noMatch": [
+          "coursefun result (switch on): would 124060=0, done 124061=1, errors 124062=2",
+          "coursefun result (switch on): would 124060=0, done 124061=0, errors 124062=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "coursefun make (switch off): ready True"
+        ],
+        "noMatch": [
+          "coursefun make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "threeromances-force",
+    "bug": "the wish for three romances at once never comes true (docs/12729)",
+    "fix": "ts3fixes SmallEnds.cs: threeromances (default on, EA bug fix), docs/12729",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim with that wish promised gets two and then three romances, and the game retests promised wishes each time. off: open both times, BROKEN. on: fulfilled with three and not with two, FIXED.",
+    "switches": [
+      "threeromances"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "threeromances": false
+        },
+        "mustMatch": "\"threeromances\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThreeRomancesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThreeRomancesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "threeromances": true
+        },
+        "mustMatch": "\"threeromances\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThreeRomancesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThreeRomancesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThreeRomancesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "threeromances": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "threeromances force (switch off): wish for 3 romances, the Sim has 3; fulfilled with two False, with three False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "threeromances force (switch on): wish for 3 romances, the Sim has 3; fulfilled with two False, with three True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "threeromances result (switch off): would 124070=1, done 124071=0, errors 124072=0"
+        ],
+        "noMatch": [
+          "threeromances result (switch off): would 124070=0, done 124071=0, errors 124072=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "threeromances force (switch on): wish for 3 romances, the Sim has 3; fulfilled with two False, with three True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "threeromances force (switch on): wish for 3 romances, the Sim has 3; fulfilled with two False, with three True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "threeromances result (switch on): would 124070=0, done 124071=1, errors 124072=0"
+        ],
+        "noMatch": [
+          "threeromances result (switch on): would 124070=0, done 124071=1, errors 124072=2",
+          "threeromances result (switch on): would 124070=0, done 124071=0, errors 124072=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

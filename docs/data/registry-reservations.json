@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12729",
+      "kind": "doc",
+      "from": 12729,
+      "to": 12729,
+      "by": "smallends",
+      "what": "firepitends, rockhungry, coursefun, threeromances",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124040",
+      "kind": "fixes",
+      "from": 124040,
+      "to": 124079,
+      "by": "smallends",
+      "what": "firepitends 124040-124042, rockhungry 124050-124052, coursefun 124060-124062, threeromances 124070-124072",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
