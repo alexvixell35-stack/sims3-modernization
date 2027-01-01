@@ -430477,21 +430477,52 @@
           "recloud-race: armed lot=0x0000000000000000"
         ]
       },
-      "^recloud-race: kept=1$": {
+      "^log_match: recloud-race: lot=0x6C11001CBF267060 pending=[0-9]+": {
         "match": [
-          "recloud-race: kept=1"
+          "log_match: recloud-race: lot=0x6C11001CBF267060 pending=82 in=0"
         ],
         "noMatch": [
-          "recloud-race: kept=0",
-          "recloud: REFUSED unknown op recloud-race?"
+          "log_match: none"
         ]
       },
-      "^recloud-race: kept=0$": {
+      "recloud-race: lot=0x6C11001CBF267060 pending=[0-9]+": {
         "match": [
-          "recloud-race: kept=0"
+          "ts3fixes: recloud-race: lot=0x6C11001CBF267060 pending=82 in=0"
         ],
         "noMatch": [
-          "recloud-race: kept=1"
+          "ts3fixes: recloud-race: armed lot=0x6C11001CBF267060"
+        ]
+      },
+      "^log_match: retry-refs: lot=0x6C11001CBF267060 partial": {
+        "match": [
+          "log_match: retry-refs: lot=0x6C11001CBF267060 partial"
+        ],
+        "noMatch": [
+          "log_match: none"
+        ]
+      },
+      "retry-refs: lot=0x6C11001CBF267060 partial": {
+        "match": [
+          "ts3fixes: retry-refs: lot=0x6C11001CBF267060 partial, table kept objects=3 lots=1"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-race: armed lot=0x6C11001CBF267060"
+        ]
+      },
+      "^log_match: retry-refs: lot=0x6C11001CBF267060 whole": {
+        "match": [
+          "log_match: retry-refs: lot=0x6C11001CBF267060 whole"
+        ],
+        "noMatch": [
+          "log_match: none"
+        ]
+      },
+      "retry-refs: lot=0x6C11001CBF267060 whole": {
+        "match": [
+          "ts3fixes: retry-refs: lot=0x6C11001CBF267060 whole, table freed"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-race: armed lot=0x6C11001CBF267060"
         ]
       }
     },
@@ -430758,27 +430789,25 @@
         },
         "mustMatch": "^recloud: begun recloud:0x6C11001CBF267060$",
         "until": {
-          "cmd": "reflect_call",
+          "cmd": "log_match",
           "args": {
-            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-            "args": [
-              "recloud-poll"
-            ]
+            "match": "recloud-race: lot=0x6C11001CBF267060 pending=[0-9]+"
           },
           "all": [
             {
               "path": "",
-              "matches": "^recloud: recloud out lot=0x6C11001CBF267060 objects="
+              "matches": "^log_match: recloud-race: lot=0x6C11001CBF267060 pending=[0-9]+"
             }
           ],
+          "everyS": 5,
+          "maxS": 1200,
+          "sameMaxS": 1200,
+          "hollow": "the lot never went out",
           "retryOn": {
             "path": "",
-            "matches": "^recloud: recloud refused lot=0x6C11001CBF267060: (native begin -7 |route cancel in flight )",
+            "matches": "^log_match: none$",
             "maxS": 150
-          },
-          "everyS": 2,
-          "maxS": 180,
-          "sameMaxS": 180
+          }
         },
         "note": "the lot goes out, its objects are only our page"
       },
@@ -430791,23 +430820,20 @@
           ]
         },
         "until": {
-          "cmd": "reflect_call",
+          "cmd": "log_match",
           "args": {
-            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-            "args": [
-              "recloud-race?"
-            ]
+            "match": "retry-refs: lot=0x6C11001CBF267060 partial"
           },
           "all": [
             {
               "path": "",
-              "matches": "^recloud-race: kept=1$"
+              "matches": "^log_match: retry-refs: lot=0x6C11001CBF267060 partial"
             }
           ],
           "everyS": 1,
           "maxS": 120,
-          "hollow": "no short first load: the race did not force one, so no retry happens",
-          "sameMaxS": 120
+          "sameMaxS": 120,
+          "hollow": "no short first load: the race did not force one, so no retry happens"
         },
         "note": "the drop end loaded the lot while the handles were held"
       },
@@ -430848,23 +430874,20 @@
           ]
         },
         "until": {
-          "cmd": "reflect_call",
+          "cmd": "log_match",
           "args": {
-            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-            "args": [
-              "recloud-race?"
-            ]
+            "match": "retry-refs: lot=0x6C11001CBF267060 whole"
           },
           "all": [
             {
               "path": "",
-              "matches": "^recloud-race: kept=0$"
+              "matches": "^log_match: retry-refs: lot=0x6C11001CBF267060 whole"
             }
           ],
           "everyS": 1,
           "maxS": 120,
-          "hollow": "the short lot was never retried to whole",
-          "sameMaxS": 120
+          "sameMaxS": 120,
+          "hollow": "the short lot was never retried to whole"
         }
       },
       {

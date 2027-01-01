@@ -3322,6 +3322,13 @@ namespace Ts3Fixes
             {
                 if (sMgTest != 0 && FpoFrozen(s.Id)) { MgTestRun(false); if (sRcSlice != s) return; }   // docs/402 harness: an outside write before the first slice (a D-flush ended the drop)
                 if (sFpoArriveWho != 0 && FpoFrozen(s.Id)) FpoArriveRun(false);   // docs/399 S4 harness: F ended in one step, the arrival goes before the first slice
+                if (s.Id == sRcRace)   // harness recloud-race: drop the rest now and load in the same call, before the ScriptTick frees the handles
+                {
+                    ulong race = s.Id;
+                    RcSliceFlush(race, "race");
+                    DiagLine("recloud-race: lot=0x" + race.ToString("X16") + " pending=" + (sRcLots.ContainsKey(race) && sRcLots[race].Dropped != null ? sRcLots[race].Dropped.Count : 0) + " in=" + (CbPageIn(race, "recloud-race") ? 1 : 0));
+                    return;
+                }
                 string fw = FpoDropGate(s);   // docs/399: the freeze cap ran out, or the lot became household scope: the rest drops now
                 if (fw != null) { RcSliceFlush(s.Id, fw); return; }
                 long now = CbNowUs();
