@@ -41,16 +41,31 @@ namespace Ts3Fixes
         static List<Potion> sMeHad;
         static string sMeText = "";
 
+        static Sim sMeWho;
+
+        // The selected Sim, or a grown one of the household when a child is selected. The same one until "clean".
+        static Sim MeWho()
+        {
+            if (sMeWho != null && !sMeWho.HasBeenDestroyed) return sMeWho;
+            Sim a = Sim.ActiveActor;
+            if (a == null || a.Household == null) return a;
+            sMeWho = a.IsHuman && a.SimDescription.TeenOrAbove ? a : null;
+            if (sMeWho == null)
+                foreach (Sim s in a.Household.Sims)
+                    if (s != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent == s.LotHome) { sMeWho = s; break; }
+            return sMeWho;
+        }
+
         static object MeCheck(string sw, string what, int slot, MeStep step)
         {
             string line = sw + " " + what + " (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
             try
             {
                 int[] c = PatchCounters();
-                Sim me = Sim.ActiveActor;
+                Sim me = MeWho();
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
-                else if (what == "clean") line += MeClean(me);
-                else if (me == null || me.LotHome == null || !me.SimDescription.TeenOrAbove || !me.IsHuman) line += "the selected Sim is no teen or older with a home; verdict: SETUP";
+                else if (what == "clean") { line += MeClean(me); sMeWho = null; }
+                else if (me == null || me.LotHome == null || !me.SimDescription.TeenOrAbove || !me.IsHuman) line += "no grown Sim of the family at home; verdict: SETUP";
                 else line += step(what, me);
             }
             catch (ResetException) { throw; }

@@ -327,7 +327,7 @@ namespace Ts3Fixes
         {
             if (!a.RouteToObjectRadialRangeAndCheckInUse(p, 0.5f, 1f)) { PatchCounters()[kMeWalk + 1]++; return false; }
             a.PlaySoloAnimation("A_genericSwipe_pickUp_counter_x");
-            return a.Inventory.TryToAdd(p);
+            return a.Inventory.TryToAddTemporary(p);  // TryToAdd destroys it in the hand of a Sim who is not played: a guest drank from nothing
         }
 
         // Switch off: the potion was used from afar. The Sim stands where his walk ended.
