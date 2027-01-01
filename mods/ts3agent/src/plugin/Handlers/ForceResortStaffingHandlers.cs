@@ -357,7 +357,7 @@ namespace Ts3Agent
             string q = "";
             if (sFzbSims[0] != null && !sFzbSims[0].HasBeenDestroyed) foreach (InteractionInstance i in sFzbSims[0].InteractionQueue.InteractionList) q += " " + i.GetType().Name + (i.Cancelled ? " cancelled" : "");
             r["finished"] = sFzbSaleEnd != null;
-            r["line"] = "resortstandowner sale (switch " + (ModOn("resortstandowner") == true ? "on" : "off") + "): looks " + sFzbSaleLooks + ", " + "the sale ran " + sFzbSold + ", " + (sFzbSaleStep <= 0 ? "the owner is not behind the stand yet" : sFzbSaleStep == 1 ? "the guest was sent, no sale yet" : "a sale was seen") + ", queue of the owner:" + q + "; verdict: " + (sFzbSaleEnd ?? "NOT YET");
+            r["line"] = "resortstandowner sale (switch " + (ModOn("resortstandowner") == true ? "on" : "off") + "): looks " + sFzbSaleLooks + ", " + "the sale ran " + sFzbSold + ", " + (sFzbSaleStep <= 0 ? "the owner is not behind the stand yet" : sFzbSaleStep == 1 ? "the guest was sent, no sale yet" : "a sale was seen") + ", queue of the owner:" + q + (sFzbSaleEnd == null ? "; still looking" : "; verdict: " + sFzbSaleEnd);
             return r;
         }
 
