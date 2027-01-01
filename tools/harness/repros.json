@@ -316930,7 +316930,7 @@
     "bug": "a child who ordered from the waiter of a food synthesizer does not wait for the meal and does not eat it (docs/12686)",
     "fix": "ts3fixes ChildStage.cs: childorderseat (default on, EA bug fix), docs/12686",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. Any town with a dining table that has a chair (the family's will do) and an open community lot with room, so by day. The check switches synthwaiter off (if the build has it) until \"clean\", because no waiter is there. Source ChildStage.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. Any town with a dining table that has a chair (the family's will do) and an open community lot with room, so by day. The check switches synthwaiter off (if the build has it) until \"clean\", because no waiter is there. Source ChildStage.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2400a, solo-2400b and solo-2400c).",
     "expect": "A test child sits at a table on a community lot and gets the order to wait as the game gives it. Then a meal is put in front of her. off: the order is refused and she does not eat, BROKEN. on: she waits and eats it, FIXED.",
     "switches": [
       "childorderseat"
@@ -317395,7 +317395,7 @@
     "bug": "a visibly pregnant Sim sets up a whole stage and the show never starts (docs/12686)",
     "fix": "ts3fixes ChildStage.cs: pregnantstage (default on, EA bug fix), docs/12686",
     "save": "any world",
-    "note": "Showtime (EP6) installed. An open community lot with room for a stage, so by day. Source ChildStage.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed. An open community lot with room for a stage, so by day. Source ChildStage.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2400a, solo-2400b and solo-2400c).",
     "expect": "The game's menu test and its test of the show, before and after the test Sim gets the mark \"visibly pregnant\". off: the stage is offered though the show is refused, BROKEN. on: greyed out with the game's text, FIXED. Both arms: offered when she is not pregnant.",
     "switches": [
       "pregnantstage"
@@ -317672,7 +317672,7 @@
     "bug": "a child told to tie up a horse without a bridle drops the order (docs/12686)",
     "fix": "ts3fixes ChildStage.cs: childtiehorse (default on, EA bug fix), docs/12686",
     "save": "any world",
-    "note": "Pets (EP5) installed. Room at home for a hitching post, two Sims and a horse. Source ChildStage.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed. Room at home for a hitching post, two Sims and a horse. Source ChildStage.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2400a, solo-2400b and solo-2400c).",
     "expect": "The game's menu test and list for a child and a woman with a horse that wears no bridle, and for the child when it wears one. off: the horse without a bridle is offered to the child, BROKEN. on: greyed out with the game's text, FIXED. Both arms: the woman may, and the child may when the horse wears a bridle.",
     "switches": [
       "childtiehorse"

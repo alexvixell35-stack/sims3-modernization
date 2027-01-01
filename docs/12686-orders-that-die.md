@@ -1,6 +1,6 @@
 # 12686. Three orders that are taken and then die (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ChildStage.cs` (checks: `ChildStageChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2400a, solo-2400b and solo-2400c). Source `mods/ts3fixes/src/ChildStage.cs` (checks: `ChildStageChecks.cs`). No tuning file changes, nothing new in a save.
 Three bugs of the game of one kind: the order is open to a Sim, a later step of the same order is not, and nobody tells the player. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,19 @@ All three read the loaded tuning. If a tuning mod already opens the later step, 
 ## Test
 
 `childorderseat-force`, `pregnantstage-force` and `childtiehorse-force`, in any town. There is no food synthesizer and no waiter in the first: the game's step that looks for one runs and finds none, then the order to wait is given to a seated child as the four orders do it, and the check puts the meal on the table. The whole way with a real waiter in Oasis Landing is not tested. `synthwaiter` (docs/12326), in a build that has it, ends a wait at once when no waiter has the order, so the check switches it off from "force" to "clean" and then puts it back; the two together are not tested. For the second a stage and a DJ booth are made from their numbers in the catalogue, because a stage cannot be bought; the mark "visibly pregnant" is set for one step. That the stage is built and cleared away is read from the code; the check shows that the game refuses the show. For the third the mark "wears a bridle" is set for one step.
+
+## Result (2027-01-01, runs solo-2400a, solo-2400b and solo-2400c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `childorderseat` | A hungry child at a table on a community lot gets the order to wait, then the meal is put in front of her | The order is refused, she does nothing beside the meal | She waits and eats it (in run b her hunger went from -50 to 100) |
+| `pregnantstage` | A visibly pregnant Sim who can play a show asks for "Set Up Stage" | Offered, although the show itself is refused | Greyed out with the game's text |
+| `pregnantstage` | The same Sim, not pregnant | Offered | Offered |
+| `childtiehorse` | A child at the hitching post, one horse without a bridle | Offered, one horse to choose | Greyed out with the game's text, none to choose |
+| `childtiehorse` | A grown Sim, or a child and a horse with a bridle | Offered | Offered |
+
+Two tests were corrected on the way, the fixes were not: run a set the pregnancy in a way the game refuses, and runs a and b did not count eating from the plate as eating the meal.
+
+Forced: made Sims, and the meal was put down by the test, not by the waiter. Not seen in a natural run.
