@@ -54,6 +54,8 @@ namespace Ts3Fixes
 
         // ---- litterrefuse --------------------------------------------------------------------------------------------------
 
+        static System.Collections.Generic.List<Sim> sLtrSeen;  // check only: the cats whose visit came to the order
+
         // true: the cat goes here, after "trigger".
         static bool LtrPee(InteractionInstance visit, InteractionInstance trigger)
         {
@@ -65,6 +67,7 @@ namespace Ts3Fixes
                 Sim.CatPee pee = Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.High), true, true) as Sim.CatPee;  // "outdoor": as EA's 95 %; from a litter box neither kind walks anywhere
                 if (pee == null) return false;
                 pee.FromLitterBox = true;
+                if (sLtrSeen != null) sLtrSeen.Add(cat);
                 if (!pee.Test()) { c[kLtr + 3]++; return false; }  // EA's limit: the bladder is above -40. A neat cat also comes for the trait alone, with no need at all
                 if (!ShortcutOn("litterrefuse")) { c[kLtr]++; return false; }
                 if (!cat.InteractionQueue.TryPushAsContinuation(trigger, pee)) return false;

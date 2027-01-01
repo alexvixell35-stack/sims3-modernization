@@ -120,6 +120,7 @@ namespace Ts3Fixes
             {
                 if (sLtrScareWas != null) sLtrScareChance.SetValue(null, sLtrScareWas);
                 sLtrScareWas = null;
+                sLtrSeen = null;
                 foreach (LitterBox b in sLtrBoxes) if (!b.HasBeenDestroyed) b.Cleanable.ForceClean();
                 sLtrBoxes.Clear();
                 if (sWtcRole != null)
@@ -212,20 +213,37 @@ namespace Ts3Fixes
             sLtrBoxes[2].Cleanable.ForceDirty();
             foreach (int i in new int[] { 0, 2 })
                 if (sLtrBoxes[i].Cleanable.VisualDirtyState != Sims3.Gameplay.ObjectComponents.CleanableComponent.DirtyState.VeryDirty) return "box " + i + " is " + sLtrBoxes[i].Cleanable.VisualDirtyState + "; verdict: SETUP";
+            sLtrSeen = new List<Sim>();
+            sLtrTries[0] = sLtrTries[1] = 0;
+            sLtrWhy = "";
             string a = LtrSend(sOrfSims[0], sLtrBoxes[0], TraitNames.ProudPet, -55f), d = LtrSend(sOrfSims[1], sLtrBoxes[1], TraitNames.SkittishPet, -55f), n = LtrSend(sOrfSims[2], sLtrBoxes[2], TraitNames.NeatPet, 80f);
             return "a proud cat sent to a very dirty box, a skittish one to a clean box, both in need, and a neat one without need to a very dirty box: " + (a == null && d == null && n == null ? "ready True" : (a ?? d ?? n) + "; verdict: SETUP");
         }
 
+        static readonly int[] sLtrTries = new int[2];
+        static string sLtrWhy = "";
+
         static string LtrLook(Sim me)
         {
             int[] c = PatchCounters();
+            // a visit that ended on the way (no way to the box at that moment, a reaction to another pet) is sent again, three times at most
+            for (int i = 0; i < 2 && sLtrSeen != null; i++)
+            {
+                Sim cat = sOrfSims[i];
+                if (sLtrSeen.Contains(cat) || OrfCount(cat, sLtrUse) > 0 || sLtrTries[i] >= 3) continue;
+                sLtrTries[i]++;
+                sLtrWhy += "; cat " + i + " came back without a look (" + cat.ExitReason + ", bladder " + (int)cat.Motives.GetValue(CommodityKind.Bladder) + ", box in use " + sLtrBoxes[i].InUse + ", " + sLtrBoxes[i].Cleanable.VisualDirtyState + "), sent again";
+                if (i == 0) sLtrBoxes[0].Cleanable.ForceDirty(); else sLtrBoxes[1].Cleanable.ForceClean();
+                string no = LtrSend(cat, sLtrBoxes[i], i == 0 ? TraitNames.ProudPet : TraitNames.SkittishPet, -55f);
+                if (no != null) sLtrWhy += ": " + no;
+            }
             float a = sOrfSims[0].Motives.GetValue(CommodityKind.Bladder), b = sOrfSims[1].Motives.GetValue(CommodityKind.Bladder);
             bool relieved = a > 50f && b > 50f, waiting = a < -40f && b < -40f, away = c[kLtr + 3] == 1 && OrfCount(sOrfSims[2], typeof(Sim.CatPee)) == 0;
             string line = "refused orders " + c[kLtr] + ", orders made here " + c[kLtr + 1] + "; the proud cat has gone " + (a > 50f) + ", the skittish cat has gone " + (b > 50f) + ", the neat cat without need has turned away " + away;
             if (c[kLtr] > 2 || c[kLtr + 1] > 2) return line + "; verdict: WRONG";
             if (away && c[kLtr] == 2 && waiting) return line + "; verdict: BROKEN";
             if (away && c[kLtr + 1] == 2 && relieved) return line + "; verdict: FIXED";
-            return line + "; they are at " + OrfHead(sOrfSims[0]) + ", " + OrfHead(sOrfSims[1]) + " and " + OrfHead(sOrfSims[2]) + ", bladders " + (int)a + ", " + (int)b + " and " + (int)sOrfSims[2].Motives.GetValue(CommodityKind.Bladder) + ", turned away without need " + c[kLtr + 3] + "; verdict: SETUP";
+            return line + "; they are at " + OrfHead(sOrfSims[0]) + ", " + OrfHead(sOrfSims[1]) + " and " + OrfHead(sOrfSims[2]) + ", bladders " + (int)a + ", " + (int)b + " and " + (int)sOrfSims[2].Motives.GetValue(CommodityKind.Bladder) + ", turned away without need " + c[kLtr + 3] + sLtrWhy + "; verdict: SETUP";
         }
 
         // ---- sandplay ------------------------------------------------------------------------------------------------------
