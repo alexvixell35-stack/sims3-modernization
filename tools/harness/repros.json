@@ -331443,7 +331443,7 @@
     "bug": "The Sim tests handed to RouteRandomNPCSimsHere have no species test, and three of them no age test (docs/7900)",
     "fix": "ts3fixes CelebFixes.cs: audiencehuman (default on, EA bug fix), docs/7900",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA counts the Sim as one of those it wants, whether or not the Sim comes. SIMULATED: EA's RouteRandomNPCSimsHere is called for one Sim with a test that says yes to a pet or toddler; BROKEN = EA stops asking there. Built 2026-12-22 from code, not yet run in game. Ops childsetup and child (1 Jan 2027, not yet run in game): EA's own PromoteMovieSituation on a lot with a made townie child and adult; the adult is the control.",
+    "note": "Case trace: EA counts the Sim as one of those it wants, whether or not the Sim comes. SIMULATED: EA's RouteRandomNPCSimsHere is called for one Sim with a test that says yes to a pet or toddler; BROKEN = EA stops asking there. Built 2026-12-22 from code, not yet run in game. Ops childsetup and child (1 Jan 2027, proven in game, run multi-02a): EA's own PromoteMovieSituation on a lot with a made townie child and adult; the adult is the control.",
     "expect": "off: 'verdict: BROKEN' (would 67021 up). on: 'verdict: FIXED' (fixed 67022 up). errors 67023 = 0. Movie case: off the child counts for a flyer (BROKEN), on only the adult does (FIXED).",
     "switches": [
       "audiencehuman"

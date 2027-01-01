@@ -70,7 +70,7 @@ otherwise.
 - Cause: The Sim tests handed to RouteRandomNPCSimsHere have no species test, and three of them no age test.
 - When: EA counts the Sim as one of those it wants without looking whether its queue took the order, so a place is lost even when it does not come.
 - Fix: EA's test stays; pets, toddlers and babies are refused after it. Hooked where EA fetches Sims (lot and rabbit hole) and in the two tests for Sims who come by themselves.
-- (1 Jan 2027, not yet run in game) In the job "promote the new movie" children do not count either: the social "Promote Movie" is for teens and older, so a child held a place nobody could use. Auditions are not changed; EA takes only adults there by itself.
+- (1 Jan 2027, proven in game, run multi-02a) In the job "promote the new movie" children do not count either: the social "Promote Movie" is for teens and older, so a child held a place nobody could use. Auditions are not changed; EA takes only adults there by itself.
 
 ## filmextracount
 
@@ -126,6 +126,6 @@ otherwise.
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `paparazziretry` and `audiencehuman` are SIMULATED: one direct call of EA's method.
 `disgracesides` is SIMULATED too: one direct call of the installed `TriggerDisgrace`.
-`audiencehuman` has ops childsetup and child (1 Jan 2027, not yet run in game): EA's own movie job on a lot with a made townie child and, as control, an adult.
+`audiencehuman` has ops childsetup and child (1 Jan 2027, proven in game, run multi-02a): EA's own movie job on a lot with a made townie child and, as control, an adult.
 
 Save (2026-12-26): the pause of `brollyield` holds only the Sim and the time in its frame, so a save made in it can write the Sim's order.
