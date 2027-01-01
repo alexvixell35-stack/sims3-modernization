@@ -316930,7 +316930,7 @@
     "bug": "the all-in-one bathroom and the Sonic Shower do not count in an architect's bathroom job (docs/12727)",
     "fix": "ts3fixes JobGaps.cs: bathroomcounts (default on, EA bug fix), docs/12727",
     "save": "any world",
-    "note": "No job and no pack needed: the two things are made with the game's class on the looks of a fish bowl. Two empty residential lots without an owner in the town, no architect job running. Source JobGaps.cs. Expected counts: off would 13, on done 11. Built 2026-12-31 from code, not yet run in game.",
+    "note": "No job and no pack needed: the two things are made with the game's class on the looks of a fish bowl. Two empty residential lots without an owner in the town, no architect job running. Source JobGaps.cs. Expected counts: off would 13, on done 11. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "The game's own question of a job (toilet, sink, shower, shower or tub, bed) for four things. Then its look at two finished lots where the new things are the only toilet and shower, and its count of toilets when they are sold and placed. off: nothing for the two new ones, both lots refused, BROKEN. on: toilet, sink and both showers for the all-in-one bathroom, both showers for the Sonic Shower, both lots fine, and selling one that was never counted takes nothing off, FIXED. In both arms a toilet and a shower count as themselves only, and a lot without beds is refused.",
     "switches": [
       "bathroomcounts"
@@ -317207,7 +317207,7 @@
     "bug": "a stylist gets the job to give a small boy a new beard (docs/12727)",
     "fix": "ts3fixes JobGaps.cs: noboybeard (default on, EA bug fix), docs/12727",
     "save": "any world",
-    "note": "No career needed; the test boy has no school, so any day will do. Source JobGaps.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "No career needed; the test boy has no school, so any day will do. Source JobGaps.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "The game's own question whether a job suits a Sim. off: a beard for a boy is fine, BROKEN. on: it is not, FIXED. In both arms a boy may get a hairstyle, and a teen and a man a beard.",
     "switches": [
       "noboybeard"
@@ -317484,7 +317484,7 @@
     "bug": "a fish dragged from the fridge or the floor into a fish bowl does not count for the wishes (docs/12727)",
     "fix": "ts3fixes JobGaps.cs: fishbowldrag (default on, EA bug fix), docs/12727",
     "save": "any world",
-    "note": "The selected Sim has a home with free ground and room in the inventory. Not in map view, nothing on the mouse. Source JobGaps.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim has a home with free ground and room in the inventory. Not in map view, nothing on the mouse. Source JobGaps.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "The game's hand tool holds a fish from a pocket, from the fridge and from the floor, and the bowl takes it. off: only the one from the pocket counts, BROKEN. on: each counts once, FIXED.",
     "switches": [
       "fishbowldrag"
@@ -317761,7 +317761,7 @@
     "bug": "the order Join Skinny Dipping vanishes when the Sim is pregnant, tired or afraid of water (docs/12727)",
     "fix": "ts3fixes JobGaps.cs: dipreason (default on, EA bug fix), docs/12727",
     "save": "any world",
-    "note": "A town with a pool that has no child or teen near it at that moment; the check looks for one in the whole town and says SETUP when there is none. Nobody walks there. Source JobGaps.cs. Expected counts: off would 3, on done 3. Run multi-03a (2027-01-01): off BROKEN, on WRONG, because the fix gave an order that the game's tuning keeps from the player (GetInPool: DisallowUserDirected, never when Fatigued). It now gives the player's own order on the water (SwimHere); that is not yet run in game.",
+    "note": "A town with a pool that has no child or teen near it at that moment; the check looks for one in the whole town and says SETUP when there is none. Nobody walks there. Source JobGaps.cs. Expected counts: off would 3, on done 3. Run multi-03a (2027-01-01): off BROKEN, on WRONG, because the fix gave an order that the game's tuning keeps from the player (GetInPool: DisallowUserDirected, never when Fatigued). It now gives the player's own order on the water (SwimHere); that is proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "The game's own menu test and the start of its two orders, read from the queue. off: offered to a pregnant Sim, and a tired Sim and one afraid of water get no order, BROKEN. on: grey with the game's text, and both orders are there, FIXED. In both arms a Sim who can goes, the game allows the plain order Skinny Dip on the water to the tired Sim and the one afraid of water (else SETUP), and a tired Sim does not go by herself or as a guest.",
     "switches": [
       "dipreason"

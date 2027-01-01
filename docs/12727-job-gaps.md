@@ -1,6 +1,6 @@
 # 12727. Four tests of the game that forget a case (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/JobGaps.cs` (checks: `JobGapsChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-05a and multi-03a). Source `mods/ts3fixes/src/JobGaps.cs` (checks: `JobGapsChecks.cs`). No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -35,3 +35,18 @@ Four bugs of the game. Mutation run: skipped.
 ## Test
 
 `bathroomcounts-force`, `noboybeard-force`, `fishbowldrag-force` and `dipreason-force`, with test Sims and things that are taken away again; no hour of the day is needed. The first two ask the game's own question. In the first the two new things are made with the game's class on the looks of a fish bowl, so that no pack is needed. They, two fridges and a toilet then stand on two empty lots, and the game's look at a finished lot is asked for a job that nobody took; its count of toilets is read while things are sold and placed on paper. In the third the game's hand tool really holds the fish, only the mouse is missing. In the fourth the swimmer's place and outfit and the joiner's state are set by hand, and the orders are only read from the queue: nobody walks to the pool.
+
+## Result (2027-01-01, run multi-05a, the first three multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `bathroomcounts` | The all-in-one bathroom and the Sonic Shower count as nothing | They count as toilet, sink and shower, and as shower |
+| `noboybeard` | The beard job is offered for a boy | Not for a boy. For a teen and a man it is, and a boy can still get a new hairstyle |
+| `fishbowldrag` | Counts from the pocket, but not from the fridge or the floor | Counts once from each |
+| `dipreason` | Offered to a pregnant Sim. A tired Sim or one afraid of water gets no order | Grey with the reason for the pregnant one. The tired one and the one afraid of water go on your order. As an invited guest the tired one stays out |
+
+Forced: the game's own code was called. No whole job was played.
+
+**Repaired since the first version:** the fix itself refused a tired Sim's order. It now gives the plain Skinny Dip order, and this run is with the repaired version.
