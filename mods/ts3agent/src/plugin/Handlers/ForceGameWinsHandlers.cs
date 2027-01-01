@@ -234,6 +234,7 @@ namespace Ts3Agent
         static InteractionDefinition GmwfDef(Type owner, string order) { return (InteractionDefinition)GmwfGet(null, owner.GetNestedType(order, kGmwfAll), "Singleton"); }
 
         delegate bool GmwfShot();
+        delegate void GmwfTurnOver();
 
         // SIMULATED: these players stand at the table in EA's own lists and the last shot of a game is due (or no game is laid out); then EA's code
         // after a shot is called, which ends the game. Returns the winner.
@@ -266,7 +267,10 @@ namespace Ts3Agent
         {
             Type turn = court.GetNestedType("TakeTurn", kGmwfAll);
             InteractionInstance i = GmwfDef(court, "TakeTurn").CreateInstance(c, last, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            turn.GetMethod("DoEndOfTurnChecks", kGmwfAll).Invoke(i, args);  // not hooked itself
+            MethodInfo end = turn.GetMethod("DoEndOfTurnChecks", kGmwfAll);
+            // Hopscotch (no arguments): hopscotchleave (docs/12724) swaps this one, and Invoke on a swapped method fails in the game.
+            if (args.Length == 0) ((GmwfTurnOver)Delegate.CreateDelegate(typeof(GmwfTurnOver), i, end))();  // bind-ok: the order's own concrete method
+            else end.Invoke(i, args);
         }
 
         static IEnumerable<string> GmwfGameRun()
