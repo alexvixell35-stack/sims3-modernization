@@ -316930,7 +316930,7 @@
     "bug": "the theatre stays in concert mode for good when the performer was reset (docs/12711)",
     "fix": "ts3fixes ShowsEnd.cs: showends (default on, EA bug fix), docs/12711",
     "save": "any world",
-    "note": "Needs a theatre or stadium with no show on (not in the evening, no game day); one that is busy is left alone. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Needs a theatre or a stadium without a concert or convention (the stadium also without a game day); a film or play that is on is put aside for the check, in the same call. Built 2026-12-31 from code, not yet run in game.",
     "expect": "The building starts a player's concert. With a performer inside it is asked for a new one, then without him but with the next performer on his way, then once more. off: it stays in concert mode, BROKEN. on: it is free, FIXED. Both arms: the concert with a performer inside goes on. The same with a psychic convention in the theatre, where the job of the performer must lose its mark too.",
     "switches": [
       "showends"

@@ -55,6 +55,29 @@ namespace Ts3Fixes
 
         static Stack<InteractionInstance> ShwRunning(Sim s) { return (Stack<InteractionInstance>)typeof(InteractionQueue).GetField("mRunningInteractions", kInstAll).GetValue(s.InteractionQueue); }
 
+        // The Sim does this order now: Sim.CurrentInteraction is the head of the queue, and only while the head is active. Before the next wait ShwOut puts it back.
+        static readonly Dictionary<Sim, bool> sShwActive = new Dictionary<Sim, bool>();
+        static FieldInfo ShwQueue(string field) { return typeof(InteractionQueue).GetField(field, kInstAll); }
+
+        static void ShwIn(Sim s, InteractionInstance i)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            sShwActive[s] = (bool)ShwQueue("mIsHeadInteractionActive").GetValue(q);
+            ((List<InteractionInstance>)ShwQueue("mInteractionList").GetValue(q)).Insert(0, i);
+            ShwQueue("mIsHeadInteractionActive").SetValue(q, true);
+            ShwRunning(s).Push(i);
+        }
+
+        static void ShwOut(Sim s, InteractionInstance i)
+        {
+            if (!sShwActive.ContainsKey(s)) return;
+            InteractionQueue q = s.InteractionQueue;
+            ShwRunning(s).Pop();
+            ((List<InteractionInstance>)ShwQueue("mInteractionList").GetValue(q)).Remove(i);
+            ShwQueue("mIsHeadInteractionActive").SetValue(q, sShwActive[s]);
+            sShwActive.Remove(s);
+        }
+
         static void ShwEntered(InteractionInstance i)
         {
             FieldInfo f = typeof(InteractionInstance).GetField("mInteractionState", kInstAll);
@@ -113,9 +136,8 @@ namespace Ts3Fixes
         {
             string name = v is Theatre ? "theatre" : "stadium";
             ShowVenue.ShowTypes was = ShwType(v);
-            if (was != ShowVenue.ShowTypes.kNoShow) { say.Add(name + " busy with " + was + ", left alone"); return 0; }
+            if (ShwPlayers(was)) { say.Add(name + " busy with " + was + ", left alone"); return 0; }
             if (v is Stadium && Sims3.Gameplay.Careers.ProSports.IsTodayGameDay()) { say.Add(name + ": game day, left alone"); return 0; }
-            Stack<InteractionInstance> runs = ShwRunning(performer);
             ShowVenue.PerformConcert order = new ShowVenue.PerformConcert();
             order.Actor = performer;
             order.Target = v;
@@ -124,20 +146,20 @@ namespace Ts3Fixes
             {
                 ((ShwVoid)Bind(typeof(ShwVoid), v, v.GetType().GetMethod("StartPlayerConcert", kInstAll)))();
                 if (ShwType(v) != ShowVenue.ShowTypes.kPlayerConcert) { say.Add(name + ": the concert did not start"); return 3; }
-                runs.Push(order);
+                ShwIn(performer, order);
                 try
                 {
                     ShwEntered(order);
                     ShwMay(v);
                     kept = ShwType(v) == ShowVenue.ShowTypes.kPlayerConcert;
                 }
-                finally { runs.Pop(); }
+                finally { ShwOut(performer, order); }
                 if (!kept) { say.Add(name + ": a running concert was ended"); return 3; }
                 // the performer was reset: EA's End call never comes. The next one has his order and is on his way.
                 FieldInfo f = typeof(InteractionInstance).GetField("mInteractionState", kInstAll);
                 f.SetValue(order, Enum.ToObject(f.FieldType, 0));
-                runs.Push(order);
-                try { ShwMay(v); onTheWay = ShwType(v) == ShowVenue.ShowTypes.kNoShow; } finally { runs.Pop(); }
+                ShwIn(performer, order);
+                try { ShwMay(v); onTheWay = ShwType(v) == ShowVenue.ShowTypes.kNoShow; } finally { ShwOut(performer, order); }
                 ShwMay(v);
                 free = ShwType(v) == ShowVenue.ShowTypes.kNoShow;
             }
@@ -153,7 +175,6 @@ namespace Ts3Fixes
             FieldInfo job = typeof(CareerManager).GetField("mJob", kInstAll);
             object before = job.GetValue(performer.CareerManager);
             FortuneTellerCareer career = (FortuneTellerCareer)FormatterServices.GetUninitializedObject(typeof(FortuneTellerCareer));
-            Stack<InteractionInstance> runs = ShwRunning(performer);
             ShowVenue.HoldPsychicConvention order = new ShowVenue.HoldPsychicConvention();
             order.Actor = performer;
             order.Target = v;
@@ -164,8 +185,8 @@ namespace Ts3Fixes
                 ((ShwConv)Bind(typeof(ShwConv), v, typeof(Theatre).GetMethod("StartPlayerConvention", kInstAll)))(ShowVenue.ShowTypes.kPsychicConvention);  // bind-ok
                 career.IsHostingConvention = true;
                 if (ShwType(v) != ShowVenue.ShowTypes.kPsychicConvention || !ReferenceEquals(performer.OccupationAsCareer, career)) { say.Add("convention: it did not start"); return 3; }
-                runs.Push(order);
-                try { ShwEntered(order); ShwMay(v); kept = ShwType(v) == ShowVenue.ShowTypes.kPsychicConvention && career.IsHostingConvention; } finally { runs.Pop(); }
+                ShwIn(performer, order);
+                try { ShwEntered(order); ShwMay(v); kept = ShwType(v) == ShowVenue.ShowTypes.kPsychicConvention && career.IsHostingConvention; } finally { ShwOut(performer, order); }
                 if (!kept) { say.Add("convention: a running one was ended"); return 3; }
                 ShwMay(v);  // the performer was reset
                 free = ShwType(v) == ShowVenue.ShowTypes.kNoShow;
@@ -180,6 +201,21 @@ namespace Ts3Fixes
             return !free && !work ? 1 : free && work ? 2 : 3;
         }
 
+        // A film, play or show of the town that is on is only a mark here: it is taken away for the check and put back in the same call.
+        static void ShwVenue(ShowVenue v, Sim performer, int[] n, List<string> say)
+        {
+            FieldInfo f = v is Theatre ? sShwTheatre : sShwStadium;
+            object was = f.GetValue(v);
+            bool own = ShwPlayers((ShowVenue.ShowTypes)was);
+            try
+            {
+                if (!own) f.SetValue(v, ShowVenue.ShowTypes.kNoShow);
+                n[ShwVenueCase(v, performer, say)]++;
+                if (v is Theatre) n[ShwConventionCase((Theatre)v, performer, say)]++;
+            }
+            finally { if (!own) f.SetValue(v, was); }
+        }
+
         static string ShwMake(Sim me) { Sim s = ShwNpc(PizzaDelivery.Instance, me.LotHome.EntryPoint()); return "performer " + (s != null) + ", ready " + (s != null); }
 
         static string ShwForce(Sim me)
@@ -187,8 +223,8 @@ namespace Ts3Fixes
             if (sShwSims.Count == 0 || sShwSims[0].HasBeenDestroyed) return "no test performer (run make first); verdict: SETUP";
             List<string> say = new List<string>();
             int[] n = new int[4];
-            foreach (Theatre v in Sims3.Gameplay.Queries.GetObjects<Theatre>()) { n[ShwVenueCase(v, sShwSims[0], say)]++; n[ShwConventionCase(v, sShwSims[0], say)]++; }
-            foreach (Stadium v in Sims3.Gameplay.Queries.GetObjects<Stadium>()) n[ShwVenueCase(v, sShwSims[0], say)]++;
+            foreach (Theatre v in Sims3.Gameplay.Queries.GetObjects<Theatre>()) ShwVenue(v, sShwSims[0], n, say);
+            foreach (Stadium v in Sims3.Gameplay.Queries.GetObjects<Stadium>()) ShwVenue(v, sShwSims[0], n, say);
             return (say.Count == 0 ? "no theatre and no stadium in this town" : string.Join("; ", say.ToArray())) + "; verdict: " + (n[3] > 0 || (n[1] > 0 && n[2] > 0) ? "WRONG" : n[1] > 0 ? "BROKEN" : n[2] > 0 ? "FIXED" : "SETUP");
         }
 
@@ -199,20 +235,19 @@ namespace Ts3Fixes
         // EA's line after the show, for a Sim with this reason to leave. Did she get one of the two film moodlets?
         static bool FlsFilm(Sim s, ExitReason why)
         {
-            Stack<InteractionInstance> runs = ShwRunning(s);
             ShowVenue.AttendShow order = new ShowVenue.AttendShow();
             order.Actor = s;
             s.BuffManager.RemoveElement(BuffNames.SawAGreatGenreMovie);
             s.BuffManager.RemoveElement(BuffNames.SawATerribleGenreMovie);
             s.ClearExitReasons();
-            runs.Push(order);
+            ShwIn(s, order);
             try
             {
                 s.AddExitReason(why);
                 ShowVenue.ApplyMovieBuff(ShowVenue.MovieGenres.Comedy, s);
                 return s.BuffManager.HasElement(BuffNames.SawAGreatGenreMovie) || s.BuffManager.HasElement(BuffNames.SawATerribleGenreMovie);
             }
-            finally { runs.Pop(); s.ClearExitReasons(); }
+            finally { ShwOut(s, order); s.ClearExitReasons(); }
         }
 
         static string FlsForce(Sim me)
@@ -262,7 +297,7 @@ namespace Ts3Fixes
                     s.ClearExitReasons();
                     if (i == 3) s.AddExitReason(ExitReason.UserCanceled);
                     before[i] = s.SimDescription.NumberOfEatingContestsParticpatedIn;
-                    ShwRunning(s).Push((InteractionInstance)order[i]);
+                    ShwIn(s, (InteractionInstance)order[i]);
                 }
                 sCbzEaters.SetValue(stand, table);
                 state.SetValue(stand, Enum.Parse(state.FieldType, "Active"));
@@ -270,7 +305,7 @@ namespace Ts3Fixes
                 // EA's own question before it gives tickets to a Sim at the end of ParticipateInContest.Run
                 for (int i = 0; i < 4; i++) tickets[i] = (float)sCbzPassed.GetValue(order[i]) >= (float)sCbzFor.GetValue(order[i]);
             }
-            finally { for (int i = 0; i < 4; i++) if (order[i] != null && ShwRunning(sShwSims[i]).Count > 0) { ShwRunning(sShwSims[i]).Pop(); sShwSims[i].ClearExitReasons(); } }
+            finally { for (int i = 0; i < 4; i++) if (order[i] != null) { ShwOut(sShwSims[i], (InteractionInstance)order[i]); sShwSims[i].ClearExitReasons(); } }
             bool ended = state.GetValue(stand).ToString() == "Ended";
             int more = sShwSims[0].SimDescription.NumberOfEatingContestsParticpatedIn - before[0];
             return "buzzer " + ended + "; tickets: ate until the buzzer " + tickets[0] + ", winner " + tickets[1] + ", was sick " + tickets[2] + ", called away " + tickets[3] + "; contests counted for the first " + more

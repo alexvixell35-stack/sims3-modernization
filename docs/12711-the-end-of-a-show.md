@@ -35,4 +35,4 @@ Not covered: a show that was running when you saved leaves automatic lamps as in
 
 ## Test
 
-Six repros `<switch>-force` with Sims, a stage, a stand and a job of their own; no Sim of the family dies, and a theatre or stadium with a show on is left alone. `contestbuzzer` stops at the game's own question before the tickets, it does not count tickets. `firebystander` ends a made-up job, no real fire is fought. `showlamps` runs the game's lamp calls around its own show events, not a whole show.
+Six repros `<switch>-force` with Sims, a stage, a stand and a job of their own; no Sim of the family dies, and a theatre or stadium in which a concert or convention is on is left alone. A film or play of the town is put aside for the check, in the same call. `contestbuzzer` stops at the game's own question before the tickets, it does not count tickets. `firebystander` ends a made-up job, no real fire is fought. `showlamps` runs the game's lamp calls around its own show events, not a whole show.
