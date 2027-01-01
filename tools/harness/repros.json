@@ -330680,6 +330680,17 @@
         "args": {
           "path": "Ts3Fixes.Fixes.ReadwrittenCheck",
           "args": [
+            "keep"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "a townie's novel after reading: kept in the pocket or destroyed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadwrittenCheck",
+          "args": [
             "result"
           ]
         },
@@ -330726,6 +330737,17 @@
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
         "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadwrittenCheck",
+          "args": [
+            "keep"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "a townie's novel after reading: kept in the pocket or destroyed"
       },
       {
         "cmd": "reflect_call",

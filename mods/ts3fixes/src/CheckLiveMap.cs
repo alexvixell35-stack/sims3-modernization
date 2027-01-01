@@ -103,8 +103,8 @@ namespace Ts3Fixes
                 case "boobytrapsnitch": return EpLive(typeof(BoobyTrapSnitchHook), 1, "sBtsOwner", sBtsOwner, null, "sBtsCast", sBtsCast, null);
                 case "boobytrapsnitchhh": return EpLive(typeof(BoobyTrapSnitchHook), 1, "sBtsOwner", sBtsOwner, null, "sBtsCast", sBtsCast, null);
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
-                case "bookreturn": return EpJoin(EpLive(typeof(BkhPickHook), 0), EpLive(typeof(BkhPocketHook), 0));
-                case "booksputaway": return EpJoin(EpJoin(EpLive(typeof(BkhAllHook), 0), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhShelfHook), 0, "sBkhOrder", sBkhOrder, null, "sBkhOrder", sBkhOrder, "static"));
+                case "bookreturn": return EpJoin(EpJoin(EpLive(typeof(BkhKeepHook), 0), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhPocketHook), 0));
+                case "booksputaway": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BkhAllHook), 0), EpLive(typeof(BkhKeepHook), 0)), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhShelfHook), 0, "sBkhOrder", sBkhOrder, null, "sBkhOrder", sBkhOrder, "static"));
                 case "botcopyrules": return EpJoin(EpLive(typeof(BcrPickHook), 1), EpLive(typeof(BcrSaunaHook), 1));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
@@ -905,8 +905,8 @@ namespace Ts3Fixes
                 case "reactimmediate": return EpLive(typeof(RiHook), 0, "sRiUseScoring", sRiUseScoring, null);
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
-                case "readstarted": return EpJoin(EpLive(typeof(BkhPickHook), 0), EpLive(typeof(BkhSomeHook), 0));
-                case "readwritten": return EpJoin(EpJoin(EpLive(typeof(BkhInterestHook), 1), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhSomeDefHook), 0));
+                case "readstarted": return EpJoin(EpJoin(EpLive(typeof(BkhKeepHook), 0), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhSomeHook), 0));
+                case "readwritten": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BkhInterestHook), 1), EpLive(typeof(BkhKeepHook), 0)), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhSomeDefHook), 0));
                 case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
                 case "registeradultonly": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));

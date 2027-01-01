@@ -73,6 +73,8 @@ namespace Ts3Fixes
                 Patch(typeof(Bookshelf_ReadSomething), "Run", Type.EmptyTypes, typeof(BkhSomeHook), "RunHook", "RunOrig");
             if (ShortcutOn("readwritten"))
             {
+                Patch(typeof(Book), "PutBookInInventoryHandler", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(BkhKeepHook), "PocketHook", "PocketOrig");
+                Patch(typeof(Book), "StopUsingBook", new Type[] { typeof(Sim), typeof(StateMachineClient), typeof(bool) }, typeof(BkhKeepHook), "StopHook", "StopOrig");
                 Patch(typeof(Bookshelf), "ChooseBook", new Type[] { typeof(Sim), typeof(List<IGameObject>) }, typeof(BkhPickHook), "PickHook", "PickOrig");
                 Patch(typeof(Bookshelf_ReadSomething.Definition), "Test", new Type[] { typeof(Sim), typeof(Bookshelf), typeof(bool), tip }, typeof(BkhSomeDefHook), "TestHook", "TestOrig");
             }
@@ -130,8 +132,9 @@ namespace Ts3Fixes
                 Inventory shelf = ((Bookshelf)(object)this).Inventory;
                 bool auto = s.CurrentInteraction != null && s.CurrentInteraction.Autonomous;
                 int left = 0;
-                foreach (Book b in s.Inventory.FindAll<Book>(true))
-                    if (BkhMayLeave(s, b, auto) && !shelf.TryToMove(b)) left++;
+                List<Book> mine = s.Inventory.FindAll<Book>(true);
+                for (int i = 0; i < mine.Count; i++)
+                    if (BkhMayLeave(s, mine[i], auto) && !shelf.TryToMove(mine[i])) left++;
                 return left;
             }
             public int MoveOrig(IActor a) { return 0; }
@@ -143,7 +146,8 @@ namespace Ts3Fixes
             {
                 if (!TestOrig(s, shelf, auto, ref tip) || !ShortcutOn("booksputaway")) return false;
                 if (shelf.LotCurrent == null || !shelf.LotCurrent.CanSimTreatAsHome(s)) return false;  // not into the library
-                foreach (Book b in s.Inventory.FindAll<Book>(true)) if (BkhMayLeave(s, b, auto)) return true;
+                List<Book> mine = s.Inventory.FindAll<Book>(true);
+                for (int i = 0; i < mine.Count; i++) if (BkhMayLeave(s, mine[i], auto)) return true;
                 return false;
             }
             public bool TestOrig(Sim s, Bookshelf shelf, bool auto, ref GreyedOutTooltipCallback tip) { return false; }
@@ -261,8 +265,9 @@ namespace Ts3Fixes
                     float top = shop == null ? float.MinValue : Book.GetInterestInBook(s, shop);
                     int same = 0;
                     List<IGameObject> best = new List<IGameObject>();
-                    foreach (IGameObject o in books)
+                    for (int i = 0; i < books.Count; i++)
                     {
+                        IGameObject o = books[i];
                         BookGeneral g = o as BookGeneral;
                         float n = g != null ? Book.GetInterestInBook(s, g) : BkhNovel(o) ? BkhInterest(s, (Book)o) : float.MinValue;
                         if (n == float.MinValue || n < top) continue;
@@ -281,6 +286,43 @@ namespace Ts3Fixes
                 return ea;
             }
             public IGameObject PickOrig(Sim s, List<IGameObject> books) { return null; }
+        }
+
+        // A novel in the hand of a Sim who is not played: EA's TryToAdd destroys it at the end of the reading (shop novels are spared).
+        static bool BkhWouldLose(Book b, Sim s) { return b != null && s != null && s.IsNPC && BkhNovel(b) && !(b is INonPurgeableFromNPCInventory) && ShortcutOn("readwritten"); }
+
+        // Into the pocket, as EA does it, but it stays whole.
+        static void BkhKeep(Book b, Sim s)
+        {
+            s.Inventory.TryToAddTemporary(b);
+            b.UnParent();
+            b.ResetBindPose();
+            PatchCounters()[kBkhNovel + 1]++;
+        }
+
+        public class BkhKeepHook
+        {
+            public void PocketHook(StateMachineClient sender, IEvent evt)
+            {
+                Book b = (Book)(object)this;
+                Sim s = b.Parent as Sim;
+                if (BkhWouldLose(b, s)) BkhKeep(b, s);
+                else PocketOrig(sender, evt);
+            }
+            public void PocketOrig(StateMachineClient sender, IEvent evt) { } // receives Book.PutBookInInventoryHandler
+
+            // On a towel the book goes into the pocket here and not in the handler above.
+            public bool StopHook(Sim a, StateMachineClient smc, bool pocket)
+            {
+                Book b = (Book)(object)this;
+                if (b.IsOneShotDelete || !BkhWouldLose(b, a) || a.Posture.Satisfies(CommodityKind.InRockingChair, null) || a.Posture.Satisfies(CommodityKind.Relaxing, a) || !a.Posture.Satisfies(CommodityKind.BeachTowelPosture, null))
+                    return StopOrig(a, smc, pocket);
+                smc.SetParameter("gainSkill", false);
+                smc.RequestState("x", "Idle On Front");
+                BkhKeep(b, a);
+                return true;
+            }
+            public bool StopOrig(Sim a, StateMachineClient smc, bool pocket) { return false; } // receives Book.StopUsingBook
         }
 
         public class BkhSomeDefHook

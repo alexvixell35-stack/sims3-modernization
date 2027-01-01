@@ -39,6 +39,8 @@ To check in game: the name of the order comes from the text "Put All Books Away"
 - When: Novels of the family stand in every library, and nobody takes one without an order. A shelf with such novels only has no "Read Something". The moodlet for reading a masterpiece never comes by itself.
 - Fix: the same rule as for shop novels (begun, or how long ago it was read) without the bonus for a favourite genre. Skill and recipe books still need an order: their advert is tuning.
 
+**Corrected on 1 January 2027.** The first version let townies read novels by Sims and comics, but at the end of a reading EA's `Book.PutBookInInventoryHandler` (on a towel `Book.StopUsingBook`) calls `Inventory.TryToAdd`, which destroys such a book for a Sim who is not played; only shop novels are spared. Homes of other families would have lost them one by one. In EA's game townies never pick them, so this was a fault of our own. The book now goes into the pocket whole (`TryToAddTemporary`), as a shop novel does. `readwritten-force` checks this too: a townie's novel is destroyed with the switch off and kept with it on.
+
 ## Overlap
 
 - `BookCarry.cs` (in main) and #1718 swap other methods. `tendorder` (docs/10100) picks the nearest shelf when a book has no shelf of its own.
