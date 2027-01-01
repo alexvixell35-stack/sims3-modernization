@@ -1154,6 +1154,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
+    <kProLevel value="True" />
+    <kPerformerProps value="True" />
+    <kBossQuest value="True" />
+    <kBakeReason value="True" />
+    <kMindMeldName value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

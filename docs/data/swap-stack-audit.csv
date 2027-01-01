@@ -531,6 +531,12 @@ FodMealHook.AddHook,BuffMeal,OnAddition,FoodFix.cs,AddOrig,?,not recomputed (no 
 FodMealHook.ShouldHook,BuffMeal,ShouldAdd,FoodFix.cs,ShouldOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodPrefHook.PrefHook,SimDescription,RandomizePreferences,FoodFix.cs,PrefOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodFridgeHook.UseHook,Recipe,UseUpIngredientsForOneServing,FoodFix.cs,UseOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
+KwbHook.FindHook,OpportunityManager,FindSimInCareer,KeepWork.cs,FindOrig,yes,OpportunityManager::FindSimInCareer > OpportunityManager::FindSimInCareer > .. 10 .. > Simulator::Sleep,KeepWork,"keep, stub remap (SavedStacks.cs)"
+KwrHook.PriceHook,BakeSaleTable.Simulation,ShouldBuyAtPrice,KeepWork.cs,PriceOrig,no,no path to a yield in 1 overload(s),KeepWork,keep
+KwrHook.FindHook,BakeSaleTable,FindBestBakedGood,KeepWork.cs,FindOrig,no,no path to a yield in 1 overload(s),KeepWork,keep
+KwmHook.TextHook,Sim.MindMeld,LocalizeString,KeepWork.cs,TextOrig,yes,Sim+MindMeld::LocalizeString > Localization::LocalizeString > .. 8 .. > Simulator::Sleep,KeepWork,"keep, stub remap (SavedStacks.cs)"
+KwmHook.LearnHook,Sim.MindMeld,SimsLearnSomethingAboutEachOther,KeepWork.cs,LearnOrig,yes,Sim+MindMeld::SimsLearnSomethingAboutEachOther > InformationLearnedAboutSim::LearnOneTrait > .. 8 .. > StateMachineClient::RequestState,KeepWork,"keep, stub remap (SavedStacks.cs)"
+KwWindowHook.ShowHook,CareerSelectionDialog,Show,KeepWorkChecks.cs,ShowOrig,yes,CareerSelectionDialog::Show > CareerSelectionDialog::Show > .. 3 .. > Simulator::Sleep,"The job window, answered for the check","keep, stub remap (SavedStacks.cs)"
 LftLearnHook.LearnHook,Relationship,ConsiderLearningAboutTargetSim,Leftovers.cs,LearnOrig,?,not recomputed (no call graph here),Leftovers,"keep, stub remap (SavedStacks.cs)"
 LsfGhostHook.GhostHook,Urnstone,GhostToSim,LifeStageFix.cs,GhostOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfGenderHook.GenderHook,Pregnancy,DetermineGenderOfBaby,LifeStageFix.cs,GenderOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"

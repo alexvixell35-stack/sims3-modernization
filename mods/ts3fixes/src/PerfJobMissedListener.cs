@@ -22,7 +22,7 @@ namespace Ts3Fixes
     // description is gone, is removed with EA's EventTracker.RemoveListener (which defers while the list is dispatching).
     // The sweep also catches a listener left by a LeaveJobNow that threw before this step. The two other callers of
     // RemoveCareerItems (a declined hire dialog, CareerSelectionModel before rejoining a quit career) remove nothing that is
-    // still current: a listener of a career that is its owner's occupation is always kept (PerfJobMissedCore).
+    // still current (for the second caller the career IS current, which cost the props: performerprops, docs/12675): a listener of a career that is its owner's occupation is always kept (PerfJobMissedCore).
     // Household rule: applies to all Sims. A listener of a career its Sim no longer holds can only (a) charge a missed job
     // to a steady gig of a career the Sim quit (CancelSteadyGig: a TNS about a gig of a career it left) or (b) throw on a
     // disposed owner; a current career is never touched, so a household performer's gigs, misses and TNS are as vanilla.
@@ -43,6 +43,14 @@ namespace Ts3Fixes
         public class PjmHook
         {
             public void RemoveHook()
+            {
+                if (KwpHold((PerformanceCareer)(object)this)) return;  // performerprops (KeepWork.cs, docs/12675)
+                List<Sims3.Gameplay.Objects.Misc.GenericPerformanceObject> left = KwpLeft((PerformanceCareer)(object)this);
+                RemoveHook_v037();
+                KwpNoOwner(left);
+            }
+
+            public void RemoveHook_v037()
             {
                 RemoveOrig();
                 try { PjmSweep(); } catch (Exception) { PatchCounters()[kPjm + 2]++; }

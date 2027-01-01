@@ -316926,6 +316926,1402 @@
     }
   },
   {
+    "id": "prolevel-force",
+    "bug": "answering No to leaving the job or losing the pension halves the level kept for an earlier profession (docs/12675)",
+    "fix": "ts3fixes KeepWork.cs: prolevel (default on, EA bug fix), docs/12675",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, a grown Sim in the played family. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A stylist who was a level 10 firefighter picks firefighter and answers No, twice, then once more as a retired firefighter. off: 5, 3 and 5 are left, BROKEN. on: 10 each time, FIXED. In both arms a Sim of the town who was a level 10 ghost hunter and takes that job again starts at 5.",
+    "switches": [
+      "prolevel"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prolevel": false
+        },
+        "mustMatch": "\"prolevel\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prolevel": true
+        },
+        "mustMatch": "\"prolevel\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProLevelCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prolevel": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "prolevel force (switch off): kept level 10; No to leaving the job: 5, No again: 3, No to losing the pension: 5; questions 3, nothing else changed True; a Sim who takes the job True starts at 5; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "prolevel force (switch on): kept level 10; No to leaving the job: 10, No again: 10, No to losing the pension: 10; questions 3, nothing else changed True; a Sim who takes the job True starts at 5; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prolevel result (switch off): would 121860=1, done 121861=0, errors 121862=0"
+        ],
+        "noMatch": [
+          "prolevel result (switch off): would 121860=0, done 121861=0, errors 121862=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "prolevel force (switch on): kept level 10; No to leaving the job: 10, No again: 10, No to losing the pension: 10; questions 3, nothing else changed True; a Sim who takes the job True starts at 5; verdict: FIXED"
+        ],
+        "noMatch": [
+          "prolevel force (switch on): kept level 10; No to leaving the job: 10, No again: 10, No to losing the pension: 10; questions 3, nothing else changed True; a Sim who takes the job True starts at 5; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "prolevel result (switch on): would 121860=0, done 121861=1, errors 121862=0"
+        ],
+        "noMatch": [
+          "prolevel result (switch on): would 121860=0, done 121861=1, errors 121862=2",
+          "prolevel result (switch on): would 121860=0, done 121861=0, errors 121862=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "prolevel make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "prolevel make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "prolevel clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "prolevel clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "performerprops-force",
+    "bug": "a performer who looks at the job list and says No loses the stage props (docs/12675)",
+    "fix": "ts3fixes KeepWork.cs: performerprops (default on, EA bug fix), docs/12675",
+    "save": "any world",
+    "note": "Showtime (EP6) and Ambitions (EP2) installed, a grown Sim in the played family. The singer is made for the test. The props for the test go into its inventory for one step. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A magician with props picks his earlier job in the game's own job list and answers No. off: no prop is left, BROKEN. on: all are left, FIXED. In both arms none is left after he leaves the job. Then a singer of the town becomes a magician. off: the old prop is noted in the new job, BROKEN. on: nothing is noted, FIXED.",
+    "switches": [
+      "performerprops"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerprops": false
+        },
+        "mustMatch": "\"performerprops\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerprops": true
+        },
+        "mustMatch": "\"performerprops\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerPropsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerprops": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "performerprops force (switch off): questions 1, still a magician True, all props kept False, none left True; after leaving the job for good none left True; verdict: BROKEN",
+          "performerprops look (switch off): a singer became a magician True, the prop was in the pockets True and is gone True; the new job notes a prop of the old one True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "performerprops force (switch on): questions 1, still a magician True, all props kept True, none left False; after leaving the job for good none left True; verdict: FIXED",
+          "performerprops look (switch on): a singer became a magician True, the prop was in the pockets True and is gone True; the new job notes a prop of the old one False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "performerprops result (switch off): would 121870=1, done 121871=0, errors 121872=0"
+        ],
+        "noMatch": [
+          "performerprops result (switch off): would 121870=0, done 121871=0, errors 121872=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "performerprops force (switch on): questions 1, still a magician True, all props kept True, none left False; after leaving the job for good none left True; verdict: FIXED",
+          "performerprops look (switch on): a singer became a magician True, the prop was in the pockets True and is gone True; the new job notes a prop of the old one False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "performerprops force (switch on): questions 1, still a magician True, all props kept True, none left False; after leaving the job for good none left True; verdict: WRONG",
+          "performerprops look (switch on): a singer became a magician True, the prop was in the pockets True and is gone True; the new job notes a prop of the old one False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "performerprops result (switch on): would 121870=0, done 121871=1, errors 121872=0"
+        ],
+        "noMatch": [
+          "performerprops result (switch on): would 121870=0, done 121871=1, errors 121872=2",
+          "performerprops result (switch on): would 121870=0, done 121871=0, errors 121872=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "performerprops make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "performerprops make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "performerprops clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "performerprops clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bossquest-force",
+    "bug": "opportunities that name the boss go to any worker (docs/12675)",
+    "fix": "ts3fixes KeepWork.cs: bossquest (default on, EA bug fix), docs/12675",
+    "save": "any world",
+    "note": "A town with a city hall (Sunset Valley has one), a grown Sim in the played family. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three women are hired into politics at level 1, 5 and 9, then the game looks for the boss 40 times, and 40 times for a Sim whose boss is the one at level 5. off: any worker, BROKEN. on: always the highest, then always the own boss, FIXED.",
+    "switches": [
+      "bossquest"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bossquest": false
+        },
+        "mustMatch": "\"bossquest\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bossquest": true
+        },
+        "mustMatch": "\"bossquest\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BossQuestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bossquest": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bossquest force (switch off): women hired True; any worker asked for: several levels True; the boss asked for: always the highest False; with an own boss: always the own False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bossquest force (switch on): women hired True; any worker asked for: several levels True; the boss asked for: always the highest True; with an own boss: always the own True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bossquest result (switch off): would 121880=1, done 121881=0, errors 121882=0"
+        ],
+        "noMatch": [
+          "bossquest result (switch off): would 121880=0, done 121881=0, errors 121882=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bossquest force (switch on): women hired True; any worker asked for: several levels True; the boss asked for: always the highest True; with an own boss: always the own True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bossquest force (switch on): women hired True; any worker asked for: several levels True; the boss asked for: always the highest True; with an own boss: always the own True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bossquest result (switch on): would 121880=0, done 121881=1, errors 121882=0"
+        ],
+        "noMatch": [
+          "bossquest result (switch on): would 121880=0, done 121881=1, errors 121882=2",
+          "bossquest result (switch on): would 121880=0, done 121881=0, errors 121882=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "bossquest make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "bossquest make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "bossquest clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "bossquest clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bakereason-force",
+    "bug": "the notice after a bake sale without a purchase gives a wrong reason (docs/12675)",
+    "fix": "ts3fixes KeepWork.cs: bakereason (default on, EA bug fix), docs/12675",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, the selected Sim is at home, the family has 200 Simoleons, no other bake sale table on the lot. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Only a chocolate plate is on the table. At the highest price somebody may pay the reason is the demand, above it the price. off: ShouldBuy (shown as too expensive) and DemandTooLow, both about vanilla, BROKEN. on: DemandTooLow and PriceTooHigh, FIXED.",
+    "switches": [
+      "bakereason"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BakeSaleTable",
+          "name": "bake sale",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a bake sale table on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakereason": false
+        },
+        "mustMatch": "\"bakereason\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakeReasonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakeReasonCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakeReasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakereason": true
+        },
+        "mustMatch": "\"bakereason\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakeReasonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakeReasonCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakeReasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakeReasonCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakereason": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bakereason force (switch off): one chocolate plate, ready True; not wanted at this price: ShouldBuy; far too expensive: DemandTooLow; for nothing it is taken True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bakereason force (switch on): one chocolate plate, ready True; not wanted at this price: DemandTooLow; far too expensive: PriceTooHigh; for nothing it is taken True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bakereason result (switch off): would 121890=1, done 121891=0, errors 121892=0"
+        ],
+        "noMatch": [
+          "bakereason result (switch off): would 121890=0, done 121891=0, errors 121892=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bakereason force (switch on): one chocolate plate, ready True; not wanted at this price: DemandTooLow; far too expensive: PriceTooHigh; for nothing it is taken True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bakereason force (switch on): one chocolate plate, ready True; not wanted at this price: DemandTooLow; far too expensive: PriceTooHigh; for nothing it is taken True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bakereason result (switch on): would 121890=0, done 121891=1, errors 121892=0"
+        ],
+        "noMatch": [
+          "bakereason result (switch on): would 121890=0, done 121891=1, errors 121892=2",
+          "bakereason result (switch on): would 121890=0, done 121891=0, errors 121892=0"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "bakereason clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "bakereason clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mindmeldname-force",
+    "bug": "the notice after a mind meld names the two Sims the wrong way round (docs/12675)",
+    "fix": "ts3fixes KeepWork.cs: mindmeldname (default on, EA bug fix), docs/12675",
+    "save": "any world",
+    "note": "University Life (EP9) installed, two people in the played family. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The half of a mind meld in which a Sim learns about the other, for Sims who know all traits. off: for the second Sim the names are turned round, BROKEN. on: right for the family, no notice for the townsperson, FIXED.",
+    "switches": [
+      "mindmeldname"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mindmeldname": false
+        },
+        "mustMatch": "\"mindmeldname\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mindmeldname": true
+        },
+        "mustMatch": "\"mindmeldname\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MindMeldNameCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mindmeldname": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "mindmeldname force (switch off): your Sim knows all of a townsperson: right names; she knows all of your Sim: the names turned round; a second family Sim knows all of the first: the names turned round; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "mindmeldname force (switch on): your Sim knows all of a townsperson: right names; she knows all of your Sim: no notice; a second family Sim knows all of the first: right names; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mindmeldname result (switch off): would 121900=1, done 121901=0, errors 121902=0"
+        ],
+        "noMatch": [
+          "mindmeldname result (switch off): would 121900=0, done 121901=0, errors 121902=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "mindmeldname force (switch on): your Sim knows all of a townsperson: right names; she knows all of your Sim: no notice; a second family Sim knows all of the first: right names; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mindmeldname force (switch on): your Sim knows all of a townsperson: right names; she knows all of your Sim: no notice; a second family Sim knows all of the first: right names; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "mindmeldname result (switch on): would 121900=0, done 121901=1, errors 121902=0"
+        ],
+        "noMatch": [
+          "mindmeldname result (switch on): would 121900=0, done 121901=1, errors 121902=2",
+          "mindmeldname result (switch on): would 121900=0, done 121901=0, errors 121902=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "mindmeldname make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "mindmeldname make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "mindmeldname clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "mindmeldname clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

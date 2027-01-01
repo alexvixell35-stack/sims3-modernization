@@ -957,6 +957,14 @@ namespace Ts3Fixes
         {
             public bool AcquireHook(AcquireOccupationParameters occupationParameters)
             {
+                CareerManager cm = (CareerManager)(object)this;
+                object[] kept = KwkBefore(cm, occupationParameters);  // prolevel (KeepWork.cs, docs/12675)
+                try { return AcquireHook_v037(occupationParameters); }
+                finally { if (kept != null) KwkAfter(cm, kept); }
+            }
+
+            public bool AcquireHook_v037(AcquireOccupationParameters occupationParameters)
+            {
                 string text = null;
                 if (sPpMissing.Length == 0)
                 {
@@ -975,6 +983,12 @@ namespace Ts3Fixes
             public bool AcquireOrig(AcquireOccupationParameters occupationParameters) { return false; }
 
             public static bool YesNoHook(string displayText)
+            {
+                if (sKwkSay != null) return sKwkSay();  // KeepWorkChecks.cs answers for the player
+                return YesNoHook_v037(displayText);
+            }
+
+            public static bool YesNoHook_v037(string displayText)
             {
                 if (sPpAuto != null && displayText == sPpAuto) { sPpAuto = null; return true; }  // the player already said yes
                 return YesNoOrig(displayText);
