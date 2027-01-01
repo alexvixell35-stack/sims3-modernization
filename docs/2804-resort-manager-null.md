@@ -77,7 +77,7 @@ sites 3 and 4 (every lot) run only on a self menu or a death. No efficiency swit
 The swap itself did have a cost: a swapped method reads as declared by the hook's class, so `DoorMirror.cs` (`ModDoorRule`, `Overridden`)
 and `DoorShare.cs` (`DshCommonRule`) took every ordinary door for a mod's door. Door tables were refused and read again at each route
 start, and the door memo's rule turned each such door down as "own door rule". Speed only, no door opened or closed wrongly.
-Repair (1 Jan 2027, not yet run in game): `RmnEaDoorRule` compares the method handle with `CommonDoor.IsAllowedThrough`'s own, so these three places
+Repair (1 Jan 2027, proven in game, run multi-09c): `RmnEaDoorRule` compares the method handle with `CommonDoor.IsAllowedThrough`'s own, so these three places
 count our guard on EA's body as the game's rule. A mod that replaced the method before or after us still counts as a mod.
 A kept answer cannot go wrong by it: the guard only ever says "locked", at a VIP door of a resort lot. The door memo keeps "unlocked"
 answers only, and none of a door on a resort lot; `doorshare` and the door table's plain-door rule answer only for the lock type Anybody.
