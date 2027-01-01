@@ -27,6 +27,13 @@ method. The first version of this fix did it as well. With both fixes on, a loss
 means instead of 1.00, at the nightly fade too. Now each trait belongs to one fix, so the result is right in any order of the
 hooks and with either switch off. The self-check fails when one of the two traits comes back into this file.
 
+## The Office Hero and `officeheroboth`
+
+`officeheroboth` (docs/2056) gives the Office Hero who is Sim B his multiplier too, in a hook on the same method. With both fixes
+on, such a hero got it twice: x4 on gains and x0.25 on losses. Now this fix leaves the Office Hero to the other one where that is
+in the build and on for the pair (`officeherobothhh` for a pair with a player's Sim), and corrects him itself everywhere else. So it is EA's 2 and 0.5 in
+any order of the hooks and with any of the four switches. The Bot Fan part is not touched by this. Where the other fix does the work, 11500 does not count. (1 Jan 2027, not yet run in game)
+
 ## Fix
 
 `LtrTraitMult.cs` swaps `LongTermRelationship.UpdateLiking(float)` (only when `kLtrTraitMult` or `kLtrTraitMultHh` is
@@ -40,7 +47,14 @@ Counters: [11500] liking changes corrected, [11501] of them with an active-house
 kept); block 11500-11549 (`fixes-11500`), `kCounterSlots` 11550.
 
 Check: `node tools/selftest/ltrtraitmult/run.ts` (rule, wiring, 6 mutants). Forced repro: `ltrtraitmult-forced`, an Office Hero who is Sim B gains liking with a
-coworker, once without and once with the trait.
+coworker, once without and once with the trait. Its step `both` measures the same pair, an NPC pair and a pair with a played Sim,
+with every useful setting of these two switches and the other fix's two, gains and losses, and the hero as Sim A.
+
+- On this branch alone `officeheroboth` is missing, so step `both` only proves this fix by itself and that the other fix's switch
+  names change nothing. The double bonus can only be tested in a build with both fixes: there its line must say
+  `officeheroboth in this build yes`.
+- In a build with both fixes the code of `officeheroboth` needs no change, but its repro `officeheroboth-force` must be run with
+  `ltrtraitmult` and `ltrtraitmulthh` off. With them on, this fix corrects the hero in the off arm, which then cannot say BROKEN.
 
 ## Overlap
 
@@ -48,6 +62,7 @@ coworker, once without and once with the trait.
 - `ltrgainloss` (docs/2026) hooks the same method for Nurturing, Super Nanny and the Store room set. No trait is in both.
 - No overlap with romancestate, affairaccuse, relglowstale, moveinrejectonce, ltrhistorybits or romancecooldown (other
   methods).
+- `officeheroboth` (docs/2056): the Office Hero as Sim B is in both fixes; see above who does it.
 
 ## Leads not built (docs only)
 

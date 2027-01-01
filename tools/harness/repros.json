@@ -330080,6 +330080,14 @@
           "{\"hero_is_b\":true,\"trait\":true,\"plain\":10,\"with\":10,\"boosted\":false}",
           "{\"hero_is_b\":false,\"trait\":true,\"plain\":10,\"with\":20,\"boosted\":true}"
         ]
+      },
+      "ltrtraitmult both: .*, measured 60, wrong 0, given twice 0; verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ltrtraitmult both: officeheroboth in this build yes, tuning 2 and 0.5, measured 60, wrong 0, given twice 0; verdict: FIXED\",\"rows\":\"\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltrtraitmult both: officeheroboth in this build yes, tuning 2 and 0.5, measured 60, wrong 8, given twice 8; verdict: BROKEN\"}"
+        ]
       }
     },
     "steps": [
@@ -330087,9 +330095,11 @@
         "cmd": "patches",
         "args": {
           "ltrtraitmult": false,
-          "ltrtraitmulthh": false
+          "ltrtraitmulthh": false,
+          "officeheroboth": false,
+          "officeherobothhh": false
         },
-        "note": "OFF arm: switch read-back (hh switch off too)",
+        "note": "OFF arm: switch read-back (hh switch off too); officeheroboth (docs/2056) corrects the same hero and is off in both arms",
         "mustMatch": "\"ltrtraitmult\":false",
         "waitS": 1,
         "max": 300
@@ -330116,7 +330126,9 @@
         "cmd": "patches",
         "args": {
           "ltrtraitmult": true,
-          "ltrtraitmulthh": true
+          "ltrtraitmulthh": true,
+          "officeheroboth": false,
+          "officeherobothhh": false
         },
         "note": "ON arm: switch read-back",
         "mustMatch": "\"ltrtraitmult\":true",
@@ -330148,6 +330160,16 @@
         "mustMatch": "\"ltrtraitmult_errors\":0[,}]",
         "waitS": 1,
         "max": 300
+      },
+      {
+        "cmd": "repro_ltrtraitmult",
+        "args": {
+          "case": "both"
+        },
+        "note": "the Office Hero with ten settings of this fix's and officeheroboth's switches: EA's multiplier once, never twice (flips and restores the switches itself). Without officeheroboth in the build (line: 'officeheroboth in this build no') this only proves the single fix; the double bonus is tested only where the line says yes",
+        "mustMatch": "ltrtraitmult both: .*, measured 60, wrong 0, given twice 0; verdict: FIXED",
+        "waitS": 1,
+        "max": 1500
       }
     ],
     "cleanup": [
@@ -330155,7 +330177,9 @@
         "cmd": "patches",
         "args": {
           "ltrtraitmult": true,
-          "ltrtraitmulthh": true
+          "ltrtraitmulthh": true,
+          "officeheroboth": true,
+          "officeherobothhh": true
         },
         "note": "back to the branch defaults (Instantiator.cs)",
         "waitS": 1,

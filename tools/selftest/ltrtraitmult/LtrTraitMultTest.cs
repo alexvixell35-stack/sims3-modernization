@@ -50,6 +50,16 @@ static class LtrTraitMultTest
         Check(!LtrTraitMultCore.Want(true, true, false), "household relationship needs the hh switch");
         Check(LtrTraitMultCore.Want(true, false, true), "household relationship with the hh switch");
         Check(!LtrTraitMultCore.Want(false, false, true), "NPC relationship needs the base switch");
+        // officeheroboth on the same method: for every switch setting the two together give the bonus once
+        for (int i = 0; i < 64; i++)
+        {
+            bool hookIn = (i & 1) != 0, on = (i & 2) != 0, hh = (i & 4) != 0, player = (i & 8) != 0, gain = (i & 16) != 0, mine = (i & 32) != 0;
+            float m = gain ? 2f : 0.5f;
+            bool done = LtrTraitMultCore.HeroDone(hookIn, on, hh, player), other = hookIn && on && (!player || hh);
+            float net = (other ? m : 1f) * (mine ? LtrTraitMultCore.Factor(gain, false, !done, m, false, false, 1.5f) : 1f);
+            Check(Near(net, mine || other ? m : 1f), "Office Hero as Sim B with the other fix, setting " + i);
+        }
+        Check(Near(LtrTraitMultCore.Factor(true, false, false, 2f, false, true, 1.5f), 1.5f), "the Bot Fan part stays when the other fix does the Office Hero");
         Console.WriteLine("ltrtraitmult: " + (sRun - sFail) + "/" + sRun + " pass");
         return sFail == 0 ? 0 : 1;
     }

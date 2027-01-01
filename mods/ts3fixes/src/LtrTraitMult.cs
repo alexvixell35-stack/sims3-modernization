@@ -6,10 +6,11 @@ using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.TuningValues;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // ltrtraitmult / ltrtraitmulthh (tunings kLtrTraitMult / kLtrTraitMultHh, off by default; docs/2184). EA bug fix.
+    // ltrtraitmult / ltrtraitmulthh (tunings kLtrTraitMult / kLtrTraitMultHh, on by default; docs/2184). EA bug fix.
     //
     // LongTermRelationship.UpdateLiking(float) [verified, decompiled + ilspycmd] multiplies every liking change by trait
     // multipliers. Two of them contradict EA's own tuning text:
@@ -20,6 +21,8 @@ namespace Ts3Fixes
     //    goes through UpdateLiking) hit those relationships 1.5x harder.
     // Nurturing and Super Nanny have the same slip on losses. That is ltrgainloss (SocialRel.cs, docs/2026), which hooks the
     // same method: each trait belongs to one of the two fixes, so no loss is corrected twice, whatever the order of the hooks.
+    // officeheroboth (RewardFix1215.cs, docs/2056, a pull request of its own) corrects the Office Hero as Sim B in a hook on the
+    // same method. Where that one is in and on for the pair, this one leaves the Office Hero to it, so the bonus is given once.
     // Fix: the hook works out what EA will multiply by and what its tuning says (LtrTraitMultCore.Factor) and scales the
     // change before EA's body runs; EA's sign test, clamps, events and state changes are untouched. Any surprise (missing
     // Sim, error, odd tuning): EA's change. Swapped only when kLtrTraitMult or kLtrTraitMultHh is True at load.
@@ -29,6 +32,8 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static FieldInfo sLtmParent;
+        static Type sLtmOther;  // officeheroboth's hook, null in a build without it
+        const string kLtmOtherSw = "officeheroboth";  // a switch of another fix: only read here
 
         static void ApplyLtrTraitMult()
         {
@@ -36,6 +41,7 @@ namespace Ts3Fixes
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             sLtmParent = typeof(LongTermRelationship).GetField("mParent", all);
             if (sLtmParent == null) return;  // EA's code changed: leave it alone
+            sLtmOther = typeof(Fixes).GetNestedType("R15HeroHook", all);
             Patch(typeof(LongTermRelationship), "UpdateLiking", new Type[] { typeof(float) }, typeof(LtmHook), "LikeHook", "LikeOrig");
         }
 
@@ -43,6 +49,12 @@ namespace Ts3Fixes
         {
             Occupation o = d.Occupation;
             return o != null && d.TraitManager.HasElement(TraitNames.OfficeHero) && o.Coworkers != null && o.Coworkers.Contains(other);
+        }
+
+        // officeheroboth multiplies for this pair: its hook is in and its switches, read the way it reads them, are on for both Sims.
+        static bool LtmHeroDone(SimDescription a, SimDescription b)
+        {
+            return sLtmOther != null && LtrTraitMultCore.HeroDone(EpSwapCount(sLtmOther) > 0, ShortcutOn(kLtmOtherSw), ShortcutOn(kLtmOtherSw + "hh"), IsPlayerDesc(a) || IsPlayerDesc(b));
         }
 
         // 1 = EA's change. player: a Sim of the active household is in the relationship. apply: the switch for that scope is
@@ -62,6 +74,7 @@ namespace Ts3Fixes
             apply = LtrTraitMultCore.Want(player, on, hh);
             bool gain = change > 0f;
             bool aHero = LtmCoworker(a, b), bHero = LtmCoworker(b, a);
+            if (bHero && !aHero && LtmHeroDone(a, b)) bHero = false;  // only the Bot Fan part is left for this fix
             bool aBot = a.TraitManager.HasElement(TraitNames.BotFan) && b.IsEP11Bot;
             bool bBot = b.TraitManager.HasElement(TraitNames.BotFan) && a.IsEP11Bot;
             if (!LtrTraitMultCore.Needed(gain, aHero, bHero, aBot, bBot)) return 1f;
@@ -76,6 +89,7 @@ namespace Ts3Fixes
                 float f = 1f;
                 bool player = false, apply = false;
                 try { f = LtmFactor((object)this as LongTermRelationship, change, out player, out apply); }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[11502]++; f = 1f; }
                 if (f != 1f && f > 0f && !float.IsInfinity(f) && !float.IsNaN(f))
                 {

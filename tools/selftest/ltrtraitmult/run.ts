@@ -37,6 +37,7 @@ if (!body.includes('catch (Exception)') || !body.includes('f = 1f;')) fail('Like
 if (!body.includes('LikeOrig(change);')) fail('LikeHook: EA body must always run');
 const fac = glue.slice(glue.indexOf('static float LtmFactor('), glue.indexOf('public class LtmHook'));
 if (!fac.includes('ShortcutOn("ltrtraitmult")') || !fac.includes('ShortcutOn("ltrtraitmulthh")') || !fac.includes('LtrTraitMultCore.Want(')) fail('both runtime switches must gate the rule');
+if (!fac.includes('if (bHero && !aHero && LtmHeroDone(a, b)) bHero = false;')) fail('the Office Hero as Sim B must be left to officeheroboth where that is on');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 if (!bf.includes('<kLtrTraitMult value="True" />') || !bf.includes('<kLtrTraitMultHh value="True" />')) fail('build-fixes.ts: both must ship True');
 // Nurturing and Super Nanny belong to ltrgainloss (docs/2026), which hooks the same method: corrected here too, a loss is divided twice

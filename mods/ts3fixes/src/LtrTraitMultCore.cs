@@ -9,6 +9,13 @@ namespace Ts3Fixes
             return player ? hhOn : on;
         }
 
+        // officeheroboth gives the Office Hero as Sim B his multiplier already: hook in, switch on, and for a pair with a player's
+        // Sim its household switch too.
+        public static bool HeroDone(bool hookIn, bool on, bool hhOn, bool player)
+        {
+            return hookIn && on && (hhOn || !player);
+        }
+
         // The factor the hook puts on the change before EA's LongTermRelationship.UpdateLiking runs, so that EA's own
         // multipliers land on the product EA's tuning describes. Every multiplier EA applies is a plain product, so a
         // positive factor keeps EA's sign test (change > 0) and everything else EA does.
