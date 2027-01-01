@@ -1,6 +1,6 @@
 # 12745. Second homes, moves and admirers (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MoveHome.cs`, check `MoveHomeChecks.cs`. No tuning file changes, nothing new in a save. Four bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-17a). Source `mods/ts3fixes/src/MoveHome.cs`, check `MoveHomeChecks.cs`. No tuning file changes, nothing new in a save. Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -33,3 +33,16 @@ Not covered: admirers already lost in a save, and those lost on a trip, where th
 ## Test
 
 `burglarhome-force`, `botmovein-force`, `roommatepets-force` and `admirerwait-force`, all in Sunset Valley with test Sims that are taken away again. Stand-ins: a neighbour's house is the second home, since none of the three places asks who owns it. Test families take the place of the shared households for one step. The move window is kept shut by the game's own mark for a video being taken, so its list is read without a dialog. The two admirers are Sims without a body, neither of them in the played family.
+
+## Result (2027-01-01, run multi-17a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `burglarhome` | At another house a brave Sim and the officer may not fight the burglar, he leaves, and a beaten one is sent off | Both may fight, he stays at his look for the police, and the officer on that lot arrests him. An officer who is only at the first home is left alone |
+| `botmovein` | The move window of one Plumbot lists the others of the shared household. The alien, mermaid and Plumbot households end with their last member, their alarms too | Only that Plumbot, under its own name. The three households and their alarms stay; an ordinary empty household still ends |
+| `roommatepets` | A Sim who lives alone with a dog may become a roommate | Not that one. A Sim without a pet, or with a second adult at home, still may |
+| `admirerwait` | A gift, letter or date alarm that rings while neither Sim can be played ends the admirer | Each is set for the next day. Two Sims of one home still end it |
+
+Forced: a neighbour's house stands for the second home, the move window is kept shut, and the admirer's two Sims have no bodies. Not shown: a burglary from start to end, and a real change of family.

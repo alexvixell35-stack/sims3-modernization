@@ -316930,7 +316930,7 @@
     "bug": "a burglar in the second home of the family cannot be fought or arrested (docs/12745)",
     "fix": "ts3fixes MoveHomeChecks.cs: burglarhome (default on, EA bug fix), docs/12745",
     "save": "any world",
-    "note": "Sunset Valley, as for all four. SIMULATED: a neighbour's house stands for the second home (the three places of the game do not ask who owns it), and the fight itself is not danced; its test and its end are the game's. Source MoveHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all four. SIMULATED: a neighbour's house stands for the second home (the three places of the game do not ask who owns it), and the fight itself is not danced; its test and its end are the game's. Source MoveHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-17a).",
     "expect": "A burglar and an officer, both test Sims, are on duty at another house. off: a brave Sim and the officer may not fight, the burglar leaves at his look for the police, and a beaten one is sent off, BROKEN. on: both may fight, he stays, and the officer arrests him, FIXED. Then a second officer is on duty at the first home and none at the other house. off: the burglar waits for him, and he is given the arrest. on: the burglar leaves, and that officer is left alone. A Sim who is not brave may never fight.",
     "switches": [
       "burglarhome"
@@ -317369,7 +317369,7 @@
     "bug": "the move window for a role Plumbot lists all role Plumbots of the town, and a shared household is removed with its last member (docs/12745)",
     "fix": "ts3fixes MoveHomeChecks.cs: botmovein (default on, EA bug fix), docs/12745",
     "save": "any world",
-    "note": "Into the Future installed. Sunset Valley, as for all four, no trip needed. SIMULATED: test families take the place of the shared households for one step, and the window is kept shut by the game's own mark for a video being taken. Source MoveHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future installed. Sunset Valley, as for all four, no trip needed. SIMULATED: test families take the place of the shared households for one step, and the window is kept shut by the game's own mark for a video being taken. Source MoveHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-17a).",
     "expect": "Three test Plumbots share a household; one is asked to move in, then marries. Then the only member leaves the alien, mermaid and Plumbot households and an ordinary one. off: 2 others in each window and all four households gone, BROKEN. on: no others, and only the ordinary household gone, FIXED.",
     "switches": [
       "botmovein"
@@ -317896,7 +317896,7 @@
     "bug": "a roommate leaves pets alone in the old home (docs/12745)",
     "fix": "ts3fixes MoveHomeChecks.cs: roommatepets (default on, EA bug fix), docs/12745",
     "save": "any world",
-    "note": "Pets and University Life installed. Sunset Valley, as for all four. Source MoveHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets and University Life installed. Sunset Valley, as for all four. Source MoveHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-17a).",
     "expect": "The game is asked about three test Sims. off: the one who lives alone with a dog may become a roommate, BROKEN. on: not that one, but still the one without a pet and the one with a second adult at home, FIXED.",
     "switches": [
       "roommatepets"
@@ -318335,7 +318335,7 @@
     "bug": "an admirer gives up for good while the Sim is away or another family is played (docs/12745)",
     "fix": "ts3fixes MoveHomeChecks.cs: admirerwait (default on, EA bug fix), docs/12745",
     "save": "any world",
-    "note": "Seasons installed. Sunset Valley, as for all four. SIMULATED: the admirer is given to two test Sims of other families; the three alarms are the game's. Source MoveHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons installed. Sunset Valley, as for all four. SIMULATED: the admirer is given to two test Sims of other families; the three alarms are the game's. Source MoveHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-17a).",
     "expect": "The gift, letter and date alarms of an admirer ring while neither Sim can be played. off: each ends the admirer, BROKEN. on: each is set for the next day, FIXED. Two Sims of one home end it in both arms.",
     "switches": [
       "admirerwait"
