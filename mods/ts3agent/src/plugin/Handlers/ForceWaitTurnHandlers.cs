@@ -257,7 +257,10 @@ namespace Ts3Agent
             }
             if (!sFwtqDone) r["why"] = "the second Sim does " + (sFwtqSim.CurrentInteraction == null ? "nothing" : sFwtqSim.CurrentInteraction.GetType().Name) + ", walks " + sFwtqSim.IsRouting + ", " + (int)(sFwtqSim.Position - sFwtqObj.Position).Length() + " m away";
             if (!sFwtqDone) sFwtqWhy = (string)r["why"];
-            r["ready"] = sFwtqDone; r["released"] = sFwtqReleased; r["there"] = there; r["gone"] = gone;
+            // the switch counts a turn when the wait returns, a moment after the Sim has become the first in the line
+            int[] now = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            bool counted = cook || !there || now == null || sFwtqBase == null || now[112001] != sFwtqBase[112001] || SimClock.CurrentTicks - sFwtqSince > 30 * minute;
+            r["ready"] = sFwtqDone && counted; r["released"] = sFwtqReleased; r["there"] = there; r["gone"] = gone;
             return r;
         }
 
