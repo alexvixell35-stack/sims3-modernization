@@ -48,7 +48,7 @@ def steam_run_url(extra, world):
 # auto_dialog is not one: it answers a dialog nobody asked for.
 STATE_CMD = re.compile(r'^(build_mode|cas_|buy_open|buy_close|save_game|saver_like_save|travel_|load_world|load_save|play_|quit_game|'
                        r'main_menu|enter_live_mode|make_household|switch_household|picker_|enter_play_flow|fresh_world|uni_move_in|'
-                       r'et_move_lot|houseboat_move|respond_dialog|reflect_call|kill_sim|age_up|make_sim)')
+                       r'et_move_lot|houseboat_move|respond_dialog|reflect_call|kill_sim|age_up|make_sim|band_move_force)')
 # Native start-up warning "unofficial game modification that does not match your current version" (docs/231): a Win32
 # dialog (template 104 in the exe: buttons 1001 Quit, 1004 Continue, static 1003) shown before the script VM runs, so the
 # in-game agent cannot answer it. The probe posts the Continue click (no focus, nothing else changes).

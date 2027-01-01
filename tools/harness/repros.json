@@ -330011,6 +330011,421 @@
     "cleanup": []
   },
   {
+    "id": "bandmove-force",
+    "bug": "a move to another town breaks up the household's band (docs/2313)",
+    "fix": "ts3fixes BandMove.cs: bandmove (default on), docs/2313",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "bandmove"
+    ],
+    "expect": "off: 'verdict: BROKEN' after a move. on: 'verdict: FIXED'. Twice: EA's move, then Traveler's (needs NRaas Traveler).",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bandmove": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "band"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a band of two household members and one town Sim"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "go",
+          "world": "Riverview.world",
+          "ea": true
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "EA's own move"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 45,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "PlayFlowState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 25,
+        "note": "the buttons of Edit Town come some seconds later"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "place"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a free house"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "who is in the band now",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bandmove": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "band"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a band of two household members and one town Sim"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "go",
+          "world": "Sunlit Tides.world",
+          "ea": true
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "EA's own move"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 45,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "PlayFlowState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 25,
+        "note": "the buttons of Edit Town come some seconds later"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "place"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a free house"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "who is in the band now",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bandmove": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "band"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a band of two household members and one town Sim"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "go",
+          "world": "Hidden Springs.world",
+          "ea": false
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "Traveler's move"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 45,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "PlayFlowState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 25,
+        "note": "the buttons of Edit Town come some seconds later"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "place"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a free house"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "who is in the band now",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bandmove": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "band"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a band of two household members and one town Sim"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "go",
+          "world": "Lucky Palms.world",
+          "ea": false
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "Traveler's move"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 45,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "PlayFlowState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 25,
+        "note": "the buttons of Edit Town come some seconds later"
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "place"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a free house"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "timeoutS": 60,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "band_move_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "who is in the band now",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
