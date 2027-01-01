@@ -316930,7 +316930,7 @@
     "bug": "a roommate asked to fix the broken things stands still for hours when the dishwasher or hot tub is broken (docs/12674)",
     "fix": "ts3fixes Chores17.cs: roommatefix (default on, EA bug fix), docs/12674",
     "save": "any world",
-    "note": "The selected Sim is on its home lot with nothing broken and room for a dishwasher. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim is on its home lot with nothing broken and room for a dishwasher. Source Chores17.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2385a and solo-2385c).",
     "expect": "A test Sim gets the roommate's job with only a dishwasher broken. off: she stands there for half an hour, BROKEN. on: it is repaired and the job is over, FIXED.",
     "switches": [
       "roommatefix"
@@ -317309,7 +317309,7 @@
     "bug": "a grave cannot be picked up at the first click while a Sim waits to mourn there (docs/12674)",
     "fix": "ts3fixes Chores17.cs: gravepick (default on, EA bug fix), docs/12674",
     "save": "any world",
-    "note": "A town with a mausoleum (Sunset Valley has one), the selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a mausoleum (Sunset Valley has one), the selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2385a and solo-2385c).",
     "expect": "Four graves: without a mourner, with a mourner whose order is first in the queue and has not begun, with one whose order is second, and one the reaper sends to the mausoleum. off: only the first is picked up, the others end in an error, BROKEN. on: all four go where they belong, FIXED.",
     "switches": [
       "gravepick"
@@ -317586,7 +317586,7 @@
     "bug": "Beat Up and Bribe for information are offered on any Sim while the Sim of the case is out of the world (docs/12674)",
     "fix": "ts3fixes Chores17.cs: casequestion (default on, EA bug fix), docs/12674",
     "save": "any world",
-    "note": "The selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2385a and solo-2385c).",
     "expect": "The game's menu lists for a case before and after its Sim leaves the world. off: another Sim gets both entries, BROKEN. on: none, FIXED. In both arms the Sim of the case has them while in town.",
     "switches": [
       "casequestion"
@@ -317863,7 +317863,7 @@
     "bug": "Spin With is offered on a rink when no skater can be chosen (docs/12674)",
     "fix": "ts3fixes Chores17.cs: spinwith (default on, EA bug fix), docs/12674",
     "save": "any world",
-    "note": "Seasons (EP8) installed, a community lot with room for a rink, the selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed, a community lot with room for a rink, the selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2385a and solo-2385c).",
     "expect": "The game's menu test while the only other skater puts her skates on, and once she skates. off: offered with nobody to choose, BROKEN. on: greyed out with the game's text, FIXED. In both arms offered once she skates.",
     "switches": [
       "spinwith"

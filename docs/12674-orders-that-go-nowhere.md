@@ -1,6 +1,6 @@
 # 12674. Four orders that go nowhere (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/Chores17.cs` and `Chores17Checks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2385a and solo-2385c). Sources `mods/ts3fixes/src/Chores17.cs` and `Chores17Checks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -29,3 +29,17 @@ Not covered: as in the game, the roommate's job ends when the way to an object i
 ## Test
 
 `roommatefix-force`, `gravepick-force`, `casequestion-force` and `spinwith-force`, with test Sims that are taken away again. The first gives the real job and waits for its end. The other three run the game's own code in one step. In `casequestion` the case and the private eye trait, in `spinwith` the two skaters are set up for that step only.
+
+## Result (2027-01-01, runs solo-2385a and solo-2385c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `roommatefix` | Only the dishwasher is broken | She stands there for half an hour | She repairs it. The test Sim has no home, so the game sends her away after the job |
+| `gravepick` | A mourner's order is first or second in the queue | InvalidOperationException, the grave stays | The grave is in the pocket |
+| `gravepick` | The reaper sends a grave to the mausoleum | InvalidOperationException, not there | There |
+| `casequestion` | The Sim of the case has left the world | Beat Up and Bribe are offered on another Sim | Not offered. On the right Sim in town they are offered in both arms |
+| `spinwith` | The only other skater still puts her skates on | Offered, nobody to choose | Greyed out with the game's text. Offered in both arms once she skates |
+
+Forced. The roommate's job is given to a test Sim, not to a real roommate, and only the dishwasher was tried. The hot tub and the others go the same way in the code. Not seen in a natural run.
