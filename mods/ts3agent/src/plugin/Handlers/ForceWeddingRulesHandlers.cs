@@ -311,6 +311,7 @@ namespace Ts3Agent
                     sFwdWhat = "the ring exchange failed, the couple is married " + married + ", guests celebrate " + (c.Child is WeddingCeremony.AfterCeremony)
                         + (tested ? ", asked again after EA cancelled the automatic exchange " + again + (again ? "" : FwdWhyNot()) : ", EA's cancel NOT tested (automatic exchange queued " + auto + ", gone after the cancel " + gone + ")")
                         + (hadHour ? ", the end of the hour is set again after a reset " + hour : ", the hour NOT tested (EA's alarm not found)");
+                    r["menu"] = FwdMod().GetMethod("RingsretryCheck", kFwdAll).Invoke(null, new object[] { "menu" });  // the player's own order; in this moment, before the couple starts
                     break;
                 }
                 case "weddinggather":

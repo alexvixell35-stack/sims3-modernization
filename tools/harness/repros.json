@@ -330015,7 +330015,7 @@
     "bug": "the ring exchange from the menu has the same callback for success and failure, and the automatic one has none for failure (docs/9500)",
     "fix": "ts3fixes WeddingRules.cs: ringsretry (default on, EA bug fix), docs/9500",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A cancelled or failed exchange ends in rice, cake and proud parents for a couple that is still engaged; a failed automatic one is never tried again and the wedding is called off an hour later. The trigger first cancels the automatic exchange with EA's CancelAllInteractions (UserCanceled without a click) and runs the fix's 5-minute look at once: off 'asked again ... False', on '... True'; 'NOT tested' = EA had queued none. Built 2026-12-22, extended 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A cancelled or failed exchange ends in rice, cake and proud parents for a couple that is still engaged; a failed automatic one is never tried again and the wedding is called off an hour later. The trigger first cancels the automatic exchange with EA's CancelAllInteractions (UserCanceled without a click) and runs the fix's 5-minute look at once: off 'asked again ... False', on '... True'; 'NOT tested' = EA had queued none. Built 2026-12-22, extended 2026-12-23 from code, not yet run in game. Added 2027-01-01, on arm only: 'ringsretry menu result' in the trigger's answer, a failed order of the player's own does not stop the ceremony's tries, a clicked one does (the note of a click is made by the test, the couple are NPCs).",
     "expect": "off: 'verdict: BROKEN' (would 82000 up). on: 'verdict: FIXED' (fixed 82001 up). errors 82002 = 0.",
     "switches": [
       "ringsretry"
@@ -330105,7 +330105,9 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: lets the ring exchange of an unmarried couple fail"
+        "note": "on arm: lets the ring exchange of an unmarried couple fail; then the player's own order ends for something more important (asked again) and is clicked away (quiet)",
+        "mustMatch": "ringsretry menu result \\(switch on\\): .*verdict: FIXED",
+        "max": 900
       },
       {
         "cmd": "ringsretry_force",
@@ -330210,6 +330212,15 @@
           "ringsretry result (switch off): would 82000=1, fixed 82001=0, errors 82002=0",
           "ringsretry result (switch on): would 82000=1, fixed 82001=1, errors 82002=2",
           "ringsretry result (switch on): would 82000=1, fixed 82001=0, errors 82002=0"
+        ]
+      },
+      "ringsretry menu result \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "ringsretry menu result (switch on): order ended for something more important: gone True, ceremony told 1, asks again True; order clicked away: taken True, stays quiet True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "ringsretry menu result (switch on): order ended for something more important: gone True, ceremony told 1, asks again False; order clicked away: taken True, stays quiet True; verdict: BROKEN",
+          "ringsretry menu result (switch on): skipped: no ceremony at its ring step"
         ]
       }
     }

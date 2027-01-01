@@ -142,6 +142,7 @@ namespace Ts3Fixes
             public WeddingCeremony.ExchangeRings State;
             public InteractionInstance Auto;     // EA's (or our) automatic exchange
             public bool PlayerStopped;
+            public long Since;                   // ticks at the start of this step
             public AlarmHandle Alarm = AlarmHandle.kInvalidHandle;
             public float Left;                   // minutes EA's own hour still had at the last look
 
@@ -193,6 +194,17 @@ namespace Ts3Fixes
             return null;
         }
 
+        // Did the player click a ring exchange of this couple away since then? EA tells only the Sim, not the order, and the order has left
+        // the queue by now. So: in the middle of a click, or a note of one on an order of this kind ("Cancel Wedding" has a definition
+        // class of its own, NotAutonomousForSelectableSims, and does not count). Without the click hooks every end counts as his.
+        static bool WdfClicked(WeddingCeremony p, long since)
+        {
+            if (!sPlcIn || sPlcOpen != null) return true;
+            foreach (Sim s in new Sim[] { p.RingGiver, p.RingReceiver })
+                if (s != null && s.SimDescription != null && PlcByPlayer(s.SimDescription.SimDescriptionId, typeof(SituationSocial.Definition), since)) return true;
+            return false;
+        }
+
         public class WdfRingsHook
         {
             public void InitHook(WeddingCeremony parent)
@@ -204,6 +216,7 @@ namespace Ts3Fixes
                     WdfWatch w = new WdfWatch();
                     w.Parent = parent; w.State = (WeddingCeremony.ExchangeRings)(object)this;
                     w.Auto = WdfRingsOf(parent.RingGiver);
+                    w.Since = SimClock.CurrentTicks;
                     // EA gives up after its own hour (ImpatienceAtNoRingsExchanged); this ends with the state. Not saved: after a load EA's hour runs on.
                     // No owner: an alarm of the ring giver's own would go with his reset, NeverPersisted ones too.
                     if (sWdfHourF != null) w.Left = AlarmManager.Global.GetTimeLeft((AlarmHandle)sWdfHourF.GetValue(this), TimeUnit.Minutes);
@@ -224,10 +237,11 @@ namespace Ts3Fixes
                     if (!WdfMarried(p.RingGiver, p.RingReceiver) && WdfTry("ringsretry", kWdfRings))
                     {
                         WdfWatch w = WdfWatchOf(this);
-                        // a refusal (house on fire, a move in progress) may pass; anything else was the player's own attempt, he can do it again
+                        // A refusal (house on fire, a move in progress) may pass, and so may a walk that failed or something more important.
+                        // Only the player's click ends the ceremony's own tries.
                         bool refused = (sWdfRefA == p.RingGiver && sWdfRefB == p.RingReceiver || sWdfRefA == p.RingReceiver && sWdfRefB == p.RingGiver);
                         sWdfRefA = null; sWdfRefB = null;
-                        if (w != null && !refused) w.PlayerStopped = true;
+                        if (w != null && !refused && WdfClicked(p, w.Since)) w.PlayerStopped = true;
                         WdfDone(p.Child == (object)this, kWdfRings);
                         return;
                     }
