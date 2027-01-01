@@ -398,8 +398,6 @@ namespace Ts3Fixes
                 }
                 sQsAt = "partners";
                 FieldInfo p = typeof(SimDescription).GetField("mPartner", kInstAll);  // set as a save holds it: the way over a wedding wants bodies
-                p.SetValue(d[0], d[1]);
-                p.SetValue(d[1], d[0]);
                 Relationship r = Relationship.Get(d[0], d[1], true);
                 sQsAt = "the change to partners";
                 typeof(LongTermRelationship).GetField("mCurrentLtr", kInstAll).SetValue(r.LTR, LongTermRelationshipTypes.Partner);
@@ -407,6 +405,9 @@ namespace Ts3Fixes
                 FieldInfo rv = typeof(Relationship).GetField("RomanceVisibilityState", kInstAll);
                 if (rv.GetValue(r) == null) rv.SetValue(r, Activator.CreateInstance(rv.FieldType, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new object[] { r }, null));
                 sQsAt = "letters";
+                // last: the steps for the romance above take the partners away again
+                p.SetValue(d[0], d[1]);
+                p.SetValue(d[1], d[0]);
                 bool away = d[0].CreatedSim == null && d[1].CreatedSim == null, love = r.AreRomantic(), couple = d[1].PartnerId == d[0].SimDescriptionId;
                 bool low = QsLetterTo(d[0], d[1], 15f), high = QsLetterTo(d[0], d[1], 60f), hate = QsLetterTo(d[0], d[1], -20f);
                 p.SetValue(d[1], d[2]);
