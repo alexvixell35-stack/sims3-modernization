@@ -103,7 +103,7 @@ cancelled the Sim goes on with the nearest task, also the one he was called away
 
 - Until now every action that ended early struck its target off, also when the Sim was only called away (a reaction, a low need, EA's own cancel). So a report
   was not taken up again at the same computer, and the last trapped child, ghost or marked place was forgotten. Now a target is struck off only when the walk
-  or the target itself was the trouble (also a ghost that breaks off first, EA's reason `CanceledByScript`), when the player clicked the action away, or when the Sim was called away from it four times in a row (1 Jan 2027, not yet run in game).
+  or the target itself was the trouble (also a ghost that breaks off first, EA's reason `CanceledByScript`), when the player clicked the action away, or when the Sim was called away from it four times in a row (1 Jan 2027, proven in game, run solo-1779t).
 
 ## Overlap
 
