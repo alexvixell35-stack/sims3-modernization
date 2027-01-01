@@ -330419,6 +330419,156 @@
     }
   },
   {
+    "id": "donatecancel-force",
+    "bug": "CityHall.DonateToPlanTheFutureFund.InRabbitHole takes the money and counts the donation after the stay, whether it was finished or cancelled (docs/9704)",
+    "fix": "ts3fixes SpaMeals.cs: donatecancel (default on, EA bug fix), docs/9704",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs a city hall and a grown Sim in the family. The check sets the exit reason before it calls EA's stay, so the stay ends at once and nothing waits. Two donations of 10,000: a family with 2,000 cancels, a family with 20,000 finishes. The family's money is put back in the same step. Built from code (1 Jan 2027), not yet run in game.",
+    "expect": "off: the cancelled donation costs 2,000 and counts as 10,000 given, 'verdict: BROKEN' (would 84129 up). on: it costs nothing and does not count, 'verdict: FIXED' (fixed 84130 up). The finished one costs 10,000 and counts in both arms. errors 84131 = 0.",
+    "switches": [
+      "donatecancel"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "donatecancel": false
+        },
+        "mustMatch": "\"donatecancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DonatecancelCheck",
+          "args": [
+            "cancel"
+          ]
+        },
+        "mustMatch": "cancel \\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "waitS": 1,
+        "note": "off arm: one donation is cancelled inside, one runs to its end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DonatecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "donatecancel": true
+        },
+        "mustMatch": "\"donatecancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DonatecancelCheck",
+          "args": [
+            "cancel"
+          ]
+        },
+        "mustMatch": "cancel \\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "waitS": 1,
+        "note": "on arm: one donation is cancelled inside, one runs to its end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DonatecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "donatecancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "donatecancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "cancel \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "donatecancel cancel (switch off): cancelled: money 2000 -> 0, counted as given 10000; finished: money 20000 -> 10000, counted as given 10000; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "donatecancel cancel (switch on): cancelled: money 2000 -> 2000, counted as given 0; finished: money 20000 -> 10000, counted as given 10000; verdict: FIXED",
+          "donatecancel cancel (switch on): cancelled: money 2000 -> 10000, counted as given 10000; finished: money 20000 -> 10000, counted as given 10000; verdict: BROKEN"
+        ]
+      },
+      "cancel \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "donatecancel cancel (switch on): cancelled: money 2000 -> 2000, counted as given 0; finished: money 20000 -> 10000, counted as given 10000; verdict: FIXED"
+        ],
+        "noMatch": [
+          "donatecancel cancel (switch off): cancelled: money 2000 -> 0, counted as given 10000; finished: money 20000 -> 10000, counted as given 10000; verdict: BROKEN",
+          "donatecancel cancel (switch on): cancelled: money 2000 -> 10000, counted as given 10000; finished: money 20000 -> 10000, counted as given 10000; verdict: BROKEN"
+        ]
+      },
+      "\"donatecancel\":false": {
+        "match": [
+          "{\"donatecancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"donatecancel\":true}"
+        ]
+      },
+      "\"donatecancel\":true": {
+        "match": [
+          "{\"donatecancel\":true}"
+        ],
+        "noMatch": [
+          "{\"donatecancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "donatecancel result (switch off): would 84129=1, fixed 84130=0, errors 84131=0"
+        ],
+        "noMatch": [
+          "donatecancel result (switch on): would 84129=1, fixed 84130=1, errors 84131=0",
+          "donatecancel result (switch off): would 84129=0, fixed 84130=0, errors 84131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "donatecancel result (switch on): would 84129=1, fixed 84130=1, errors 84131=0"
+        ],
+        "noMatch": [
+          "donatecancel result (switch off): would 84129=1, fixed 84130=0, errors 84131=0",
+          "donatecancel result (switch on): would 84129=1, fixed 84130=1, errors 84131=2",
+          "donatecancel result (switch on): would 84129=1, fixed 84130=0, errors 84131=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

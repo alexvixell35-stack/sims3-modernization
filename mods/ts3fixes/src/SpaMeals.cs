@@ -51,7 +51,7 @@ namespace Ts3Fixes
         static readonly Type sSpmOut = typeof(Bistro).Assembly.GetType("Sims3.Gameplay.Objects.RabbitHoles.EatOutside"), sSpmDonate = typeof(CityHall.DonateToPlanTheFutureFund).GetNestedType("Definition", kSpmAll);
         static readonly MethodInfo sSpmSeat = sSpmOut == null ? null : sSpmOut.GetMethod("SitAndEatAtTable", kSpmAll), sSpmTables = sSpmOut == null ? null : sSpmOut.GetMethod("GetTablesToEatAt", kSpmAll);
         static readonly FieldInfo sSpmKinds = typeof(DaySpa).GetField("kRelaxationInteractions", kSpmAll), sSpmDef = typeof(DaySpaCoupon).GetField("mDiscountedInteraction", kSpmAll), sSpmKind = typeof(Coupon).GetField("mCoupType", kSpmAll),
-            sSpmAlarm = typeof(Coupon).GetField("mExpirationAlarmHandle", kSpmAll), sSpmCost = sSpmDonate == null ? null : sSpmDonate.GetField("mCost", kSpmAll);
+            sSpmAlarm = typeof(Coupon).GetField("mExpirationAlarmHandle", kSpmAll);
 
         static void ApplySpaMeals()
         {
@@ -66,7 +66,7 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("spacouponfree"))
                 Patch(typeof(DaySpa.RelaxationInteraction), "InRabbitHole", Type.EmptyTypes, typeof(SpmFreeHook), "InHook", "InOrig");
-            if (ShortcutOn("donatecancel") && SpmHave("donatecancel", sSpmCost, "DonateToPlanTheFutureFund+Definition.mCost"))
+            if (ShortcutOn("donatecancel"))
                 Patch(typeof(CityHall.DonateToPlanTheFutureFund), "InRabbitHole", Type.EmptyTypes, typeof(SpmGiveHook), "GiveHook", "GiveOrig");
         }
 
@@ -241,18 +241,21 @@ namespace Ts3Fixes
         {
             public bool GiveHook()
             {
-                bool r = GiveOrig();
-                try
+                Interaction<Sim, CityHall> i = (Interaction<Sim, CityHall>)(object)this;
+                if (!ShortcutOn("donatecancel"))
                 {
-                    InteractionInstance i = (InteractionInstance)(object)this;
-                    Sim s = i.InstanceActor;
-                    if (s == null || !SpmCancelled(s.ExitReason) || !SpmTry("donatecancel", kSpmGive)) return r;
-                    s.ModifyFunds((int)sSpmCost.GetValue(i.InteractionDefinition));  // EA took it whatever happened
-                    SpmDone(true, kSpmGive);
+                    bool r = GiveOrig();
+                    if (SpmCancelled(i.InstanceActor.ExitReason)) PatchCounters()[kSpmGive]++;
+                    return r;
                 }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kSpmGive + 2]++; }
-                return r;
+                // EA's stay, before EA pays. Cancelled: no money is taken and no event sent, so nothing has to be given back.
+                i.BeginCommodityUpdates();
+                i.StartStages();
+                if (i.DoLoop(ExitReason.Default) || !SpmCancelled(i.InstanceActor.ExitReason))
+                    return GiveOrig();  // the exit reason is still set, so EA's own stay ends at once, then EA pays and counts
+                i.EndCommodityUpdates(false);
+                SpmDone(true, kSpmGive);
+                return true;
             }
             public bool GiveOrig() { return false; }
         }

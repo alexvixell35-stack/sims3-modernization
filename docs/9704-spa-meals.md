@@ -35,7 +35,10 @@ otherwise.
 
 - Cause: the money is taken after the visit, whether it was finished or not.
 - When: The player clicks the 10,000 donation by mistake and cancels it in city hall: the money is gone all the same.
-- Fix: the money comes back when the visit was cancelled. A finished donation is not touched.
+- Fix: the stay comes first. When it was cancelled, the money is not taken and the donation does not count, neither for the wish nor for the
+  Philanthropist statue. A finished donation goes through the game's own code.
+- Repair: the first version let the game take the money and then gave it back. The donation still counted, so the donation part of
+  the Philanthropist statue (it also needs a lottery win) cost nothing, and a family with less money than the donation got more back than it had paid (1 Jan 2027, not yet run in game).
 
 ## Overlap
 
@@ -46,9 +49,9 @@ otherwise.
 ## Looked at and left alone
 
 - A meal inside adds EA's tuned friendship for each companion, a meal at the tables outside does not. This looks intended: inside nobody can talk, outside the Sims sit at a table and talk, which builds friendship in the usual way. Nothing was added.
-- The wish for a donation to the fund counts a cancelled donation, as today.
 
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `donatecancel-force` has no queue and no agent step of its own: `DonatecancelCheck cancel` runs
+one cancelled and one finished donation in one command.
