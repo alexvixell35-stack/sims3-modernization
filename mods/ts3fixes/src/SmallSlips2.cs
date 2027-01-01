@@ -20,7 +20,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kBdbWould = 121470;  // butlerbed: beds left to a butler who is gone (off) / free again (on) / errors
-        const int kSgrWould = 121473;  // schoolgreeting: records that lost a finished school (off) / kept it (on) / errors
+        const int kSgrdngWould = 121473;  // schoolgreeting: records that lost a finished school (off) / kept it (on) / errors
         const int kEcgWould = 121476;  // examcheer: cheers after an exam that was not passed (off) / not played (on) / errors
         const int kLsaWould = 121479;  // lottostatue: awards to the Sim who has the statue (off) / left out (on) / errors
 
@@ -67,15 +67,15 @@ namespace Ts3Fixes
         // greeting of the military school (Salute) or of the free school (Peace Sign), which SocialTest reads from there. Here the new record gets them.
         static void ApplySchoolGreeting()
         {
-            Patch(typeof(BoardingSchool), "SchedulePickUp", new Type[] { typeof(Sim), typeof(Sim), typeof(BoardingSchool.BoardingSchoolTypes) }, typeof(SgrHook), "PickHook", "PickOrig");
+            Patch(typeof(BoardingSchool), "SchedulePickUp", new Type[] { typeof(Sim), typeof(Sim), typeof(BoardingSchool.BoardingSchoolTypes) }, typeof(SgrdngHook), "PickHook", "PickOrig");
         }
 
-        static BoardingSchool.BoardingSchoolInfo SgrRecord(Sim student)
+        static BoardingSchool.BoardingSchoolInfo SgrdngRecord(Sim student)
         {
             return student == null || student.SimDescription == null ? null : student.SimDescription.BoardingSchool;
         }
 
-        static void SgrKeep(BoardingSchool.BoardingSchoolInfo was, BoardingSchool.BoardingSchoolInfo now)
+        static void SgrdngKeep(BoardingSchool.BoardingSchoolInfo was, BoardingSchool.BoardingSchoolInfo now)
         {
             const BoardingSchool.BoardingSchoolTypes none = BoardingSchool.BoardingSchoolTypes.None;
             int[] c = PatchCounters();
@@ -84,22 +84,22 @@ namespace Ts3Fixes
                 if (was == null || now == null || was == now) return;
                 bool child = was.GraduatedElementary != none && now.GraduatedElementary == none, teen = was.GraduatedHigh != none && now.GraduatedHigh == none;
                 if (!child && !teen) return;
-                if (!ShortcutOn("schoolgreeting")) { c[kSgrWould]++; return; }
+                if (!ShortcutOn("schoolgreeting")) { c[kSgrdngWould]++; return; }
                 if (child) now.SetGraduatedSchoolType(was.GraduatedElementary, true);
                 if (teen) now.SetGraduatedSchoolType(was.GraduatedHigh, false);
-                c[kSgrWould + 1]++;
+                c[kSgrdngWould + 1]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kSgrWould + 2]++; }
+            catch (Exception) { c[kSgrdngWould + 2]++; }
         }
 
-        public static class SgrHook
+        public static class SgrdngHook
         {
             public static bool PickHook(Sim enroller, Sim student, BoardingSchool.BoardingSchoolTypes type)
             {
-                BoardingSchool.BoardingSchoolInfo was = SgrRecord(student);
+                BoardingSchool.BoardingSchoolInfo was = SgrdngRecord(student);
                 bool done = PickOrig(enroller, student, type);
-                if (done) SgrKeep(was, SgrRecord(student));
+                if (done) SgrdngKeep(was, SgrdngRecord(student));
                 return done;
             }
             public static bool PickOrig(Sim enroller, Sim student, BoardingSchool.BoardingSchoolTypes type) { return false; } // receives BoardingSchool.SchedulePickUp

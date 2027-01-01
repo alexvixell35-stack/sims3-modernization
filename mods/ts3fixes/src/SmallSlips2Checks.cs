@@ -58,7 +58,7 @@ namespace Ts3Fixes
                 switch (w[0])
                 {
                     case "butlerbed": return Sl2Check(w[0], w[1], kBdbWould, BdbStep);
-                    case "schoolgreeting": return Sl2Check(w[0], w[1], kSgrWould, SgrStep);
+                    case "schoolgreeting": return Sl2Check(w[0], w[1], kSgrdngWould, SgrdngStep);
                     case "examcheer": return Sl2Check(w[0], w[1], kEcgWould, EcgStep);
                     case "lottostatue": return Sl2Check(w[0], w[1], kLsaWould, LsaStep);
                 }
@@ -123,14 +123,14 @@ namespace Ts3Fixes
         }
 
         // ---- schoolgreeting: enrol (EA's SchedulePickUp in a task, Yes pressed in a second one), force (reads the new record, takes the enrolment back)
-        static SimDescription sSgrStudent;
-        static BoardingSchool.BoardingSchoolInfo sSgrWas, sSgrBefore;
-        static string sSgrNote = "";
-        static bool sSgrEnded, sSgrTook;
-        static int sSgrFunds;
+        static SimDescription sSgrdngStudent;
+        static BoardingSchool.BoardingSchoolInfo sSgrdngWas, sSgrdngBefore;
+        static string sSgrdngNote = "";
+        static bool sSgrdngEnded, sSgrdngTook;
+        static int sSgrdngFunds;
 
         // The button Yes of EA's question, through the handler the dialog gave it.
-        static bool SgrPressYes()
+        static bool SgrdngPressYes()
         {
             const uint click = 678582774u;  // UI event: button click
             WindowBase modal = UIManager.GetModalWindow(), yes = modal == null ? null : modal.GetChildByID(2u, true);
@@ -154,20 +154,20 @@ namespace Ts3Fixes
         }
 
         // Takes the enrolment back: the record the pupil had before the check, his school and the family's money.
-        static void SgrUndo(SimDescription p, BoardingSchool.BoardingSchoolInfo enrolled)
+        static void SgrdngUndo(SimDescription p, BoardingSchool.BoardingSchoolInfo enrolled)
         {
             if (enrolled != null) enrolled.OnRemovedFromSchool();
-            p.BoardingSchool = sSgrBefore;
+            p.BoardingSchool = sSgrdngBefore;
             if (enrolled != null) p.AssignSchool();
-            if (p.Household != null) p.Household.ModifyFamilyFunds(sSgrFunds - p.Household.FamilyFunds);
+            if (p.Household != null) p.Household.ModifyFamilyFunds(sSgrdngFunds - p.Household.FamilyFunds);
         }
 
-        static string SgrStep(Sim me, string what)
+        static string SgrdngStep(Sim me, string what)
         {
             if (what == "enrol")
             {
-                Sl2Clear(kSgrWould);
-                sSgrStudent = null; sSgrWas = null; sSgrEnded = false; sSgrTook = false; sSgrNote = "";
+                Sl2Clear(kSgrdngWould);
+                sSgrdngStudent = null; sSgrdngWas = null; sSgrdngEnded = false; sSgrdngTook = false; sSgrdngNote = "";
                 if (!GameUtils.IsInstalled(ProductVersion.EP4)) return "no boarding schools in this game; verdict: SETUP";
                 if (UIManager.GetModalWindow() != null) return "a dialog is open; verdict: SETUP";
                 Sim adult = null, student = null;
@@ -179,49 +179,49 @@ namespace Ts3Fixes
                 }
                 if (adult == null || student == null) return "adult " + (adult != null) + ", pupil without a job " + (student != null) + "; verdict: SETUP";
                 SimDescription d = student.SimDescription;
-                sSgrBefore = d.BoardingSchool;
-                sSgrFunds = me.Household.FamilyFunds;
-                if (sSgrFunds < 50000) me.Household.ModifyFamilyFunds(50000);
-                sSgrWas = new BoardingSchool.BoardingSchoolInfo(d, BoardingSchool.BoardingSchoolTypes.None);
-                sSgrWas.SetGraduatedSchoolType(BoardingSchool.BoardingSchoolTypes.Military, true);
-                sSgrWas.SetGraduatedSchoolType(BoardingSchool.BoardingSchoolTypes.Hippy, false);
-                d.BoardingSchool = sSgrWas;
-                sSgrStudent = d;
+                sSgrdngBefore = d.BoardingSchool;
+                sSgrdngFunds = me.Household.FamilyFunds;
+                if (sSgrdngFunds < 50000) me.Household.ModifyFamilyFunds(50000);
+                sSgrdngWas = new BoardingSchool.BoardingSchoolInfo(d, BoardingSchool.BoardingSchoolTypes.None);
+                sSgrdngWas.SetGraduatedSchoolType(BoardingSchool.BoardingSchoolTypes.Military, true);
+                sSgrdngWas.SetGraduatedSchoolType(BoardingSchool.BoardingSchoolTypes.Hippy, false);
+                d.BoardingSchool = sSgrdngWas;
+                sSgrdngStudent = d;
                 Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                 {
-                    try { sSgrTook = BoardingSchool.SchedulePickUp(adult, student, BoardingSchool.BoardingSchoolTypes.Art); }
+                    try { sSgrdngTook = BoardingSchool.SchedulePickUp(adult, student, BoardingSchool.BoardingSchoolTypes.Art); }
                     catch (ResetException) { throw; }
-                    catch (Exception ex) { sSgrNote += "enrolment failed: " + ex.GetType().Name + " " + ex.Message + ", "; }
-                    sSgrEnded = true;
-                    if (sSgrStudent == null && sSgrTook) SgrUndo(d, d.BoardingSchool);  // Yes came after the check had given up
+                    catch (Exception ex) { sSgrdngNote += "enrolment failed: " + ex.GetType().Name + " " + ex.Message + ", "; }
+                    sSgrdngEnded = true;
+                    if (sSgrdngStudent == null && sSgrdngTook) SgrdngUndo(d, d.BoardingSchool);  // Yes came after the check had given up
                 }));
                 Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                 {
                     try
                     {
                         bool pressed = false;
-                        for (int i = 0; i < 300 && !pressed && !sSgrEnded; i++) { Simulator.Sleep(0u); pressed = SgrPressYes(); }
-                        if (!pressed) sSgrNote += "no Yes to press, ";
+                        for (int i = 0; i < 300 && !pressed && !sSgrdngEnded; i++) { Simulator.Sleep(0u); pressed = SgrdngPressYes(); }
+                        if (!pressed) sSgrdngNote += "no Yes to press, ";
                     }
                     catch (ResetException) { throw; }
-                    catch (Exception ex) { sSgrNote += "Yes failed: " + ex.GetType().Name + " " + ex.Message + ", "; }
+                    catch (Exception ex) { sSgrdngNote += "Yes failed: " + ex.GetType().Name + " " + ex.Message + ", "; }
                 }));
-                return "finished before: " + sSgrWas.GraduatedElementary + " and " + sSgrWas.GraduatedHigh;
+                return "finished before: " + sSgrdngWas.GraduatedElementary + " and " + sSgrdngWas.GraduatedHigh;
             }
-            if (sSgrStudent == null) return "no enrolment from the step before; verdict: SETUP";
-            SimDescription p = sSgrStudent;
-            if (!sSgrEnded)
+            if (sSgrdngStudent == null) return "no enrolment from the step before; verdict: SETUP";
+            SimDescription p = sSgrdngStudent;
+            if (!sSgrdngEnded)
             {
-                sSgrStudent = null;
-                SgrUndo(p, null);
-                return sSgrNote + "the question is still open; verdict: SETUP";
+                sSgrdngStudent = null;
+                SgrdngUndo(p, null);
+                return sSgrdngNote + "the question is still open; verdict: SETUP";
             }
             BoardingSchool.BoardingSchoolInfo now = p.BoardingSchool;
-            bool fresh = sSgrTook && now != null && now != sSgrWas && now.CurrentSchoolType == BoardingSchool.BoardingSchoolTypes.Art;
+            bool fresh = sSgrdngTook && now != null && now != sSgrdngWas && now.CurrentSchoolType == BoardingSchool.BoardingSchoolTypes.Art;
             BoardingSchool.BoardingSchoolTypes a = now == null ? BoardingSchool.BoardingSchoolTypes.None : now.GraduatedElementary, b = now == null ? BoardingSchool.BoardingSchoolTypes.None : now.GraduatedHigh;
-            sSgrStudent = null;
-            SgrUndo(p, fresh ? now : null);
-            return sSgrNote + "new record for the art school: " + fresh + ", finished schools in it: " + a + " and " + b + "; verdict: " + (!fresh ? "SETUP"
+            sSgrdngStudent = null;
+            SgrdngUndo(p, fresh ? now : null);
+            return sSgrdngNote + "new record for the art school: " + fresh + ", finished schools in it: " + a + " and " + b + "; verdict: " + (!fresh ? "SETUP"
                 : a == BoardingSchool.BoardingSchoolTypes.None && b == BoardingSchool.BoardingSchoolTypes.None ? "BROKEN"
                 : a == BoardingSchool.BoardingSchoolTypes.Military && b == BoardingSchool.BoardingSchoolTypes.Hippy ? "FIXED" : "WRONG");
         }
