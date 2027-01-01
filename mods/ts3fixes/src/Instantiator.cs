@@ -1457,6 +1457,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kEpitaphKeep = true;  // ON by default (EA bug); epitaphkeep (docs/12679): Cancel in the epitaph window keeps the text that is on the grave
+        [Tunable] public static bool kGenieDead = true;  // ON by default (EA bug); geniedead (docs/12679): the genie wish to raise the dead also works on a ghost that stands idle
+        [Tunable] public static bool kCancelNoEffect = true;  // ON by default (EA bug); cancelnoeffect (docs/12679): Break Up Party, the call to the feast and the apology to a doll do nothing when the walk was cancelled or failed
+        [Tunable] public static bool kJobBack = true;  // ON by default (EA bug); jobback (docs/12679): begging the old boss for the job back also works for a Sim with an earlier profession
+        [Tunable] public static bool kDitchGrown = true;  // ON by default (EA bug); ditchgrown (docs/12679): doorbell ditch draws nobody too young to answer the door
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
