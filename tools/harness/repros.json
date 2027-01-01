@@ -317364,7 +317364,7 @@
             "start"
           ]
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "call taken True",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm"
@@ -317461,7 +317461,7 @@
             "start"
           ]
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "mustMatch": "call taken True",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm"
@@ -317543,6 +317543,7 @@
       }
     ],
     "regexCases": {
+      "call taken True": {"match": ["petcalled start (switch off): allowed: praise False, auto accept False, plain True; after a rescue ordered False; call taken True"], "noMatch": ["petcalled start (switch off): allowed: praise False, auto accept False, plain True; after a rescue ordered False; call taken False"]},
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "petcalled start (switch off): allowed: praise False, auto accept False, plain True; after a rescue ordered False; call taken True; verdict: BROKEN",

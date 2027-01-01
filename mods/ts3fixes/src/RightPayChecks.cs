@@ -160,8 +160,9 @@ namespace Ts3Fixes
 
         static float RgpRaidScore(Sim s, out float athletic)
         {
-            InteractionInstance raid = new Hideout.RaidCriminals();
+            Hideout.RaidCriminals raid = new Hideout.RaidCriminals();
             raid.InstanceActor = s;
+            raid.Actor = s;  // an action keeps its Sim in two places, and EA's score asks this one
             RgpScore score = (RgpScore)Bind(typeof(RgpScore), raid, typeof(Hideout.RaidCriminals).GetMethod("UpdateSuccessScore", kInstAll));
             float f = 0f;
             score(ref f, SkillNames.Athletic);
@@ -188,8 +189,8 @@ namespace Ts3Fixes
         {
             Sim s = RgpNpc(me);
             if (s == null) return "no test Sim; verdict: SETUP";
-            s.SkillManager.RemoveElement(SkillNames.Athletic);
-            s.SkillManager.RemoveElement(SkillNames.Logic);
+            if (s.SkillManager.GetElement(SkillNames.Athletic) != null) s.SkillManager.RemoveElement(SkillNames.Athletic);
+            if (s.SkillManager.GetElement(SkillNames.Logic) != null) s.SkillManager.RemoveElement(SkillNames.Logic);
             float a, none = RgpRaidScore(s, out a), nine, full;
             RgpLevel(s, SkillNames.Athletic, 9);
             RgpLevel(s, SkillNames.Logic, 9);
@@ -266,7 +267,8 @@ namespace Ts3Fixes
                 return sRgpText + "; call taken " + called;
             }
             string line = sRgpText + "; the pet came " + (sRgpCallEnd != 0) + ", then ordered " + (sRgpCallEnd == 2);
-            if (sRgpCallEnd == 0 || sRgpText.IndexOf("praise False, auto accept False, plain True") < 0) return line + "; verdict: SETUP";
+            if (sRgpCallEnd == 0) return line + "; on the way";
+            if (sRgpText.IndexOf("praise False, auto accept False, plain True") < 0) return line + "; verdict: SETUP";
             bool rescue = sRgpText.IndexOf("rescue ordered True") >= 0;
             return line + "; verdict: " + (!rescue && sRgpCallEnd == 1 ? "BROKEN" : rescue && sRgpCallEnd == 2 ? "FIXED" : "WRONG");
         }
