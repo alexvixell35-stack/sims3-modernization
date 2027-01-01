@@ -28,7 +28,8 @@ namespace Ts3Fixes
     // chessbonusleak (ON, EA intent): while one of these Runs is on the stack, the hook on SkillManager.ChangeSkillGainModifier
     //    counts EA's own adds and undos on that Sim's skill and passes the amount on unchanged. EA's own = that amount AND called
     //    by the Run body itself (ChbFromRun): the amount alone is not enough, a Genius who reaches Logic 1 during the game gets a
-    //    lasting share of the same +0.5 from LogicSkill.SkillLeveledUp (GeniusTraitSimSkillMultiplier - 1). When Run
+    //    lasting share from LogicSkill.SkillLeveledUp (GeniusTraitSimSkillMultiplier - 1: +0.3 in the game's data, the same +0.5
+    //    with a tuning mod that sets 1.5). When Run
     //    ends (returned or unwound) and an add is still not undone, the same amount is taken back with EA's
     //    ChangeSkillGainModifier, as EA's normal path does. Shares, traits and other sources are never counted.
     // Save and load: the modifier is saved and a running interaction too: EA's Run goes on inside its frame after the load

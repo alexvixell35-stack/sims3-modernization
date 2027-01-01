@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.TuningValues;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 
@@ -107,11 +109,15 @@ namespace Ts3Fixes
             string line = "computerwhizchess genius (leak " + (leak ? "on" : "off") + "): ", skip = null;
             int good = 0;
             Sim near = null, s = null;
+            // The game's data sets 1.3, so the share is +0.3 and cannot be taken for the chess bonus. The check sets 1.5, as a tuning mod could, and puts it back.
+            FieldInfo tuned = typeof(TraitTuning).GetField("kGeniusTraitSimSkillMultiplier", BindingFlags.Static | BindingFlags.NonPublic);
+            object was = tuned == null ? null : tuned.GetValue(null);
             foreach (Sim x in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (x != null && !x.HasBeenDestroyed && x.InWorld && x.SimDescription != null && x.SimDescription.IsHuman) { near = x; break; }
             try
             {
                 if (!leak) skip = "the switch is off";
+                else if (tuned == null) skip = "the Genius value was not found";
                 else if (near == null) skip = "no human Sim in the world";
                 else if (PizzaDelivery.Instance == null) skip = "no pizza service to make a Sim with";
                 else
@@ -135,6 +141,7 @@ namespace Ts3Fixes
                         if (kept == null || w == null) skip = "no watch opened";
                         else
                         {
+                            tuned.SetValue(null, 1f + kChbChessAmount);
                             Skill logic = sm.AddElement(SkillNames.Logic);  // PlayChess.Run's first line
                             if (logic != null && logic.SkillLevel < 1) logic.ForceSkillLevelUp(1);  // EA's UpdateProgress, SkillLeveledUp: the share
                             int level = logic == null ? -1 : logic.SkillLevel;
@@ -166,6 +173,7 @@ namespace Ts3Fixes
             }
             finally
             {
+                if (tuned != null) tuned.SetValue(null, was);
                 if (s != null)
                 {
                     SkillManager sm = s.SkillManager;

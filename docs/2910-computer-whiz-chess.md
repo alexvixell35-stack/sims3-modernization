@@ -49,8 +49,8 @@ was not traced.
   or saved by us).
 - What counts as EA's own: the amount fits and the caller is the `Run` body itself (first stack frame above the writer and the hooks
   on it). The amount alone is not enough: `LogicSkill.SkillLeveledUp` gives a Genius who reaches Logic level 1 a lasting
-  `GeniusTraitSimSkillMultiplier - 1`, in the code's default 1.5 the same +0.5. Before 1 Jan 2027 this fix counted by amount only, so
-  a Genius who reached Logic 1 during a computer chess game lost that share when the game ended, with no reset and no load. The same
+  `GeniusTraitSimSkillMultiplier - 1`. The game's data sets 1.3, so that share is +0.3 and no danger; the code's default is 1.5, and with
+  a tuning mod that sets 1.5 it is the same +0.5. Before 1 Jan 2027 this fix counted by amount only and would have taken it away. The same
   amount from a trait won or lost during the game is not counted either.
 
 **Save and load (repair, 1 Jan 2027, not yet run in game).** A running interaction is saved and goes on inside EA's `Run` after the
@@ -106,7 +106,7 @@ stand-in for the `Run` body), then the hook's `finally`
 (`Fixes.ChbEnd`) with no EA undo. Off: +0.5 left, `would` 30661 up, verdict BROKEN. On: +0.5 during, nothing left, `undone` 30660
 up, verdict FIXED. Errors 30666 at 0. Then:
 
-- `ChessBonusCheck genius` makes its own Sim with Genius and no Logic, opens a watch and brings Logic to level 1 through EA's code:
+- `ChessBonusCheck genius` sets the Genius value to 1.5 for the check (the game's data has 1.3), makes its own Sim with Genius and no Logic, opens a watch and brings Logic to level 1 through EA's code:
   the share must not be counted, and must still be there after a normal game and after a reset one (verdict FIXED, done 2).
 - `ChessBonusCheck afterload` is arithmetic only: EA's add, the list emptied, EA's undo, the end of `Run`, for all four actions
   (verdict FIXED, done 4). It makes no save and proves nothing about what the game can save.
