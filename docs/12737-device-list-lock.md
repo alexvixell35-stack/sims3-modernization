@@ -1,6 +1,6 @@
 # 12737. The list of device listeners gets a lock (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `native/ts3native/eafix.cpp` (`DeviceListLock`), self-check `TestDeviceListLock` in `eafix-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
+Status: run in game on 1 January 2027 (two threads seen on the list, no damage, no harm); the crash itself was only made outside the game. Source `native/ts3native/eafix.cpp` (`DeviceListLock`), self-check `TestDeviceListLock` in `eafix-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
 
 ## Release facts
 
@@ -64,7 +64,16 @@ The exe files of retail 1.67 and EA 1.69 are not on the build machine, and the n
 
 ## Proof status
 
-Built from code, not yet run in game. Offline:
+Two game runs of ten minutes each, Bridgeport, 1 January 2027 (repro `devlist-age-outfit`: 36 age-ups, outfit changes of 12 townies at a time, new Sims, one save, back to the main menu):
+
+- Lock on (multi-11on): no crash, steps done. 597 adds, 319 of them on the sim thread and the rest on the main thread; 339 removes, all on the main thread. So two threads do share the list. They never met in this run (`waited` 0), and `unlinked`, `broken tail` and `odd links` stayed 0.
+- Lock off with `[UafCheck]` on blocks of 640 bytes (multi-11off): no crash. 4937 freed blocks were held and none was written to, so the old fault did not show in these ten minutes.
+
+Both logs have one caught read error (`exception C0000005` at 0x7763C4EE) directly before a `yieldrefuse` line with unreadable records. It comes with the lock off too, so it is not from this fix.
+
+What is proven: two threads use the list in a real game, and the lock does no harm in this run. What is not: that a real game crash goes away, because the fault is rare and was only made outside the game.
+
+Offline:
 
 - Self-check: order and results as the game's, second add, remove of a stranger (also more often than there are log lines), a listener only `head.prev` names, a broken tail, two threads (one inside at a time, the list whole at the end).
 - The game's own two functions, read from a local exe into a small test program (not in the repository), were called by two threads. Without the lock the list was damaged in each of six runs, and a removed listener was still named by the head; one of the runs then hung in the broken chain. With `DeviceListLock` installed on the same bytes, 200,000 rounds of four adds and four removes ended with an empty, whole list.
