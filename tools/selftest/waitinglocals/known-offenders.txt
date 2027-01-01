@@ -91,7 +91,7 @@ Ts3Fixes.Fixes+RouteBackoffHook::UfPre(Sims3.Gameplay.Actors.Sim,Sims3.SimIFace.
 Ts3Fixes.Fixes+RrsHook::RemoveHook(Sims3.Gameplay.CAS.SimDescription)
 Ts3Fixes.Fixes+SmWriteHook::WriteHook(Sims3.SimIFace.FastStreamWriter,Sims3.SimIFace.IPersistWriter)
 Ts3Fixes.Fixes+SnOneHook::WriteHook(object,Sims3.SimIFace.FastStreamWriter,Sims3.SimIFace.IPersistWriter)
-Ts3Fixes.Fixes+SraHook::ResetHook(Sims3.Gameplay.Abstracts.GameObject)
+Ts3Fixes.Fixes+SraHook::ResetHook_v037(Sims3.Gameplay.Abstracts.GameObject)
 Ts3Fixes.Fixes+SreFunAfterHook::AfterHook(Sims3.Gameplay.Actors.Sim,Sims3.Gameplay.Actors.Sim,Sims3.Gameplay.Socializing.SocialRule)
 Ts3Fixes.Fixes+TakeARiskHook::Hook(Sims3.Gameplay.Careers.Career)
 Ts3Fixes.Fixes+TrvDeedsHook::DeedsHook(Sims3.Gameplay.CAS.Household)

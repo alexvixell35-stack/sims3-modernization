@@ -316926,6 +316926,822 @@
     }
   },
   {
+    "id": "keeptimers-force",
+    "bug": "after a reset the stadium plays no new games and fish are not fed until the next load (docs/12728)",
+    "fix": "ts3fixes KeepAlive.cs: keeptimers (default on, EA bug fix), docs/12728",
+    "save": "any world",
+    "note": "A home town. A building that is in use or has a show on is left alone and the line says so; the check asks again for up to four minutes until the bowl and at least one of the stadium and the school are free. What the off arm deletes is added again in the same step. The numbers depend on the tuning. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A bought fish bowl and at least one of the stadium and the school (the line names which, after \"tested:\") are reset by the game. off: their daily timers are gone, BROKEN. on: all are there, FIXED. Both arms: the look changes are not doubled, and the owner index has one entry per timer.",
+    "switches": [
+      "keeptimers"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "before"
+          ]
+        },
+        "mustMatch": "fish bowls at home counted",
+        "max": 400,
+        "timeoutS": 60,
+        "setup": true,
+        "note": "the family's own fish bowls are left alone"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FishBowl",
+          "name": "fish",
+          "max_tries": 20000,
+          "free": true,
+          "near": "@household.LotHome",
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a fish bowl on the home lot; a new one has its feeding timers"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keeptimers": false
+        },
+        "mustMatch": "\"keeptimers\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keeptimers": true
+        },
+        "mustMatch": "\"keeptimers\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepTimersCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keeptimers": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "keeptimers force (switch off): stadium: timers 11 to 0, look changes 2 to 2; school: timers 15 to 0, look changes 2 to 2; fish bowl: timers 3 to 0, look changes 0 to 0; tested: stadium school bowl; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "keeptimers force (switch on): stadium: timers 11 to 11, look changes 2 to 2; school: timers 15 to 15, look changes 2 to 2; fish bowl: timers 3 to 3, look changes 0 to 0; tested: stadium school bowl; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "keeptimers result (switch off): would 124010=1, done 124011=0, errors 124012=0"
+        ],
+        "noMatch": [
+          "keeptimers result (switch off): would 124010=0, done 124011=0, errors 124012=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "keeptimers force (switch on): stadium: timers 11 to 11, look changes 2 to 2; school: timers 15 to 15, look changes 2 to 2; fish bowl: timers 3 to 3, look changes 0 to 0; tested: stadium school bowl; verdict: FIXED"
+        ],
+        "noMatch": [
+          "keeptimers force (switch on): stadium: timers 11 to 11, look changes 2 to 2; school: timers 15 to 15, look changes 2 to 2; fish bowl: timers 3 to 3, look changes 0 to 0; tested: stadium school bowl; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "keeptimers result (switch on): would 124010=0, done 124011=1, errors 124012=0"
+        ],
+        "noMatch": [
+          "keeptimers result (switch on): would 124010=0, done 124011=1, errors 124012=2",
+          "keeptimers result (switch on): would 124010=0, done 124011=0, errors 124012=0"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "keeptimers end (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "keeptimers end (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "newpetname-force",
+    "bug": "a bought horse, an invited unicorn and a neighbour's pet keep a stranger's surname (docs/12728)",
+    "fix": "ts3fixes KeepAlive.cs: newpetname (default on, EA bug fix), docs/12728",
+    "save": "any world",
+    "note": "Pets (EP5) installed. Two people and five animals are made for the test. The purchase itself is not made, only our step after it is called. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A unicorn and a cat join a test family by the game's own last steps. off: both keep Stranger, BROKEN. on: both are called Family, FIXED. Both arms: a pet with the surname of another adult of the family and one that did not join stay as they are.",
+    "switches": [
+      "newpetname"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newpetname": false
+        },
+        "mustMatch": "\"newpetname\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newpetname": true
+        },
+        "mustMatch": "\"newpetname\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewPetNameCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newpetname": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "newpetname force (switch off): Ann Family: unicorn joined True, surname Stranger; neighbour's pet joined True, surname Stranger; our step after a purchase (not the purchase): Stranger; pet with the partner's surname: Partner; pet that did not join: Stranger; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "newpetname force (switch on): Ann Family: unicorn joined True, surname Family; neighbour's pet joined True, surname Family; our step after a purchase (not the purchase): Family; pet with the partner's surname: Partner; pet that did not join: Stranger; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "newpetname result (switch off): would 124020=1, done 124021=0, errors 124022=0"
+        ],
+        "noMatch": [
+          "newpetname result (switch off): would 124020=0, done 124021=0, errors 124022=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "newpetname force (switch on): Ann Family: unicorn joined True, surname Family; neighbour's pet joined True, surname Family; our step after a purchase (not the purchase): Family; pet with the partner's surname: Partner; pet that did not join: Stranger; verdict: FIXED"
+        ],
+        "noMatch": [
+          "newpetname force (switch on): Ann Family: unicorn joined True, surname Family; neighbour's pet joined True, surname Family; our step after a purchase (not the purchase): Family; pet with the partner's surname: Partner; pet that did not join: Stranger; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "newpetname result (switch on): would 124020=0, done 124021=1, errors 124022=0"
+        ],
+        "noMatch": [
+          "newpetname result (switch on): would 124020=0, done 124021=1, errors 124022=2",
+          "newpetname result (switch on): would 124020=0, done 124021=0, errors 124022=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "newpetname make (switch off): ready True"
+        ],
+        "noMatch": [
+          "newpetname make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "newpetname end (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "newpetname end (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botdoctor-force",
+    "bug": "a Plumbot doctor may not vaccinate, diagnose or treat anyone (docs/12728)",
+    "fix": "ts3fixes KeepAlive.cs: botdoctor (default on, EA bug fix), docs/12728",
+    "save": "any world",
+    "note": "Into the Future (EP11) and Ambitions (EP2) installed. Two Plumbots and two people are made for the test. No clinic is running, so the game tells the human that it is not the time for it; the Plumbot must get the same answer. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own test of the four talks is asked. off: the Plumbot with the chip misses a trait, BROKEN. on: he gets the same answer as the human, FIXED. Both arms: a Plumbot without the chip is refused, and the human's answer does not change.",
+    "switches": [
+      "botdoctor"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botdoctor": false
+        },
+        "mustMatch": "\"botdoctor\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botdoctor": true
+        },
+        "mustMatch": "\"botdoctor\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotDoctorCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botdoctor": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "botdoctor force (switch off): Vaccinate: Plumbot with the chip Social_AD_MissingTrait, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Diagnose: Plumbot with the chip Social_AD_MissingTrait, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Medical Attention: Plumbot with the chip Social_AD_MissingTrait, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Follow Up Exam: Plumbot with the chip Social_AD_MissingTrait, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "botdoctor force (switch on): Vaccinate: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Diagnose: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Medical Attention: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Follow Up Exam: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botdoctor result (switch off): would 124030=1, done 124031=0, errors 124032=0"
+        ],
+        "noMatch": [
+          "botdoctor result (switch off): would 124030=0, done 124031=0, errors 124032=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "botdoctor force (switch on): Vaccinate: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Diagnose: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Medical Attention: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Follow Up Exam: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botdoctor force (switch on): Vaccinate: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Diagnose: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Medical Attention: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; Give Follow Up Exam: Plumbot with the chip Social_AD_ProceduralTestFailed, without Social_AD_MissingTrait, human Social_AD_ProceduralTestFailed; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "botdoctor result (switch on): would 124030=0, done 124031=1, errors 124032=0"
+        ],
+        "noMatch": [
+          "botdoctor result (switch on): would 124030=0, done 124031=1, errors 124032=2",
+          "botdoctor result (switch on): would 124030=0, done 124031=0, errors 124032=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "botdoctor make (switch off): ready True"
+        ],
+        "noMatch": [
+          "botdoctor make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "botdoctor end (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "botdoctor end (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

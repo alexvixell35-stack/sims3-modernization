@@ -130,7 +130,16 @@ namespace Ts3Fixes
 
         public class SraHook
         {
+            // keeptimers (KeepAlive.cs, docs/12728): daily timers of buildings and objects. Sims go straight to the older hook.
+            // The switch is asked in KtmHold: ShortcutOn("keeptimers").
             public void ResetHook(GameObject o)
+            {
+                AlarmManager m = (AlarmManager)(object)this;
+                List<AlarmHandle> keep = KtmHold(m, o);
+                try { ResetHook_v037(o); }
+                finally { KtmBack(m, o, keep); }
+            }
+            public void ResetHook_v037(GameObject o)
             {
                 Sim sim = o as Sim;
                 bool probe = sim != null && ShortcutOn("simresetalarmprobe");
