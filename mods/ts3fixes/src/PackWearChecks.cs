@@ -59,7 +59,7 @@ namespace Ts3Fixes
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }
+            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
             DiagLine(line);
             return line;
         }
@@ -173,15 +173,29 @@ namespace Ts3Fixes
 
         // ---- clothesback: the real order at a real nectar maker ----
 
+        static ResourceKey sPwrMakerKey = ResourceKey.kInvalidResourceKey;
+
+        // Catalogue names are in the player's language, so products that say "nectar" come first and then every other one.
         static NectarMaker PwrNewMaker()
         {
+            if (sPwrMakerKey != ResourceKey.kInvalidResourceKey) return GlobalFunctions.CreateObjectOutOfWorld(sPwrMakerKey) as NectarMaker;
+            List<ResourceKey> named = new List<ResourceKey>(), rest = new List<ResourceKey>();
             foreach (object o in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
             {
                 BuildBuyProduct p = o as BuildBuyProduct;
-                if (p == null || ((p.ObjectInstanceName ?? "") + (p.CatalogName ?? "")).Replace(" ", "").ToLowerInvariant().IndexOf("nectar", StringComparison.Ordinal) < 0) continue;
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
+                if (p == null) continue;
+                bool says = ((p.ObjectInstanceName ?? "") + (p.CatalogName ?? "")).Replace(" ", "").ToLowerInvariant().IndexOf("nectar", StringComparison.Ordinal) >= 0;
+                (says ? named : rest).Add(p.ProductResourceKey);
+            }
+            named.AddRange(rest);
+            foreach (ResourceKey key in named)
+            {
+                GameObject g = null;
+                try { g = GlobalFunctions.CreateObjectOutOfWorld(key) as GameObject; }
+                catch (ResetException) { throw; }
+                catch (Exception) { }  // some products cannot be made this way
                 NectarMaker m = g as NectarMaker;
-                if (m != null) return m;
+                if (m != null) { sPwrMakerKey = key; return m; }
                 if (g != null) g.Destroy();
             }
             return null;
@@ -407,8 +421,7 @@ namespace Ts3Fixes
 
         static OccultVampire.VampireHunt PwrHuntOf(Sim hunter, List<Sim> prey)
         {
-            OccultVampire.VampireHunt h = new OccultVampire.VampireHunt();
-            h.Actor = hunter;
+            OccultVampire.VampireHunt h = (OccultVampire.VampireHunt)OccultVampire.VampireHunt.Singleton.CreateInstance(Terrain.Singleton, hunter, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             sPwrHuntable.SetValue(h, prey);
             foreach (Sim p in prey) World.ObjectSetVisualOverride(p.ObjectId, eVisualOverrideTypes.HeatVision, null);  // as Run does
             return h;
