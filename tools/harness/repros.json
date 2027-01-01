@@ -316930,7 +316930,7 @@
     "bug": "a parent gives up a bedtime story when no floor is free 3 to 5 m from the bed in its room (docs/12706)",
     "fix": "ts3fixes StoryBed.cs: storybed (default on, EA bug fix), docs/12706",
     "save": "any world",
-    "note": "The home lot has free ground for a room of 4x4 tiles and a double bed, and a grown Sim and a child of the family are at home. readwalk may be on or off. Source StoryBed.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A family with a child is made on an empty lot and selected; the room of 4x4 tiles is built there. Runs 1 Jan 2027 (multi-01b, multi-01c, multi-03a) failed at build_layout: the family was made, but another one was still selected, so its lot was used. readwalk may be on or off. Source StoryBed.cs. Built 2026-12-31 from code, the check not yet run in game.",
     "expect": "A parent outside the small room and a child inside get the game's own story. off: the parent gives up, BROKEN. on: he waits, sits down and reads, FIXED. SETUP with the distance, the plan and the rooms when the ring round the bed is not empty or the bed cannot be reached, and with the number of users when the bed is still in use.",
     "switches": [
       "storybed"
@@ -316939,7 +316939,7 @@
       {
         "cmd": "make_household",
         "args": {
-          "name": "Vale",
+          "name": "Storybed",
           "funds": 32000,
           "empty_lot": true,
           "sims": [
@@ -316976,13 +316976,32 @@
                 "Virtuoso"
               ]
             }
-          ],
-          "lot": "7787005353444243216"
+          ]
         },
         "setup": true,
         "timeoutS": 300,
         "waitS": 8,
-        "note": "a selected Sim; a fresh town has none; a flat empty lot: on a hill the build clicks miss"
+        "note": "a family with a child on the cheapest empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Storybed"
+        },
+        "setup": true,
+        "waitS": 30,
+        "timeoutS": 120,
+        "note": "make_household leaves the family before it selected: without this step the room is built on that family's hillside lot"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "nobody leaves the empty lot before the test"
       },
       {
         "cmd": "clock_hour",
@@ -317389,6 +317408,16 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "waitS": 10,
+        "timeoutS": 120,
+        "optional": true,
+        "note": "the family before is selected again, for the next test in the same game"
       }
     ],
     "cleanup": [
@@ -317411,6 +317440,14 @@
         },
         "waitS": 1,
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "waitS": 10,
+        "note": "the family before is selected again"
       }
     ],
     "regexCases": {

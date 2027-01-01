@@ -27,4 +27,4 @@ The walk to 3-5 m is only there to keep the parent out of the child's way. When 
 
 ## Test
 
-`storybed-force`: a closed room of 4x4 tiles is built on the home lot and a double bed put into it, almost in the middle: the farthest corner is 2.97 m from the bed's middle. The check asks the game's planner first: no floor 3-5 m from the bed, but a way to the bed. Then a parent outside and a child inside get the game's own two halves of the story. Both arms use the same bed; the Sims are reset between them, and the bed is only moved when nobody uses it.
+`storybed-force`: a closed room of 4x4 tiles is built on the empty lot of a family made for the test (that family is selected first, and the one before again at the end) and a double bed put into it, almost in the middle: the farthest corner is 2.97 m from the bed's middle. The check asks the game's planner first: no floor 3-5 m from the bed, but a way to the bed. Then a parent outside and a child inside get the game's own two halves of the story. Both arms use the same bed; the Sims are reset between them, and the bed is only moved when nobody uses it.

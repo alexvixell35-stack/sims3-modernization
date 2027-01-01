@@ -44,16 +44,17 @@ namespace Ts3Fixes
             sStbParent = sStbChild = null; sStbBook = null; sStbStory = sStbHalf = null; sStbEnd = "";
         }
 
-        // The room behind a door that has open air on both sides, as the set-up step built it: its number and middle. The points lie 0.25 m
-        // off the wall lines, in the door's own directions, so a room of 4x4 tiles has 64 of them and their middle is the room's.
+        // The room behind a door to the outside, as the set-up step built it: its number and middle. The points lie 0.25 m off the wall
+        // lines, in the door's own directions, so a room of 4x4 tiles has 64 of them and their middle is the room's. The game's light rooms
+        // are not asked: right after the building a room without a roof still counts as indoors (seen 1 Jan 2027 with yarddoor-force).
         static int StbRoom(Lot lot, out Door door, out Vector3 mid, out string seen)
         {
             door = null; mid = Vector3.Zero; seen = "";
             int room = 0;
             foreach (Door d in lot.GetObjects<Door>())
             {
-                int[] light = d.GetRoomConnections(eRoomDefinition.LightBlocking), walls = d.GetRoomConnections();
-                if (light.Length < 2 || light[0] != 0 || light[1] != 0 || (walls[0] == 0) == (walls[1] == 0)) continue;
+                int[] walls = d.GetRoomConnections();
+                if (walls.Length < 2 || (walls[0] == 0) == (walls[1] == 0)) { seen += " [" + (walls.Length < 2 ? "?" : walls[0] + "/" + walls[1]) + "]"; continue; }
                 int r = walls[0] != 0 ? walls[0] : walls[1], n = 0;
                 Vector3 f = d.ForwardVector, sum = Vector3.Zero;
                 for (float a = -5.75f; a < 6f; a += 0.5f) for (float b = -5.75f; b < 6f; b += 0.5f)
@@ -74,22 +75,22 @@ namespace Ts3Fixes
             StbClean();
             Lot lot = me.LotHome;
             string seen;
-            if (StbRoom(lot, out sStbDoor, out sStbMid, out seen) == 0) return "no closed test room of 4x4 tiles (64 quarter tiles; seen:" + seen + "); verdict: SETUP";
+            if (StbRoom(lot, out sStbDoor, out sStbMid, out seen) == 0) return "no closed test room of 4x4 tiles (64 quarter tiles) on the home lot " + lot.LotId + " of the family " + me.Household.Name + ", seen:" + seen + "; verdict: SETUP";
             Bed kept = sStbBed;   // the other arm's bed stays the test bed, also when it is still in use
             sStbBed = null;
             foreach (BedDouble b in lot.GetObjects<BedDouble>())   // the bought one: empty; the newest id
             {
                 if (b == kept) { sStbBed = b; break; }
-                if (b.PartComp != null && b.PartComp.PartDataList.Count == 2 && b.UseCount == 0 && (sStbBed == null || b.ObjectId.Value > sStbBed.ObjectId.Value)) sStbBed = b;
+                if (b.TestReadToSleep() && b.PartComp != null && b.PartComp.PartDataList.Count == 2 && b.UseCount == 0 && (sStbBed == null || b.ObjectId.Value > sStbBed.ObjectId.Value)) sStbBed = b;
             }
             if (sStbBed == null) return "no free double bed with two places; verdict: SETUP";
             foreach (Sim s in me.Household.Sims)
             {
-                if (!s.IsHuman || s.LotCurrent != lot) continue;
+                if (!s.IsHuman) continue;   // wherever they are: place puts both where the story needs them
                 if (s.SimDescription.Child && sStbChild == null) sStbChild = s;
                 if (s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && (sStbParent == null || s == me)) sStbParent = s;
             }
-            if (sStbParent == null || sStbChild == null) return "at home: grown Sim " + (sStbParent != null) + ", child " + (sStbChild != null) + "; verdict: SETUP";
+            if (sStbParent == null || sStbChild == null) return "in the family: grown Sim " + (sStbParent != null) + ", child " + (sStbChild != null) + "; verdict: SETUP";
             sStbFwd = sStbDoor.ForwardVector;
             if (sStbFwd.x * (sStbDoor.Position.x - sStbMid.x) + sStbFwd.z * (sStbDoor.Position.z - sStbMid.z) < 0f) sStbFwd = new Vector3(-sStbFwd.x, 0f, -sStbFwd.z);
             sStbOut = sStbDoor.Position + sStbFwd * 5f;
@@ -98,6 +99,7 @@ namespace Ts3Fixes
                 s.InteractionQueue.CancelAllInteractions();
                 s.Autonomy.IncrementAutonomyDisabled();   // a reset does not touch this count
                 s.SetObjectToReset();
+                s.Motives.MaxEverything();
             }
             sStbHeld = true;
             return "room, bed and Sims chosen; ready True";
