@@ -274,10 +274,12 @@ namespace Ts3Agent
         }
 
         // A townsperson with a home, so that nobody sends him away in the middle of the purchase.
+        static readonly List<Sim> sFzbHeld = new List<Sim>();
+
         static Sim FzbGuest(Sim owner)
         {
             List<Sim> not = new List<Sim>();
-            not.Add(owner);
+            if (owner != null) not.Add(owner);
             while (true)
             {
                 Sim g = FzbPick(not.ToArray());
@@ -393,7 +395,8 @@ namespace Ts3Agent
                 {
                     foreach (ResortFoodStand x in Sims3.Gameplay.Queries.GetObjects<ResortFoodStand>()) if (x.InWorld && x.ResortStaffedObjectComponent != null && x.ResortStaffedObjectComponent.MoonlightingSim == null) { sFzbStand = x; break; }
                     if (sFzbStand == null) throw new McpException("resortstandowner_force: no resort food stand in town (Island Paradise world needed)");
-                    sFzbSims[0] = FzbPick(); sFzbSims[1] = FzbPick(sFzbSims);
+                    sFzbSims[0] = FzbGuest(null); sFzbSims[1] = FzbGuest(sFzbSims[0]);
+                    foreach (Sim x in sFzbSims) { x.Autonomy.IncrementAutonomyDisabled(); sFzbHeld.Add(x); }  // the seller must not wander off before the look
                     sFzbHome = sFzbSims[0].Position;
                     sFzbSims[0].SetPosition(sFzbStand.GetPositionOfSlot(Slot.RoutingSlot_1));
                     break;
@@ -548,6 +551,8 @@ namespace Ts3Agent
         static void FzbUndo()
         {
             FzbSaleUndo();
+            foreach (Sim x in sFzbHeld) if (x != null && !x.HasBeenDestroyed) x.Autonomy.DecrementAutonomyDisabled();
+            sFzbHeld.Clear();
             if (sFzbMenu != null && sFzbStand != null) FzbSet(sFzbStand, typeof(ResortFoodStand), "mFoodDrinkQuality", sFzbMenu);
             if (sFzbSims[1] != null && !sFzbSims[0].HasBeenDestroyed) sFzbSims[0].SetPosition(sFzbHome);
             foreach (GameObject g in sFzbMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
