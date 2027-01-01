@@ -373,6 +373,14 @@ namespace Ts3Fixes
             return teen.InteractionQueue.Add(sCacOrder);
         }
 
+        static string DgWhy(Sim teen)
+        {
+            InteractionInstanceParameters p = sCacOrder.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult r = sCacOrder.InteractionDefinition.Test(ref p, ref tip);
+            return " (" + r + (tip == null ? "" : ", " + tip()) + ", outside " + teen.IsOutside + ", on the lot " + (teen.LotCurrent == sCacOrder.Target.LotCurrent) + ", orders " + teen.InteractionQueue.Count + ")";
+        }
+
         static string DgForce(Sim me)
         {
             Lot lot = me.LotHome;
@@ -391,7 +399,7 @@ namespace Ts3Fixes
             sCacText = "offered with the family at home " + all + ", with only the toddler at home " + alone;
             sDgForce = 1;
             bool asked = DgAsk(teen, door);
-            return "asked " + asked + (all && asked ? "" : ", " + sCacText + "; verdict: SETUP");
+            return "offered " + all + ", asked now " + asked + (asked ? "" : DgWhy(teen)) + (all ? "" : "; verdict: SETUP");  // not let in: the look asks again
         }
 
         static string DgLook(Sim me)
@@ -404,7 +412,7 @@ namespace Ts3Fixes
             {
                 string why = "; the prank ended before the draw, its run " + sDgRan + ", why " + teen.ExitReason + ", outside " + teen.IsOutside + ", does " + (teen.CurrentInteraction == null ? "nothing" : teen.CurrentInteraction.GetType().Name);
                 Door door = me.LotHome.FindFrontDoor();
-                return sCacText + why + ", asked again " + (door != null && DgAsk(teen, door)) + "; verdict: SETUP";
+                return sCacText + why + ", asked again " + (door != null && DgAsk(teen, door) ? "True" : "False" + DgWhy(teen)) + "; verdict: SETUP";
             }
             sDgForce = 0;
             bool drew = c[kDg] + c[kDg + 1] > 0, mood = teen.BuffManager.HasElement(BuffNames.SuccessfulPrank), pranked = me.LotHome.LastTimePranked != DateAndTime.Invalid;

@@ -318278,7 +318278,7 @@
             "force"
           ]
         },
-        "mustMatch": "asked True",
+        "mustMatch": "offered True, asked now",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm set-up"
@@ -318396,7 +318396,7 @@
             "force"
           ]
         },
-        "mustMatch": "asked True",
+        "mustMatch": "offered True, asked now",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm set-up"
@@ -318540,9 +318540,9 @@
           "ditchgrown make (switch off): not found"
         ]
       },
-      "asked True": {
+      "offered True, asked now": {
         "match": [
-          "ditchgrown force (switch off): asked True"
+          "ditchgrown force (switch off): offered True, asked now"
         ],
         "noMatch": [
           "ditchgrown force (switch off): not found"
