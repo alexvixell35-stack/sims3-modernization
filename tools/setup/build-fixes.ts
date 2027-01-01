@@ -1157,6 +1157,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />
+    <kResetSkills value="True" />
     <kSpPensionPrompt value="True" />
     <kHhCleanupDup value="True" />
     <kVirtualHomeShare value="True" />

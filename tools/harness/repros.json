@@ -330011,6 +330011,80 @@
     "cleanup": []
   },
   {
+    "id": "resetskills-force",
+    "bug": "An NRaas Sim reset takes the skill speed from Logic and from moodlets away for good (docs/2311)",
+    "fix": "ts3fixes ResetSkills.cs: resetskills (default on), docs/2311",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "resetskills"
+    ],
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED', for both mods. Needs NRaas Overwatch and MasterController.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetskills": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "resetskills_force",
+        "args": {
+          "mod": "NRaasOverwatch"
+        },
+        "max": 900,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "resetskills_force",
+        "args": {
+          "mod": "NRaasMasterController"
+        },
+        "max": 900,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetskills": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "resetskills_force",
+        "args": {
+          "mod": "NRaasOverwatch"
+        },
+        "max": 900,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "resetskills_force",
+        "args": {
+          "mod": "NRaasMasterController"
+        },
+        "max": 900,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
