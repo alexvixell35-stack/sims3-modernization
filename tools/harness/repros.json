@@ -330079,6 +330079,33 @@
         }
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "behind another refused follow comes one marked as called; time for the first one to end",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PaparazziCooldownCheck",
+            "args": [
+              "called"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "called \\(switch on\\).*verdict: (FIXED|BROKEN)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"called\" gave no verdict in time"
+        }
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.PaparazziCooldownCheck",
@@ -330086,7 +330113,7 @@
             "called"
           ]
         },
-        "waitS": 30,
+        "waitS": 1,
         "max": 900,
         "note": "behind another refused follow comes one marked as called; the wait gives the first one time to end",
         "mustMatch": "called \\(switch on\\).*verdict: FIXED"
