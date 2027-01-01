@@ -64,7 +64,7 @@ namespace Ts3Agent
             Household h = s.Household;
             if (h == null || h == active || h.NumMembers < 2 || sFiuUsed.Contains(s.SimDescription.SimDescriptionId)) return false;
             if (s.SimDescription.MidlifeCrisisManager != null || s.SimDescription.LifetimeHappiness > 0) return false;  // played before: gets nothing
-            if (s.TraitManager.HasElement(TraitNames.AvantGarde)) return false;  // the game itself gives these a bag when they become playable
+            if (s.TraitManager.HasElement(Sims3.Gameplay.ActorSystems.TraitNames.AvantGarde)) return false;  // the game itself gives these a bag when they become playable
             SkillManager sm = s.SimDescription.SkillManager;
             return sm.GetElement(SkillNames.InfluenceRebel) == null && sm.GetElement(SkillNames.InfluenceNerd) == null;
         }
