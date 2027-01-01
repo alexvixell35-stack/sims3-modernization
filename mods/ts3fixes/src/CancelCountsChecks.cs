@@ -120,21 +120,48 @@ namespace Ts3Fixes
 
         // ---- geniedead -----------------------------------------------------------------------------------------------------
 
+        static Urnstone sGdGrave;
+        static Sim sGdBy;
+        static string sGdRan;  // null: not ordered yet, "": under way
+
         static string GdForce(Sim me)
         {
-            Sim ghost = sCacSims[0];
-            SimDescription d = ghost.SimDescription;
-            Urnstone u = CacGrave(d, me);
-            if (u == null) return "no grave could be made; verdict: SETUP";
+            SimDescription d = sCacSims[0].SimDescription;
+            sGdRan = null;
+            sGdBy = me;
+            sGdGrave = CacGrave(d, me);
+            if (sGdGrave == null) return "no grave could be made; verdict: SETUP";
             d.SetDeathStyle(SimDescription.DeathType.OldAge, false);
             d.IsGhost = true;
-            bool idle = GdIdle(u) && u.MyGhost == ghost;
+            sCacSims[0].InteractionQueue.CancelAllInteractions();
+            return "a ghost is there True";
+        }
+
+        // In a task of its own, as the game does it: from the check's own call the chain of calls would be too deep for the script engine.
+        static void GdRun()
+        {
+            sGdAnswer = sGdGrave;
             string ran;
-            sGdAnswer = u;
-            try { ran = CacDo(CacOrder(typeof(OccultGenie.MakeWish), ghost, me), "RessurectSim"); } finally { sGdAnswer = null; }
-            bool alive = !d.IsGhost && !ghost.HasBeenDestroyed;
-            return "the ghost stands idle " + idle + "; the wish ran " + ran + ", she lives " + alive
-                + "; verdict: " + (!idle ? "SETUP" : ran == "NullReferenceException" && !alive ? "BROKEN" : ran == "True" && alive ? "FIXED" : "WRONG");
+            try { ran = CacDo(CacOrder(typeof(OccultGenie.MakeWish), sCacSims[0], sGdBy), "RessurectSim"); } finally { sGdAnswer = null; }
+            Sim now = sGdGrave.MyGhost;
+            bool alive = now != null && !now.HasBeenDestroyed && !now.SimDescription.IsGhost;
+            sGdRan = "the ghost stands idle True; the wish ran " + ran + ", she lives " + alive + "; verdict: " + (ran == "NullReferenceException" && !alive ? "BROKEN" : ran == "True" && alive ? "FIXED" : "WRONG");
+        }
+
+        static string GdLook()
+        {
+            if (sGdGrave == null) return "nothing was set up; verdict: SETUP";
+            if (sGdRan != null) return sGdRan.Length == 0 ? "the wish is under way; verdict: SETUP" : sGdRan;
+            Sim ghost = sGdGrave.MyGhost;
+            if (!GdIdle(sGdGrave))
+            {
+                string does = ghost == null || ghost.InteractionQueue == null || ghost.CurrentInteraction == null ? "nothing" : ghost.CurrentInteraction.GetType().Name;
+                if (ghost != null && ghost.InteractionQueue != null) ghost.InteractionQueue.CancelAllInteractions();
+                return "the ghost is there " + (ghost != null) + " and does " + does + "; verdict: SETUP";
+            }
+            sGdRan = "";
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(new Sims3.Gameplay.Function(GdRun)));
+            return "the ghost stands idle, the wish begins; verdict: SETUP";
         }
 
         // ---- cancelnoeffect ------------------------------------------------------------------------------------------------
@@ -335,6 +362,17 @@ namespace Ts3Fixes
 
         // ---- ditchgrown ----------------------------------------------------------------------------------------------------
 
+        // The teen stands outside near the door and gets the order.
+        static bool DgAsk(Sim teen, Door door)
+        {
+            teen.InteractionQueue.CancelAllInteractions();
+            System.Collections.Generic.List<Slot> outside = door.GetRoutingSlotsOnSide(door.GetOutdoorSide() != CommonDoor.tSide.Front ? CommonDoor.tSide.Back : CommonDoor.tSide.Front);
+            if (outside.Count > 0) CacSpot(teen, door.GetPositionOfSlot(outside[0]));
+            sDgRan = "not begun";
+            sCacOrder = CacOrder(typeof(Door.PrankDoorbellDitch), door, teen);
+            return teen.InteractionQueue.Add(sCacOrder);
+        }
+
         static string DgForce(Sim me)
         {
             Lot lot = me.LotHome;
@@ -352,8 +390,7 @@ namespace Ts3Fixes
             bool all = sCacOrder.Test();
             sCacText = "offered with the family at home " + all + ", with only the toddler at home " + alone;
             sDgForce = 1;
-            teen.InteractionQueue.CancelAllInteractions();
-            bool asked = teen.InteractionQueue.Add(sCacOrder);
+            bool asked = DgAsk(teen, door);
             return "asked " + asked + (all && asked ? "" : ", " + sCacText + "; verdict: SETUP");
         }
 
@@ -362,8 +399,14 @@ namespace Ts3Fixes
             Sim teen = sCacSims[0];
             if (sCacOrder == null) return "nothing was set up; verdict: SETUP";
             if (teen.InteractionQueue.HasInteraction(sCacOrder)) return "the teen is still at it; verdict: SETUP";
-            sDgForce = 0;
             int[] c = PatchCounters();
+            if (c[kDg] + c[kDg + 1] == 0)  // the walk failed or somebody spoke to the teen: once more
+            {
+                string why = "; the prank ended before the draw, its run " + sDgRan + ", why " + teen.ExitReason + ", outside " + teen.IsOutside + ", does " + (teen.CurrentInteraction == null ? "nothing" : teen.CurrentInteraction.GetType().Name);
+                Door door = me.LotHome.FindFrontDoor();
+                return sCacText + why + ", asked again " + (door != null && DgAsk(teen, door)) + "; verdict: SETUP";
+            }
+            sDgForce = 0;
             bool drew = c[kDg] + c[kDg + 1] > 0, mood = teen.BuffManager.HasElement(BuffNames.SuccessfulPrank), pranked = me.LotHome.LastTimePranked != DateAndTime.Invalid;
             bool alone = sCacText.IndexOf("toddler at home True") >= 0;
             return sCacText + "; the prank got as far as the draw " + drew + ", somebody came " + pranked + ", moodlet for the prank " + mood
@@ -402,7 +445,7 @@ namespace Ts3Fixes
                     line += "ready " + ok + (ok ? "" : "; verdict: SETUP");
                 }
                 else if (sCacSims.Count < sims) line += "\"make\" comes first; verdict: SETUP";
-                else if (what == "look") line += slot == kDg ? DgLook(me) : sCacText.Length == 0 ? "the orders are not done yet; verdict: SETUP" : sCacText;
+                else if (what == "look") line += slot == kDg ? DgLook(me) : slot == kGd ? GdLook() : sCacText.Length == 0 ? "the orders are not done yet; verdict: SETUP" : sCacText;
                 else if (what != "force") line += "unknown word; verdict: SETUP";
                 else line += slot == kEpk ? EpkForce(me) : slot == kGd ? GdForce(me) : slot == kCne ? CneForce(me) : slot == kJb ? JbForce(me) : DgForce(me);
             }

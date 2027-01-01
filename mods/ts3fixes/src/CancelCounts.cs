@@ -330,6 +330,7 @@ namespace Ts3Fixes
 
         static readonly Type sDgDef = typeof(Door.PrankDoorbellDitch).GetNestedType("Definition", kCacAll);
         static readonly List<ObjectGuid> sDgTasks = new List<ObjectGuid>();  // script tasks in the prank
+        static string sDgRan = "";  // for the check: how far the last prank got
         static bool sDgTest;  // in the menu test, which never waits
         static int sDgForce;  // harness check only. 1: the draw falls on a small one when the game would let it; 2: nobody grown is at home
 
@@ -381,7 +382,8 @@ namespace Ts3Fixes
             {
                 ObjectGuid task = Simulator.CurrentTask;
                 sDgTasks.Add(task);
-                try { return RunOrig(); }
+                sDgRan = "begun";
+                try { bool r = RunOrig(); sDgRan = "ended " + r; return r; }
                 catch (ArgumentException e)
                 {
                     if (!DgNobody(e)) throw;

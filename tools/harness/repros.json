@@ -317276,7 +317276,7 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 6,
+        "waitS": 3,
         "note": "time for it to happen"
       },
       {
@@ -317285,6 +317285,46 @@
           "path": "Ts3Fixes.Fixes.GenieDeadCheck",
           "args": [
             "force"
+          ]
+        },
+        "mustMatch": "a ghost is there True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GenieDeadCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieDeadCheck",
+          "args": [
+            "look"
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
@@ -317354,7 +317394,7 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 6,
+        "waitS": 3,
         "note": "time for it to happen"
       },
       {
@@ -317363,6 +317403,46 @@
           "path": "Ts3Fixes.Fixes.GenieDeadCheck",
           "args": [
             "force"
+          ]
+        },
+        "mustMatch": "a ghost is there True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GenieDeadCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieDeadCheck",
+          "args": [
+            "look"
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
@@ -317430,10 +317510,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "geniedead force (switch off): the ghost stands idle True; the wish ran NullReferenceException, she lives False; verdict: BROKEN"
+          "geniedead look (switch off): the ghost stands idle True; the wish ran NullReferenceException, she lives False; verdict: BROKEN"
         ],
         "noMatch": [
-          "geniedead force (switch on): the ghost stands idle True; the wish ran True, she lives True; verdict: FIXED"
+          "geniedead look (switch on): the ghost stands idle True; the wish ran True, she lives True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317446,10 +317526,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "geniedead force (switch on): the ghost stands idle True; the wish ran True, she lives True; verdict: FIXED"
+          "geniedead look (switch on): the ghost stands idle True; the wish ran True, she lives True; verdict: FIXED"
         ],
         "noMatch": [
-          "geniedead force (switch on): the ghost stands idle True; the wish ran True, she lives True; verdict: WRONG"
+          "geniedead look (switch on): the ghost stands idle True; the wish ran True, she lives True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317467,6 +317547,14 @@
         ],
         "noMatch": [
           "geniedead make (switch off): not found"
+        ]
+      },
+      "a ghost is there True": {
+        "match": [
+          "geniedead force (switch off): a ghost is there True"
+        ],
+        "noMatch": [
+          "geniedead force (switch off): not found"
         ]
       },
       "test Sims and things taken away, failed 0": {
