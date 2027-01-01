@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro computerwhizchess-force (2026-12-22): ssbonusleak + chessbonustuned off then on (runtime switches, default on): a chess game on the computer unwound by a reset on an NPC; off = EA's +0.5 Logic left (would 30661), on = +0.1 during, nothing left (undone 30660, tuned 30664). Built from code, not yet run in game.",
+  "note": "Forced repro computerwhizchess-force (2026-12-22): chessbonusleak off then on (runtime switch, default on): a chess game on the computer unwound by a reset on an NPC; off = EA's +0.5 Logic left (would 30661), on = nothing left (undone 30660); then a lasting Genius share that comes during a game stays, and the sums of a load during each action (arithmetic only, no save made). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-computerwhizchess",
-      "note": "[est 8 min] chessbonusleak + chessbonustuned off then on (runtime switches, default on): a chess game on the computer unwound by a reset on an NPC; off = EA's +0.5 Logic left (would 30661), on = +0.1 during, nothing left (undone 30660, tuned 30664).",
+      "note": "[est 8 min] chessbonusleak off then on (runtime switch, default on): a chess game on the computer unwound by a reset on an NPC; off = EA's +0.5 Logic left (would 30661), on = nothing left (undone 30660); then a lasting Genius share that comes during a game stays, and the sums of a load during each action (arithmetic only, no save made).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -19,9 +19,10 @@
       "timeoutMin": 18,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kChessBonusLeak(, |$)": 1,
-        "^ts3fixes: settings on: (.*, )?kChessBonusTuned(, |$)": 1,
-        "^ts3fixes: computerwhizchess result \\(leak off, tuned off\\): .*would 30661=[1-9]": 1,
-        "^ts3fixes: computerwhizchess result \\(leak on, tuned on\\): undone 30660=[1-9].*tuned 30664=[1-9]": 1
+        "^ts3fixes: computerwhizchess result \\(leak off\\): .*would 30661=[1-9]": 1,
+        "^ts3fixes: computerwhizchess result \\(leak on\\): undone 30660=[1-9]": 1,
+        "^ts3fixes: computerwhizchess genius \\(leak on\\): Logic 1, share \\+0\\.5 counted 0, chess add counted 1, .*verdict: FIXED; result: would 2 done 2\\b": 1,
+        "^ts3fixes: computerwhizchess afterload \\(leak on\\): sums only, .*walker during \\+1\\.5 left 0; verdict: FIXED; result: would 4 done 4\\b": 1
       },
       "logForbid": {
         "^ts3fixes: computerwhizchess result .*errors 30666=[1-9]": 0,
@@ -38,43 +39,33 @@
             "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
-        "^ts3fixes: settings on: (.*, )?kChessBonusTuned(, |$)": {
+        "^ts3fixes: computerwhizchess result \\(leak off\\): .*would 30661=[1-9]": {
           "match": [
-            "ts3fixes: settings on: kAaa, kChessBonusTuned, kZzz",
-            "ts3fixes: settings on: kChessBonusTuned"
+            "ts3fixes: computerwhizchess result (leak off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
           ],
           "noMatch": [
-            "ts3fixes: settings on: kAaa, kChessBonusTunedX",
-            "ts3fixes: settings on: kAaa, kZzz"
+            "ts3fixes: computerwhizchess result (leak off): undone 30660=0, would 30661=0, sibling undone 30662=0, sibling would 30663=0, errors 30666=0",
+            "ts3fixes: computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0",
+            "computerwhizchess result (leak off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
           ]
         },
-        "^ts3fixes: computerwhizchess result \\(leak off, tuned off\\): .*would 30661=[1-9]": {
+        "^ts3fixes: computerwhizchess result \\(leak on\\): undone 30660=[1-9]": {
           "match": [
-            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0"
+            "ts3fixes: computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
           ],
           "noMatch": [
-            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=0, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0",
-            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0",
-            "computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0"
-          ]
-        },
-        "^ts3fixes: computerwhizchess result \\(leak on, tuned on\\): undone 30660=[1-9].*tuned 30664=[1-9]": {
-          "match": [
-            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
-          ],
-          "noMatch": [
-            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0",
-            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0",
-            "computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
+            "ts3fixes: computerwhizchess result (leak on): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0",
+            "ts3fixes: computerwhizchess result (leak off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0",
+            "computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
           ]
         },
         "^ts3fixes: computerwhizchess result .*errors 30666=[1-9]": {
           "match": [
-            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=2"
+            "ts3fixes: computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=2"
           ],
           "noMatch": [
-            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0",
-            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0"
+            "ts3fixes: computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0",
+            "ts3fixes: computerwhizchess result (leak off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
           ]
         },
         "^FAIL\\b": {
@@ -84,6 +75,24 @@
           "noMatch": [
             "FAILED to open x",
             "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: computerwhizchess afterload \\(leak on\\): sums only, .*walker during \\+1\\.5 left 0; verdict: FIXED; result: would 4 done 4\\b": {
+          "match": [
+            "ts3fixes: computerwhizchess afterload (leak on): sums only, no save made; Ann Lee; chess during +0.5 left 0; abacus during +1.5 left 0; mirror during +1.5 left 0; walker during +1.5 left 0; verdict: FIXED; result: would 4 done 4"
+          ],
+          "noMatch": [
+            "ts3fixes: computerwhizchess afterload (leak on): sums only, no save made; Ann Lee; chess during +0.5 left -0.5; abacus during +1.5 left 0; mirror during +1.5 left 0; walker during +1.5 left 0; verdict: BROKEN; result: would 4 done 3",
+            "computerwhizchess afterload (leak on): sums only, no save made; Ann Lee; chess during +0.5 left 0; abacus during +1.5 left 0; mirror during +1.5 left 0; walker during +1.5 left 0; verdict: FIXED; result: would 4 done 4"
+          ]
+        },
+        "^ts3fixes: computerwhizchess genius \\(leak on\\): Logic 1, share \\+0\\.5 counted 0, chess add counted 1, .*verdict: FIXED; result: would 2 done 2\\b": {
+          "match": [
+            "ts3fixes: computerwhizchess genius (leak on): Logic 1, share +0.5 counted 0, chess add counted 1, kept after a game +0.5, after a reset +0.5; verdict: FIXED; result: would 2 done 2"
+          ],
+          "noMatch": [
+            "ts3fixes: computerwhizchess genius (leak on): Logic 1, share +0.5 counted 1, chess add counted 1, kept after a game +0, after a reset -0.5; verdict: BROKEN; result: would 2 done 0",
+            "computerwhizchess genius (leak on): Logic 1, share +0.5 counted 0, chess add counted 1, kept after a game +0.5, after a reset +0.5; verdict: FIXED; result: would 2 done 2"
           ]
         }
       }

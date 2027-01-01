@@ -330012,14 +330012,13 @@
   },
   {
     "id": "computerwhizchess-force",
-    "bug": "Computer+PlayChess.Run adds +0.5 to a Computer Whiz Sim's saved Logic gain modifier and takes it back only after DoLoop, with no finally: a reset during the game (or the trait removed during it) leaves +0.5 Logic gain for good; the +0.5 is a literal while EA's tunable kComputerWhizTraitLogicSkillMultiplier (1.1) has no reader (docs/2910)",
-    "fix": "ts3fixes ChessBonus.cs: chessbonusleak and chessbonustuned (both default on, restore EA intent), docs/2910",
+    "bug": "Computer+PlayChess.Run adds +0.5 to a Computer Whiz Sim's saved Logic gain modifier and takes it back only after DoLoop, with no finally: a reset during the game (or the trait removed during it) leaves +0.5 Logic gain for good (docs/2910)",
+    "fix": "ts3fixes ChessBonus.cs: chessbonusleak (default on, restores EA intent), docs/2910",
     "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: the only undo of the +0.5 is the line after DoLoop in PlayChess.Run; a ResetException from any yield inside DoLoop leaves Run before it, and Cleanup has no undo. The trigger runs exactly that unwound path on an NPC: the fix's Run start (ChbBegin, what the hook calls), EA's own ChangeSkillGainModifier(Logic, 0.5f) (through the fix's hook on it), then the Run end (ChbEnd, the hook's finally) with no EA undo. PlayChess itself is not run: it routes and animates; the hook body around RunOrig is the same two calls. The siblings (PlaypenClassic abacus and mirror, WalkerClassic learn to walk) share the same helpers with 1.5; the pure check covers the rules.",
-    "expect": "off: verdict BROKEN (+0.5 left, would 30661 up, tuned would 30665 up). on: verdict FIXED (during +0.1 with the tuned amount, nothing left, undone 30660 and tuned 30664 up). errors 30666 = 0. Pure check rows=True.",
+    "note": "Case trace: the only undo of the +0.5 is the line after DoLoop in PlayChess.Run; a ResetException from any yield inside DoLoop leaves Run before it, and Cleanup has no undo. The trigger runs exactly that unwound path on an NPC: the fix's Run start (ChbBegin, what the hook calls), EA's own ChangeSkillGainModifier(Logic, 0.5f) through the fix's hook on it, called from the fix's stand-in for the Run body (the hook counts only calls made by a Run body), then the Run end (ChbEnd, the hook's finally) with no EA undo. PlayChess itself is not run: it routes and animates; the hook body around RunOrig is the same two calls. The siblings (PlaypenClassic abacus and mirror, WalkerClassic learn to walk) share the same helpers with 1.5; the pure check covers the rules. The genius step makes its own Sim with Genius and without Logic and reaches Logic 1 while a chess watch is open, EA's own path to a lasting +0.5 (LogicSkill.SkillLeveledUp): it must stay after a normal game and after a reset one. The afterload step is arithmetic only: EA's add, the list of open watches emptied as by a restart, EA's undo, the end of Run; it makes no save and does not prove that the action itself comes through one. For that the built dll must pass tools/waiting-hook-locals.ts without a Chb line (offline), and a real save and load is still to be played.",
+    "expect": "off: verdict BROKEN (+0.5 left, would 30661 up). on: verdict FIXED (during +0.5, nothing left, undone 30660 up). genius: share +0.5 counted 0, kept after a game and after a reset, verdict FIXED. afterload (sums only): all four actions leave 0. errors 30666 = 0. Pure check rows=True.",
     "switches": [
-      "chessbonusleak",
-      "chessbonustuned"
+      "chessbonusleak"
     ],
     "steps": [
       {
@@ -330034,12 +330033,11 @@
       {
         "cmd": "patches",
         "args": {
-          "chessbonusleak": false,
-          "chessbonustuned": false
+          "chessbonusleak": false
         },
         "mustMatch": "\"chessbonusleak\":false",
         "waitS": 1,
-        "note": "arm off (both switches)"
+        "note": "arm off"
       },
       {
         "cmd": "chessbonus_force",
@@ -330062,7 +330060,7 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(leak off, tuned off\\).*verdict: BROKEN",
+        "mustMatch": "\\(leak off\\).*verdict: BROKEN",
         "note": "off arm verdict"
       },
       {
@@ -330073,7 +330071,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(leak off, tuned off\\): .*would 30661=[1-9]",
+        "mustMatch": "\\(leak off\\): .*would 30661=[1-9]",
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
@@ -330087,12 +330085,11 @@
       {
         "cmd": "patches",
         "args": {
-          "chessbonusleak": true,
-          "chessbonustuned": true
+          "chessbonusleak": true
         },
         "mustMatch": "\"chessbonusleak\":true",
         "waitS": 1,
-        "note": "arm on (both switches)"
+        "note": "arm on"
       },
       {
         "cmd": "chessbonus_force",
@@ -330115,7 +330112,7 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(leak on, tuned on\\).*during \\+0\\.1 .*verdict: FIXED",
+        "mustMatch": "\\(leak on\\).*during \\+0\\.5; .*verdict: FIXED",
         "note": "on arm verdict"
       },
       {
@@ -330126,7 +330123,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(leak on, tuned on\\): undone 30660=[1-9].*tuned 30664=[1-9].*errors 30666=0\\b",
+        "mustMatch": "\\(leak on\\): undone 30660=[1-9].*errors 30666=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
@@ -330142,6 +330139,29 @@
         "args": {
           "path": "Ts3Fixes.Fixes.ChessBonusCheck",
           "args": [
+            "genius"
+          ]
+        },
+        "mustMatch": "genius \\(leak on\\): Logic 1, share \\+0\\.5 counted 0, chess add counted 1, .*verdict: FIXED; result: would 2 done 2\\b",
+        "note": "on arm: the lasting Genius share of +0.5 that comes during a chess game is not taken for the chess bonus",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChessBonusCheck",
+          "args": [
+            "afterload"
+          ]
+        },
+        "mustMatch": "afterload \\(leak on\\): sums only, .*walker during \\+1\\.5 left 0; verdict: FIXED; result: would 4 done 4\\b",
+        "note": "on arm, sums only (no save made): EA's add, the open list emptied as by a restart, EA's undo, the end of Run: nothing is taken twice"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChessBonusCheck",
+          "args": [
             "run"
           ]
         },
@@ -330151,20 +330171,18 @@
       {
         "cmd": "patches",
         "args": {
-          "chessbonusleak": true,
-          "chessbonustuned": true
+          "chessbonusleak": true
         },
-        "note": "switches back to the default"
+        "note": "switch back to the default"
       }
     ],
     "cleanup": [
       {
         "cmd": "patches",
         "args": {
-          "chessbonusleak": true,
-          "chessbonustuned": true
+          "chessbonusleak": true
         },
-        "note": "switches back to the default"
+        "note": "switch back to the default"
       },
       {
         "cmd": "chessbonus_force",
@@ -330175,28 +330193,28 @@
       }
     ],
     "regexCases": {
-      "\\(leak off, tuned off\\).*verdict: BROKEN": {
+      "\\(leak off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"computerwhizchess force (leak off, tuned off): Ann Lee; during +0.5 (tuned 0, tuned would 1); left +0.5; undone 0, would 1, errors 0; verdict: BROKEN\"}"
+          "{\"line\":\"computerwhizchess force (leak off): Ann Lee; during +0.5; left +0.5; undone 0, would 1, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\":\"computerwhizchess force (leak on, tuned on): Ann Lee; during +0.1 (tuned 1, tuned would 0); left +0; undone 1, would 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"computerwhizchess force (leak off, tuned off): Ann Lee; during +0.5 (tuned 0, tuned would 1); left +0.5; undone 0, would 1, errors 0; verdict: NOBUG\"}"
+          "{\"line\":\"computerwhizchess force (leak on): Ann Lee; during +0.5; left +0; undone 1, would 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"computerwhizchess force (leak off): Ann Lee; during +0.5; left +0.5; undone 0, would 1, errors 0; verdict: NOBUG\"}"
         ]
       },
-      "\\(leak on, tuned on\\).*during \\+0\\.1 .*verdict: FIXED": {
+      "\\(leak on\\).*during \\+0\\.5; .*verdict: FIXED": {
         "match": [
-          "{\"line\":\"computerwhizchess force (leak on, tuned on): Ann Lee; during +0.1 (tuned 1, tuned would 0); left +0; undone 1, would 0, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"computerwhizchess force (leak on): Ann Lee; during +0.5; left +0; undone 1, would 0, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\":\"computerwhizchess force (leak off, tuned off): Ann Lee; during +0.5 (tuned 0, tuned would 1); left +0.5; undone 0, would 1, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"computerwhizchess force (leak on, tuned on): Ann Lee; during +0.1 (tuned 1, tuned would 0); left +0; undone 1, would 0, errors 0; verdict: NOBUG\"}",
-          "{\"line\":\"computerwhizchess force (leak on, tuned on): Ann Lee; during +0.5 (tuned 1, tuned would 0); left +0; undone 1, would 0, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"computerwhizchess force (leak off): Ann Lee; during +0.5; left +0.5; undone 0, would 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"computerwhizchess force (leak on): Ann Lee; during +0.5; left +0; undone 1, would 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\":\"computerwhizchess force (leak on): Ann Lee; during +0.1; left +0; undone 1, would 0, errors 0; verdict: FIXED\"}"
         ]
       },
       "\"chessbonusleak\":false": {
         "match": [
-          "{\"chessbonusleak\":false,\"chessbonustuned\":false}"
+          "{\"chessbonusleak\":false}"
         ],
         "noMatch": [
           "{\"chessbonusleak\":true}"
@@ -330204,37 +330222,55 @@
       },
       "\"chessbonusleak\":true": {
         "match": [
-          "{\"chessbonusleak\":true,\"chessbonustuned\":true}"
+          "{\"chessbonusleak\":true}"
         ],
         "noMatch": [
           "{\"chessbonusleak\":false}"
         ]
       },
-      "\\(leak off, tuned off\\): .*would 30661=[1-9]": {
+      "\\(leak off\\): .*would 30661=[1-9]": {
         "match": [
-          "computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0"
+          "computerwhizchess result (leak off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
         ],
         "noMatch": [
-          "computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=0, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0",
-          "computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
+          "computerwhizchess result (leak off): undone 30660=0, would 30661=0, sibling undone 30662=0, sibling would 30663=0, errors 30666=0",
+          "computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
         ]
       },
-      "\\(leak on, tuned on\\): undone 30660=[1-9].*tuned 30664=[1-9].*errors 30666=0\\b": {
+      "\\(leak on\\): undone 30660=[1-9].*errors 30666=0\\b": {
         "match": [
-          "computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
+          "computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
         ],
         "noMatch": [
-          "computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0",
-          "computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=2",
-          "computerwhizchess result (leak on, tuned on): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
+          "computerwhizchess result (leak off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0",
+          "computerwhizchess result (leak on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=2",
+          "computerwhizchess result (leak on): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
         ]
       },
       "rows=True": {
         "match": [
-          "computerwhizchess check (leak on, tuned on): rows=True, watches open=0; undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
+          "computerwhizchess check (leak on): rows=True, watches open=0; undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, errors 30666=0"
         ],
         "noMatch": [
-          "computerwhizchess check (leak on, tuned on): rows=False, watches open=0; x"
+          "computerwhizchess check (leak on): rows=False, watches open=0; x"
+        ]
+      },
+      "afterload \\(leak on\\): sums only, .*walker during \\+1\\.5 left 0; verdict: FIXED; result: would 4 done 4\\b": {
+        "match": [
+          "computerwhizchess afterload (leak on): sums only, no save made; Ann Lee; chess during +0.5 left 0; abacus during +1.5 left 0; mirror during +1.5 left 0; walker during +1.5 left 0; verdict: FIXED; result: would 4 done 4"
+        ],
+        "noMatch": [
+          "computerwhizchess afterload (leak on): sums only, no save made; Ann Lee; chess during +0.5 left -0.5; abacus during +1.5 left 0; mirror during +1.5 left 0; walker during +1.5 left 0; verdict: BROKEN; result: would 4 done 3",
+          "computerwhizchess afterload (leak on): sums only, no save made; Ann Lee; skipped, chess: EA's add not counted, the hook is not in (net 0); result: would 4 done 0"
+        ]
+      },
+      "genius \\(leak on\\): Logic 1, share \\+0\\.5 counted 0, chess add counted 1, .*verdict: FIXED; result: would 2 done 2\\b": {
+        "match": [
+          "computerwhizchess genius (leak on): Logic 1, share +0.5 counted 0, chess add counted 1, kept after a game +0.5, after a reset +0.5; verdict: FIXED; result: would 2 done 2"
+        ],
+        "noMatch": [
+          "computerwhizchess genius (leak on): Logic 1, share +0.5 counted 1, chess add counted 1, kept after a game +0, after a reset -0.5; verdict: BROKEN; result: would 2 done 0",
+          "computerwhizchess genius (leak on): skipped, Genius was refused; result: would 2 done 0"
         ]
       }
     }
