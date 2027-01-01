@@ -444,6 +444,8 @@ namespace Ts3Fixes
 
         // ---- rideface
 
+        static int sRfcAsked;  // for the check, the last rider who asked: 0 nobody, 1 no chat, 2 a chat with the back turned, 3 face to face
+
         static Vector3 RfcPlace(Sim s) { return s.RidingPosture == null ? s.Position : s.RidingPosture.Container.Position; }
 
         // The horse turns on the spot, once. For that it gets EA's own order to stand still for a chat on horseback, but only when it has nothing else to do, and the order is
@@ -508,6 +510,7 @@ namespace Ts3Fixes
                 bool r = ReadyOrig();
                 MountedSocialInteractionA i = (MountedSocialInteractionA)(object)this;
                 if (r) RfcTurn(i, i.Actor, i.Target, sRfcSlaveA);
+                sRfcAsked = r ? i.Actor != null && i.Target != null && i.Actor.PointIsInVisionCone(RfcPlace(i.Target)) ? 3 : 2 : 1;
                 return r;
             }
             public bool ReadyOrig() { return false; } // receives MountedSocialInteractionA.PreRegisterGroupTalk

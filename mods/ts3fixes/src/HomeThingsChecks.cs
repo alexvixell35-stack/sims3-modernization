@@ -252,6 +252,7 @@ namespace Ts3Fixes
             {
                 string no = HthWoman(me, false);
                 if (no != null) return no;
+                rack.Tasteable = true;  // first: the game empties the rack and fills it with bottles of its own
                 NectarBottle b = GlobalFunctions.CreateObjectOutOfWorld("NectarBottle") as NectarBottle;
                 if (b == null) return "the game made no nectar bottle";
                 sHthThings.Add(b);
@@ -267,7 +268,6 @@ namespace Ts3Fixes
                 NectarBottle full = (NectarBottle)sHthThings[0];
                 if (full.HasBeenDestroyed) return "the new bottle is gone; verdict: SETUP";
                 if (!rack.Inventory.Contains(full) && !rack.Inventory.TryToAdd(full)) return "the rack did not take the bottle; verdict: SETUP";
-                rack.Tasteable = true;
                 if (her.IsSelectable || !rack.Tasteable || HthBottles(rack) < 1) return "townie " + her.IsNPC + ", tasting rack " + rack.Tasteable + ", bottles found " + HthBottles(rack) + ", ours in it " + rack.Inventory.Contains(full) + ", things in it " + rack.Inventory.NumItemsStored + ", counted " + rack.Inventory.AmountIn<NectarBottle>() + ", ours gone " + full.HasBeenDestroyed + ", class " + full.GetType().Name + "; verdict: SETUP";
                 sHthWas = me.LotHome.GetObjects<NectarBottle.NectarGlass>().Length;
                 return "order taken " + HthOrder(her, NectarRack.TasteNectar.Singleton, rack, false, out sHthOne);
@@ -372,15 +372,20 @@ namespace Ts3Fixes
                 float far = her.GetDistanceToObject(other);
                 bool seen = her.PointIsInVisionCone(other.Position), near = her.CanBeInSameGroupTalkAsMe(other), back2 = other.CanBeInSameGroupTalkAsMe(her);
                 if (seen || far > 6f || !near || !back2) return "behind her " + !seen + ", distance " + far.ToString("0.0") + ", the game lets them chat from there " + near + " and " + back2 + ", same room " + (her.RoomId == other.RoomId) + ", the other sees her " + other.PointIsInVisionCone(her.Position) + ", both greeted " + her.IsGreetedOnLot(her.LotCurrent) + "/" + other.IsGreetedOnLot(other.LotCurrent) + "; verdict: SETUP";
-                InteractionInstance talk;  // the entry a rider gets in the menu
-                if (!HthOrder(her, new MountedSocialInteractionA.MountedSocialDefinition("Chat", new string[0], null, false, false), other, false, out talk)) return "the chat was not taken; verdict: SETUP";
+                sRfcAsked = 0;
+                // the entry a rider gets in the menu
+                if (!HthOrder(her, new MountedSocialInteractionA.MountedSocialDefinition("Chat", new string[0], null, false, false), other, false, out sHthOne)) return "the chat was not taken; verdict: SETUP";
                 sHthStage = 2;
                 return "the other woman stands behind her, chat ordered; verdict: SETUP";
             }
-            bool talks = her.CurrentInteraction is MountedSocialInteractionA && her.GroupTalkIsValid, faces = her.PointIsInVisionCone(other.Position);
-            if (talks && her.GetDistanceToObject(other) > 6f) return "the other woman has walked away; verdict: SETUP";
-            if (!talks) return "doing " + (her.CurrentInteraction == null ? "nothing" : her.CurrentInteraction.GetType().Name) + ", on the horse " + (her.RidingPosture != null) + ", faces her " + faces + "; verdict: SETUP";
-            return "chat begun from 4 metres behind the horse, she faces the other woman " + faces + "; verdict: " + (faces ? "FIXED" : "BROKEN");
+            if (sRfcAsked < 2)
+            {
+                if (sRfcAsked == 0 && HthBusy(her, sHthOne)) return "the chat has not begun; verdict: SETUP";
+                sHthStage = 0;
+                return "the chat ended before it began, asked " + sRfcAsked + ", why " + her.ExitReason + ", on the horse " + (her.RidingPosture != null) + ", distance " + her.GetDistanceToObject(other).ToString("0.0")
+                    + ", the other does " + (other.CurrentInteraction == null ? "nothing" : other.CurrentInteraction.GetType().Name) + "; verdict: SETUP";
+            }
+            return "chat agreed from 4 metres behind the horse, she faces the other woman " + (sRfcAsked == 3) + "; verdict: " + (sRfcAsked == 3 ? "FIXED" : "BROKEN");
         }
 
         // ---- shylook
