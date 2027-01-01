@@ -1,6 +1,6 @@
 # 12742. Clothes, skin and face paint that end up wrong (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PackWear.cs`, check `PackWearChecks.cs`. No tuning file changes, nothing new in a save. Six bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-16c, multi-16f). Source `mods/ts3fixes/src/PackWear.cs`, check `PackWearChecks.cs`. No tuning file changes, nothing new in a save. Six bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -40,3 +40,18 @@ Not covered: saves in which the paint, the blue skin or a mummy's clothes are al
 ## Test
 
 `clothesback-force`, `maternitypaint-force`, `huntskin-force`, `trendwho-force`, `seaswim-force` and `pregnantskin-force`, with test Sims that are taken away again. `clothesback` runs the real order at a real nectar maker. In the others the belly, the hunt and the meeting with the trendsetter are set up for one step. The look itself cannot be read from the engine, so `huntskin` reads the mark the game's own colour step leaves, and for the werewolf and the pink skin the fix's own note of the look it set last. The Sims for `maternitypaint` and `pregnantskin` are drawn until their maternity top differs from the normal one.
+
+## Result (2027-01-01, run multi-16c and multi-16f)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `clothesback` | After stomping grapes in swimwear the Sim puts on sleepwear from an earlier occasion | Back in the formal wear it had on before |
+| `maternitypaint` | Face paint taken off during a pregnancy is back on the everyday clothes after the birth, and the maternity clothes change | The face is clean and the maternity clothes stay the same |
+| `huntskin` | After a vampire's hunt six looks are lost (sunburn, werewolf, pink skin) | All six come back, also when the hunt is broken off |
+| `trendwho` | A mummy and a Sim with a belly follow a trend, and a trendsetter without clothes is followed | Only the normal Sim follows, and nobody when there are no clothes |
+| `seaswim` | Swimwear on the shore counts as badly dressed | It does not. Far from the sea it still does |
+| `pregnantskin` | A genie cured while the belly shows is blue again after the birth | Human, in the same maternity clothes, with as many outfits as before |
+
+Forced: the belly without a pregnancy, the hunt without the vampire's walk, the meeting with the trendsetter without the distance. Two earlier rounds crashed in the check itself (0x005E3270): it set skin for all outfits from a call that cannot wait for the main thread. The checks now do that in a task of their own; no crash in the rounds after that.

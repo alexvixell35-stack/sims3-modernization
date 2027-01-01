@@ -316930,7 +316930,7 @@
     "bug": "after stomping nectar a Sim puts on clothes from an earlier occasion (docs/12742)",
     "fix": "ts3fixes PackWearChecks.cs: clothesback (default on, EA bug fix), docs/12742",
     "save": "any world",
-    "note": "World Adventures installed. Sunset Valley, as for all six. The check makes the nectar maker itself, puts it outdoors on an ordinary community lot, fills it and takes it away. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "World Adventures installed. Sunset Valley, as for all six. The check makes the nectar maker itself, puts it outdoors on an ordinary community lot, fills it and takes it away. Source PackWear.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16c, multi-16f).",
     "expect": "A test Sim has the sleepwear noted, as after a hot tub, then wears formal wear and gets the real order to stomp grapes. off: sleepwear afterwards, BROKEN. on: formal wear, FIXED.",
     "switches": [
       "clothesback"
@@ -317403,7 +317403,7 @@
     "bug": "face paint is back after the birth and never wears off (docs/12742)",
     "fix": "ts3fixes PackWearChecks.cs: maternitypaint (default on, EA bug fix), docs/12742",
     "save": "any world",
-    "note": "Seasons installed. Sunset Valley, as for all six. SIMULATED: the belly, without a pregnancy. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons installed. Sunset Valley, as for all six. SIMULATED: the belly, without a pregnancy. Source PackWear.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16c, multi-16f).",
     "expect": "A test Sim is painted, the belly shows, the paint is taken off, the belly goes. off: the paint is still on the everyday clothes and the timer is gone, BROKEN. on: no paint, and the maternity clothes stayed the same, FIXED.",
     "switches": [
       "maternitypaint"
@@ -317788,7 +317788,7 @@
     "bug": "the tan, sunburn or werewolf skin of others is gone after a vampire's hunt (docs/12742)",
     "fix": "ts3fixes PackWearChecks.cs: huntskin (default on, EA bug fix), docs/12742",
     "save": "any world",
-    "note": "Seasons and Supernatural installed. Sunset Valley, as for all six. SIMULATED: the hunt begins without the vampire's walk; its steps and its end are the game's. The look cannot be read from the engine; the game's own colour step is recognised by the progress it sets, the werewolf and pink looks by the fix's own note of what it set last. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons and Supernatural installed. Sunset Valley, as for all six. SIMULATED: the hunt begins without the vampire's walk; its steps and its end are the game's. The look cannot be read from the engine; the game's own colour step is recognised by the progress it sets, the werewolf and pink looks by the fix's own note of what it set last. Source PackWear.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16c, multi-16f).",
     "expect": "Two sunburnt Sims, a plain one, a werewolf, a sunburnt werewolf and a Sim with pink skin are hunted until one is left, then a second hunt on a sunburnt Sim is broken off. off: no look is set again, six are lost, BROKEN. on: all six come back, both werewolves as werewolves, FIXED.",
     "switches": [
       "huntskin"
@@ -318173,7 +318173,7 @@
     "bug": "mummies, robots and pregnant Sims follow a trend, and a costume can be one (docs/12742)",
     "fix": "ts3fixes PackWearChecks.cs: trendwho (default on, EA bug fix), docs/12742",
     "save": "any world",
-    "note": "Into the Future and World Adventures installed. Sunset Valley, as for all six, no trip needed. SIMULATED: the belly, and the chance of 100 % for one step. The orders are taken back before they run. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future and World Adventures installed. Sunset Valley, as for all six, no trip needed. SIMULATED: the belly, and the chance of 100 % for one step. The orders are taken back before they run. Source PackWear.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16c, multi-16f).",
     "expect": "The game's own meeting with a trendsetter is run for a normal Sim, a mummy and a Sim with a belly, then once more with a trendsetter without clothes. off: all get the order, BROKEN. on: only the normal one, and nobody when there are no clothes, FIXED.",
     "switches": [
       "trendwho"
@@ -318558,7 +318558,7 @@
     "bug": "a Sim in swimwear at the sea counts as badly dressed (docs/12742)",
     "fix": "ts3fixes PackWearChecks.cs: seaswim (default on, EA bug fix), docs/12742",
     "save": "any world",
-    "note": "A town with a sea; Sunset Valley, as for all six. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a sea; Sunset Valley, as for all six. Source PackWear.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16c, multi-16f).",
     "expect": "A test Sim in swimwear stands on the shore outside all lots, then far from the sea, and the game's minute check is asked at both places. off: badly dressed at both, BROKEN. on: only inland, FIXED.",
     "switches": [
       "seaswim"
@@ -318993,7 +318993,7 @@
     "bug": "a genie cured while visibly pregnant is blue again after the birth (docs/12742)",
     "fix": "ts3fixes PackWearChecks.cs: pregnantskin (default on, EA bug fix), docs/12742",
     "save": "any world",
-    "note": "Sunset Valley, as for all six. SIMULATED: the blue skin and the belly; the change of skin is the one the cure calls. Source PackWear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all six. SIMULATED: the blue skin and the belly; the change of skin is the one the cure calls. Source PackWear.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16c, multi-16f).",
     "expect": "A test Sim gets blue skin, the belly shows, the human skin is set for all outfits, the belly goes. off: blue again, BROKEN. on: human, and the maternity clothes stayed the same, FIXED.",
     "switches": [
       "pregnantskin"
