@@ -1457,6 +1457,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kBurglarHome = true;  // ON by default (EA bug fix); burglarhome (docs/12745): a burglar in a second home of the family can be fought and arrested
+        [Tunable] public static bool kBotMoveIn = true;  // ON by default (EA bug fix); botmovein (docs/12745): the move window for a role Plumbot shows only that one, and the shared alien, mermaid and Plumbot households stay
+        [Tunable] public static bool kRoommatePets = true;  // ON by default (EA bug fix); roommatepets (docs/12745): the only human of a home with pets is not taken as a roommate
+        [Tunable] public static bool kAdmirerWait = true;  // ON by default (EA bug fix); admirerwait (docs/12745): an admirer's calls, gifts and letters wait while your Sim is away
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

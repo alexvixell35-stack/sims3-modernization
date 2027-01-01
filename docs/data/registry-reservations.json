@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12745",
+      "kind": "doc",
+      "from": 12745,
+      "to": 12745,
+      "by": "movehome",
+      "what": "burglarhome, botmovein, roommatepets, admirerwait",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124580",
+      "kind": "fixes",
+      "from": 124580,
+      "to": 124629,
+      "by": "movehome",
+      "what": "burglarhome 124580-124582, botmovein 124590-124592, roommatepets 124600-124602, admirerwait 124610-124612",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
