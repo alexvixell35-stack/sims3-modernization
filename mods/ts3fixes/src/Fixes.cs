@@ -321,7 +321,6 @@ namespace Ts3Fixes
             ApplySpRoommateJob();   // docs/588 B10 §8
             ApplySpOccultPick();   // docs/588 B10 §9
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
-            ApplyMoveKept(); // MoveKept.cs (docs/12717): pizzakept, schoolkept, friendkept, ringcolour, nanitemade ON
             ApplySpJobAtWork();   // docs/588 B10 §10
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
@@ -593,6 +592,7 @@ namespace Ts3Fixes
             ApplyVenueMemo();
             ApplyExactMemos();  // lane L4 1115: permamemo, buffremovenoop, catnamecache (ExactMemos.cs), off by default
             ApplySimDescIndex();  // docs/359: simdescindex (SimDescIndex.cs), off by default
+            ApplyMoveKept(); // MoveKept.cs (docs/12717): pizzakept, schoolkept, friendkept, ringcolour, nanitemade ON; after ApplySimDescIndex, which checks the unswapped ImportContent
             ApplyLwish();  // docs/695: lwishlog (LifetimeWishCost.cs), diagnostics only, off by default
             ApplyWriterMemos();  // docs/275 Z1 zdemptyout + M1 decaymemo (WriterMemos.cs), off by default
             ApplyDoorMirror();
