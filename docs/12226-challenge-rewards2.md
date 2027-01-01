@@ -1,6 +1,7 @@
 # 12226. More skill challenges whose promised benefit never arrives (2026-12-23)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ChallengeRewards2.cs`, checks in `ChallengeRewards2Checks.cs`. A swap is installed, with an
+Status: `progreeter`: the first form was run and failed for a Sim without the Excitable trait, the repaired form is NOT RUN in game yet. The
+other four switches are proven by forced runs (off BROKEN, on FIXED; numbers in pull request #1915). Source `mods/ts3fixes/src/ChallengeRewards2.cs`, checks in `ChallengeRewards2Checks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -8,7 +9,7 @@ Second part of docs/12160. The number of a benefit has to come from EA's own tex
 
 | Benefit | Default | What it needs | Where it comes from |
 |---|---|---|---|
-| Professional Greeter | on | the moodlet | EA's text: "will receive the 'Excited' buff every time they meet a new Sim via Sim Finder". Strength and length are EA's values of that moodlet |
+| Professional Greeter | on | the moodlet | EA's text: "will receive the 'Excited' buff every time they meet a new Sim via Sim Finder". EA's moodlet takes only Sims with the Excitable trait, so only they get it. Strength and length are EA's values of that moodlet |
 | Firefly Collector, completing it | on | how many kinds | EA's text: "Catch all the different fireflies". The shipped insect data has 8 kinds, EA's code asks for 10. Counted live from the data |
 | Feline Fisher | OFF | how much rarer fish gain | text: "the chance of catching rarer fish is increased", no number. OUR CHOICE: EA's `kAddedBeetleWeightCreepyCrawling`, shipped 10 for rare and 5 for the rarest, which is made for beetles (Creeping And Crawling) |
 | Firefly Collector, the benefit | OFF | how much easier | text: "a much easier time collecting more fireflies and other insects", no number. OUR CHOICE: EA's rule for the Beetle Collector, who never fails |
@@ -16,7 +17,7 @@ Second part of docs/12160. The number of a benefit has to come from EA's own tex
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
-| `progreeter` | on | 114300 / 114301 / 114302 | Professional Greeter: the Excited moodlet for every new Sim met with the Sim Finder app |
+| `progreeter` | on | 114300 / 114301 / 114302 | Professional Greeter: an Excitable Sim gets the Excited moodlet for every new Sim met with the Sim Finder app; nothing for other Sims |
 | `fireflyall` | on | 114303 / 114304 / 114305 | Firefly Collector: complete with all kinds of fireflies the game has |
 | `felinefisher` | off | 114306 / 114307 / 114308 | Feline Fisher: rare fish weigh more in the choice of what the cat catches |
 | `fireflycatch` | off | 114309 / 114310 / 114311 | Firefly Collector: catching an insect never fails |
@@ -27,8 +28,10 @@ Second part of docs/12160. The number of a benefit has to come from EA's own tex
 ## progreeter
 
 - Cause: no code asks for the finished challenge, so the promised moodlet never comes.
-- When: A Sim completes Professional Greeter and meets another new Sim with the Sim Finder app.
-- Fix: a Sim who had the challenge complete before the meeting gets EA's Excited moodlet after it. The meeting that completes the challenge gives none yet. The moodlet's origin line is EA's "from a phone call", the one EA uses with Excited for phone actions; there is none for the app.
+- When: An Excitable Sim completes Professional Greeter and meets another new Sim with the Sim Finder app.
+- Fix: an Excitable Sim who had the challenge complete before the meeting gets EA's Excited moodlet after it. The meeting that completes the challenge gives none yet. The moodlet's origin line is EA's "from a phone call", the one EA uses with Excited for phone actions; there is none for the app.
+- Not for everyone: EA's challenge text promises the moodlet to "your Sim", but the moodlet itself (`BuffExcited.ShouldAdd`) takes only Sims with the Excitable trait. Its own text says "Excitable Sims tend to get, well, excited", and most places in EA's code that hand it out (phone calls, chats, promotions, fishing) ask for the trait first; the others (vibrating beds, visits to a building) leave the refusal to the moodlet. We keep EA's rule, so a Sim without the trait still gets nothing from this challenge. EA names no other moodlet for them, and we invent none.
+- Repaired (1 Jan 2027, not yet run in game): the fix tried to give the moodlet to every Sim, and for a Sim without the trait it got nothing and counted an error. Seen in a forced run with the switch on: no moodlet, errors 1, verdict NOBUG. An earlier forced run (23 Dec 2026) read FIXED, with a Sim the moodlet accepted. Now it leaves those Sims alone and counts nothing for them. `progreeter-force` tests an Excitable Sim and another one.
 
 ## fireflyall
 
@@ -60,7 +63,7 @@ two jumps with a high and a low state (oxer and triple bar). The game does not d
 section 2), and all 22 calls of this getter in EA's assemblies are `callvirt` on the abstract property. So `Patch` now lets this one getter
 through (`Fixes.CallvirtOnly`); nothing changes for any other hook. The method that does the jump, `DoJump.Run`, is no better place: it
 yields between its reads, and the numbers are one static object for all horses, so changing them for one horse would change them for the
-others too. That the seven hooks go in and are called is taken from the code, not yet seen in a load.
+others too. That the seven hooks go in and are called was first taken from the code; the forced run of 24 Dec 2026 showed it (8 of 8 jumps refused with the switch off, 0 of 8 with it on).
 
 ## Overlap
 

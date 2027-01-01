@@ -107,7 +107,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFirebravepanic = true;  // ON by default (EA bug fix); firebravepanic (docs/12150): a brave Sim who goes to put out a burning Sim does not panic first
         [Tunable] public static bool kFiresafe = true;  // ON by default (EA bug fix); firesafe (docs/12150): children and pets leave a burning house
         [Tunable] public static bool kOrphanroommate = false;  // off by default; orphanroommate (docs/12150): a roommate does not count as the adult who looks after the children
-        [Tunable] public static bool kProgreeter = true;  // ON by default (EA's text names the moodlet, its values are EA's); progreeter (docs/12226): Professional Greeter: the Excited moodlet for every new Sim met with the Sim Finder app
+        [Tunable] public static bool kProgreeter = true;  // ON by default (EA's text names the moodlet, its values are EA's); progreeter (docs/12226): Professional Greeter: an Excitable Sim gets the Excited moodlet for every new Sim met with the Sim Finder app
         [Tunable] public static bool kFireflyall = true;  // ON by default (EA's text says all, the game's data has 8); fireflyall (docs/12226): Firefly Collector: complete with all kinds of fireflies the game has
         [Tunable] public static bool kFelinefisher = false;  // off by default; felinefisher (docs/12226): Feline Fisher: rare fish weigh more in the choice of what the cat catches
         [Tunable] public static bool kFireflycatch = false;  // off by default; fireflycatch (docs/12226): Firefly Collector: catching an insect never fails

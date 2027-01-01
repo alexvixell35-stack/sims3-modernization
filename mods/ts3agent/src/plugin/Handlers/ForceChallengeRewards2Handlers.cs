@@ -91,8 +91,10 @@ namespace Ts3Agent
         }
         static Sim sFctqSim;
         static SimDescription sFctqPetMade;
-        static SocialNetworkingSkill sFctqNet;
-        static uint sFctqMet, sFctqGreets;
+        // progreeter: [0] Excitable, [1] not; both made for the test, undo removes them
+        static readonly Sim[] sFctqGreeters = new Sim[2];
+        static readonly SimDescription[] sFctqGreetMade = new SimDescription[2];
+        static bool sFctqOtherCounted;
         static CatHuntingSkill sFctqCat;
         static Collecting sFctqBugs;
         static Jumping sFctqHorse;
@@ -144,6 +146,49 @@ namespace Ts3Agent
             Sim n = sFctqPetMade.Instantiate(Sims3.Gameplay.Services.Service.GetPositionInRandomLot(homes[0].LotHome));
             if (n == null) throw new McpException("the test pet did not appear");
             return n;
+        }
+
+        // A townie of the test's own with the Excitable trait or with no trait at all, and the challenge complete. EA's own moodlet is
+        // tried on each first: it has to take the Excitable one and refuse the other, or the test proves nothing.
+        static void FctqGreeter(int i)
+        {
+            bool excitable = i == 0;
+            List<Household> homes = TownieHomes();
+            if (homes.Count == 0) throw new McpException("setup: no townie home for the test Sims");
+            SimDescription d = sFctqGreetMade[i] = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("setup: the game made no test Sim");
+            d.FirstName = excitable ? "Excitable" : "Other";
+            d.LastName = "Greetertest";
+            d.TraitManager.RemoveAllElements();  // a full list refuses a new trait
+            if (excitable) d.TraitManager.AddElement(TraitNames.Excitable);
+            if (d.TraitManager.HasElement(TraitNames.Excitable) != excitable) throw new McpException("setup: the Excitable trait of test Sim " + i + " is not " + excitable);
+            homes[0].Add(d);
+            Sim s = sFctqGreeters[i] = d.Instantiate(Sims3.Gameplay.Services.Service.GetPositionInRandomLot(homes[0].LotHome));
+            if (s == null) throw new McpException("setup: test Sim " + i + " did not appear");
+            s.Autonomy.IncrementAutonomyDisabled();
+            SocialNetworkingSkill k = s.SkillManager.AddElement(SkillNames.SocialNetworking) as SocialNetworkingSkill;
+            if (k == null) throw new McpException("no social networking skill (University Life is not installed)");
+            Type t = typeof(SocialNetworkingSkill);
+            FctqSet(k, t, "mTotalNumberOfNewSimsMetViaSimFinderApp", 99u);
+            FctqSet(k, t, "mNumberOfProfessionalGreetings", (uint)(int)t.GetField("kNumberProfessionalGreetings", kFctqAll).GetValue(null));
+            if (!k.IsProfessionalGreeter()) throw new McpException("setup: the challenge of test Sim " + i + " is not complete");
+            s.BuffManager.AddElement(BuffNames.Excited, Origin.FromPhoneCall);
+            if (s.BuffManager.HasElement(BuffNames.Excited) != excitable) throw new McpException("setup: EA's Excited moodlet, given directly, is there " + !excitable + " for the " + (excitable ? "Excitable" : "other") + " test Sim");
+            s.BuffManager.RemoveElement(BuffNames.Excited);
+            if (s.BuffManager.HasElement(BuffNames.Excited)) throw new McpException("setup: the Excited moodlet cannot be taken off");
+        }
+
+        // One more Sim met: true when the moodlet is there; what the fix counted is added to the line.
+        static bool FctqMeet(int i, ref string line, out bool counted)
+        {
+            int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
+            int would = c[114300], done = c[114301], err = c[114302];
+            ((SocialNetworkingSkill)sFctqGreeters[i].SkillManager.GetElement(SkillNames.SocialNetworking)).AddSimsMetViaSimFinderApp(1u);
+            would = c[114300] - would; done = c[114301] - done; err = c[114302] - err;
+            bool there = sFctqGreeters[i].BuffManager.HasElement(BuffNames.Excited);
+            line += (i == 0 ? "Excitable Sim: " : "; other Sim: ") + "moodlet " + there + " (counted " + would + "/" + done + "/" + err + ")";
+            counted = would + done + err != 0;
+            return there;
         }
 
         delegate FishType FctqFish();
@@ -205,7 +250,7 @@ namespace Ts3Agent
             bool bug;
             string detail = FctqRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = part == 0 && sFctqOtherCounted ? "BROKEN" : err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -218,18 +263,9 @@ namespace Ts3Agent
             {
                 case "progreeter":
                 {
-                    sFctqSim = FctqPick();
-                    r["sim"] = sFctqSim.FullName;
-                    sFctqHad = sFctqSim.SkillManager.GetElement(SkillNames.SocialNetworking) != null;
-                    sFctqNet = sFctqSim.SkillManager.AddElement(SkillNames.SocialNetworking) as SocialNetworkingSkill;
-                    if (sFctqNet == null) throw new McpException("no social networking skill (University Life is not installed)");
-                    Type t = typeof(SocialNetworkingSkill);
-                    sFctqMet = (uint)FctqGet(sFctqNet, t, "mTotalNumberOfNewSimsMetViaSimFinderApp");
-                    sFctqGreets = (uint)FctqGet(sFctqNet, t, "mNumberOfProfessionalGreetings");
-                    FctqSet(sFctqNet, t, "mTotalNumberOfNewSimsMetViaSimFinderApp", 99u);
-                    FctqSet(sFctqNet, t, "mNumberOfProfessionalGreetings", (uint)(int)t.GetField("kNumberProfessionalGreetings", kFctqAll).GetValue(null));
-                    sFctqSim.BuffManager.RemoveElement(BuffNames.Excited);
-                    if (sFctqSim.BuffManager.HasElement(BuffNames.Excited)) throw new McpException("the Excited moodlet cannot be taken off");
+                    FctqGreeter(0);
+                    FctqGreeter(1);
+                    r["ready"] = "an Excitable Sim and another one, Professional Greeter complete; EA's moodlet takes the first and refuses the second";
                     break;
                 }
                 case "felinefisher":
@@ -286,11 +322,14 @@ namespace Ts3Agent
             {
                 case "progreeter":
                 {
-                    if (!sFctqNet.IsProfessionalGreeter()) throw new McpException("the setup of the challenge did not take");
-                    sFctqNet.AddSimsMetViaSimFinderApp(1u);
-                    bool there = sFctqSim.BuffManager.HasElement(BuffNames.Excited);
-                    sFctqBug = !there;
-                    sFctqWhat = "Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet " + there;
+                    string line = "";
+                    bool counted;
+                    bool first = FctqMeet(0, ref line, out counted);
+                    bool other = FctqMeet(1, ref line, out counted);
+                    if (other) throw new McpException("EA's moodlet took a Sim without the Excitable trait: " + line);
+                    sFctqOtherCounted = counted;
+                    sFctqBug = !first || counted;
+                    sFctqWhat = "one more Sim met: " + line;
                     break;
                 }
                 case "fireflyall":
@@ -349,13 +388,19 @@ namespace Ts3Agent
             if (sFctqHeld != null && !sFctqHeld.HasBeenDestroyed) sFctqHeld.Autonomy.DecrementAutonomyDisabled();
             sFctqHeld = null;
             if (sFctqFly != null) FctqSet(sFctqFly, typeof(InsectData), "mCatchChance", sFctqChance);
-            if (sFctqNet != null)
+            for (int i = 0; i < 2; i++)
             {
-                FctqSet(sFctqNet, typeof(SocialNetworkingSkill), "mTotalNumberOfNewSimsMetViaSimFinderApp", sFctqMet);
-                FctqSet(sFctqNet, typeof(SocialNetworkingSkill), "mNumberOfProfessionalGreetings", sFctqGreets);
-                sFctqSim.BuffManager.RemoveElement(BuffNames.Excited);
-                if (!sFctqHad) sFctqSim.SkillManager.RemoveElement(SkillNames.SocialNetworking);
+                SimDescription d = sFctqGreetMade[i];
+                if (d != null)
+                {
+                    if (sFctqGreeters[i] != null && !sFctqGreeters[i].HasBeenDestroyed) sFctqGreeters[i].Destroy();
+                    if (d.Household != null) d.Household.Remove(d);
+                    d.Dispose();
+                }
+                sFctqGreeters[i] = null;
+                sFctqGreetMade[i] = null;
             }
+            sFctqOtherCounted = false;
             if (sFctqCat != null)
             {
                 FctqSet(sFctqCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats", sFctqPrey);
@@ -380,7 +425,7 @@ namespace Ts3Agent
                 if (sFctqPetMade.Household != null) sFctqPetMade.Household.Remove(sFctqPetMade);
                 sFctqPetMade.Dispose();
             }
-            sFctqSim = null; sFctqPetMade = null; sFctqNet = null; sFctqCat = null; sFctqBugs = null; sFctqHorse = null; sFctqPrey = null; sFctqFlies = null; sFctqHigh = null;
+            sFctqSim = null; sFctqPetMade = null; sFctqCat = null; sFctqBugs = null; sFctqHorse = null; sFctqPrey = null; sFctqFlies = null; sFctqHigh = null;
             sFctqFly = null; sFctqJig = null; sFctqJumps = null; sFctqWhat = null; sFctqBug = false; sFctqHad = false;
             sFctqSet = false; sFctqBase = null;
         }

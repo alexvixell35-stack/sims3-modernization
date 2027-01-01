@@ -22,7 +22,8 @@ namespace Ts3Fixes
     // ON only where EA's text or data gives everything needed. [verified, decompiled]. No tuning value changes. Counters are
     // would / fixed / errors. EA's own counters decide, so challenges that are complete in a save count at once.
     //
-    //   progreeter     [114300-114302] ON: Professional Greeter: the Excited moodlet for every new Sim met with the Sim Finder
+    //   progreeter     [114300-114302] ON: Professional Greeter: an Excitable Sim gets the Excited moodlet for every new Sim met with the
+    //                                       Sim Finder (EA's moodlet takes no other Sim)
     //   fireflyall     [114303-114305] ON: Firefly Collector: complete with all kinds of fireflies the game has (8; EA asks for 10)
     //   felinefisher   [114306-114308] OFF: Feline Fisher: rare fish weigh more (the number is our choice: EA's one for beetles)
     //   fireflycatch   [114309-114311] OFF: Firefly Collector: catching insects never fails (our choice: EA's Beetle Collector rule)
@@ -118,7 +119,9 @@ namespace Ts3Fixes
 
         // ---- Professional Greeter ----------------------------------------------------------------------------------------
 
-        // The meeting that completes the challenge does not give the moodlet yet; every one after it does.
+        // The meeting that completes the challenge does not give the moodlet yet; every one after it does. Only for Excitable Sims:
+        // BuffExcited.ShouldAdd takes no others, its text is about them, and most of EA's givers ask for the trait too. Nothing is
+        // counted for the others, nor when the moodlet refuses for another reason of EA's (another moodlet blocks it).
         public class ChtGreetHook
         {
             public void MetHook(uint simsMet)
@@ -132,9 +135,8 @@ namespace Ts3Fixes
                 try
                 {
                     Sim s = !done || skill.SkillOwner == null ? null : skill.SkillOwner.CreatedSim;
-                    if (s == null || s.BuffManager == null || !ChtTry("progreeter", kChtGreet)) return;
-                    s.BuffManager.AddElement(BuffNames.Excited, Origin.FromPhoneCall);
-                    ChtDone(s.BuffManager.HasElement(BuffNames.Excited), kChtGreet);
+                    if (s == null || s.BuffManager == null || s.TraitManager == null || !s.TraitManager.HasElement(TraitNames.Excitable) || !ChtTry("progreeter", kChtGreet)) return;
+                    if (s.BuffManager.AddElement(BuffNames.Excited, Origin.FromPhoneCall)) ChtDone(s.BuffManager.HasElement(BuffNames.Excited), kChtGreet);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kChtGreet + 2]++; }

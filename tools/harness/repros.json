@@ -330012,24 +330012,15 @@
   },
   {
     "id": "progreeter-force",
-    "bug": "no code asks for the finished challenge, so the promised moodlet never comes (docs/12226)",
-    "fix": "ts3fixes ChallengeRewards2.cs: progreeter (default on, EA's text names the moodlet, its values are EA's), docs/12226",
+    "bug": "no code asks for the finished challenge, so the promised moodlet never comes, not even for an Excitable Sim, the only kind EA's moodlet takes (docs/12226)",
+    "fix": "ts3fixes ChallengeRewards2.cs: progreeter (default on, Excitable Sims only, as EA's moodlet demands; EA's text names the moodlet, its values are EA's), docs/12226",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim completes Professional Greeter and meets another new Sim with the Sim Finder app. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114300 up). on: 'verdict: FIXED' (fixed 114301 up). errors 114302 = 0.",
+    "note": "Case trace: two test Sims, one Excitable and one not, have Professional Greeter complete and meet another new Sim with the Sim Finder app. setup first shows that EA's Excited moodlet, given directly, goes to the first and is refused by the second. The other Sim must get nothing and be counted nowhere. Built 2026-12-23, repaired 2027-01-01 from code, not yet run in game in this form.",
+    "expect": "off: 'verdict: BROKEN' (Excitable Sim without the moodlet, counted 1/0/0; other Sim 0/0/0). on: 'verdict: FIXED' (Excitable Sim with the moodlet, counted 0/1/0; other Sim 0/0/0). errors 114302 = 0.",
     "switches": [
       "progreeter"
     ],
     "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
       {
         "cmd": "patches",
         "args": {
@@ -330045,7 +330036,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC with the Professional Greeter challenge complete and no Excited moodlet; his skill is put back"
+        "note": "off arm: makes an Excitable Sim and one without the trait, Professional Greeter complete; fails when EA's own moodlet does not take the first and refuse the second"
       },
       {
         "cmd": "progreeter_force",
@@ -330053,15 +330044,16 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's AddSimsMetViaSimFinderApp is called for one more Sim"
+        "note": "off arm: EA's AddSimsMetViaSimFinderApp is called for one more Sim, for each of the two"
       },
       {
         "cmd": "progreeter_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "mustMatch": "\\(switch off\\).*Excitable Sim: moodlet False \\(counted 1/0/0\\); other Sim: moodlet False \\(counted 0/0/0\\).*verdict: BROKEN",
+        "note": "off arm verdict",
+        "max": 600
       },
       {
         "cmd": "reflect_call",
@@ -330080,7 +330072,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: the two test Sims are removed"
       },
       {
         "cmd": "patches",
@@ -330097,7 +330089,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC with the Professional Greeter challenge complete and no Excited moodlet; his skill is put back"
+        "note": "on arm: makes an Excitable Sim and one without the trait, Professional Greeter complete; fails when EA's own moodlet does not take the first and refuse the second"
       },
       {
         "cmd": "progreeter_force",
@@ -330105,15 +330097,16 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's AddSimsMetViaSimFinderApp is called for one more Sim"
+        "note": "on arm: EA's AddSimsMetViaSimFinderApp is called for one more Sim, for each of the two"
       },
       {
         "cmd": "progreeter_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "mustMatch": "\\(switch on\\).*Excitable Sim: moodlet True \\(counted 0/1/0\\); other Sim: moodlet False \\(counted 0/0/0\\).*verdict: FIXED",
+        "note": "on arm verdict",
+        "max": 600
       },
       {
         "cmd": "reflect_call",
@@ -330132,7 +330125,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: the two test Sims are removed"
       },
       {
         "cmd": "patches",
@@ -330159,24 +330152,6 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"progreeter force (switch off): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"progreeter force (switch on): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"progreeter force (switch off): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"progreeter force (switch on): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"progreeter force (switch off): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"progreeter force (switch on): Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
       "\"progreeter\":false": {
         "match": [
           "{\"progreeter\":false,\"x\":true}"
@@ -330210,6 +330185,24 @@
           "progreeter result (switch off): would 114300=1, fixed 114301=0, errors 114302=0",
           "progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=2",
           "progreeter result (switch on): would 114300=1, fixed 114301=0, errors 114302=0"
+        ]
+      },
+      "\\(switch off\\).*Excitable Sim: moodlet False \\(counted 1/0/0\\); other Sim: moodlet False \\(counted 0/0/0\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"progreeter force (switch off): one more Sim met: Excitable Sim: moodlet False (counted 1/0/0); other Sim: moodlet False (counted 0/0/0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"progreeter force (switch off): one more Sim met: Excitable Sim: moodlet False (counted 1/0/0); other Sim: moodlet False (counted 1/0/0); would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"progreeter force (switch on): one more Sim met: Excitable Sim: moodlet True (counted 0/1/0); other Sim: moodlet False (counted 0/0/0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*Excitable Sim: moodlet True \\(counted 0/1/0\\); other Sim: moodlet False \\(counted 0/0/0\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"progreeter force (switch on): one more Sim met: Excitable Sim: moodlet True (counted 0/1/0); other Sim: moodlet False (counted 0/0/0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"progreeter force (switch on): one more Sim met: Excitable Sim: moodlet True (counted 0/1/0); other Sim: moodlet False (counted 0/0/1); would 0, fixed 1, errors 1; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"progreeter force (switch off): one more Sim met: Excitable Sim: moodlet False (counted 1/0/0); other Sim: moodlet False (counted 0/0/0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ]
       }
     }

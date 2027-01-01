@@ -3297,7 +3297,7 @@ namespace Ts3Fixes
                 case "firebravepanic": return Instantiator.kFirebravepanic;  // FamilyFire.cs (docs/12150): a brave Sim who goes to put out a burning Sim does not panic first, ON (EA bug fix)
                 case "firesafe": return Instantiator.kFiresafe;  // FamilyFire.cs (docs/12150): children and pets leave a burning house, ON (EA bug fix)
                 case "orphanroommate": return Instantiator.kOrphanroommate;  // FamilyFire.cs (docs/12150): a roommate does not count as the adult who looks after the children, off
-                case "progreeter": return Instantiator.kProgreeter;  // ChallengeRewards2.cs (docs/12226): Professional Greeter: the Excited moodlet for every new Sim met with the Sim Finder app, ON (EA's text names the moodlet, its values are EA's)
+                case "progreeter": return Instantiator.kProgreeter;  // ChallengeRewards2.cs (docs/12226): Professional Greeter: an Excitable Sim gets the Excited moodlet for every new Sim met with the Sim Finder app, ON (EA's text names the moodlet, its values are EA's)
                 case "fireflyall": return Instantiator.kFireflyall;  // ChallengeRewards2.cs (docs/12226): Firefly Collector: complete with all kinds of fireflies the game has, ON (EA's text says all, the game's data has 8)
                 case "felinefisher": return Instantiator.kFelinefisher;  // ChallengeRewards2.cs (docs/12226): Feline Fisher: rare fish weigh more in the choice of what the cat catches, off
                 case "fireflycatch": return Instantiator.kFireflycatch;  // ChallengeRewards2.cs (docs/12226): Firefly Collector: catching an insect never fails, off
