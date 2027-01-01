@@ -42,7 +42,8 @@ namespace Ts3Fixes
     // One rule for all: the next action is added only when the queue has just become empty, with EA's own action, at the priority of
     // free will and without the mark of a player's order (UserDirected). So every order of the player, every need EA acts on and the end
     // of a job go first, and docs/9000 (emergencyorders) does not keep it after a call. It stops when the player orders anything else,
-    // cancels his own order, or cancels two carried actions; it waits while a need is low, and does nothing with free will off.
+    // cancels his own order, or cancels two carried actions; it waits while a need is low, and does nothing with free will off. A target
+    // that did not work out is left until something else has worked, but not one that the Sim was only called away from.
     public static partial class Fixes
     {
         const int kAcoFire = 78105, kAcoGhosts = 78108, kAcoEye = 78111, kAcoChild = 78114, kAcoGnome = 78117, kAcoBanish = 78120, kAcoSpirit = 78123, kAcoSnoop = 78126, kAcoDust = 78129, kAcoReport = 78132, kAcoLog = 78135;
@@ -98,6 +99,8 @@ namespace Ts3Fixes
             public IGameObject Last;
             public Lot At;
             public readonly List<IGameObject> Failed = new List<IGameObject>();
+            public IGameObject Left;  // what he was called away from last, and how often in a row
+            public int Times;
             public float Idle, Since = -1f;
         }
 
@@ -127,6 +130,15 @@ namespace Ts3Fixes
         // Go on after this action has ended?
         internal static bool AcoGoesOn(bool on, bool queueEmpty, int cancels) { return on && queueEmpty && cancels < 2; }
 
+        // Why did it end? These say nothing about the target: something more important, a need or a mood, EA's own cancel (lightning, a call).
+        // Not CanceledByScript: a partner who ends his half first (a ghost) leaves that one.
+        const ExitReason kAcoCalled = ExitReason.HigherPriorityNext | ExitReason.PriorityOverride | ExitReason.InterruptionRequested | ExitReason.MoodFailure | ExitReason.BuffFailureState | ExitReason.SuspensionRequested | ExitReason.UserCanceled | ExitReason.CancelledByPosture;
+        const int kAcoTimes = 3;  // our own number: so often in a row he goes back to the same target
+
+        // Strike the target off until something else has worked? clicked: the player ended it. A broken off walk leaves RouteFailed as well,
+        // so being called away counts first.
+        internal static bool AcoStrike(ExitReason why, bool clicked, int timesCalled) { return clicked || (why & kAcoCalled) == 0 || timesCalled > kAcoTimes; }
+
         // ---- the queue -------------------------------------------------------------------------------------------------------
 
         static bool AcoPlayed(Sim s) { return s != null && !s.HasBeenDestroyed && (s.Occupation is ActiveFireFighter || s.Occupation is GhostHunter || s.Occupation is PrivateEye) && (s.IsSelectable || s == sAcoTest); }
@@ -148,9 +160,11 @@ namespace Ts3Fixes
             if (!sAcoStates.TryGetValue(s.SimDescription.SimDescriptionId, out st) || st.S != s) { st = new AcoState(); st.S = s; sAcoStates[s.SimDescription.SimDescriptionId] = st; }
             object job = s.Occupation.CurrentJob;
             // EA wants firefighters to work on their own at an emergency (the need it gives them there), so no order is needed to begin
-            if (job != null && job != st.Job) { st.Job = job; st.Cancels = 0; st.Failed.Clear(); st.On = st.On || s.Occupation is ActiveFireFighter; }
+            if (job != null && job != st.Job) { st.Job = job; st.Cancels = 0; AcoForget(st); st.On = st.On || s.Occupation is ActiveFireFighter; }
             return st;
         }
+
+        static void AcoForget(AcoState st) { st.Failed.Clear(); st.Left = null; st.Times = 0; }
 
         static float AcoNow() { return SimClock.ElapsedTime(TimeUnit.Minutes); }
 
@@ -167,10 +181,10 @@ namespace Ts3Fixes
             st.On = AcoOrder(kind) > 0;
             st.Kind = kind > kAcoWork ? kind : 0;
             st.Cancels = 0;
-            st.Failed.Clear();
+            AcoForget(st);
         }
 
-        static void AcoEnded(InteractionInstance i, bool ok, InteractionQueue q)
+        static void AcoEnded(InteractionInstance i, bool ok, InteractionQueue q, ExitReason why)
         {
             Sim s = i.InstanceActor;
             if (!AcoPlayed(s) || s.InteractionQueue != q) return;
@@ -184,8 +198,13 @@ namespace Ts3Fixes
             {
                 st.Last = i.Target;
                 st.At = s.LotCurrent;
-                if (ok) st.Failed.Clear();
-                else if (i.Target != null && !st.Failed.Contains(i.Target)) st.Failed.Add(i.Target);  // not again before something else worked
+                if (ok) AcoForget(st);
+                else if (i.Target != null)
+                {
+                    st.Times = st.Left == i.Target ? st.Times + 1 : 1;
+                    st.Left = i.Target;
+                    if (AcoStrike(why, cancelled, st.Times) && !st.Failed.Contains(i.Target)) st.Failed.Add(i.Target);  // not again before something else worked
+                }
             }
             if (cancelled) { if (mine) st.Cancels++; else if (order) st.On = false; }
             st.Tries = 0;
@@ -209,9 +228,10 @@ namespace Ts3Fixes
             {
                 InteractionQueue q = (InteractionQueue)(object)this;
                 InteractionInstance i = q.GetHeadInteraction();
+                ExitReason why = i == null ? ExitReason.None : (i.InstanceActor == null ? ExitReason.None : i.InstanceActor.ExitReason) | (i.Cancelled ? i.CancelledReason : ExitReason.None);  // EA clears it at the start of the next action
                 EndOrig(succeeded);
                 if (i == null) return;
-                try { AcoEnded(i, succeeded, q); }
+                try { AcoEnded(i, succeeded, q, why); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kAcoFire + 2]++; }
             }

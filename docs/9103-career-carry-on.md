@@ -97,8 +97,13 @@ It stops when the player orders something else, clicks his own order away, or cl
 exit reason `UserCanceled`, but EA's own `CancelAllInteractions` (lightning, a meteor, an answered phone) leaves the same reason, so the Sim also stopped
 carrying on after those. Now `PlayerClick.cs` notes which orders were clicked away in the queue on screen (EA's `HudModel`: an order, the picture of the
 partner, the picture of the seat). In doubt it counts as the player's click; so does every cancel if those hooks are not in place. After an order that EA
-cancelled the Sim goes on with the next task, but not with the same target: a target that did not work out is still left until something else has worked.
-So a report that EA interrupted is not taken up again at the same computer. The file is the same on every branch that has it. No switch and no counter of its own.
+cancelled the Sim goes on with the nearest task, also the one he was called away from. The file is the same on every branch that has it. No switch and no counter of its own.
+
+## Repairs
+
+- Until now every action that ended early struck its target off, also when the Sim was only called away (a reaction, a low need, EA's own cancel). So a report
+  was not taken up again at the same computer, and the last trapped child, ghost or marked place was forgotten. Now a target is struck off only when the walk
+  or the target itself was the trouble (also a ghost that breaks off first, EA's reason `CanceledByScript`), when the player clicked the action away, or when the Sim was called away from it four times in a row (1 Jan 2027, not yet run in game).
 
 ## Overlap
 
@@ -125,4 +130,5 @@ stress limit for hunger is -62). The file is the same on every branch that has i
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. Except for `carryreport-force`, each also ends a second order by hand the way
 EA's `CancelAllInteractions` leaves a running one: "carries on after EA cancelled an order" is False with the switch off and True with it on. No real
-lightning or call is played, and the player's click is not tested: the test Sims are NPCs.
+lightning or call is played. `carryreport-force` ends a begun report in three ways: called away (taken up again three times in a row), the click on the cross, and no way to the
+computer (both: nothing is added). For the click the test Sim is the selected one during EA's own call.

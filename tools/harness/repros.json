@@ -331239,7 +331239,7 @@
     "bug": "several reports can wait, but the action ends with the first one (docs/9103)",
     "fix": "ts3fixes CareerCarryOn.cs: carryreport (default on, player decision 12-22: less clicking), docs/9103",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Three stakeouts, three reports: each needs a click at the computer. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Three stakeouts, three reports: each needs a click at the computer. Built 2026-12-22 from code, not yet run in game. Repair of 1 Jan 2027, switch on only: called = the running report ends because he is called away, by a click, or for want of a way. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 78132 up). on: 'verdict: FIXED' (fixed 78133 up). errors 78134 = 0.",
     "switches": [
       "carryreport"
@@ -331359,6 +331359,95 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "called, reaction: an NPC investigator at a free computer"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "called",
+          "kind": "reaction"
+        },
+        "mustMatch": "called \\(switch on\\): .*ended for reaction,.*taken up again 3 times.*verdict: FIXED",
+        "max": 600,
+        "note": "called away three times: each time the same report is taken up again; the fourth time it is given up"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "called, reaction: undo the setup"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "called, click: an NPC investigator at a free computer"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "called",
+          "kind": "click"
+        },
+        "mustMatch": "called \\(switch on\\): .*ended for click,.*taken up again 0 times.*verdict: FIXED",
+        "max": 600,
+        "note": "the player's click on the cross: nothing is added"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "called, click: undo the setup"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "called, route: an NPC investigator at a free computer"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "called",
+          "kind": "route"
+        },
+        "mustMatch": "called \\(switch on\\): .*ended for route,.*taken up again 0 times.*verdict: FIXED",
+        "max": 600,
+        "note": "no way to the computer: nothing is added"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "called, route: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryreportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters after the repaired cases: no errors"
+      },
+      {
         "cmd": "patches",
         "args": {
           "carryreport": true
@@ -331434,6 +331523,30 @@
           "carryreport result (switch off): would 78132=1, fixed 78133=0, errors 78134=0",
           "carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=2",
           "carryreport result (switch on): would 78132=1, fixed 78133=0, errors 78134=0"
+        ]
+      },
+      "called \\(switch on\\): .*ended for reaction,.*taken up again 3 times.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carryreport called (switch on): a begun report ended for reaction, reports left 1; taken up again 3 times in a row, at the same computer True; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryreport called (switch on): a begun report ended for reaction, reports left 1; taken up again 0 times in a row, at the same computer False; verdict: BROKEN\"}"
+        ]
+      },
+      "called \\(switch on\\): .*ended for click,.*taken up again 0 times.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carryreport called (switch on): a begun report ended for click, reports left 1; taken up again 0 times in a row, at the same computer False; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryreport called (switch on): a begun report ended for click, reports left 1; taken up again 1 times in a row, at the same computer True; verdict: BROKEN\"}"
+        ]
+      },
+      "called \\(switch on\\): .*ended for route,.*taken up again 0 times.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carryreport called (switch on): a begun report ended for route, reports left 1; taken up again 0 times in a row, at the same computer False; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryreport called (switch on): a begun report ended for route, reports left 1; taken up again 1 times in a row, at the same computer True; verdict: BROKEN\"}"
         ]
       }
     }

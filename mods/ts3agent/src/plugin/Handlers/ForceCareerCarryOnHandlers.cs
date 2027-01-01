@@ -28,6 +28,7 @@ namespace Ts3Agent
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The test Sims are NPCs; ts3fixes takes the hired one for a Sim of the player (sAcoTest). ambcarry_play really plays: it gives
     // one order and lets the Sim work; ops start (kind child, gnome, banish, spirit, dust, report), read, undo.
+    // carryreport has more: called (after op setup) kind reaction, click, route: the running report ends for that reason.
     public static partial class Handlers
     {
         static void RegisterForceCareerCarryOn()
@@ -417,6 +418,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FccwUndo(); sFccwSet = true; FccwSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFccwSet; FccwUndo(); return r; }
+            if (part == 6 && op == "called" && sFccwSet) return FccwCalled(a.Str("kind", "reaction"));
             if (!sFccwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 78137) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -503,8 +505,8 @@ namespace Ts3Agent
             if (next != null) r["next"] = next.GetType().FullName;
             s.InteractionQueue.CancelAllInteractions();
             // Then an order that ends the way EA's CancelAllInteractions (lightning, a meteor, a phone call) leaves a running one: UserCanceled
-            // without a click. A target that did not work out is not taken again, so this needs a second one: not with one computer.
-            if (part == 6) { sFccwWhat += ", EA's cancel NOT tested (one computer)"; return; }
+            // without a click. For the report op called does it.
+            if (part == 6) return;
             // The case names the first place again: this list is the case's own list too, and EA refuses an order on a place that is not on it.
             if (part == 4 || part == 5) sFccwAll.Insert(0, sFccwFirst);
             InteractionInstance second = part == 4 || part == 5 ? FccwOrder(part == 4 ? (InteractionDefinition)PrivateEyeInteractions.SnoopForClues.Singleton : PrivateEyeInteractions.DustForPrints.Singleton, sFccwFirst) : FccwFirst(part);
@@ -516,6 +518,64 @@ namespace Ts3Agent
             sFccwBug |= !goes;
             sFccwWhat += ", carries on after EA cancelled an order " + goes;
             s.InteractionQueue.CancelAllInteractions();
+        }
+
+        // EA's own cancel of a running order (InteractionQueue.CancelNthInteraction) marks the order and gives the Sim the reason; the order then
+        // ends with false and comes out of the queue (ProcessOneInteraction). In one command nothing runs, so the head is locked as if it did.
+        static void FccwEnds(Sim s, InteractionInstance i, string kind)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            FieldInfo locked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kFccwAll), sel = typeof(PlumbBob).GetField("mSelectedActor", kFccwAll);
+            if (q.GetHeadInteraction() != i) throw new McpException("called: the report is not at the head of the queue");
+            s.ClearExitReasons();
+            locked.SetValue(q, true);
+            if (kind == "reaction") q.CancelInteraction(i.Id, ExitReason.HigherPriorityNext);
+            else if (kind == "route") s.AddExitReason(ExitReason.RouteFailed);
+            else
+            {
+                Sims3.Gameplay.UI.HudModel hud = Sims3.UI.Responder.Instance.HudModel as Sims3.Gameplay.UI.HudModel;
+                if (hud == null) throw new McpException("no HudModel");
+                object was = sel.GetValue(PlumbBob.Singleton);
+                try { sel.SetValue(PlumbBob.Singleton, s); hud.CancelInteraction(i.Id); }  // the click on the cross asks the selected Sim
+                finally { sel.SetValue(PlumbBob.Singleton, was); }
+            }
+            ExitReason want = kind == "reaction" ? ExitReason.HigherPriorityNext : kind == "route" ? ExitReason.RouteFailed : ExitReason.UserCanceled;
+            if (!s.HasExitReason(want) || !q.HasInteraction(i)) { locked.SetValue(q, false); throw new McpException("called: the report did not get the reason " + want + " (the Sim has " + s.ExitReason + ")"); }
+            q.DeQueue(false);
+            s.ClearExitReasons();
+        }
+
+        // op called: one report waits; the player orders it, and it ends early. Called away (reaction): the same computer is next, three times in a
+        // row, the fourth time it is given up. Clicked away, or no way to the computer: nothing is added.
+        static object FccwCalled(string kind)
+        {
+            Sim s = sFccwHired;
+            if (ModOn("carryreport") != true || ModOn("carryonpi") != true) throw new McpException("called needs the switches on");
+            if (kind != "reaction" && kind != "click" && kind != "route") throw new McpException("called: kind reaction|click|route");
+            s.InteractionQueue.CancelAllInteractions();
+            if (!s.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException("called: the Sim is still busy (longer waitS after setup)");
+            if (s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
+            FccwFitNow(s);
+            PrivateEye eye = (PrivateEye)s.Occupation;
+            eye.ReportsToWrite = 1;
+            eye.ReportProgress = 0.3f;  // begun
+            InteractionInstance now = FccwFirst(6);
+            if (sFccwAll[0].InUse) throw new McpException("called: somebody is at the computer");
+            int again = 0;
+            bool same = true;
+            for (int n = 0; n < 5; n++)
+            {
+                FccwEnds(s, now, kind);
+                now = s.InteractionQueue.GetHeadInteraction();
+                if (now == null) break;
+                again++;
+                same &= now is Sims3.Gameplay.Objects.Electronics.Computer.WriteStakeoutReport && now.Target == sFccwAll[0];
+            }
+            s.InteractionQueue.CancelAllInteractions();
+            bool good = same && again == (kind == "reaction" ? 3 : 0);
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "carryreport called (switch on): a begun report ended for " + kind + ", reports left " + eye.ReportsToWrite + "; taken up again " + again + " times in a row, at the same computer " + (again > 0 && same) + "; verdict: " + (good ? "FIXED" : "BROKEN");
+            return r;
         }
 
         static string FccwRead(int part, out bool bug)
