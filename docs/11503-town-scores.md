@@ -48,7 +48,8 @@ More counters: 102058 lots that `venuenowant` skipped and the shadow scored as w
 
 - Cause: a lot that is full or wants nobody is tested and scored again for every Sim, although every answer is 0. At night that is nearly every lot, and most townies are at home and ask every few minutes.
 - When: Autonomy.ScoreInteractionsForMetaObject, Lot.HowMuchItWantsSimToCome.
-- Fix: the wanted number and the count are asked first, once per lot and search, with EA's own two calls. If as many Sims are there or on their way as the lot wants, `HowMuchItWantsSimToCome` gives 0 to every Sim, and the test and the two scores are left out. Nothing is remembered, so nothing can be out of date. A show soon changes the wanted number as in EA's code. Not used on the worker, for a Sim with free will on his lot, for festivals, for homes, or for a lot that has anything but EA's two visits on offer.
+- Fix: the wanted number and the count are asked first, with EA's own two calls. If as many Sims are there or on their way as the lot wants, `HowMuchItWantsSimToCome` gives 0 to every Sim, and the test and the two scores are left out. "Wants nobody" is worked out fresh at every search. A show soon changes the wanted number as in EA's code. Not used on the worker, for a Sim with free will on his lot, for festivals, for homes, or for a lot that has anything but EA's two visits on offer.
+- Repair: a lot that wants somebody is not asked again for 75 ticks (2 sim-minutes); EA scores it itself in that time, as without the fix, so no score changes. Before, each search asked every such lot for nothing, and each ask walks the whole played family (1 Jan 2027, not yet run in game). The word `asks` of the check compares old and new answers and times both. It also counts the town's own asks and says NO GAIN IN TOWN when that saved the town no time.
 
 ## familyfits
 

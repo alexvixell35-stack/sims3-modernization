@@ -330669,6 +330669,19 @@
         "note": "off arm: a townie nobody watches"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuenowantCheck",
+          "args": [
+            "forget"
+          ]
+        },
+        "mustMatch": "kept answers dropped",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "what the lots wanted before is forgotten"
+      },
+      {
         "cmd": "venuenowant_force",
         "args": {
           "op": "trigger"
@@ -330721,6 +330734,19 @@
         "note": "on arm: a townie nobody watches"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuenowantCheck",
+          "args": [
+            "forget"
+          ]
+        },
+        "mustMatch": "kept answers dropped",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "what the lots wanted before is forgotten"
+      },
+      {
         "cmd": "venuenowant_force",
         "args": {
           "op": "trigger"
@@ -330754,6 +330780,48 @@
         },
         "waitS": 1,
         "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuenowantCheck",
+          "args": [
+            "forget"
+          ]
+        },
+        "mustMatch": "kept answers dropped",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the counts of the town's asks start at 0"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 30,
+        "note": "the town looks for places to go, for the count of asks"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuenowantCheck",
+          "args": [
+            "asks"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old and new answer for every community lot, count and time"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "normal speed again"
       },
       {
         "cmd": "patches",
@@ -330791,11 +330859,15 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"venuenowant force (switch on): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"venuenowant force (switch on): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "venuenowant asks (switch on): in the town so far 900 asks, 500 answered from memory; community lots 30, want somebody 20, second ask from memory 20, wrong answers 0, a lot that just filled up is left out at once False, after 75 ticks True, 100 rounds old/new 9000/1000 us, new/old 1000/9000 us, saved in the town about 1800 us; verdict: FIXED"
         ],
         "noMatch": [
           "{\"line\": \"venuenowant force (switch off): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"venuenowant force (switch on): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"venuenowant force (switch on): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "venuenowant asks (switch on): in the town so far 900 asks, 500 answered from memory; community lots 30, want somebody 20, second ask from memory 20, wrong answers 1, a lot that just filled up is left out at once False, after 75 ticks True, 100 rounds old/new 9000/1000 us, new/old 1000/9000 us, saved in the town about 1800 us; verdict: WRONG",
+          "venuenowant asks (switch on): in the town so far 900 asks, 0 answered from memory; community lots 30, want somebody 20, second ask from memory 20, wrong answers 0, a lot that just filled up is left out at once False, after 75 ticks True, 100 rounds old/new 9000/1000 us, new/old 1000/9000 us, saved in the town about -450 us; verdict: NO GAIN IN TOWN",
+          "venuenowant asks (switch on): in the town so far 0 asks, 0 answered from memory; community lots 30, want somebody 20, second ask from memory 20, wrong answers 0, a lot that just filled up is left out at once False, after 75 ticks True, 100 rounds old/new 9000/1000 us, new/old 1000/9000 us, saved in the town about 0 us; verdict: NO GAIN IN TOWN"
         ]
       },
       "\"venuenowant\":false": {
@@ -330831,6 +330903,14 @@
           "venuenowant result (switch off): would 102049=1, fixed 102050=0, errors 102051=0",
           "venuenowant result (switch on): would 102049=1, fixed 102050=1, errors 102051=2",
           "venuenowant result (switch on): would 102049=1, fixed 102050=0, errors 102051=0"
+        ]
+      },
+      "kept answers dropped": {
+        "match": [
+          "venuenowant forget (switch on): kept answers dropped"
+        ],
+        "noMatch": [
+          "venuenowant asks (switch on): failed: NullReferenceException"
         ]
       }
     }

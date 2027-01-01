@@ -240,6 +240,25 @@ namespace Ts3Fixes
             return want <= 0f || TscCount(l) >= want;
         }
 
+        // "This lot wants somebody" is kept for 2 sim-minutes. That answer only means that EA scores the lot itself, as without the fix, so a late
+        // one changes nothing. "Wants nobody" leaves EA's score out and is worked out fresh each time. Ids and ticks only.
+        const int kTscKeepTicks = 75;
+        static readonly Dictionary<ulong, long> sTscWanted = new Dictionary<ulong, long>();
+        static int sTscAsks, sTscKept;  // read by VenuenowantCheck("asks")
+
+        internal static void TscWorldLoad() { sTscWanted.Clear(); sTscAsks = 0; sTscKept = 0; }
+
+        static bool TscLeaveOut(Lot l)
+        {
+            if (!l.IsCommunityLot) return false;
+            sTscAsks++;
+            long now = SimClock.CurrentTicks, at;
+            if (sTscWanted.TryGetValue(l.LotId, out at) && now >= at && now - at < kTscKeepTicks) { sTscKept++; return false; }
+            if (TscOnlyVisits(l.MetaAds) && TscWantsNobody(l)) return true;
+            sTscWanted[l.LotId] = now;
+            return false;
+        }
+
         // Only EA's two visits, which are scored by that method alone.
         static bool TscOnlyVisits(ArrayList ads)
         {
@@ -272,7 +291,7 @@ namespace Ts3Fixes
                 if (l != null && !OnWorker() && !a.IsRunningLocalAutonomy)  // with free will on the lot EA scores by needs
                     try
                     {
-                        skip = TscOnlyVisits(l.MetaAds) && TscWantsNobody(l) && TscTry("venuenowant", kTscNowant);
+                        skip = TscLeaveOut(l) && TscTry("venuenowant", kTscNowant);
                         if (skip)
                         {
                             if (ShortcutOn("venuenowantverify")) TscShadow(a, l.MetaAds);
