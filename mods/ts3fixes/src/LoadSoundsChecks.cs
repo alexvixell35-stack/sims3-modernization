@@ -290,7 +290,7 @@ namespace Ts3Fixes
             if (was == 0)
             {
                 // the hum hangs on the animation of the machine; here it is started as WashingMachine.OnSoundEvent does
-                was = Audio.StartObjectSound(sLsWasher.ObjectId, "washer_running_loop_" + ((LsTextFn)Bind(typeof(LsTextFn), sLsWasher, sLsWashName))(), true);
+                was = Audio.StartObjectSound(sLsWasher.ObjectId, "washer_running_loop_" + LsWashLabel(sLsWasher), true);
                 sLsWashSound.SetValue(sLsWasher, was);
                 if (was == 0) return "the game does not start the hum, state " + state + "; verdict: SETUP";
             }

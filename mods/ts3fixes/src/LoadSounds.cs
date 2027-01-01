@@ -28,7 +28,6 @@ namespace Ts3Fixes
     {
         const int kLsSong = 121910, kLsJuke = 121920, kLsGnome = 121930, kLsWash = 121940, kLsBubble = 121950;
         const BindingFlags kLsOwn = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        delegate string LsTextFn();
 
         static readonly FieldInfo sLsNumber = typeof(Sound).GetField("mHandle", kInstAll), sLsFlags = typeof(Sound).GetField("mStartFlags", kInstAll), sLsProps = typeof(Sound).GetField("mProperties", kInstAll);
         static readonly FieldInfo sLsJukeSong = typeof(Jukebox).GetField("mJukeBoxSongHandle", kInstAll), sLsJukeOn = typeof(Jukebox).GetField("mIsTurnedOn", kInstAll);
@@ -169,6 +168,9 @@ namespace Ts3Fixes
         // ---- washersound
 
         // The old number is not stopped: after a start of the game it may belong to another sound.
+        // The name stands in the class of each model; the one of WashingMachine itself is abstract and cannot be bound to a delegate.
+        static string LsWashLabel(WashingMachine w) { return (string)sLsWashName.Invoke(w, null); }
+
         static void LsWashers()
         {
             if (sLsWashSound == null || sLsWashState == null || sLsWashName == null) return;
@@ -180,7 +182,7 @@ namespace Ts3Fixes
                     string state = sLsWashState.GetValue(w).ToString();
                     if (state != "Running" && state != "RunningViolently" || (uint)sLsWashSound.GetValue(w) == 0) continue;
                     if (!ShortcutOn("washersound")) { c[kLsWash]++; continue; }
-                    uint now = Audio.StartObjectSound(w.ObjectId, "washer_running_loop_" + ((LsTextFn)Bind(typeof(LsTextFn), w, sLsWashName))(), true);
+                    uint now = Audio.StartObjectSound(w.ObjectId, "washer_running_loop_" + LsWashLabel(w), true);
                     sLsWashSound.SetValue(w, now);
                     if (now != 0) c[kLsWash + 1]++;
                 }
