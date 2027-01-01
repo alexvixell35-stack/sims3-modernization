@@ -303,6 +303,36 @@ namespace Ts3Agent
             throw new McpException("set-up: no free place on the lot beside the doctor");
         }
 
+        // op ready (after setup, before the step that judges): is the set-up as it was made? A patient who has left the lot is put back beside the
+        // doctor, a chore of his own day is taken from the test Sim. Called again until nothing had to be put right.
+        static object FcyReady(int part)
+        {
+            Sim s = sFcyHired;
+            string put = "";
+            if (part == 0)
+                for (int n = 0; n < 2; n++)
+                {
+                    Sim o = sFcySims[n];
+                    if (o == null || o.HasBeenDestroyed) throw new McpException("ready: patient " + (n + 1) + " is gone");
+                    if (o.LotCurrent == s.LotCurrent && o.InWorld && !o.IsSleeping) continue;
+                    o.InteractionQueue.CancelAllInteractions();
+                    o.Posture = o.Standing;
+                    FcyBeside(o, s, s.LotCurrent, n == 0 ? 0f : (float)Math.PI);
+                    put += " patient " + (n + 1) + " put back;";
+                }
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                if (i.Autonomous) continue;
+                put += " " + i.GetType().Name + " taken off;";
+                if (part == 2) s.SetObjectToReset(); else s.InteractionQueue.CancelAllInteractions();
+                break;
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["ready"] = put.Length == 0;
+            r["line"] = "set-up " + (put.Length == 0 ? "ready" : "put right:" + put);
+            return r;
+        }
+
         // Why did the fix add no step? All that it asks, by name.
         static string FcyWhy(int part)
         {
@@ -750,6 +780,7 @@ namespace Ts3Agent
             if (op == "setup") { FcyUndo(); sFcySet = true; FcySetup(part, r); return r; }
             if (part == 0 && op == "way_setup") { FcyUndo(); sFcySet = true; FcyWayStart(r); return r; }
             if (part == 0 && op == "way") return FcyWayRead();
+            if ((part == 0 || part == 2) && op == "ready" && sFcySet) return FcyReady(part);
             if (part == 0 && op == "marks" && sFcySet) return FcyMarks(a.Str("kind", "reaction"));
             if ((part == 0 || part == 2) && op == "pushed" && sFcySet) return FcyPushed(part, a.Str("kind", "reaction"));
             if ((part == 0 || part == 2) && op == "missed" && sFcySet) return FcyMissed(part, a.Str("kind", ""));
