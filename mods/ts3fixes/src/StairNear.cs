@@ -137,6 +137,16 @@ namespace Ts3Fixes
         // ---- stairadj: after every Plan / Replan (RouteBackoff.cs) ----
         internal static RoutePlanResult SnrAfterPlan(ScriptCore.Route route, int kind, RoutePlanResult r)
         {
+            // flagpertask (TaskFlags.cs, docs/12682): "our own second plan runs" is asked for this task
+            if (kind > 1 || r.mType == RoutePlanResultType.Succeeded || TfRead(kTfStair, ref sSnrBusy)) return r;
+            TfMark(kTfStair);
+            try { return SnrAfterPlan_v037(route, kind, r); }
+            finally { TfClear(kTfStair); }
+        }
+
+        // the body as released in v0.3.7 (a Sim may be saved asleep in it, docs/1021)
+        static RoutePlanResult SnrAfterPlan_v037(ScriptCore.Route route, int kind, RoutePlanResult r)
+        {
             if (sSnrBusy || kind > 1 || r.mType == RoutePlanResultType.Succeeded) return r;
             try
             {

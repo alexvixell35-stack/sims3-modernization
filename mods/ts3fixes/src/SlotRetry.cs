@@ -44,9 +44,9 @@ namespace Ts3Fixes
         {
             sSlrMissing = "";
             if (!Patch(typeof(RoutingComponent), "RouteToSlot", new Type[] { typeof(IGameObject), typeof(Slot[]), typeof(Slot), typeof(int).MakeByRefType(), typeof(bool), typeof(ObjectGuid) },
-                typeof(SlrSlotsHook), "SlotsHook", "SlotsOrig")) sSlrMissing += "RoutingComponent.RouteToSlot ";
+                typeof(SlrSlotsHook), "SlotsFront", "SlotsOrig")) sSlrMissing += "RoutingComponent.RouteToSlot ";
             if (!Patch(typeof(SimRoutingComponent), "RouteToUnusedPart", new Type[] { typeof(List<PartData>), typeof(PartData), typeof(bool), typeof(Slot).MakeByRefType(), typeof(PartData).MakeByRefType(), typeof(bool).MakeByRefType() },
-                typeof(SlrPartsHook), "PartsHook", "PartsOrig")) sSlrMissing += "SimRoutingComponent.RouteToUnusedPart";
+                typeof(SlrPartsHook), "PartsFront", "PartsOrig")) sSlrMissing += "SimRoutingComponent.RouteToUnusedPart";
             sSlrMissing = sSlrMissing.Trim();
             if (sSlrMissing.Length > 0) AppliedLog().Add("slotretry: not found: " + sSlrMissing);
         }
@@ -87,12 +87,21 @@ namespace Ts3Fixes
             if (d != SlotRetryCore.kGo && had) s.AddExitReason(ExitReason.RouteFailed);
             if (d == SlotRetryCore.kWould) { c[kSlrWould]++; SlrLine("would retry: " + head); }
             else if (d == SlotRetryCore.kKeep) { c[kSlrKept]++; sSlrWhy[why]++; SlrLine("kept, " + kSlrWhy[why] + (why == SlotRetryCore.kWhyExit ? " (" + s.ExitReason + ")" : "") + ": " + head); }
+            if (d == SlotRetryCore.kGo) TfSlotTries();  // this task is in its second tries from here on; the front ends it
             return d;
         }
 
         // slotretry (docs/686 §24): a failed walk to a slot list of an object is retried quietly. `this` is the game's RoutingComponent.
         public abstract class SlrSlotsHook : RoutingComponent
         {
+            // flagpertask (TaskFlags.cs, docs/12682): the released body below reads sSlrBusy at once; here it gets the answer for this task
+            public bool SlotsFront(IGameObject destObj, Slot[] slotNames, Slot preferredSlot, out int chosenSlotIndex, bool ignorePetFacingTest, ObjectGuid objectToIgnoreForRoute)
+            {
+                bool nested = TfEnter();
+                try { return SlotsHook(destObj, slotNames, preferredSlot, out chosenSlotIndex, ignorePetFacingTest, objectToIgnoreForRoute); }
+                finally { TfLeave(nested); }
+            }
+
             public bool SlotsHook(IGameObject destObj, Slot[] slotNames, Slot preferredSlot, out int chosenSlotIndex, bool ignorePetFacingTest, ObjectGuid objectToIgnoreForRoute)
             {
                 SimRoutingComponent src = (object)this as SimRoutingComponent;
@@ -157,6 +166,14 @@ namespace Ts3Fixes
         // slotretry: a failed walk to the free parts (seats, beds) of an object is retried quietly. `this` is the game's SimRoutingComponent.
         public class SlrPartsHook : SimRoutingComponent
         {
+            // as SlotsFront, but with another order of its own: two methods with the same IL checksum could not be told apart in a save (docs/1021)
+            public bool PartsFront(List<PartData> parts, PartData preferredPart, bool ignoreSlotObstruction, out Slot slotRoutedTo, out PartData partRoutedTo, out bool reachedObject)
+            {
+                bool first = !TfEnter();
+                try { return PartsHook(parts, preferredPart, ignoreSlotObstruction, out slotRoutedTo, out partRoutedTo, out reachedObject); }
+                finally { TfLeave(!first); }
+            }
+
             public bool PartsHook(List<PartData> parts, PartData preferredPart, bool ignoreSlotObstruction, out Slot slotRoutedTo, out PartData partRoutedTo, out bool reachedObject)
             {
                 Sim s = OwnerSim;

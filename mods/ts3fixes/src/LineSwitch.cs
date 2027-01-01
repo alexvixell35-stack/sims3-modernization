@@ -209,15 +209,31 @@ namespace Ts3Fixes
             return BuWho(s) + " " + (s == null ? "?" : s.FullName) + ", " + w.Ia.GetType().Name + " " + w.Target.GetType().Name + (to != null ? " -> " + to.GetType().Name : "");
         }
 
+        // The targets of all queued actions in town, walked once per search (docs/960: one GetObjects<Sim> is about 3 ms) and used again only by the
+        // same task for the same Sim in the same tick with no plan in between: a plan can wait, and somebody may queue up meanwhile.
+        static readonly Dictionary<ulong, bool> sLswTargets = new Dictionary<ulong, bool>();
+        static ulong sLswTargetsSelf, sLswTargetsTask;
+        static long sLswTargetsTick = -1;
+        static int sLswTargetsPlans;
+
         static bool LswClaimed(GameObject o, Sim self)
         {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            ulong me = self != null ? self.ObjectId.Value : 0UL, task = Simulator.CurrentTask.Value;
+            long tick = (long)Simulator.TicksElapsed();
+            int plans = PatchCounters()[kLswPlans];
+            if (sLswTargetsTick != tick || sLswTargetsSelf != me || sLswTargetsTask != task || sLswTargetsPlans != plans)
             {
-                if (s == null || s == self || s.InteractionQueue == null) continue;
-                foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
-                    if (ii != null && object.ReferenceEquals(ii.Target, o)) return true;
+                sLswTargetsTick = -1;  // not valid if the walk fails
+                sLswTargets.Clear();
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    if (s == null || s == self || s.InteractionQueue == null) continue;
+                    foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
+                        if (ii != null && ii.Target != null) sLswTargets[ii.Target.ObjectId.Value] = true;
+                }
+                sLswTargetsSelf = me; sLswTargetsTask = task; sLswTargetsPlans = plans; sLswTargetsTick = tick;
             }
-            return false;
+            return sLswTargets.ContainsKey(o.ObjectId.Value);
         }
 
         // The best free object of the same kind with a replacement instance that passes its test, or null.

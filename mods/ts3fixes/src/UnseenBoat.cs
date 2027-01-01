@@ -99,6 +99,15 @@ namespace Ts3Fixes
             // PlanBackoff, before the plan. Returns with the Sim moved, or as it was: the plan below is right either way
             void UbTrip(Sim sim, bool marked)
             {
+                // flagpertask (TaskFlags.cs, docs/12682): the released body reads sUfInLeg at once and returns when it is set. Not written
+                // as in UblLand: two methods with the same IL checksum could not be told apart in a save (docs/1021)
+                if (TfRead(kTfLeg, ref sUfInLeg)) return;
+                UbTrip_v037(sim, marked);
+            }
+
+            // the body as released in v0.3.7 (docs/1021)
+            void UbTrip_v037(Sim sim, bool marked)
+            {
                 if (sStuckIn || sInOwnCheck || sInRoutableCheck || sUfInLeg || Simulator.CurrentTask != sim.ObjectId) return;  // UfPlanBody's rule
                 if (!GetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat) || UfCarOrBoat(true)) return;
                 sUbLastWhy.Remove(sim.ObjectId.Value);  // a new trip: the last refusal no longer owns the next boat replan

@@ -30,6 +30,13 @@ namespace Ts3Fixes
             // PlanBackoff, after UbTrip. true = r is the land plan the caller returns; false = run EA's plan as before
             bool UblLand(Sim sim, out RoutePlanResult r)
             {
+                TfRead(kTfLeg, ref sUfInLeg);  // flagpertask (TaskFlags.cs, docs/12682): the released body reads sUfInLeg at once
+                return UblLand_v037(sim, out r);
+            }
+
+            // the body as released in v0.3.7 (docs/1021)
+            bool UblLand_v037(Sim sim, out RoutePlanResult r)
+            {
                 r = default(RoutePlanResult);
                 if (sStuckIn || sInOwnCheck || sInRoutableCheck || sUfInLeg || Simulator.CurrentTask != sim.ObjectId) return false;  // UbTrip's rule
                 if (!GetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat) || UfCarOrBoat(true)

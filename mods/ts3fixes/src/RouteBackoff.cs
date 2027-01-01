@@ -895,6 +895,13 @@ namespace Ts3Fixes
             static int sUrxLogged;
             byte UrxBegin()
             {
+                TfRead(kTfLeg, ref sUfInLeg);  // flagpertask (TaskFlags.cs, docs/12682): the released body reads sUfInLeg at once
+                return UrxBegin_v037();
+            }
+
+            // the body as released in v0.3.7 (docs/1021)
+            byte UrxBegin_v037()
+            {
                 if (!ShortcutOn("unseenrelax")) return 0;
                 try
                 {

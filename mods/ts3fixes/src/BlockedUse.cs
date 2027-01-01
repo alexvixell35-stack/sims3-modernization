@@ -1168,6 +1168,30 @@ namespace Ts3Fixes
         {
             if (sRpTagOn && !r.Succeeded() && kind <= 1) r = RpTagPlan(route, r);  // reachplay (ReachPlay.cs, docs/733): a tag hunter's near place
             if (sUnRecs.Count != 0) UnPlanSeen(route, kind, r);  // unstuck (Unstuck.cs, docs/686 §18): a plan that leads away clears the Sim's count
+            if (sBuExits.Count == 0 || TfRead(kTfOut, ref sBuBusy)) return r;  // flagpertask (TaskFlags.cs, docs/12682)
+            TfMark(kTfOut);
+            try
+            {
+                Sim sim;
+                Vector3 to, fwd, from;
+                bool setFwd, found, fade, snapIn;
+                int owner;
+                if (!BuOutPre(route, kind, r, out sim, out to, out fwd, out from, out setFwd, out found, out fade, out owner, out snapIn)) return r;
+                HhSnap(sim, to, fwd, setFwd, fade);  // faded when seen; a woohoosnap / pairsnap exit keeps its own timing
+                BuOutTail(sim, owner, from, to, found, snapIn);
+                r = kind == 0 ? route.Plan() : route.Replan();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { sBuBusy = false; BuError(2, e); }
+            finally { sBuBusy = false; TfClear(kTfOut); }  // BuOutPre sets it before its probe plan; it was false on entry
+            return r;
+        }
+
+        // BuAfterPlan as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021). Frozen: its code stays as released.
+        internal static RoutePlanResult BuAfterPlan_v037(ScriptCore.Route route, int kind, RoutePlanResult r)
+        {
+            if (sRpTagOn && !r.Succeeded() && kind <= 1) r = RpTagPlan(route, r);  // reachplay (ReachPlay.cs, docs/733): a tag hunter's near place
+            if (sUnRecs.Count != 0) UnPlanSeen(route, kind, r);  // unstuck (Unstuck.cs, docs/686 §18): a plan that leads away clears the Sim's count
             if (sBuExits.Count == 0 || sBuBusy) return r;
             try
             {

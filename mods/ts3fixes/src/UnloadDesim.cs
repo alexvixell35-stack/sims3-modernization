@@ -182,7 +182,7 @@ namespace Ts3Fixes
                     foreach (IGameObject o in inv.FindAll<IGameObject>(false))
                     {
                         if (!inv.TryToRemove(o)) continue;
-                        if (fam.TryToAdd(o)) moved.Add(o); else inv.TryToAdd(o);
+                        if (fam.TryToAdd(o)) moved.Add(o); else inv.TryToAddTemporary(o);  // TryToAdd would destroy it: he is not played
                     }
                     if (moved.Count > 0) sUdStash[s.SimDescription.SimDescriptionId] = moved;
                     n = moved.Count; sUdStashed += n;
@@ -208,7 +208,7 @@ namespace Ts3Fixes
                     if (g == null || g.HasBeenDestroyed || !fam.Contains(o)) continue;   // the household used or sold it meanwhile
                     foreach (IGameObject x in s.Inventory.FindAllOfType(o.GetType()))
                         if (!items.Contains(x)) { s.Inventory.TryToRemove(x); x.Destroy(); break; }   // EA's fresh grant of the same item
-                    if (fam.TryToRemove(o)) { if (s.Inventory.TryToAdd(o)) sUdRestored++; else fam.TryToAdd(o); }
+                    if (fam.TryToRemove(o)) { if (s.Inventory.TryToAddTemporary(o)) sUdRestored++; else fam.TryToAdd(o); }  // the plain TryToAdd destroys it for a Sim who is not played, and says true
                 }
             }
             catch (Exception) { }

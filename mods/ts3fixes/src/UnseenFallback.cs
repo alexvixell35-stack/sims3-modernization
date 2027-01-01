@@ -772,7 +772,7 @@ namespace Ts3Fixes
         // plans in progress per script task (§3.9.6 nested-plan test). Per task, not one static count: a plan's task sleeps inside
         // UfPlan (route job AsyncWait, D's hold), other tasks plan meanwhile, and a global count called all of them nested
         // (2026-10-31 sv-ur-car-loop: unseenroute_rj_nested 371-1060 per arm, 0 acts)
-        static readonly UrTaskDepth sUfPlanDepth = new UrTaskDepth();
+        static readonly TfPlanDepth sUfPlanDepth = new TfPlanDepth();
         struct UrLearn { public object Route; public ulong G, S; }
         static readonly System.Collections.Generic.Dictionary<object, UrLearn> sUrLearn = new System.Collections.Generic.Dictionary<object, UrLearn>();  // per route: other tasks plan while one waits
         static readonly UrCCache sUrC = new UrCCache();
@@ -1668,6 +1668,60 @@ namespace Ts3Fixes
             // still unseen at H, is held for the rest of the walk and placed at the goal; the real plan from the goal is returned.
             // false = plan normally from where the Sim stands (at the start, or at H after the visible leg: nothing visible lost).
             bool UfLeave(Sim sim, Vector3 dest, out RoutePlanResult r)
+            {
+                r = default(RoutePlanResult);
+                int[] c = PatchCounters();
+                if (dest == Vector3.Origin || dest == Vector3.Invalid || Simulator.CurrentTask != sim.ObjectId) return UfNo(328);
+                if (sim.Posture != sim.Standing) return UfNo(331);
+                if (!UfPreSim(sim, false)) return UfNo(330);
+                if (UfCarOrBoat(false)) return UfNo(332);
+                Vector3 start = sim.Position;
+                float dist = (dest - start).Length();
+                Lot goalLot = LotManager.GetLotAtPoint(dest);
+                if (dist < UfPreCore.kSplitMinDistM) return UfNo(329);
+                if (goalLot == sim.LotCurrent) return UfNo(333);
+                if (!UfPreLot(sim, goalLot)) return UfNo(334);
+                if (!UfGoalUnseen(dest)) return UfNo(340);
+                if (!UfOutdoorGround(dest)) return UfNo(335);
+                if (!UfFollows()) return UfNo(336);
+                if (!MayYield()) return UfNo(337);
+                RouteProfile prof = ProfileOf(sim);
+                if (!IsPointRoutable(dest) || !prof.Ok) return UfNo(339);
+                bool? gv = UfVerdict(sim, goalLot, prof, dest);
+                if (gv == false) { c[322]++; return false; }
+                if (!gv.HasValue) { c[326]++; sUfFill = new UfFill { Route = this, GoalLot = goalLot, Goal = dest, Prof = prof }; return false; }
+                Vector3 h;
+                if (!UfColourA(start, sim.LotCurrent) || UfColourB(dest, goalLot) != 1) { c[322]++; return UfNo(338); }
+                if (!UfHandOff(start, dest, dist, out h)) { c[322]++; return false; }
+                bool walked = false;
+                sUfInLeg = true;
+                TfMark(kTfLeg);  // flagpertask (TaskFlags.cs, docs/12682): this task walks the leg
+                try
+                {
+                    Route leg = sim.CreateRoute();
+                    leg.PlanToPoint(h);
+                    walked = leg.PlanResult.Succeeded() && sim.DoRoute(leg) && (sim.Position - h).Length() < 2f;
+                }
+                finally { sUfInLeg = false; TfClear(kTfLeg); }
+                if (!walked || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest)) { c[316]++; return false; }
+                float minutes = UfPreCore.HoldMinutes((dest - sim.Position).Length());
+                if (!UfHold(sim, dest, minutes) || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest) || !IsPointRoutable(dest))
+                {
+                    c[316]++;
+                    return false;
+                }
+                Vector3 fwd = dest - h;
+                fwd.y = 0f;
+                fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                PlaceSim(sim, dest, fwd, "unseenfbleave route goal");
+                c[321]++;
+                ShortcutLog(sim.FullName + " => route goal (unseenfbleave, " + (int)(dest - h).Length() + " m skipped, held " + (int)minutes + " sim-min)");
+                r = PlanBackoff();
+                return true;
+            }
+
+            // UfLeave as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021). Frozen: its code stays as released.
+            bool UfLeave_v037(Sim sim, Vector3 dest, out RoutePlanResult r)
             {
                 r = default(RoutePlanResult);
                 int[] c = PatchCounters();
