@@ -81,9 +81,27 @@ namespace Ts3Fixes
                 else line += step(what, me);
             }
             catch (ResetException) { throw; }
-            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + ", at " + sQsAt + "; verdict: SETUP"; }
+            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + ", at " + sQsAt + QsTrace(ex) + "; verdict: SETUP"; }
             DiagLine(line);
             return line;
+        }
+
+        // The two innermost methods of an error.
+        static string QsTrace(Exception ex)
+        {
+            string s = ex.StackTrace;
+            if (s == null) return "";
+            string[] a = s.Replace("\r", "").Split('\n');
+            return " [" + a[0].Trim() + (a.Length > 1 ? " | " + a[1].Trim() : "") + "]";
+        }
+
+        // Why the game does not let an order into the queue.
+        static string QsWhy(InteractionInstance i, Sim s)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult r = i.InteractionDefinition.Test(ref p, ref tip);
+            return " (" + r + (tip == null ? "" : ", " + tip()) + ", orders " + s.InteractionQueue.Count + ")";
         }
 
         static void QsZero(int slot) { int[] c = PatchCounters(); for (int i = 0; i < 3; i++) c[slot + i] = 0; }
@@ -149,10 +167,13 @@ namespace Ts3Fixes
             Sound ding = (Sound)sQsDing.GetValue(stove), phrase = null;
             if (sQsBird != null)
             {
+                FieldInfo talk = typeof(MinorPetBirdLarge).GetField("mCurrentSpeechType", kInstAll);
+                talk.SetValue(sQsBird, MinorPetBirdLarge.SpeechType.Squawk);  // a new bird has not said anything yet
                 ((QsSpeak)Bind(typeof(QsSpeak), sQsBird, typeof(MinorPetBirdLarge).GetMethod("SpeechEventHandler", kInstAll)))(null, new QsEvent());
                 phrase = (Sound)sQsPhrase.GetValue(sQsBird);
             }
-            if (ding == null || !ding.IsPlaying() || sQsBird != null && (phrase == null || !phrase.IsPlaying())) return "the game gave no sound number (is the sound on?); verdict: SETUP";
+            if (ding == null || !ding.IsPlaying() || sQsBird != null && (phrase == null || !phrase.IsPlaying())) return "the game gave no sound number: stove " + (ding == null ? "no sound" : ding.IsPlaying().ToString()) + ", bird " + (sQsBird == null ? "none" : phrase == null ? "no sound" : phrase.IsPlaying().ToString())
+                    + ", distance " + (me.Position - stove.Position).Length().ToString("0") + "; verdict: SETUP";
             // what a load leaves: the sounds are gone, the numbers are there, and the game's own step starts both again.
             Audio.StopObjectSound(stove.ObjectId, (uint)typeof(Sound).GetField("mHandle", kInstAll).GetValue(ding));
             ding.PersistPostLoad();
@@ -173,15 +194,15 @@ namespace Ts3Fixes
 
         // ---- admiredone
 
-        static bool QsAskMirror(Sim me)
+        static string QsAskMirror(Sim me)
         {
             Mirror m = null;
             foreach (Mirror x in Sims3.Gameplay.Queries.GetObjects<Mirror>()) if (x.LotCurrent == me.LotHome && !x.InUse && !(x is MagicMirror)) { m = x; if (!x.FaceMirror) break; }
-            if (m == null) return false;
+            if (m == null) return "False (no free mirror)";
             InteractionDefinition d = (InteractionDefinition)typeof(Mirror).GetNestedType("AdmireSelf", kQsNest).GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
             me.BuffManager.RemoveElement(BuffNames.IAmBeautiful);
             sQsAsked = d.CreateInstance(m, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            return me.InteractionQueue.Add(sQsAsked);
+            return me.InteractionQueue.Add(sQsAsked) ? "True" : "False" + QsWhy(sQsAsked, me);
         }
 
         static string QsAdmireStep(string what, Sim me)
@@ -269,6 +290,21 @@ namespace Ts3Fixes
             return r;
         }
 
+        static readonly FieldInfo sQsIdle = typeof(Sim).GetField("mIsAlreadyIdling", kInstAll);
+
+        // A Sim who stands and idles takes the reaction as an order, which can be counted; one in between plays it at once or not at all.
+        static void QsStand(Sim s)
+        {
+            if (s.Posture != s.Standing) s.Posture = s.Standing;
+            sQsIdle.SetValue(s, true);
+        }
+
+        static string QsState(Sim s)
+        {
+            InteractionInstance i = ReactionInteraction.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            return " [stands idle " + s.IsStandingIdle + ", posture " + (s.Posture == null ? "none" : s.Posture.GetType().Name) + ", asleep " + s.IsSleeping + ", current " + (s.CurrentInteraction == null ? "none" : s.CurrentInteraction.GetType().Name) + QsWhy(i, s) + "]";
+        }
+
         static string QsDartStep(string what, Sim me)
         {
             if (what == "make")
@@ -293,14 +329,16 @@ namespace Ts3Fixes
                 sQsBoard.ReferenceList.Add(sQsParty);
                 QsTook(sQsParty);
                 QsTook(sQsMean);
-                for (int i = 0; i < 5; i++) { react(me, Dartboard.ThrowResult.Good); if (QsTook(sQsParty)) alone++; }
-                if (alone < 5) return "the party animal can't react now (" + alone + " of 5 alone at the board); not yet";
+                for (int i = 0; i < 5; i++) { QsStand(sQsParty); react(me, Dartboard.ThrowResult.Good); if (QsTook(sQsParty)) alone++; }
+                if (alone < 5) return "the party animal can't react now (" + alone + " of 5 alone at the board)" + QsState(sQsParty) + "; not yet";
                 sQsBoard.ReferenceList.Clear();
                 sQsBoard.ReferenceList.Add(me);
                 sQsBoard.ReferenceList.Add(sQsMean);
                 sQsBoard.ReferenceList.Add(sQsParty);
                 for (int i = 0; i < 60; i++)
                 {
+                    QsStand(sQsMean);
+                    QsStand(sQsParty);
                     react(me, Dartboard.ThrowResult.Good);
                     if (QsTook(sQsMean)) mean++;
                     if (QsTook(sQsParty)) party++;
@@ -311,7 +349,7 @@ namespace Ts3Fixes
                 sQsBoard.ReferenceList.Clear();
                 sQsBoard.CurrentTeam = null;
             }
-            if (mean == 0) return "the evil Sim can't react now; not yet";
+            if (mean == 0) return "the evil Sim can't react now" + QsState(sQsMean) + "; not yet";
             return "60 throws: the evil Sim reacts " + mean + " times, the party animal " + party + " times, always " + (party == 60) + "; verdict: " + (party == 60 ? "FIXED" : "BROKEN");
         }
 
@@ -349,7 +387,9 @@ namespace Ts3Fixes
                 sQsAt = "partners";
                 d[0].SetPartner(d[1]);
                 Relationship r = Relationship.Get(d[0], d[1], true);
+                sQsAt = "the change to partners";
                 r.LTR.ForceChangeState(LongTermRelationshipTypes.Partner);
+                sQsAt = "the romance";
                 FieldInfo rv = typeof(Relationship).GetField("RomanceVisibilityState", kInstAll);
                 if (rv.GetValue(r) == null) rv.SetValue(r, Activator.CreateInstance(rv.FieldType, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new object[] { r }, null));
                 sQsAt = "letters";
@@ -435,7 +475,7 @@ namespace Ts3Fixes
                 QsHold(me);
                 me.InteractionQueue.CancelAllInteractions();
                 sQsAsked = ReactionInteraction.Singleton.CreateInstanceWithCallbacks(me, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true, QsTipRun, null, null);
-                return "asked " + me.InteractionQueue.Add(sQsAsked);
+                return "asked " + (me.InteractionQueue.Add(sQsAsked) ? "True" : "False" + QsWhy(sQsAsked, me));
             }
             return sQsText.Length == 0 ? "not over yet" : sQsText;
         }
