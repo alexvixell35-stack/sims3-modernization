@@ -145,16 +145,31 @@ namespace Ts3Fixes
             return a == null ? "skipped: no Sim made" : "ready: a fridge on the mailbox's slot, a carrier " + SwkFar(a, sSwkBox).ToString("0.0") + " m away";
         }
 
+        static bool SwkNear(Sim a)
+        {
+            return a.CreateRoute().PlanToPointRadialRange(sSwkBox, sSwkBox.Position, 5f, -1f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, sSwkBox.LotCurrent.LotId, new int[] { sSwkBox.RoomId }).Succeeded();
+        }
+
         static string SwkBlockGo()
         {
             Sim a = sSwkMan == null ? null : sSwkMan.CreatedSim;
             if (a == null || a.HasBeenDestroyed || a.InteractionQueue == null) return "skipped: the carrier is not there";
             if (sSwkBox == null || sSwkBox.HasBeenDestroyed || sSwkWall == null || sSwkWall.HasBeenDestroyed) return "skipped: the mailbox or the fridge is not there";
+            // Some places of a lot have no way to the mailbox at all (a fenced yard): another place then.
+            bool ring = SwkNear(a);
+            int moved = 0;
+            for (int i = 0; i < 200 && !ring && moved < 30; i++)
+            {
+                Vector3 at = sSwkBox.LotCurrent.GetRandomPosition(false, true);
+                float d = (at - sSwkBox.Position).Length();
+                if (d <= 9f || d >= 25f) continue;
+                moved++;
+                a.SetPosition(at);
+                ring = SwkNear(a);
+            }
             float far = SwkFar(a, sSwkBox);
-            Route to = a.CreateRoute(), near = a.CreateRoute();
-            bool slot = to.PlanToSlot(sSwkBox, sSwkBox.GetDoors()[0].Slot).Succeeded();
-            bool ring = near.PlanToPointRadialRange(sSwkBox, sSwkBox.Position, 5f, -1f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, sSwkBox.LotCurrent.LotId, new int[] { sSwkBox.RoomId }).Succeeded();
-            string say = "carrier " + far.ToString("0.0") + " m away, way to the slot " + slot + ", way to 5 m " + ring + ", one of the player's " + a.IsSelectable;
+            bool slot = a.CreateRoute().PlanToSlot(sSwkBox, sSwkBox.GetDoors()[0].Slot).Succeeded();
+            string say = "carrier " + far.ToString("0.0") + " m away (place " + (moved + 1) + "), way to the slot " + slot + ", way to 5 m " + ring + ", one of the player's " + a.IsSelectable;
             if (far <= 6f || slot || !ring || a.IsSelectable) return say + "; skipped: these do not fit";
             sSwkMailSeen = "";
             sSwkNotes = PatchCounters()[kSwkMail + 1];
