@@ -184,6 +184,78 @@ namespace Ts3Fixes
                     SnrLine("adj: " + head + ": " + (dc == StairNearCore.kWould ? "would retry with the landing area ignored" : "out of scope"));
                     return r;
                 }
+                // "No destination" comes from the test of the slots, which does not read the option set below (the planner reads it only while it
+                // searches the way): the second search gave the same answer every time, about 580 times in the logs.
+                if (r.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified) { c[kSnrSaved]++; return r; }
+                c[kSnrAdjTried]++;
+                sSnrBusy = true;
+                try
+                {
+                    route.SetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination, true);
+                    RoutePlanResult p2 = kind == 0 ? route.Plan() : route.Replan();
+                    if (p2.Succeeded()) { c[kSnrAdjOk]++; SnrLine("adj: " + head + ": landing area ignored at the slot, plans (" + p2.mDistanceTotal.ToString("0.0") + " m)"); return p2; }
+                    route.SetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination, false);
+                    c[kSnrAdjStill]++;
+                    SnrLine("adj: " + head + ": still fails (" + p2.mType + ")");
+                    return p2;
+                }
+                finally { sSnrBusy = false; }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { SnrError(e); }
+            return r;
+        }
+
+        // SnrAfterPlan as released in v0.3.7, kept unused: a Sim saved asleep in its second search lands here (docs/1021-old-hook-bodies.md). Frozen.
+        internal static RoutePlanResult SnrAfterPlan_v037(ScriptCore.Route route, int kind, RoutePlanResult r)
+        {
+            if (sSnrBusy || kind > 1 || r.mType == RoutePlanResultType.Succeeded) return r;
+            try
+            {
+                IScriptProxy f = route.Follower;
+                Sim sim = f != null ? f.Target as Sim : null;
+                if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || !BuSimOk(sim)) return r;
+                GameObject obj = route.DestObj as GameObject;
+                if (obj == null || obj is Lot || obj is Terrain || !BuObjOk(obj)) return r;
+                BuRec rec;
+                if (!sBuRecs.TryGetValue(route.Handle, out rec) || rec.N == 0) rec = null;
+                if (rec != null && !ReferenceEquals(obj, rec.D[rec.N - 1].mTargetObject)) return r;  // the list is of another plan of this route
+                CASAgeGenderFlags ags = sim.SimDescription.AgeGenderSpecies;
+                List<Vector3> at = new List<Vector3>();
+                float reach = StairNearCore.kReach;
+                if (rec != null)
+                {
+                    for (int i = 0; i < rec.N; i++)
+                    {
+                        SlotArrayDestination d = rec.D[i];
+                        GameObject o = d != null ? d.mTargetObject as GameObject : null;
+                        if (o == null || d.mSlotTargets == null) continue;
+                        foreach (SlotArrayDestination.SlotTarget t in d.mSlotTargets)
+                            if (t != null && t.mSlot != Slot.None && at.Count < 16) at.Add(o.GetPositionOfSlot(t.mSlot, ags, false));
+                    }
+                }
+                else { at.Add(obj.Position); reach += StairNearCore.kRingExtra; }
+                GameObject stairs;
+                int near = SnrEndsNear(obj.LotCurrent, ags, at, reach, out stairs);
+                if (near == 0) return r;
+                bool already = route.GetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination);
+                bool portalLocked = r.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked;
+                bool roomLocked = sim.RoomId != obj.RoomId && HhDoorLockedAgainst(sim, obj.LotCurrent, obj.RoomId);
+                bool simBlk = r.mBlockerType == RouteBlockerType.Sim || (r.mBlockerObjectId != 0 && GameObject.GetObject(new ObjectGuid(r.mBlockerObjectId)) is Sim);
+                int[] c = PatchCounters();
+                string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X")
+                    + " (" + r.mType + ", blocker " + r.mBlockerType + "), " + stairs.GetType().Name + " 0x" + stairs.ObjectId.Value.ToString("X");
+                if (portalLocked || roomLocked) { c[kSnrAdjLockKept]++; return r; }
+                if (simBlk) { c[kSnrAdjSimKept]++; return r; }
+                if (!StairNearCore.AdjCase(true, near, already, false, false, false)) return r;
+                c[kSnrAdjCases]++;
+                int dc = SnrDecide("stairadj", sim, true, sim.SimDescription.IsHuman);
+                if (dc != StairNearCore.kGo)
+                {
+                    c[dc == StairNearCore.kWould ? kSnrAdjWould : kSnrAdjExempt]++;
+                    SnrLine("adj: " + head + ": " + (dc == StairNearCore.kWould ? "would retry with the landing area ignored" : "out of scope"));
+                    return r;
+                }
                 c[kSnrAdjTried]++;
                 sSnrBusy = true;
                 try

@@ -50,6 +50,7 @@ namespace Ts3Fixes
             if (Has(f, "RoutingComponent.RouteToSlot"))
                 for (int i = 1; i < frames.Count && i < 4; i++) if (Has(frames[i], "+WatchDoor.")) return kBouncer;
             if (Has(f, "Lot.PlanToLotEx") || Has(f, "Lot.PlanRouteIntoLot") || Has(f, "Lot.RouteToDoor") || Has(f, "Lot.PlanToLot")
+                || Has(f, "Hook.PlanToLot") || Has(f, "Hook.PlanRouteIntoLot")  // hooked: the hook's class, the game's name (ToddlerStep.cs)
                 || Has(f, "PlanToMailbox")) return kLotVisit;
             if (Has(f, "IsPointInLotSafelyRoutable") || Has(f, "IsInSafeLocation") || Has(f, "SafeSpot") || Has(f, "Instantiat"))
                 return kSafeLocation;

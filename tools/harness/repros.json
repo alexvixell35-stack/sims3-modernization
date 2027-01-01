@@ -316926,6 +316926,580 @@
     }
   },
   {
+    "id": "toddlerstep-force",
+    "bug": "a toddler upstairs asks to be carried every five minutes instead of stepping aside (docs/12712)",
+    "fix": "ts3fixes ToddlerStep.cs: toddlerstep (default on, EA bug fix), docs/12712",
+    "save": "any world",
+    "note": "The family has room for two more, a teen or older at home, and a staircase from the ground floor to another level with an object beside it. Source ToddlerStep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own idle step runs for a toddler at each end of a staircase. off: the one on the other level asks to be carried, and two requests wait after asking twice, BROKEN. on: he steps aside and one request waits, FIXED. In both arms the one on the ground floor steps aside.",
+    "switches": [
+      "toddlerstep"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "speed x1 before the Sims are made (the runner starts at x3)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlerstep": false
+        },
+        "mustMatch": "\"toddlerstep\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two toddlers and a grown Sim made, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "stairs"
+          ]
+        },
+        "mustMatch": "no destination: searched again 0, left out 1; no path: searched again 1, left out 0; right True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlerstep": true
+        },
+        "mustMatch": "\"toddlerstep\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two toddlers and a grown Sim made, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "stairs"
+          ]
+        },
+        "mustMatch": "no destination: searched again 0, left out 1; no path: searched again 1, left out 0; right True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerStepCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlerstep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "toddlerstep force (switch off): toddler upstairs or below: level 1, bad spot True; toddler on the ground floor: level 0, bad spot True; point 0,0,0 is level 0; EA's idle step: there ask to be carried, on the ground floor step aside; order of CreateRouteAway allowed there False; requests waiting: 0, asked once 1, twice 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "toddlerstep force (switch on): toddler upstairs or below: level 1, bad spot True; toddler on the ground floor: level 0, bad spot True; point 0,0,0 is level 0; EA's idle step: there step aside, on the ground floor step aside; order of CreateRouteAway allowed there True; requests waiting: 0, asked once 1, twice 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toddlerstep result (switch off): would 123400=1, done 123401=0, errors 123402=0"
+        ],
+        "noMatch": [
+          "toddlerstep result (switch off): would 123400=0, done 123401=0, errors 123402=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "toddlerstep force (switch on): toddler upstairs or below: level 1, bad spot True; toddler on the ground floor: level 0, bad spot True; point 0,0,0 is level 0; EA's idle step: there step aside, on the ground floor step aside; order of CreateRouteAway allowed there True; requests waiting: 0, asked once 1, twice 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "toddlerstep force (switch on): toddler upstairs or below: level 1, bad spot True; toddler on the ground floor: level 0, bad spot True; point 0,0,0 is level 0; EA's idle step: there step aside, on the ground floor step aside; order of CreateRouteAway allowed there True; requests waiting: 0, asked once 1, twice 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "toddlerstep result (switch on): would 123400=0, done 123401=1, errors 123402=0"
+        ],
+        "noMatch": [
+          "toddlerstep result (switch on): would 123400=0, done 123401=1, errors 123402=2",
+          "toddlerstep result (switch on): would 123400=0, done 123401=0, errors 123402=0"
+        ]
+      },
+      "two toddlers and a grown Sim made, ready True": {
+        "match": [
+          "toddlerstep make (switch off): two toddlers and a grown Sim made, ready True"
+        ],
+        "noMatch": [
+          "toddlerstep make (switch off): not found"
+        ]
+      },
+      "no destination: searched again 0, left out 1; no path: searched again 1, left out 0; right True": {
+        "match": [
+          "toddlerstep stairs (switch off): no destination: searched again 0, left out 1; no path: searched again 1, left out 0; right True"
+        ],
+        "noMatch": [
+          "toddlerstep stairs (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "toddlerstep clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "toddlerstep clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "farwalk-force",
+    "bug": "townspeople walk across the whole town to a park for 8 to 13 hours (docs/12712)",
+    "fix": "ts3fixes ToddlerStep.cs: farwalk (default on, EA bug fix), docs/12712",
+    "save": "any world",
+    "note": "A community lot more than 300 m from home, and a teen or older of the family at home. Source ToddlerStep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A grown townsperson and a child go to a far community lot on their own, and the draw has forbidden the car. off: it stays forbidden and no part of the way is driven, BROKEN. on: both may drive and a part of the way is by car, FIXED. In both arms an ordered trip, a Sim of the family and a close lot stay on foot.",
+    "switches": [
+      "farwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "speed x1 before the Sims are made (the runner starts at x3)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farwalk": false
+        },
+        "mustMatch": "\"farwalk\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "a grown townsperson and a child made, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farwalk": true
+        },
+        "mustMatch": "\"farwalk\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "a grown townsperson and a child made, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWalkCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farwalk": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "farwalk force (switch off): community lot 412 m away, no car by the draw: grown townsperson may drive False, parts by car 0; child False, 0; controls: ordered False, your own Sim False, lot 14 m away False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "farwalk force (switch on): community lot 412 m away, no car by the draw: grown townsperson may drive True, parts by car 1; child True, 1; controls: ordered False, your own Sim False, lot 14 m away False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "farwalk result (switch off): would 123410=1, done 123411=0, errors 123412=0"
+        ],
+        "noMatch": [
+          "farwalk result (switch off): would 123410=0, done 123411=0, errors 123412=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "farwalk force (switch on): community lot 412 m away, no car by the draw: grown townsperson may drive True, parts by car 1; child True, 1; controls: ordered False, your own Sim False, lot 14 m away False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "farwalk force (switch on): community lot 412 m away, no car by the draw: grown townsperson may drive True, parts by car 1; child True, 1; controls: ordered False, your own Sim False, lot 14 m away False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "farwalk result (switch on): would 123410=0, done 123411=1, errors 123412=0"
+        ],
+        "noMatch": [
+          "farwalk result (switch on): would 123410=0, done 123411=1, errors 123412=2",
+          "farwalk result (switch on): would 123410=0, done 123411=0, errors 123412=0"
+        ]
+      },
+      "a grown townsperson and a child made, ready True": {
+        "match": [
+          "farwalk make (switch off): a grown townsperson and a child made, ready True"
+        ],
+        "noMatch": [
+          "farwalk make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "farwalk clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "farwalk clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

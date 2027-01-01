@@ -444,9 +444,11 @@ namespace Ts3Fixes
         // RoutingComponent.RouteToLot plans through Lot.PlanToLot (static) -> Lot.PlanToLot / PlanToLotEx [verified, decompiled]:
         // those frames are skipped when D reads the caller, so RouteToLot is the frame FollowsRoute sees; lot trips (VisitLot.Run
         // etc. -> PlanToLotEx) then show their own Run frame and stay refused
+        // A hooked method keeps the game's name on the stack but shows the hook's class: "Ts3Fixes.Fixes+FwaHook.PlanToLotEx" (ToddlerStep.cs).
+        public static bool HookType(string fullType) { return fullType != null && fullType.StartsWith("Ts3Fixes.Fixes+", System.StringComparison.Ordinal) && fullType.EndsWith("Hook", System.StringComparison.Ordinal); }
         public static bool PlanToLotFrame(string fullType, string method)
         {
-            return fullType == "Sims3.Gameplay.Core.Lot" && (method == "PlanToLot" || method == "PlanToLotEx");
+            return (fullType == "Sims3.Gameplay.Core.Lot" || HookType(fullType)) && (method == "PlanToLot" || method == "PlanToLotEx");
         }
 
         // the hold table (AppDomain ts3fixes.unseenfb.holding: Sim object id -> hold end in sim ticks), read by our watchdogs and
@@ -677,8 +679,9 @@ namespace Ts3Fixes
         const string kLot = "Sims3.Gameplay.Core.Lot.";
         static bool LotHelper(string frame)
         {
-            if (frame == null || !frame.StartsWith(kLot)) return false;
-            return System.Array.IndexOf(kLotHelpers, frame.Substring(kLot.Length)) >= 0;
+            int dot = frame == null ? -1 : frame.LastIndexOf('.');
+            if (dot < 0 || !(frame.StartsWith(kLot) || UfPreCore.HookType(frame.Substring(0, dot)))) return false;  // one of them hooked: the hook's class, same name
+            return System.Array.IndexOf(kLotHelpers, frame.Substring(dot + 1)) >= 0;
         }
         // a hook's stub shows as "GameType.RunOrig" between a Lot helper and the hook's own frame (docs/247 §11.3): the frame above decides
         static bool OrigStub(string frame) { return frame != null && frame.EndsWith("Orig", System.StringComparison.Ordinal); }

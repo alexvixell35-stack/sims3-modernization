@@ -284,6 +284,7 @@ static class UnseenFbTest
         Check(!gl.End(8), "ghost: an end without a start is refused");
         Check(UfPreCore.PlanToLotFrame("Sims3.Gameplay.Core.Lot", "PlanToLot") && UfPreCore.PlanToLotFrame("Sims3.Gameplay.Core.Lot", "PlanToLotEx")
             && !UfPreCore.PlanToLotFrame("Sims3.Gameplay.Core.Lot", "AddLotEntryPointDestinations") && !UfPreCore.PlanToLotFrame("Sims3.Gameplay.Core.LotManager", "PlanToLot")
+            && UfPreCore.PlanToLotFrame("Ts3Fixes.Fixes+FwaHook", "PlanToLotEx") && !UfPreCore.PlanToLotFrame("Ts3Fixes.Fixes+FwaHook", "Run") && !UfPreCore.PlanToLotFrame("Ts3Fixes.Fixes", "PlanToLotEx")
             && !UfPreCore.PlanToLotFrame(null, "PlanToLot"), "RouteToLot: only Lot.PlanToLot(Ex) frames skipped");
         var holds = new System.Collections.Generic.Dictionary<ulong, long>();
         holds[7] = 1000;
@@ -350,6 +351,14 @@ static class UnseenFbTest
             && UbCore.Follows(new[] { ubLot + "PlanToLotEx", "Sims3.Gameplay.Core.GoToLot.RunOrig", "Ts3Fixes.Fixes+GoToLotHook.Run" })
             && UbCore.Follows(new[] { ubLot + "PlanToLotEx", "Sims3.Gameplay.Core.GoToCommunityLot.RunOrig", "Ts3Fixes.Fixes+GoToCommunityLotHook.Run" })
             && UbCore.Follows(new[] { ubLot + "PlanToLotEx", "Sims3.Gameplay.Core.VisitCommunityLot.RunOrig", "Ts3Fixes.Fixes+VisitCommunityLotHook.Run" }), "boat: lot visits through their stubs");
+        // docs/12712: Lot.PlanToLotEx is hooked too. Its frame shows the hook's class and the game's name, with another hook's stub between when two are stacked
+        const string ubFwa = "Ts3Fixes.Fixes+FwaHook.PlanToLotEx";
+        Check(UbCore.Follows(new[] { ubLot + "PlanToLotOrig", ubFwa, "Sims3.Gameplay.Core.VisitCommunityLot.RunOrig", "Ts3Fixes.Fixes+VisitCommunityLotHook.Run" })
+            && UbCore.Follows(new[] { ubFwa, "Sims3.Gameplay.Core.GoToCommunityLot.RunOrig", "Ts3Fixes.Fixes+GoToCommunityLotHook.Run" })
+            && UbCore.Follows(new[] { ubFwa, "Ts3Fixes.Fixes+FwaHook.PlanOrig", "Ts3Fixes.Fixes+FjgHook.PlanToLotEx", "Sims3.Gameplay.Core.GoToLot.RunOrig", "Ts3Fixes.Fixes+GoToLotHook.Run" })
+            && UbCore.Follows(new[] { ubFwa, "Ts3Fixes.Fixes+FjgLotHook.PlanToLot", "Sims3.Gameplay.ObjectComponents.RoutingComponent.RouteToLot" }), "boat: lot trips through a hooked Lot plan");
+        Check(!UbCore.Follows(new[] { ubFwa }) && !UbCore.Follows(new[] { ubFwa, "Sims3.Gameplay.Objects.Mailbox.Run" }) && !UbCore.Follows(new[] { "Ts3Fixes.Fixes+FwaHook.Other", "Sims3.Gameplay.Core.GoToLot.Run" })
+            && !UbCore.Follows(new[] { "Ts3Fixes.Fixes.PlanToLotEx", "Sims3.Gameplay.Core.GoToLot.Run" }), "boat: a hooked Lot plan alone proves nothing");
         Check(UbCore.Follows(new[] { ubLot + "PlanToMailbox", ubLot + "RouteToMailbox", "Sims3.Gameplay.Core.VisitLot.RunOrig", "Ts3Fixes.Fixes+VisitLotHook.Run" })
             && UbCore.Follows(new[] { ubLot + "PlanToLotEx", "Sims3.Gameplay.Core.VisitLot.Run" }), "boat: VisitLot follows its route");
         Check(!UbCore.Follows(new[] { ubLot + "RouteToDoor" }) && !UbCore.Follows(new[] { ubLot + "RouteToDoor", "Sims3.Gameplay.Objects.Mailbox.RunOrig", "Ts3Fixes.Fixes+MailboxHook.Run" })

@@ -41,6 +41,7 @@ static class RouteSrcTest
             G + "Actors.Sim.RouteToSlot", G + "Objects.Miscellaneous.VelvetRopes+WatchDoor.LoopDel") == RouteSrcCore.kBouncer, "S7 bouncer via RouteToSlot");
         Check(C(0, G + "ObjectComponents.RoutingComponent.RouteToSlot", G + "Actors.Sim.RouteToSlot", "X.Chair.Sit") == RouteSrcCore.kInteraction, "RouteToSlot elsewhere = S14");
         Check(C(0, G + "Core.Lot.PlanRouteIntoLot", "Ts3Fixes.Fixes+GoHomeHook.Run") == RouteSrcCore.kLotVisit, "S8");
+        Check(C(0, "Ts3Fixes.Fixes+FwaHook.PlanToLotEx", G + "Core.VisitCommunityLot.RunOrig") == RouteSrcCore.kLotVisit, "S8 through a hooked Lot plan");
         Check(C(0, G + "Objects.RabbitHoles.RabbitHole.RouteOutside") == RouteSrcCore.kRabbitHole, "S9");
         Check(C(1, G + "Routing.ChangeDestinationRouteInterruptAction.PerformAction") == RouteSrcCore.kMovingTarget, "S10");
         Check(C(0, G + "ObjectComponents.PortalComponent.GetPathToLane") == RouteSrcCore.kLane, "S12");
