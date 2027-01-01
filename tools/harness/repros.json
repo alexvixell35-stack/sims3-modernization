@@ -316930,7 +316930,7 @@
     "bug": "a wished-for funeral is held for somebody else, and one is offered for a Sim who lives again (docs/12731)",
     "fix": "ts3fixes LastRites.cs: funeralwish (default on, EA bug fix), docs/12731",
     "save": "any world",
-    "note": "A family with a home, a grown Sim and a second living member with wishes. Nobody in it has promised a funeral. Three descriptions without a body are made and taken away in the same step; the second member counts as a ghost for a few lines of it. One Sim is made for the phone. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A family with a home, a grown Sim and a second living member with wishes. Nobody in it has promised a funeral. Three descriptions without a body are made and taken away in the same step; the second member counts as a ghost for a few lines of it. One Sim is made for the phone. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "Seven times the field is read as the phone reads it and the game's own funeral is made: no wish, a wish of another member only, a wish for somebody who died before, the same while another member wishes for the last dead Sim, a wish for somebody who died elsewhere, a wish for a ghost of the family, and a last dead Sim who lives again. Then the phone's own HaveParty runs for a stranger. off: the wish fails three times and a funeral for the living is offered, BROKEN. on: the wish comes true three times and nothing is offered, FIXED, and only if the hook ran in HaveParty. Both arms: without a wish of the caller, or with one for a ghost of the family, it is the last who died there.",
     "switches": [
       "funeralwish"
@@ -317157,7 +317157,7 @@
     "bug": "a DJ booth in the pocket of a dead Sim is destroyed instead of going to the heir (docs/12731)",
     "fix": "ts3fixes LastRites.cs: boothheir (default on, EA bug fix), docs/12731",
     "save": "any world",
-    "note": "Showtime (EP6) installed. A family with a grown Sim and a child, and ground for a booth on the home lot. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed. A family with a grown Sim and a child, and ground for a booth on the home lot. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "Three Sims are made, each with a booth in the pocket. Two hand their things to a grown Sim and to a child with the game's own call, the third to the family inventory. off: the first two booths are gone and nobody may take the third, BROKEN. on: the grown Sim has one, the family inventory the second, and the third may be taken, FIXED.",
     "switches": [
       "boothheir"
@@ -317399,7 +317399,7 @@
     "bug": "after a duel at a SimFest both Sims are called on stage again, a second duel spoils the first, and a duel without a show breaks off the end (docs/12731)",
     "fix": "ts3fixes LastRites.cs: duelonce (default on, EA bug fix), docs/12731",
     "save": "any world",
-    "note": "Showtime (EP6) installed. Four Sims are made; no stage is needed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed. Four Sims are made; no stage is needed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "The host has one Sim on the list of players and one on the list of performers; the first challenges the second and then a third. off: two duels, three calls after the show, the wrong winner, and a duel without a winner at the end, BROKEN. on: one duel, two calls, the right winner, none without a winner, FIXED.",
     "switches": [
       "duelonce"

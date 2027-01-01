@@ -1,6 +1,6 @@
 # 12731. The right funeral, the booth of the dead, and one duel each (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LastRites.cs`, checks in `LastRitesChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-05a). Source `mods/ts3fixes/src/LastRites.cs`, checks in `LastRitesChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -46,3 +46,15 @@ Not covered: if a Sim calls two others by phone before the first has arrived, th
 ## Test
 
 `funeralwish-force`, `boothheir-force` and `duelonce-force`, each in one step with Sims made for it. They run the game's own funeral and wish test, its hand-over, and the host's lists, judge and last order. The phone's own `HaveParty` runs for a Sim nobody plays, who is hung up on at once; that shows that the hook is in place. The party window, a stage, a real SimFest and the two menus of the challenge are not run.
+
+## Result (2027-01-01, run multi-05a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `funeralwish` | Your Sim wishes a funeral for Ada, Bob died last: it is for Bob, and the wish stays open. Somebody who lives again is still offered | It is for Ada and the wish comes true. Without such a wish, or when only another member has one, it stays Bob's. Nobody is offered who lives again |
+| `boothheir` | The booth is gone for a grown heir and for a child | The grown heir has it. For a child it is in the family inventory, where a grown Sim may take it |
+| `duelonce` | 3 of 6 calls to the stage are for Sims who had their show. Two duels for one Sim, and the first does not go to its winner | 2 calls, none twice. One duel, with the right winner |
+
+Forced: the game's own code was called for each case. The party window and the challenge menus were not opened, and no SimFest was held.
