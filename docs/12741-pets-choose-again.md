@@ -1,6 +1,6 @@
 # 12741. Pets that choose again what has just failed (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PetChoices.cs` and `PetChoicesChecks.cs`; one line each in `ReachCache.cs` and `RouteFailLog.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-16a). Sources `mods/ts3fixes/src/PetChoices.cs` and `PetChoicesChecks.cs`; one line each in `ReachCache.cs` and `RouteFailLog.cs`. No tuning file changes, nothing new in a save.
 Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -34,3 +34,15 @@ Mutation run: skipped.
 ## Test
 
 `foallabour-force`, `horsefloor-force` and `petbedroom-force`. The people and animals are added to the family for the test, without free will, and taken away again. `horsefloor` and `petbedroom` need a home with a room on another floor (a foundation counts). `petbedroom` uses a kitten, which may use no stairs, in place of a locked door. The rules for a sleeping person and for a person in a car are read from the code, not tested.
+
+## Result (2027-01-01, run multi-16a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `foallabour` | A hungry foal still asks a person in labour for the bottle by itself, and she has to refuse | It leaves her alone. You can still order it, and after the birth it asks her again |
+| `horsefloor` | A horse has found no way to one woman upstairs and may still choose the next one there | It leaves that floor alone. Your orders, people, a woman down in the yard and a horse that is up there itself are not affected |
+| `petbedroom` | A kitten has failed to reach its favourite place, and tries again within the hour | It lies down where it is. The favourite place stays stored and is used again after the hour |
+
+Forced: the labour moodlet was given by the test; the horse's first walk was an order where the room is shut to horses; the kitten's favourite place was on a floor it cannot reach, not behind a locked door.

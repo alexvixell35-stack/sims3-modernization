@@ -316930,7 +316930,7 @@
     "bug": "a hungry foal asks a person in labour for the bottle over and over (docs/12741)",
     "fix": "ts3fixes PetChoicesChecks.cs: foallabour (default on, EA bug fix), docs/12741",
     "save": "any world",
-    "note": "Pets (EP5) installed, a selected Sim with a home. A woman and a foal are added to the family for the test. SIMULATED: she gets the labour moodlet for the one step, without a baby. Source PetChoices.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a selected Sim with a home. A woman and a foal are added to the family for the test. SIMULATED: she gets the labour moodlet for the one step, without a baby. Source PetChoices.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16a).",
     "expect": "The game's own tests are asked with and without labour. In labour she refuses her half in both arms. off: the foal may still ask her by itself, BROKEN. on: it may not, FIXED. In both arms it may when it is told to, and afterwards.",
     "switches": [
       "foallabour"
@@ -317207,7 +317207,7 @@
     "bug": "a horse chooses one person after the other on a floor it cannot get to (docs/12741)",
     "fix": "ts3fixes PetChoicesChecks.cs: horsefloor (default on, EA bug fix), docs/12741",
     "save": "any world",
-    "note": "Pets (EP5) installed, a selected Sim whose home has a room on another floor than the yard (a foundation counts). Two women and a horse are added to the family for the test. With horsereach on as well, the answer about the second woman is still this switch's own. Source PetChoices.cs. Expected counts: off would 1, on done 1, more when another horse of the town has its own case. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a selected Sim whose home has a room on another floor than the yard (a foundation counts). Two women and a horse are added to the family for the test. With horsereach on as well, the answer about the second woman is still this switch's own. Source PetChoices.cs. Expected counts: off would 1, on done 1, more when another horse of the town has its own case. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16a).",
     "expect": "The horse follows a woman on the floor above and its way ends at the stairs. Then the game's own list of choices is asked about the second woman there. off: the horse may choose her, BROKEN. on: it may not, FIXED. In both arms: it may when it is no free choice, when she is in the yard and when it is up there itself; a person may choose her.",
     "switches": [
       "horsefloor"
@@ -317572,7 +317572,7 @@
     "bug": "a pet that cannot reach its favourite spot does not lie down at all (docs/12741)",
     "fix": "ts3fixes PetChoicesChecks.cs: petbedroom (default on, EA bug fix), docs/12741",
     "save": "any world",
-    "note": "Pets (EP5) installed, a selected Sim whose home has a room on another floor than the yard. A kitten is added to the family for the test; kittens may use no stairs, which stands for a door that is locked for the animal. The chance to use the favourite spot is 100 % for the test and is put back. Source PetChoices.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a selected Sim whose home has a room on another floor than the yard. A kitten is added to the family for the test; kittens may use no stairs, which stands for a door that is locked for the animal. The chance to use the favourite spot is 100 % for the test and is put back. Source PetChoices.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16a).",
     "expect": "A kitten whose favourite spot is on the floor above lies down on its own, twice. The first time its way fails in both arms. off: the second time too, BROKEN. on: it lies down where it is, FIXED. The favourite spot stays stored and is used again after the hour.",
     "switches": [
       "petbedroom"
