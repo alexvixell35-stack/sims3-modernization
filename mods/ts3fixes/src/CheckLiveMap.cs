@@ -996,6 +996,7 @@ namespace Ts3Fixes
                 case "servicerobotnull": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServiceNpcHook), 0)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "serviceshowalarm": return EpLive(typeof(BSsHook), 1, "sSsShow", sSsShow, null, "sSsDestroy", sSsDestroy, typeof(bool), "sSsMakeVisible", sSsMakeVisible, 0);
                 case "servicesloopguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
+                case "shapekeeps": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CgfCageHook), 0), EpLive(typeof(CgfTreeHook), 0)), EpLive(typeof(ClwBreakHook), 1)), EpLive(typeof(ClwCanHook), 1)), EpLive(typeof(ClwScienceHook), 1)), EpLive(typeof(ClwWaveHook), 1)), EpLive(typeof(ShkHook), 0)), EpLive(typeof(TbfHook), 0, "sTbfBegun", sTbfBegun, null));
                 case "sharelanes": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "sharelaneshh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "shellbottle": return EpLive(typeof(ShbHook), 1);

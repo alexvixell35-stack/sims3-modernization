@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12708",
+      "kind": "doc",
+      "from": 12708,
+      "to": 12708,
+      "by": "shapekeeps",
+      "what": "shapekeeps, clawmarks, cageflies, unbreakable, tubefree",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-123220",
+      "kind": "fixes",
+      "from": 123220,
+      "to": 123269,
+      "by": "shapekeeps",
+      "what": "shapekeeps 123220-123222, clawmarks 123230-123232, cageflies 123240-123242, unbreakable 123250-123252, tubefree 123260-123262",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

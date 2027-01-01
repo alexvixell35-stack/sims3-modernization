@@ -316926,6 +316926,1304 @@
     }
   },
   {
+    "id": "shapekeeps-force",
+    "bug": "a transformation moodlet makes the shape of that day the original body shape of the Sim (docs/12708)",
+    "fix": "ts3fixes ShapeKeeps.cs: shapekeeps (default on, EA bug fix), docs/12708",
+    "save": "any world",
+    "note": "Late Night, Pets or Supernatural for the moodlet. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim is made with weight 0.1 and fitness 0.2 and is 0.6 and 0.7 today; she gets a real transformation moodlet and loses it. off: her original shape is 0.6 and 0.7 from the start of the moodlet on, BROKEN. on: 0.1 and 0.2 all the time, and today's shape stays, FIXED.",
+    "switches": [
+      "shapekeeps"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shapekeeps": false
+        },
+        "mustMatch": "\"shapekeeps\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "original 0.1/0.2, today 0.6/0.7, moodlet added True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shapekeeps": true
+        },
+        "mustMatch": "\"shapekeeps\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "original 0.1/0.2, today 0.6/0.7, moodlet added True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShapeKeepsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shapekeeps": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "shapekeeps look (switch off): with the moodlet: original 0.6/0.7, today 0.6/0.7; without it: original 0.6/0.7, today 0.6/0.7, \"has her original shape\" True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "shapekeeps look (switch on): with the moodlet: original 0.1/0.2, today 0.6/0.7; without it: original 0.1/0.2, today 0.6/0.7, \"has her original shape\" False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shapekeeps result (switch off): would 123220=1, done 123221=0, errors 123222=0"
+        ],
+        "noMatch": [
+          "shapekeeps result (switch off): would 123220=0, done 123221=0, errors 123222=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "shapekeeps look (switch on): with the moodlet: original 0.1/0.2, today 0.6/0.7; without it: original 0.1/0.2, today 0.6/0.7, \"has her original shape\" False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "shapekeeps look (switch on): with the moodlet: original 0.1/0.2, today 0.6/0.7; without it: original 0.1/0.2, today 0.6/0.7, \"has her original shape\" False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "shapekeeps result (switch on): would 123220=0, done 123221=1, errors 123222=0"
+        ],
+        "noMatch": [
+          "shapekeeps result (switch on): would 123220=0, done 123221=1, errors 123222=2",
+          "shapekeeps result (switch on): would 123220=0, done 123221=0, errors 123222=0"
+        ]
+      },
+      "test Sim ready True": {
+        "match": [
+          "shapekeeps make (switch off): test Sim ready True"
+        ],
+        "noMatch": [
+          "shapekeeps make (switch off): not found"
+        ]
+      },
+      "original 0.1/0.2, today 0.6/0.7, moodlet added True": {
+        "match": [
+          "shapekeeps force (switch off): original 0.1/0.2, today 0.6/0.7, moodlet added True"
+        ],
+        "noMatch": [
+          "shapekeeps force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "clawmarks-force",
+    "bug": "an alien's shockwave, a failed Restoration spell and a failed experiment leave claw marks on furniture (docs/12708)",
+    "fix": "ts3fixes ShapeKeeps.cs: clawmarks (default on, EA bug fix), docs/12708",
+    "save": "any world",
+    "note": "Pets or Supernatural installed, else no furniture can be scratched. Food on the lot spoils. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own shockwave, failed spell and failed experiment meet a dining chair and a television. off: the chair is scratched three times, BROKEN. on: never, FIXED. Both arms: the television breaks each time, and a cat's scratching still marks the chair.",
+    "switches": [
+      "clawmarks"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ChairDining",
+          "name": "dining chair",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a dining chair on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TVCheap",
+          "name": "tv",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a television on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clawmarks": false
+        },
+        "mustMatch": "\"clawmarks\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClawMarksCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClawMarksCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClawMarksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clawmarks": true
+        },
+        "mustMatch": "\"clawmarks\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClawMarksCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClawMarksCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClawMarksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClawMarksCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clawmarks": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "clawmarks force (switch off): shockwave: chair scratched True, television broken True; failed spell: True, True; failed experiment: True, True; a cat still scratches the chair True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "clawmarks force (switch on): shockwave: chair scratched False, television broken True; failed spell: False, True; failed experiment: False, True; a cat still scratches the chair True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clawmarks result (switch off): would 123230=1, done 123231=0, errors 123232=0"
+        ],
+        "noMatch": [
+          "clawmarks result (switch off): would 123230=0, done 123231=0, errors 123232=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "clawmarks force (switch on): shockwave: chair scratched False, television broken True; failed spell: False, True; failed experiment: False, True; a cat still scratches the chair True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "clawmarks force (switch on): shockwave: chair scratched False, television broken True; failed spell: False, True; failed experiment: False, True; a cat still scratches the chair True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "clawmarks result (switch on): would 123230=0, done 123231=1, errors 123232=0"
+        ],
+        "noMatch": [
+          "clawmarks result (switch on): would 123230=0, done 123231=1, errors 123232=2",
+          "clawmarks result (switch on): would 123230=0, done 123231=0, errors 123232=0"
+        ]
+      },
+      "test Sim ready True": {
+        "match": [
+          "clawmarks make (switch off): test Sim ready True"
+        ],
+        "noMatch": [
+          "clawmarks make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cageflies-force",
+    "bug": "flies keep circling a bird cage that is clean again (docs/12708)",
+    "fix": "ts3fixes ShapeKeeps.cs: cageflies (default on, EA bug fix), docs/12708",
+    "save": "any world",
+    "note": "Pets (EP5) installed. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A cage is made very dirty, then clean, then half dirty by the game's own code; then flies from before meet the step after a load. off: the flies stay each time, BROKEN. on: they go, FIXED. Both arms: a very dirty cage has flies, also after a load.",
+    "switches": [
+      "cageflies"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BirdCage",
+          "name": "bird",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a bird cage on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cageflies": false
+        },
+        "mustMatch": "\"cageflies\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CageFliesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CageFliesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CageFliesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cageflies": true
+        },
+        "mustMatch": "\"cageflies\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CageFliesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CageFliesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CageFliesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CageFliesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cageflies": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "cageflies force (switch off): flies when very dirty True, made clean True: flies True, half dirty: flies True; old flies round a clean cage after a load True, round a very dirty one True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cageflies force (switch on): flies when very dirty True, made clean True: flies False, half dirty: flies False; old flies round a clean cage after a load False, round a very dirty one True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cageflies result (switch off): would 123240=1, done 123241=0, errors 123242=0"
+        ],
+        "noMatch": [
+          "cageflies result (switch off): would 123240=0, done 123241=0, errors 123242=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "cageflies force (switch on): flies when very dirty True, made clean True: flies False, half dirty: flies False; old flies round a clean cage after a load False, round a very dirty one True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cageflies force (switch on): flies when very dirty True, made clean True: flies False, half dirty: flies False; old flies round a clean cage after a load False, round a very dirty one True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "cageflies result (switch on): would 123240=0, done 123241=1, errors 123242=0"
+        ],
+        "noMatch": [
+          "cageflies result (switch on): would 123240=0, done 123241=1, errors 123242=2",
+          "cageflies result (switch on): would 123240=0, done 123241=0, errors 123242=0"
+        ]
+      },
+      "test Sim ready True": {
+        "match": [
+          "cageflies make (switch off): test Sim ready True"
+        ],
+        "noMatch": [
+          "cageflies make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "unbreakable-force",
+    "bug": "a television with the Unbreakable upgrade breaks when a Plumbot takes power or an experiment fails (docs/12708)",
+    "fix": "ts3fixes ShapeKeeps.cs: unbreakable (default on, EA bug fix), docs/12708",
+    "save": "any world",
+    "note": "The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own failed experiment meets a television without and with the upgrade, and the question the Plumbot's action asks is put to it. off: it breaks with the upgrade too, BROKEN. on: only without it, FIXED.",
+    "switches": [
+      "unbreakable"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TVCheap",
+          "name": "tv",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a television on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakable": false
+        },
+        "mustMatch": "\"unbreakable\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakable": true
+        },
+        "mustMatch": "\"unbreakable\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnbreakableCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unbreakable": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "unbreakable force (switch off): no upgrade: a failed experiment breaks it True, a Plumbot may True; Unbreakable: True, True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "unbreakable force (switch on): no upgrade: a failed experiment breaks it True, a Plumbot may True; Unbreakable: False, False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unbreakable result (switch off): would 123250=1, done 123251=0, errors 123252=0"
+        ],
+        "noMatch": [
+          "unbreakable result (switch off): would 123250=0, done 123251=0, errors 123252=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "unbreakable force (switch on): no upgrade: a failed experiment breaks it True, a Plumbot may True; Unbreakable: False, False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "unbreakable force (switch on): no upgrade: a failed experiment breaks it True, a Plumbot may True; Unbreakable: False, False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "unbreakable result (switch on): would 123250=0, done 123251=1, errors 123252=0"
+        ],
+        "noMatch": [
+          "unbreakable result (switch on): would 123250=0, done 123251=1, errors 123252=2",
+          "unbreakable result (switch on): would 123250=0, done 123251=0, errors 123252=0"
+        ]
+      },
+      "test Sim ready True": {
+        "match": [
+          "unbreakable make (switch off): test Sim ready True"
+        ],
+        "noMatch": [
+          "unbreakable make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tubefree-force",
+    "bug": "nobody can get into a hot tub after a fairy's failed repair and a repair by magic (docs/12708)",
+    "fix": "ts3fixes ShapeKeeps.cs: tubefree (default on, EA bug fix), docs/12708",
+    "save": "any world",
+    "note": "A hot tub in the catalogue. The selected Sim is on its home lot with free ground. Source ShapeKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A fairy's repair of a broken hot tub ends without success, then magic repairs the tub; then the same lock meets the step after a load, while a Sim has an order on the tub. off: the lock stays both times, BROKEN. on: it is gone, FIXED. Both arms: a fairy who never got to the tub does not open it while another works, and a tub in use stays locked at a load.",
+    "switches": [
+      "tubefree"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HotTubBase",
+          "name": "hot tub",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a hot tub on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubefree": false
+        },
+        "mustMatch": "\"tubefree\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubefree": true
+        },
+        "mustMatch": "\"tubefree\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubeFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubefree": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "tubefree force (switch off): broken True, she works on it True, another fairy gives up on the way: still hers True; her repair fails, magic repairs it True: nobody may get in True; after a load, one who works on it keeps it True, one only has an order on it True: nobody may get in True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "tubefree force (switch on): broken True, she works on it True, another fairy gives up on the way: still hers True; her repair fails, magic repairs it True: nobody may get in False; after a load, one who works on it keeps it True, one only has an order on it True: nobody may get in False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubefree result (switch off): would 123260=1, done 123261=0, errors 123262=0"
+        ],
+        "noMatch": [
+          "tubefree result (switch off): would 123260=0, done 123261=0, errors 123262=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "tubefree force (switch on): broken True, she works on it True, another fairy gives up on the way: still hers True; her repair fails, magic repairs it True: nobody may get in False; after a load, one who works on it keeps it True, one only has an order on it True: nobody may get in False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "tubefree force (switch on): broken True, she works on it True, another fairy gives up on the way: still hers True; her repair fails, magic repairs it True: nobody may get in False; after a load, one who works on it keeps it True, one only has an order on it True: nobody may get in False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "tubefree result (switch on): would 123260=0, done 123261=1, errors 123262=0"
+        ],
+        "noMatch": [
+          "tubefree result (switch on): would 123260=0, done 123261=1, errors 123262=2",
+          "tubefree result (switch on): would 123260=0, done 123261=0, errors 123262=0"
+        ]
+      },
+      "test Sim ready True": {
+        "match": [
+          "tubefree make (switch off): test Sim ready True"
+        ],
+        "noMatch": [
+          "tubefree make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
