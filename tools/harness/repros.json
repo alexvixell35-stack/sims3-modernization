@@ -316926,6 +316926,689 @@
     }
   },
   {
+    "id": "countwishkept-force",
+    "bug": "a promised wish for N traits or N new kinds of fish is dropped after a part of it is done (docs/12690)",
+    "fix": "ts3fixes WishCounts.cs: countwishkept (default on, EA bug fix), docs/12690",
+    "save": "any world",
+    "note": "Needs a resident with a home and three traits, and a grown Sim in the played family. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two traits are left and the wish asks for two; three kinds of fish are left and the wish asks for three. One is learned, one is caught, then the game tests the wish. off: both are dropped, BROKEN (would 2). on: both stay, FIXED (done 2). A new wish for too many is dropped in both.",
+    "switches": [
+      "countwishkept"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "countwishkept": false
+        },
+        "mustMatch": "\"countwishkept\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CountWishKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CountWishKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "countwishkept": true
+        },
+        "mustMatch": "\"countwishkept\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CountWishKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CountWishKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "countwishkept": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "countwishkept force (switch off): traits: open at first True, one learned True, kept False, new one dropped True; fish: True, True, kept False, new one dropped True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "countwishkept force (switch on): traits: open at first True, one learned True, kept True, new one dropped True; fish: True, True, kept True, new one dropped True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "countwishkept result (switch off): would 122620=1, done 122621=0, errors 122622=0"
+        ],
+        "noMatch": [
+          "countwishkept result (switch off): would 122620=0, done 122621=0, errors 122622=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "countwishkept force (switch on): traits: open at first True, one learned True, kept True, new one dropped True; fish: True, True, kept True, new one dropped True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "countwishkept force (switch on): traits: open at first True, one learned True, kept True, new one dropped True; fish: True, True, kept True, new one dropped True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "countwishkept result (switch on): would 122620=0, done 122621=1, errors 122622=0"
+        ],
+        "noMatch": [
+          "countwishkept result (switch on): would 122620=0, done 122621=1, errors 122622=2",
+          "countwishkept result (switch on): would 122620=0, done 122621=0, errors 122622=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "perfectplants-force",
+    "bug": "the last perfect plant does not count for the lifetime wish when it ripens (docs/12690)",
+    "fix": "ts3fixes WishCounts.cs: perfectplants (default on, EA bug fix), docs/12690",
+    "save": "any world",
+    "note": "The family is on its home lot with free ground near the front door. Two vegetables are planted one step before. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The wish asks for one kind more than there is. The last plant ripens, first with normal quality, then perfect. off: the wish stays open, BROKEN (would 1). on: it is fulfilled by the perfect one only, FIXED (done 1).",
+    "switches": [
+      "perfectplants"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "perfectplants": false
+        },
+        "mustMatch": "\"perfectplants\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "perfectplants": true
+        },
+        "mustMatch": "\"perfectplants\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerfectPlantsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "perfectplants": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "perfectplants force (switch off): the last plant ripens; not perfect, wish fulfilled False; perfect, wish fulfilled False, all there for EA's own count True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "perfectplants force (switch on): the last plant ripens; not perfect, wish fulfilled False; perfect, wish fulfilled True, all there for EA's own count True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "perfectplants result (switch off): would 122630=1, done 122631=0, errors 122632=0"
+        ],
+        "noMatch": [
+          "perfectplants result (switch off): would 122630=0, done 122631=0, errors 122632=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "perfectplants force (switch on): the last plant ripens; not perfect, wish fulfilled False; perfect, wish fulfilled True, all there for EA's own count True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "perfectplants force (switch on): the last plant ripens; not perfect, wish fulfilled False; perfect, wish fulfilled True, all there for EA's own count True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "perfectplants result (switch on): would 122630=0, done 122631=1, errors 122632=0"
+        ],
+        "noMatch": [
+          "perfectplants result (switch on): would 122630=0, done 122631=1, errors 122632=2",
+          "perfectplants result (switch on): would 122630=0, done 122631=0, errors 122632=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "perfectplants make (switch off): ready True"
+        ],
+        "noMatch": [
+          "perfectplants make (switch off): not found"
+        ]
+      },
+      "cleaned": {
+        "match": [
+          "perfectplants clean (switch off): cleaned"
+        ],
+        "noMatch": [
+          "perfectplants clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ltwalreadydone-force",
+    "bug": "Scientific Specialist and Major Master stay open for a Sim who has done everything before (docs/12690)",
+    "fix": "ts3fixes WishCounts.cs: ltwalreadydone (default on, EA bug fix), docs/12690",
+    "save": "any world",
+    "note": "University Life (EP9) installed. The grown Sim has fewer degrees than Major Master asks for. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The wishes are given by the game's own method, first with a bit missing, then with everything done. off: open in all cases, BROKEN (would 2). on: completed only with everything done, and paid a moment later, FIXED (done 2).",
+    "switches": [
+      "ltwalreadydone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwalreadydone": false
+        },
+        "mustMatch": "\"ltwalreadydone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwalreadydone": true
+        },
+        "mustMatch": "\"ltwalreadydone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwAlreadyDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwalreadydone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "ltwalreadydone force (switch off): Scientific Specialist with science 9 fulfilled False, with 10 False; Major Master with one degree too few False, with all False; verdict: BROKEN",
+          "ltwalreadydone look (switch off): the Sim with all degrees got the lifetime wish paid False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "ltwalreadydone force (switch on): Scientific Specialist with science 9 fulfilled False, with 10 True; Major Master with one degree too few False, with all True; verdict: FIXED",
+          "ltwalreadydone look (switch on): the Sim with all degrees got the lifetime wish paid True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ltwalreadydone result (switch off): would 122640=1, done 122641=0, errors 122642=0"
+        ],
+        "noMatch": [
+          "ltwalreadydone result (switch off): would 122640=0, done 122641=0, errors 122642=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "ltwalreadydone force (switch on): Scientific Specialist with science 9 fulfilled False, with 10 True; Major Master with one degree too few False, with all True; verdict: FIXED",
+          "ltwalreadydone look (switch on): the Sim with all degrees got the lifetime wish paid True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "ltwalreadydone force (switch on): Scientific Specialist with science 9 fulfilled False, with 10 True; Major Master with one degree too few False, with all True; verdict: WRONG",
+          "ltwalreadydone look (switch on): the Sim with all degrees got the lifetime wish paid True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "ltwalreadydone result (switch on): would 122640=0, done 122641=1, errors 122642=0"
+        ],
+        "noMatch": [
+          "ltwalreadydone result (switch on): would 122640=0, done 122641=1, errors 122642=2",
+          "ltwalreadydone result (switch on): would 122640=0, done 122641=0, errors 122642=0"
+        ]
+      },
+      "cleaned": {
+        "match": [
+          "ltwalreadydone clean (switch off): cleaned"
+        ],
+        "noMatch": [
+          "ltwalreadydone clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
