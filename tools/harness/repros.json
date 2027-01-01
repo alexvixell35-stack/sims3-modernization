@@ -316973,6 +316973,16 @@
           "note": "a selected Sim on an empty home lot"
         },
         {
+          "cmd": "switch_household",
+          "args": {
+            "household": "Vale"
+          },
+          "timeoutS": 120,
+          "waitS": 30,
+          "setup": true,
+          "note": "the new family is the played one, so that the build goes to its empty lot"
+        },
+        {
           "cmd": "clock_hour",
           "args": {
             "hour": 12
