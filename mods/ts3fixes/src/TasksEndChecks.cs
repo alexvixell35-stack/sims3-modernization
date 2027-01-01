@@ -69,11 +69,21 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception ex)
             {
-                line += "failed: " + ex.GetType().Name + " " + ex.Message;
+                line += "failed: " + ex.GetType().Name + " " + ex.Message + TksWhere(ex);
                 if (what == "force") sTksSaid[sw] = line;
             }
             DiagLine(line);
             return line;
+        }
+
+        // The methods of the throwing line and its first two callers.
+        static string TksWhere(Exception ex)
+        {
+            string where = "", trace = ex.StackTrace;
+            if (trace == null) return where;
+            string[] l = trace.Split('\n');
+            for (int i = 0; i < l.Length && i < 3; i++) where += " < " + l[i].Trim();
+            return where;
         }
 
         static string TksVerdict(int slot, bool broken, bool good, int times)
@@ -294,7 +304,14 @@ namespace Ts3Fixes
             catch (Exception ex) { return ex.GetType().Name; }
         }
 
-        static IDictionary TksAlarms() { return (IDictionary)typeof(AlarmManager).GetField("mTimers", kTksAll).GetValue(AlarmManager.Global); }
+        // The handles of all alarms of the town. Not new ArrayList(Keys): the game's mscorlib copies the keys of a dictionary only
+        // into an array of their own type and throws InvalidCastException for the object array of an ArrayList.
+        static List<AlarmHandle> TksAlarms()
+        {
+            List<AlarmHandle> all = new List<AlarmHandle>();
+            foreach (object h in ((IDictionary)typeof(AlarmManager).GetField("mTimers", kTksAll).GetValue(AlarmManager.Global)).Keys) all.Add((AlarmHandle)h);
+            return all;
+        }
 
         // held: City Hall has the ceremony for him; again: alarms for another day when City Hall is busy (asked only when held).
         static string TksCeremony(out bool held, out int again)
@@ -327,9 +344,9 @@ namespace Ts3Fixes
             if (!held) { sTksMayor.SetValue(hall, null); sTksHall = null; }
             else
             {
-                ArrayList before = new ArrayList(TksAlarms().Keys);
-                TksDayCall(helper);
-                foreach (object h in new ArrayList(TksAlarms().Keys)) if (!before.Contains(h)) { again++; AlarmManager.Global.RemoveAlarm((AlarmHandle)h); }
+                List<AlarmHandle> before = TksAlarms();
+                how += ", when busy " + TksDayCall(helper);
+                foreach (AlarmHandle h in TksAlarms()) if (!before.Contains(h)) { again++; AlarmManager.Global.RemoveAlarm(h); }
             }
             return "ceremony " + how + ", held " + held + ", again when busy " + again;
         }
@@ -421,10 +438,18 @@ namespace Ts3Fixes
             return n;
         }
 
+        // The order and its target are kept twice, as EA's Init does: EA's body reads the field Target, our hooks the pair. No Sim, so
+        // nobody is credited with a blessing.
+        static void TksAim(InteractionInstance i, Type type, IGameObject p)
+        {
+            i.InteractionObjectPair = new InteractionObjectPair((InteractionDefinition)type.GetField("Singleton", kTksAll).GetValue(null), p);
+        }
+
         static void TksBlessIt(HarvestPlant p)
         {
             Interaction<Sim, GameObject> b = (Interaction<Sim, GameObject>)Activator.CreateInstance(sTksBless, true);
             b.Target = p;
+            TksAim(b, sTksBless, p);
             ((TksVoid)Bind(typeof(TksVoid), b, sTksBless.GetMethod("RunBehavior", kTksAll)))();
         }
 
@@ -432,6 +457,7 @@ namespace Ts3Fixes
         {
             Interaction<Sim, Plant> b = (Interaction<Sim, Plant>)Activator.CreateInstance(sTksBloom, true);
             b.Target = p;
+            TksAim(b, sTksBloom, p);
             TksPut(b, "mSuccessfulBloom", true);
             TksPut(b, "mCriticalBloomFailure", false);
             ((TksBloomFn)Bind(typeof(TksBloomFn), b, sTksBloom.GetMethod("DoBloomAndVFX", kTksAll)))(null, null);

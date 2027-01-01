@@ -1,6 +1,6 @@
 # 12726. Four actions that end with nothing (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TasksEnd.cs`, check `TasksEndChecks.cs`. No tuning file changes, nothing new in a save.
+Status: `eatwithothers` and `simfindersays` proven in game on 2027-01-01 (off arm BROKEN, on arm FIXED). `cityhallaward`: only the off arm is shown (BROKEN). `bareblessed`: not shown yet. The checks of these two stopped with errors of their own and are repaired, the new run is open. Source `mods/ts3fixes/src/TasksEnd.cs`, check `TasksEndChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
