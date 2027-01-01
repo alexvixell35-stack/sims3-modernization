@@ -316926,6 +316926,1336 @@
     }
   },
   {
+    "id": "toadkiss-force",
+    "bug": "a Sim agrees to kiss a toad and then does not do it (docs/12694)",
+    "fix": "ts3fixes KeptWord.cs: toadkiss (default on, EA bug fix), docs/12694",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed. A grown Sim of the family is at home. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim with the toad moodlet asks four other test Sims. off: only the friend with liking 20 gets the order to kiss, the stranger with liking 0 does not, BROKEN. on: both, FIXED. In both arms neither another toad nor a test child gets it, the child because of the age.",
+    "switches": [
+      "toadkiss"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toadkiss": false
+        },
+        "mustMatch": "\"toadkiss\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toadkiss": true
+        },
+        "mustMatch": "\"toadkiss\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToadKissCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toadkiss": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "toadkiss force (switch off): asker is a toad True, the third one too True; kiss ordered: liking 20 True, liking 0 False, liking 0 and a toad himself False, a child False because of Social_AD_ActorAge; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "toadkiss force (switch on): asker is a toad True, the third one too True; kiss ordered: liking 20 True, liking 0 True, liking 0 and a toad himself False, a child False because of Social_AD_ActorAge; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toadkiss result (switch off): would 122770=1, done 122771=0, errors 122772=0"
+        ],
+        "noMatch": [
+          "toadkiss result (switch off): would 122770=0, done 122771=0, errors 122772=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "toadkiss force (switch on): asker is a toad True, the third one too True; kiss ordered: liking 20 True, liking 0 True, liking 0 and a toad himself False, a child False because of Social_AD_ActorAge; verdict: FIXED"
+        ],
+        "noMatch": [
+          "toadkiss force (switch on): asker is a toad True, the third one too True; kiss ordered: liking 20 True, liking 0 True, liking 0 and a toad himself False, a child False because of Social_AD_ActorAge; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "toadkiss result (switch on): would 122770=0, done 122771=1, errors 122772=0"
+        ],
+        "noMatch": [
+          "toadkiss result (switch on): would 122770=0, done 122771=1, errors 122772=2",
+          "toadkiss result (switch on): would 122770=0, done 122771=0, errors 122772=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "toadkiss make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "toadkiss make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "toadkiss clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "toadkiss clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fansgreet-force",
+    "bug": "admirers of a famous musician, politician or athlete never come over to greet (docs/12694)",
+    "fix": "ts3fixes KeptWord.cs: fansgreet (default on, EA bug fix), docs/12694",
+    "save": "any world",
+    "note": "A grown Sim of the family is at home, awake, not at work, eating, in the bathroom or talking. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two test Sims cheer for a Sim of the family, with the draws set to 100 % greeting for that step. off: nobody comes over, BROKEN. on: the first does, the second not while the first is on the way, FIXED. In both arms the order of the game itself still comes when the greeting is allowed on its own.",
+    "switches": [
+      "fansgreet"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fansgreet": false
+        },
+        "mustMatch": "\"fansgreet\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fansgreet": true
+        },
+        "mustMatch": "\"fansgreet\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FansGreetCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fansgreet": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fansgreet force (switch off): the game's answer to its own greeting: Social_AD_Autonomous; after the cheers the first comes over False, the second too False, at the lowest priority True; allowed on its own it comes True, counted 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fansgreet force (switch on): the game's answer to its own greeting: Social_AD_Autonomous; after the cheers the first comes over True, the second too False, at the lowest priority True; allowed on its own it comes True, counted 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fansgreet result (switch off): would 122780=1, done 122781=0, errors 122782=0"
+        ],
+        "noMatch": [
+          "fansgreet result (switch off): would 122780=0, done 122781=0, errors 122782=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "fansgreet force (switch on): the game's answer to its own greeting: Social_AD_Autonomous; after the cheers the first comes over True, the second too False, at the lowest priority True; allowed on its own it comes True, counted 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fansgreet force (switch on): the game's answer to its own greeting: Social_AD_Autonomous; after the cheers the first comes over True, the second too False, at the lowest priority True; allowed on its own it comes True, counted 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "fansgreet result (switch on): would 122780=0, done 122781=1, errors 122782=0"
+        ],
+        "noMatch": [
+          "fansgreet result (switch on): would 122780=0, done 122781=1, errors 122782=2",
+          "fansgreet result (switch on): would 122780=0, done 122781=0, errors 122782=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "fansgreet make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "fansgreet make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "fansgreet clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "fansgreet clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "catpresentagain-force",
+    "bug": "a catch the cat presented to a busy Sim can never be presented again (docs/12694)",
+    "fix": "ts3fixes KeptWord.cs: catpresentagain (default on, EA bug fix), docs/12694",
+    "save": "any world",
+    "note": "Pets (EP5) installed. A grown Sim of the family is at home with free ground around. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test cat is ordered to present a feather to a test Sim with two orders. off: nobody reacts and the feather counts as presented, BROKEN. on: nobody reacts and it can be presented again, FIXED.",
+    "switches": [
+      "catpresentagain"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catpresentagain": false
+        },
+        "mustMatch": "\"catpresentagain\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "bring"
+          ]
+        },
+        "mustMatch": "her orders 2, the cat's order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catpresentagain": true
+        },
+        "mustMatch": "\"catpresentagain\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "bring"
+          ]
+        },
+        "mustMatch": "her orders 2, the cat's order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatPresentAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catpresentagain": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "catpresentagain look (switch off): cat done True, her orders 2, nobody reacted True, can be presented again False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "catpresentagain look (switch on): cat done True, her orders 2, nobody reacted True, can be presented again True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "catpresentagain result (switch off): would 122790=1, done 122791=0, errors 122792=0"
+        ],
+        "noMatch": [
+          "catpresentagain result (switch off): would 122790=0, done 122791=0, errors 122792=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "catpresentagain look (switch on): cat done True, her orders 2, nobody reacted True, can be presented again True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "catpresentagain look (switch on): cat done True, her orders 2, nobody reacted True, can be presented again True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "catpresentagain result (switch on): would 122790=0, done 122791=1, errors 122792=0"
+        ],
+        "noMatch": [
+          "catpresentagain result (switch on): would 122790=0, done 122791=1, errors 122792=2",
+          "catpresentagain result (switch on): would 122790=0, done 122791=0, errors 122792=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "catpresentagain make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "catpresentagain make (switch off): not found"
+        ]
+      },
+      "her orders 2, the cat's order taken True": {
+        "match": [
+          "catpresentagain bring (switch off): her orders 2, the cat's order taken True"
+        ],
+        "noMatch": [
+          "catpresentagain bring (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "catpresentagain clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "catpresentagain clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giftfunds-force",
+    "bug": "gifts and donations arrive although the family no longer has the money (docs/12694)",
+    "fix": "ts3fixes KeptWord.cs: giftfunds (default on, EA bug fix), docs/12694",
+    "save": "any world",
+    "note": "A town with a city hall. A grown Sim of the family is at home and free to walk. The family's money is changed and put back. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A donation of 10,000 with 500 there, then two gifts of 1,000 with 1,000 there. off: 10,000 are counted and both gifts arrive, BROKEN. on: nothing is paid or counted, one gift arrives and the second raises no liking, FIXED. A donation that is covered goes through in both arms.",
+    "switches": [
+      "giftfunds"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftfunds": false
+        },
+        "mustMatch": "\"giftfunds\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "donate"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "give"
+          ]
+        },
+        "mustMatch": "the family has one gift of 1000, gifts ordered 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftfunds": true
+        },
+        "mustMatch": "\"giftfunds\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "donate"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "give"
+          ]
+        },
+        "mustMatch": "the family has one gift of 1000, gifts ordered 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftFundsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftfunds": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "giftfunds donate (switch off): 1000 with 20000 there: paid 1000 counted 1000; 10000 with 500 there: paid 500 counted 10000; verdict: BROKEN",
+          "giftfunds look (switch off): gifts waiting 0, the other family got 2000, ours has 0, liking up after the first True, after the second True, the other Sim is free True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "giftfunds donate (switch on): 1000 with 20000 there: paid 1000 counted 1000; 10000 with 500 there: paid 0 counted 0; verdict: FIXED",
+          "giftfunds look (switch on): gifts waiting 0, the other family got 1000, ours has 0, liking up after the first True, after the second False, the other Sim is free True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giftfunds result (switch off): would 122800=1, done 122801=0, errors 122802=0"
+        ],
+        "noMatch": [
+          "giftfunds result (switch off): would 122800=0, done 122801=0, errors 122802=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "giftfunds donate (switch on): 1000 with 20000 there: paid 1000 counted 1000; 10000 with 500 there: paid 0 counted 0; verdict: FIXED",
+          "giftfunds look (switch on): gifts waiting 0, the other family got 1000, ours has 0, liking up after the first True, after the second False, the other Sim is free True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "giftfunds donate (switch on): 1000 with 20000 there: paid 1000 counted 1000; 10000 with 500 there: paid 0 counted 0; verdict: WRONG",
+          "giftfunds look (switch on): gifts waiting 0, the other family got 1000, ours has 0, liking up after the first True, after the second False, the other Sim is free True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "giftfunds result (switch on): would 122800=0, done 122801=1, errors 122802=0"
+        ],
+        "noMatch": [
+          "giftfunds result (switch on): would 122800=0, done 122801=1, errors 122802=2",
+          "giftfunds result (switch on): would 122800=0, done 122801=0, errors 122802=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "giftfunds make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "giftfunds make (switch off): not found"
+        ]
+      },
+      "the family has one gift of 1000, gifts ordered 2": {
+        "match": [
+          "giftfunds give (switch off): the family has one gift of 1000, gifts ordered 2"
+        ],
+        "noMatch": [
+          "giftfunds give (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "giftfunds clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "giftfunds clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

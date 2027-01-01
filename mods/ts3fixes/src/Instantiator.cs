@@ -1457,6 +1457,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kToadKiss = true;  // ON by default (EA bug fix); toadkiss (docs/12694): a Sim who said yes to a toad's request gives the kiss, whatever the liking, ON
+        [Tunable] public static bool kFansGreet = true;  // ON by default (EA bug fix); fansgreet (docs/12694): after a cheer for a played musician, politician or athlete the admirer may come over and greet, one at a time, ON
+        [Tunable] public static bool kCatPresentAgain = true;  // ON by default (EA bug fix); catpresentagain (docs/12694): a catch nobody could react to can be presented again after a player's order, ON
+        [Tunable] public static bool kGiftFunds = true;  // ON by default (EA bug fix); giftfunds (docs/12694): gifts of money and donations to the future fund need the money on arrival, ON
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
