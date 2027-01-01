@@ -148,6 +148,7 @@ namespace Ts3Fixes
         static bool[] MeState(PortableMp3Player p, Sim me)
         {
             Type t = typeof(PortableMp3Player).GetNestedType("ListenToMusicInInventory", kMeNest);
+            DiagLine("mp3end menu: listener " + (typeof(PortableMp3Player).GetField("mCurrentListener", kInstAll).GetValue(p) != null) + ", swims " + (me.Posture is Sims3.Gameplay.Pools.SwimmingInPool) + ", asleep " + me.IsSleeping + ", talks " + me.IsSocializing + ", at work " + (me.Occupation != null && me.Occupation.IsAtWork) + ", gone " + p.HasBeenDestroyed + ", in the pocket " + p.InInventory + ", in use " + p.InUse);
             return new bool[] { sMeSong.GetValue(p) != null, (bool)sMeOn.GetValue(p), me.BuffManager.HasElement(BuffNames.EnjoyingMusic), MeMake(t, p, me, false).Test(), ShortcutOn("mp3end") };
         }
 
@@ -209,16 +210,21 @@ namespace Ts3Fixes
             MeMusicLook();
             // Stop pressed before that minute is over, then a new song. Called by itself first: while the game thinks that the song plays, Stop would wait here.
             bool early = false, starts = restF != 0;
+            string load = "restarted " + (MeNumber(d) != 0 && MeNumber(d) != rest) + "/" + (MeNumber(f) != 0 && MeNumber(f) != restF) + ", noted " + sMeLate.Count;
             MeGiveUp(f);
+            load += ", let go " + !f.IsPlaying();
             if (!f.IsPlaying())
             {
                 f.StopMusic();
                 bool gone = sMeSong.GetValue(f) == null;
                 MePlayNow(f, false, true);
+                load += ", stopped " + gone + ", song made " + (sMeSong.GetValue(f) != null) + ", sounds " + (MeNumber(f) != 0);
                 early = gone && f.IsPlaying() && !object.ReferenceEquals(sMeSong.GetValue(f), oldF);
             }
             old = sMeSong.GetValue(d);
             MeMusicLate();
+            load += "; a minute later noted " + sMeLate.Count + ", song new " + !object.ReferenceEquals(sMeSong.GetValue(d), old) + ", sounds " + (MeNumber(d) != 0) + ", plays " + sMeOn.GetValue(d) + ", songs known " + Jukebox.SongData.sAllSongs.Count;
+            DiagLine("mp3end after a load: " + load);
             bool next = d.IsPlaying() && !object.ReferenceEquals(sMeSong.GetValue(d), old);
             MeAway(d, me, rest);
             MeAway(f, me, restF);
