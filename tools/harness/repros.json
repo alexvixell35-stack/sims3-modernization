@@ -316926,6 +316926,831 @@
     }
   },
   {
+    "id": "pizzakept-force",
+    "bug": "a pizza box taken on a trip or packed in a move can no longer be eaten and never spoils (docs/12717)",
+    "fix": "ts3fixes MoveKept.cs: pizzakept (default on, EA bug fix), docs/12717",
+    "save": "any world",
+    "note": "Any world. The check makes its own boxes. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A leftover box with half its slices goes through the game's export and import, then the family's fridge is asked whether it takes it, a slice is taken with the game's own call, the spoil alarm's method is called, and it travels again. Another box has no cooking process, as one broken before the fix, and starts up as on a load. off: full, not for the fridge, no slice, never spoils, BROKEN. on: 4 slices left, everything works, both boxes can be eaten, FIXED.",
+    "switches": [
+      "pizzakept"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pizzakept": false
+        },
+        "mustMatch": "\"pizzakept\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PizzaKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PizzaKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pizzakept": true
+        },
+        "mustMatch": "\"pizzakept\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PizzaKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PizzaKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pizzakept": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "pizzakept force (switch off): 4 slices of 8 eaten, leftover: after a trip slices left 8, quality and leftover kept False, the fridge takes it False, a slice can be taken False, that slice after a trip False, the box spoils False, spoiled after the next trip False; a box broken before, after a load: can be eaten False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pizzakept force (switch on): 4 slices of 8 eaten, leftover: after a trip slices left 4, quality and leftover kept True, the fridge takes it True, a slice can be taken True, that slice after a trip True, the box spoils True, spoiled after the next trip True; a box broken before, after a load: can be eaten True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pizzakept result (switch off): would 123540=1, done 123541=0, errors 123542=0"
+        ],
+        "noMatch": [
+          "pizzakept result (switch off): would 123540=0, done 123541=0, errors 123542=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "pizzakept force (switch on): 4 slices of 8 eaten, leftover: after a trip slices left 4, quality and leftover kept True, the fridge takes it True, a slice can be taken True, that slice after a trip True, the box spoils True, spoiled after the next trip True; a box broken before, after a load: can be eaten True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pizzakept force (switch on): 4 slices of 8 eaten, leftover: after a trip slices left 4, quality and leftover kept True, the fridge takes it True, a slice can be taken True, that slice after a trip True, the box spoils True, spoiled after the next trip True; a box broken before, after a load: can be eaten True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "pizzakept result (switch on): would 123540=0, done 123541=1, errors 123542=0"
+        ],
+        "noMatch": [
+          "pizzakept result (switch on): would 123540=0, done 123541=1, errors 123542=2",
+          "pizzakept result (switch on): would 123540=0, done 123541=0, errors 123542=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "schoolkept-force",
+    "bug": "a boarding school graduate is none any more after a move to another town or out of the library (docs/12717)",
+    "fix": "ts3fixes MoveKept.cs: schoolkept (default on, EA bug fix), docs/12717",
+    "save": "any world",
+    "note": "Generations (EP4) installed. The check makes its own Sim. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A graduate of two boarding schools goes through the game's export and import with a new id. off: only the name of the school is there, no better start in a career, BROKEN. on: both schools and the start at level 2, nobody enrolled, FIXED.",
+    "switches": [
+      "schoolkept"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolkept": false
+        },
+        "mustMatch": "\"schoolkept\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolkept": true
+        },
+        "mustMatch": "\"schoolkept\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolkept": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "schoolkept force (switch off): graduate of Prep and Military, career start at home 2; the copy: Prep False, Military False, career start 0, enrolled False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "schoolkept force (switch on): graduate of Prep and Military, career start at home 2; the copy: Prep True, Military True, career start 2, enrolled False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "schoolkept result (switch off): would 123550=1, done 123551=0, errors 123552=0"
+        ],
+        "noMatch": [
+          "schoolkept result (switch off): would 123550=0, done 123551=0, errors 123552=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "schoolkept force (switch on): graduate of Prep and Military, career start at home 2; the copy: Prep True, Military True, career start 2, enrolled False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "schoolkept force (switch on): graduate of Prep and Military, career start at home 2; the copy: Prep True, Military True, career start 2, enrolled False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "schoolkept result (switch on): would 123550=0, done 123551=1, errors 123552=0"
+        ],
+        "noMatch": [
+          "schoolkept result (switch on): would 123550=0, done 123551=1, errors 123552=2",
+          "schoolkept result (switch on): would 123550=0, done 123551=0, errors 123552=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "friendkept-force",
+    "bug": "a living imaginary friend gets random new traits in a move, and his doll loses its owner in a merge (docs/12717)",
+    "fix": "ts3fixes MoveKept.cs: friendkept (default on, EA bug fix), docs/12717",
+    "save": "any world",
+    "note": "Generations (EP4) installed. The check makes two children, a carrier, two dolls and the friend, and takes them away again. The selected Sim stands where another Sim has room. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The doll of a living friend goes through the game's export and import as in a move, then through a stored pocket in the order of a merge: first PostImport, then the pockets. off: other traits, and the doll belongs to the old child, BROKEN. on: the same traits both times, and the new child owns it, FIXED.",
+    "switches": [
+      "friendkept"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendkept": false
+        },
+        "mustMatch": "\"friendkept\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendkept": true
+        },
+        "mustMatch": "\"friendkept\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendkept": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "friendkept force (switch off): the friend's traits all kept in a move False; in a merge the doll finds its new owner False and the friend keeps his traits False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "friendkept force (switch on): the friend's traits all kept in a move True; in a merge the doll finds its new owner True and the friend keeps his traits True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "friendkept result (switch off): would 123560=1, done 123561=0, errors 123562=0"
+        ],
+        "noMatch": [
+          "friendkept result (switch off): would 123560=0, done 123561=0, errors 123562=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "friendkept force (switch on): the friend's traits all kept in a move True; in a merge the doll finds its new owner True and the friend keeps his traits True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "friendkept force (switch on): the friend's traits all kept in a move True; in a merge the doll finds its new owner True and the friend keeps his traits True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "friendkept result (switch on): would 123560=0, done 123561=1, errors 123562=0"
+        ],
+        "noMatch": [
+          "friendkept result (switch on): would 123560=0, done 123561=1, errors 123562=2",
+          "friendkept result (switch on): would 123560=0, done 123561=0, errors 123562=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ringcolour-force",
+    "bug": "the Giant Ring of Fire loses the colour of its flames on a trip (docs/12717)",
+    "fix": "ts3fixes MoveKept.cs: ringcolour (default on, EA bug fix), docs/12717",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. The check makes its own rings from the catalogue entry. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A blue ring and a plain one go through the game's export and import, the blue one also into a copy, as for a thief. off: all plain, BROKEN. on: blue, plain and blue, FIXED.",
+    "switches": [
+      "ringcolour"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringcolour": false
+        },
+        "mustMatch": "\"ringcolour\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingColourCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingColourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringcolour": true
+        },
+        "mustMatch": "\"ringcolour\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingColourCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingColourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ringcolour": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "ringcolour force (switch off): a blue ring after a trip Normal, a plain one Normal, a copy of the blue one Normal; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "ringcolour force (switch on): a blue ring after a trip Blue, a plain one Normal, a copy of the blue one Blue; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ringcolour result (switch off): would 123570=1, done 123571=0, errors 123572=0"
+        ],
+        "noMatch": [
+          "ringcolour result (switch off): would 123570=0, done 123571=0, errors 123572=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "ringcolour force (switch on): a blue ring after a trip Blue, a plain one Normal, a copy of the blue one Blue; verdict: FIXED"
+        ],
+        "noMatch": [
+          "ringcolour force (switch on): a blue ring after a trip Blue, a plain one Normal, a copy of the blue one Blue; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "ringcolour result (switch on): would 123570=0, done 123571=1, errors 123572=0"
+        ],
+        "noMatch": [
+          "ringcolour result (switch on): would 123570=0, done 123571=1, errors 123572=2",
+          "ringcolour result (switch on): would 123570=0, done 123571=0, errors 123572=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nanitemade-force",
+    "bug": "a self-made nanite is called wild after a trip (docs/12717)",
+    "fix": "ts3fixes MoveKept.cs: nanitemade (default on, EA bug fix), docs/12717",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. The check makes its own nanites. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A self-made nanite and a wild one go through the game's export and import. off: both wild, BROKEN. on: self-made and wild, FIXED.",
+    "switches": [
+      "nanitemade"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitemade": false
+        },
+        "mustMatch": "\"nanitemade\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NaniteMadeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NaniteMadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitemade": true
+        },
+        "mustMatch": "\"nanitemade\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NaniteMadeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NaniteMadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitemade": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "nanitemade force (switch off): a self-made nanite after a trip: self-made False; a wild one: self-made False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "nanitemade force (switch on): a self-made nanite after a trip: self-made True; a wild one: self-made False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nanitemade result (switch off): would 123580=1, done 123581=0, errors 123582=0"
+        ],
+        "noMatch": [
+          "nanitemade result (switch off): would 123580=0, done 123581=0, errors 123582=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "nanitemade force (switch on): a self-made nanite after a trip: self-made True; a wild one: self-made False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "nanitemade force (switch on): a self-made nanite after a trip: self-made True; a wild one: self-made False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "nanitemade result (switch on): would 123580=0, done 123581=1, errors 123582=0"
+        ],
+        "noMatch": [
+          "nanitemade result (switch on): would 123580=0, done 123581=1, errors 123582=2",
+          "nanitemade result (switch on): would 123580=0, done 123581=0, errors 123582=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

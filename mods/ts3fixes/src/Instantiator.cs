@@ -1457,6 +1457,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kPizzaKept = true;  // ON by default (EA bug fix); pizzakept (docs/12717): a pizza box taken on a trip or a move can be eaten and spoils; one broken before is mended at the load or the next trip
+        [Tunable] public static bool kSchoolKept = true;  // ON by default (EA bug fix); schoolkept (docs/12717): a boarding school graduate is still one after a move to another town or out of the library
+        [Tunable] public static bool kFriendKept = true;  // ON by default (EA bug fix); friendkept (docs/12717): a living imaginary friend keeps his traits in a move, and the doll finds its owner in a merge
+        [Tunable] public static bool kRingColour = true;  // ON by default (EA bug fix); ringcolour (docs/12717): the Giant Ring of Fire keeps the colour of its flames in a pocket on a trip
+        [Tunable] public static bool kNaniteMade = true;  // ON by default (EA bug fix); nanitemade (docs/12717): a self-made nanite is still self-made after a trip
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
