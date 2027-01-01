@@ -45,7 +45,7 @@ namespace Ts3Fixes
         static void ApplyMoonOptions()
         {
             bool weather = ShortcutOn("optionsweatherkeep"), moonLock = ShortcutOn("moonlockapply");
-            if (weather || moonLock)
+            if (weather || moonLock || ShortcutOn("moonoption"))
             {
                 string missing = sMoNew == null || sMoOld == null || sMoFixed == null || sMoPhase == null ? "OptionsDialog season data" : "";
                 FieldInfo[] fields = new FieldInfo[kMoSeason.Length];
@@ -54,7 +54,7 @@ namespace Ts3Fixes
                     fields[i] = sMoData.GetField(kMoSeason[i], kMoAll);
                     if (fields[i] == null) missing = "SeasonData." + kMoSeason[i];
                 }
-                if (missing.Length > 0) AppliedLog().Add("optionsweatherkeep, moonlockapply: not found: " + missing);
+                if (missing.Length > 0) AppliedLog().Add("optionsweatherkeep, moonlockapply, moonoption: not found: " + missing);
                 else
                 {
                     sMoFields = fields;
@@ -89,6 +89,13 @@ namespace Ts3Fixes
         public class MoApplyHook
         {
             public void SeasonHook()
+            {
+                SeasonHook_v037();
+                SgoMoonChosen();  // moonoption (SeasonsGo.cs, docs/12710)
+            }
+
+            // SeasonHook as released in v0.3.7. Frozen.
+            public void SeasonHook_v037()
             {
                 bool keep = false, set = false;
                 int phase = 0;

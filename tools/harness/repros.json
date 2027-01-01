@@ -316926,6 +316926,501 @@
     }
   },
   {
+    "id": "seasonoptions-force",
+    "bug": "seasons switched off at home are on again at university (docs/12710)",
+    "fix": "ts3fixes SeasonsGo.cs: seasonoptions (default on, EA bug fix), docs/12710",
+    "save": "any world",
+    "note": "Seasons (EP8) installed, a town with seasons, no trip under way, no other town open in Edit Town. Summer, winter and snow are on in the computer's options. Source SeasonsGo.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A stand-in home has winter and snow switched off and a longer summer, then the seasons are closed and made anew as on a first trip. off: winter and snow are on and summer has the old length, BROKEN. on: as at home, FIXED. Both arms: the other town begins with its own season, and a change made there is there on the next visit. Then a new stand-in home is left for two towns in Edit Town, one after the other: off 0 of 3 settings of home in both, on 3 of 3, though winter was changed in the first. After the main menu another game gets nothing of it, 0 of 3 in both arms.",
+    "switches": [
+      "seasonoptions"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonoptions": false
+        },
+        "mustMatch": "\"seasonoptions\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonOptionsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonOptionsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonoptions": true
+        },
+        "mustMatch": "\"seasonoptions\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonOptionsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonOptionsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonoptions": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "seasonoptions force (switch off): first visit: winter on True, summer as long as at home False, snow on True; begins in its own season True; changed there and kept on the next visit True; opened in Edit Town: settings of home 0 of 3, in the next town 0 of 3; noted until the main menu True, in another game after it 0 of 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "seasonoptions force (switch on): first visit: winter on False, summer as long as at home True, snow on False; begins in its own season True; changed there and kept on the next visit True; opened in Edit Town: settings of home 3 of 3, in the next town 3 of 3; noted until the main menu True, in another game after it 0 of 3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seasonoptions result (switch off): would 123300=1, done 123301=0, errors 123302=0"
+        ],
+        "noMatch": [
+          "seasonoptions result (switch off): would 123300=0, done 123301=0, errors 123302=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "seasonoptions force (switch on): first visit: winter on False, summer as long as at home True, snow on False; begins in its own season True; changed there and kept on the next visit True; opened in Edit Town: settings of home 3 of 3, in the next town 3 of 3; noted until the main menu True, in another game after it 0 of 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "seasonoptions force (switch on): first visit: winter on False, summer as long as at home True, snow on False; begins in its own season True; changed there and kept on the next visit True; opened in Edit Town: settings of home 3 of 3, in the next town 3 of 3; noted until the main menu True, in another game after it 0 of 3; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "seasonoptions result (switch on): would 123300=0, done 123301=1, errors 123302=0"
+        ],
+        "noMatch": [
+          "seasonoptions result (switch on): would 123300=0, done 123301=1, errors 123302=2",
+          "seasonoptions result (switch on): would 123300=0, done 123301=0, errors 123302=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seasonreturn-force",
+    "bug": "back at university the season jumps days ahead (docs/12710)",
+    "fix": "ts3fixes SeasonsGo.cs: seasonreturn (default on, EA bug fix), docs/12710",
+    "save": "any world",
+    "note": "Seasons (EP8) installed, a town with seasons. Source SeasonsGo.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A stand-in season is two days into a fall of seven. The clock skips four days as on return to a university town, and the season's first update runs. off: 0.86 of the season is gone, BROKEN. on: still 0.29, FIXED. The days left are the same in both arms.",
+    "switches": [
+      "seasonreturn"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonreturn": false
+        },
+        "mustMatch": "\"seasonreturn\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonReturnCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonreturn": true
+        },
+        "mustMatch": "\"seasonreturn\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonReturnCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonreturn": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "seasonreturn force (switch off): fall, 4 days skipped, days left as before True; part of the season gone 0.29, on return 0.86; its day moved on by 4; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "seasonreturn force (switch on): fall, 4 days skipped, days left as before True; part of the season gone 0.29, on return 0.29; its day moved on by 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seasonreturn result (switch off): would 123310=1, done 123311=0, errors 123312=0"
+        ],
+        "noMatch": [
+          "seasonreturn result (switch off): would 123310=0, done 123311=0, errors 123312=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "seasonreturn force (switch on): fall, 4 days skipped, days left as before True; part of the season gone 0.29, on return 0.29; its day moved on by 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "seasonreturn force (switch on): fall, 4 days skipped, days left as before True; part of the season gone 0.29, on return 0.29; its day moved on by 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "seasonreturn result (switch on): would 123310=0, done 123311=1, errors 123312=0"
+        ],
+        "noMatch": [
+          "seasonreturn result (switch on): would 123310=0, done 123311=1, errors 123312=2",
+          "seasonreturn result (switch on): would 123310=0, done 123311=0, errors 123312=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moonoption-force",
+    "bug": "the night of a moon fixed on full goes on after another fixed phase was chosen (docs/12710)",
+    "fix": "ts3fixes SeasonsGo.cs: moonoption (default on, EA bug fix), docs/12710",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed, a Sim is selected. Source SeasonsGo.cs, hook in MoonOptions.cs. Only for a moon fixed on full and in force: the step holds it there with World.ForceLunarPhase, as the game does when it loads with that option. With the normal cycle a new phase shows the next morning only, and the switch does nothing. The moon options are put back. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The moon is fixed on full, in force at once, and its night begun. The moon page is applied without a change: the night goes on. Then with fixed phase 4, which shows at once. off: it goes on, BROKEN. on: it is over, FIXED.",
+    "switches": [
+      "moonoption"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonoption": false
+        },
+        "mustMatch": "\"moonoption\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonOptionCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonOptionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonoption": true
+        },
+        "mustMatch": "\"moonoption\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonOptionCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonOptionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moonoption": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "moonoption force (switch off): moon fixed on full and in force True, its night begun True; OK without a change, goes on True; fixed phase 4 chosen and there at once True, goes on True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "moonoption force (switch on): moon fixed on full and in force True, its night begun True; OK without a change, goes on True; fixed phase 4 chosen and there at once True, goes on False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moonoption result (switch off): would 123320=1, done 123321=0, errors 123322=0"
+        ],
+        "noMatch": [
+          "moonoption result (switch off): would 123320=0, done 123321=0, errors 123322=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "moonoption force (switch on): moon fixed on full and in force True, its night begun True; OK without a change, goes on True; fixed phase 4 chosen and there at once True, goes on False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "moonoption force (switch on): moon fixed on full and in force True, its night begun True; OK without a change, goes on True; fixed phase 4 chosen and there at once True, goes on False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "moonoption result (switch on): would 123320=0, done 123321=1, errors 123322=0"
+        ],
+        "noMatch": [
+          "moonoption result (switch on): would 123320=0, done 123321=1, errors 123322=2",
+          "moonoption result (switch on): would 123320=0, done 123321=0, errors 123322=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

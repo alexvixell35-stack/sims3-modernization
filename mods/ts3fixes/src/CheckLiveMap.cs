@@ -675,6 +675,7 @@ namespace Ts3Fixes
                 case "moondiallistener": return EpLive(typeof(BMdlHook), 1, "sMdlListener", sMdlListener, null);
                 case "moonendclean": return EpJoin(EpJoin(EpLive(typeof(FnBiteHook), 0), EpLive(typeof(FnEndHook), 0, "sFnAlarm", sFnAlarm, null, "sFnAlarm", sFnAlarm, "static", "sFnZombies", sFnZombies, null, "sFnZombies", sFnZombies, "static")), EpLive(typeof(FnStartHook), 0, "sFnAlarm", sFnAlarm, null, "sFnAlarm", sFnAlarm, "static", "sFnLightDelay", sFnLightDelay, typeof(float), "sFnLightDelay", sFnLightDelay, "static"));
                 case "moonlockapply": return EpJoin(EpJoin(EpLive(typeof(MoApplyHook), 0, "sMoNew", sMoNew, null, "sMoOld", sMoOld, null, "sMoPhase", sMoPhase, typeof(int), "sMoFixed", sMoFixed, typeof(bool)), EpLive(typeof(MoTipHook), 0, "sMoLast", sMoLast, typeof(uint), "sMoIcon", sMoIcon, null)), EpLive(typeof(MoWeatherHook), 0));
+                case "moonoption": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MoApplyHook), 0, "sMoNew", sMoNew, null, "sMoOld", sMoOld, null, "sMoPhase", sMoPhase, typeof(int), "sMoFixed", sMoFixed, typeof(bool)), EpLive(typeof(MoTipHook), 0, "sMoLast", sMoLast, typeof(uint), "sMoIcon", sMoIcon, null)), EpLive(typeof(MoWeatherHook), 0)), EpLive(typeof(SgoLeaveHook), 0, "sSgoInst", sSgoInst, null, "sSgoInst", sSgoInst, "static"));
                 case "moonriselistener": return EpJoin(EpLive(typeof(BMrFairyHook), 1), EpLive(typeof(BMrWolfHook), 1));
                 case "moontooltip": return EpJoin(EpJoin(EpLive(typeof(MoApplyHook), 0, "sMoNew", sMoNew, null, "sMoOld", sMoOld, null, "sMoPhase", sMoPhase, typeof(int), "sMoFixed", sMoFixed, typeof(bool)), EpLive(typeof(MoTipHook), 0, "sMoLast", sMoLast, typeof(uint), "sMoIcon", sMoIcon, null)), EpLive(typeof(MoWeatherHook), 0));
                 case "mopclaim": return EpJoin(EpLive(typeof(McPickHook), 1), EpLive(typeof(McRunHook), 1));
@@ -980,6 +981,8 @@ namespace Ts3Fixes
                 case "seasonimpostercold": return EpLive(typeof(SeasonImposterHook), 1);
                 case "seasonlistener": return EpJoin(EpLive(typeof(SllAutHook), 2, "sSllMotivesListener", sSllMotivesListener, null), EpLive(typeof(SllMotHook), 1));
                 case "seasonmarkercache": return EpLive(typeof(SeasonMarkerHook), 0);
+                case "seasonoptions": return EpJoin(EpLive(typeof(SgoArriveHook), 0), EpLive(typeof(SgoLeaveHook), 0, "sSgoInst", sSgoInst, null, "sSgoInst", sSgoInst, "static"));
+                case "seasonreturn": return EpJoin(EpLive(typeof(SgoClockHook), 0, "sSgoInst", sSgoInst, null, "sSgoInst", sSgoInst, "static"), EpLive(typeof(SgoLeaveHook), 0, "sSgoInst", sSgoInst, null, "sSgoInst", sSgoInst, "static"));
                 case "seatclash": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));

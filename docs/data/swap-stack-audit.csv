@@ -778,6 +778,10 @@ SfxBallHook.HitHook,SnowWaterFight.SnowWaterFightThrow,DetermineHitChance,Season
 SfxIoHook.IoHook,HealthManager,OnSimInsideOutside,SeasonFix1214.cs,IoOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacHook.BringHook,VaccinationSessionSituation,BringRandomSimsToSession,SeasonFix1214.cs,BringOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacRouteHook.RouteHook,Lot,RouteRandomNPCSimsHere,SeasonFix1214.cs,RouteOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
+SgoLeaveHook.ShutdownHook,SeasonsManager,Shutdown,SeasonsGo.cs,ShutdownOrig,yes,SeasonsManager::Shutdown > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,SeasonsGo,"keep, stub remap (SavedStacks.cs)"
+SgoLeaveHook.BeforeHook,SeasonsManager,PreWorldStartup,SeasonsGo.cs,BeforeOrig,no,no path to a yield in 1 overload(s),SeasonsGo,keep
+SgoArriveHook.StartupHook,SeasonsManager,OnStartup,SeasonsGo.cs,StartupOrig,yes,SeasonsManager::OnStartup > Simulator::AddObject > .. 5 .. > SACS::SACS_AcquireDriverImpl,SeasonsGo,"keep, stub remap (SavedStacks.cs)"
+SgoClockHook.AdjustHook,SeasonsManager,AdjustSeasonTimeValues,SeasonsGo.cs,AdjustOrig,no,no path to a yield in 1 overload(s),SeasonsGo,keep
 SvfLectureHook.InitHook,PoliceSituation.LectureSim,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfMaidHook.NeedsHook,Maid,NeedsAssignment,ServiceFix.cs,NeedsOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfQuitHook.InitHook,MaidSituation.QuitCauseOfBonehilda,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
