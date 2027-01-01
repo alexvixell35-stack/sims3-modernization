@@ -316926,6 +316926,2175 @@
     }
   },
   {
+    "id": "toystay-force",
+    "bug": "a hacky sack goes home with a guest who played with it, and a pet stone is destroyed (docs/12677)",
+    "fix": "ts3fixes HomeThings.cs: toystay (default on, EA bug fix), docs/12677",
+    "save": "any world",
+    "note": "University Life (EP9) for the hacky sack and Pets (EP5) for the pet stone, whose class takes the looks of the hacky sack here. The selected Sim is on its home lot with free ground. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three guests play, one with a pet stone and two with a hacky sack. Two are stopped, the third is reset in mid-game. off: the first sack is in her pocket, the stone is gone and the third guest's sack is no longer the household's, BROKEN. on: all three lie on the home lot and are the household's, FIXED.",
+    "switches": [
+      "toystay"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HackySack",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 300,
+        "setup": true,
+        "note": "a hacky sack on the home lot, for its looks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toystay": false
+        },
+        "mustMatch": "\"toystay\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "all begin True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ToyStayCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toystay": true
+        },
+        "mustMatch": "\"toystay\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "all begin True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ToyStayCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toystay": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "toystay look (switch off): all played, then the hacky sack is in her pocket, the pet stone is gone, the sack of the guest who was reset is still the household's False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "toystay look (switch on): all played, then the hacky sack is on the home lot, the pet stone is on the home lot, the sack of the guest who was reset is still the household's True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toystay result (switch off): would 121960=1, done 121961=0, errors 121962=0"
+        ],
+        "noMatch": [
+          "toystay result (switch off): would 121960=0, done 121961=0, errors 121962=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "toystay look (switch on): all played, then the hacky sack is on the home lot, the pet stone is on the home lot, the sack of the guest who was reset is still the household's True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "toystay look (switch on): all played, then the hacky sack is on the home lot, the pet stone is on the home lot, the sack of the guest who was reset is still the household's True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "toystay result (switch on): would 121960=0, done 121961=1, errors 121962=0"
+        ],
+        "noMatch": [
+          "toystay result (switch on): would 121960=0, done 121961=1, errors 121962=2",
+          "toystay result (switch on): would 121960=0, done 121961=0, errors 121962=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "toystay make (switch off): ready True"
+        ],
+        "noMatch": [
+          "toystay make (switch off): not found"
+        ]
+      },
+      "all begin True": {
+        "match": [
+          "toystay start (switch off): all begin True"
+        ],
+        "noMatch": [
+          "toystay start (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "toystay clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "toystay clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sellsculpture-force",
+    "bug": "a sculpture is sold although the walk to it was cancelled or failed (docs/12677)",
+    "fix": "ts3fixes HomeThings.cs: sellsculpture (default on, EA bug fix), docs/12677",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed. The selected Sim is on its home lot with room for a sculpting station. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The selected Sim sells one piece at a free station, then gets the order again while another Sim uses the station, where the walk ends with no. off: sold all the same, BROKEN. on: the piece stays and no money comes, FIXED. The first sale works in both arms.",
+    "switches": [
+      "sellsculpture"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SculptingStation",
+          "free": true,
+          "near": "home",
+          "must_place": true,
+          "name": "sculpt"
+        },
+        "waitS": 4,
+        "timeoutS": 300,
+        "setup": true,
+        "note": "a sculpting station on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellsculpture": false
+        },
+        "mustMatch": "\"sellsculpture\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellsculpture": true
+        },
+        "mustMatch": "\"sellsculpture\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellSculptureCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellsculpture": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "sellsculpture look (switch off): first piece sold; the walk for the second failed: the piece is there False, money came True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "sellsculpture look (switch on): first piece sold; the walk for the second failed: the piece is there True, money came False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sellsculpture result (switch off): would 121970=1, done 121971=0, errors 121972=0"
+        ],
+        "noMatch": [
+          "sellsculpture result (switch off): would 121970=0, done 121971=0, errors 121972=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "sellsculpture look (switch on): first piece sold; the walk for the second failed: the piece is there True, money came False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sellsculpture look (switch on): first piece sold; the walk for the second failed: the piece is there True, money came False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "sellsculpture result (switch on): would 121970=0, done 121971=1, errors 121972=0"
+        ],
+        "noMatch": [
+          "sellsculpture result (switch on): would 121970=0, done 121971=1, errors 121972=2",
+          "sellsculpture result (switch on): would 121970=0, done 121971=0, errors 121972=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "sellsculpture make (switch off): ready True"
+        ],
+        "noMatch": [
+          "sellsculpture make (switch off): not found"
+        ]
+      },
+      "order taken True": {
+        "match": [
+          "sellsculpture start (switch off): order taken True"
+        ],
+        "noMatch": [
+          "sellsculpture start (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "sellsculpture clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "sellsculpture clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nectartaste-force",
+    "bug": "a townie who tastes nectar from a rack has no bottle and drinks nothing (docs/12677)",
+    "fix": "ts3fixes HomeThings.cs: nectartaste (default on, EA bug fix), docs/12677",
+    "save": "any world",
+    "note": "World Adventures (EP1) installed. The selected Sim is on its home lot with room for a nectar rack. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A townie gets the order to taste from a rack with one bottle. off: nothing is poured, BROKEN. on: the glasses are there, no bottle is left with her, and the rack still has its own, FIXED.",
+    "switches": [
+      "nectartaste"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "NectarRackCheap",
+          "free": true,
+          "near": "home",
+          "must_place": true,
+          "max_tries": 4000
+        },
+        "waitS": 4,
+        "timeoutS": 300,
+        "setup": true,
+        "note": "a nectar rack on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectartaste": false
+        },
+        "mustMatch": "\"nectartaste\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectartaste": true
+        },
+        "mustMatch": "\"nectartaste\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarTasteCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectartaste": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "nectartaste look (switch off): nectar poured False, a bottle left in her pocket False, bottles in the rack 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "nectartaste look (switch on): nectar poured True, a bottle left in her pocket False, bottles in the rack 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nectartaste result (switch off): would 121980=1, done 121981=0, errors 121982=0"
+        ],
+        "noMatch": [
+          "nectartaste result (switch off): would 121980=0, done 121981=0, errors 121982=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "nectartaste look (switch on): nectar poured True, a bottle left in her pocket False, bottles in the rack 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "nectartaste look (switch on): nectar poured True, a bottle left in her pocket False, bottles in the rack 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "nectartaste result (switch on): would 121980=0, done 121981=1, errors 121982=0"
+        ],
+        "noMatch": [
+          "nectartaste result (switch on): would 121980=0, done 121981=1, errors 121982=2",
+          "nectartaste result (switch on): would 121980=0, done 121981=0, errors 121982=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "nectartaste make (switch off): ready True"
+        ],
+        "noMatch": [
+          "nectartaste make (switch off): not found"
+        ]
+      },
+      "order taken True": {
+        "match": [
+          "nectartaste start (switch off): order taken True"
+        ],
+        "noMatch": [
+          "nectartaste start (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "nectartaste clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "nectartaste clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foodwaiter-force",
+    "bug": "an order to the waiter of a food synthesizer is lost when a machine without a waiter is drawn (docs/12677)",
+    "fix": "ts3fixes HomeThings.cs: foodwaiter (default on, EA bug fix), docs/12677",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. The selected Sim is on its home lot with room for two food synthesizers, and a dining table with a chair is somewhere in the world. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two machines, one with a waiter. The same order is given up to 24 times, until the first draw hits only the empty machine. off: that order is lost, BROKEN. on: it is drawn again and reaches the waiter, FIXED.",
+    "switches": [
+      "foodwaiter"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FutureFoodSynthesizer",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 300,
+        "setup": true,
+        "note": "the first food synthesizer on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FutureFoodSynthesizer",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 4,
+        "timeoutS": 300,
+        "setup": true,
+        "note": "the second food synthesizer on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodwaiter": false
+        },
+        "mustMatch": "\"foodwaiter\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "orders begin True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodwaiter": true
+        },
+        "mustMatch": "\"foodwaiter\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "orders begin True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodWaiterCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodwaiter": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "foodwaiter look (switch off): two machines, one waiter: an order lost True, drawn again and found False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "foodwaiter look (switch on): two machines, one waiter: an order lost False, drawn again and found True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foodwaiter result (switch off): would 121990=1, done 121991=0, errors 121992=0"
+        ],
+        "noMatch": [
+          "foodwaiter result (switch off): would 121990=0, done 121991=0, errors 121992=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "foodwaiter look (switch on): two machines, one waiter: an order lost False, drawn again and found True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "foodwaiter look (switch on): two machines, one waiter: an order lost False, drawn again and found True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "foodwaiter result (switch on): would 121990=0, done 121991=1, errors 121992=0"
+        ],
+        "noMatch": [
+          "foodwaiter result (switch on): would 121990=0, done 121991=1, errors 121992=2",
+          "foodwaiter result (switch on): would 121990=0, done 121991=0, errors 121992=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "foodwaiter make (switch off): ready True"
+        ],
+        "noMatch": [
+          "foodwaiter make (switch off): not found"
+        ]
+      },
+      "orders begin True": {
+        "match": [
+          "foodwaiter force (switch off): orders begin True"
+        ],
+        "noMatch": [
+          "foodwaiter force (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "foodwaiter clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "foodwaiter clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rideface-force",
+    "bug": "a rider starts a chat with the back to the other Sim (docs/12677)",
+    "fix": "ts3fixes HomeThings.cs: rideface (default on, EA bug fix), docs/12677",
+    "save": "any world",
+    "note": "Pets (EP5) installed. The selected Sim is on its home lot with free ground outside. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A rider gets the order to chat with a woman 4 metres behind the horse. off: they chat while she looks away, BROKEN. on: the horse has turned, FIXED.",
+    "switches": [
+      "rideface"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rideface": false
+        },
+        "mustMatch": "\"rideface\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "mount"
+          ]
+        },
+        "mustMatch": "she goes to the horse True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideFaceCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rideface": true
+        },
+        "mustMatch": "\"rideface\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "mount"
+          ]
+        },
+        "mustMatch": "she goes to the horse True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideFaceCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideFaceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rideface": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "rideface look (switch off): chat begun from 4 metres behind the horse, she faces the other woman False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rideface look (switch on): chat begun from 4 metres behind the horse, she faces the other woman True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rideface result (switch off): would 122000=1, done 122001=0, errors 122002=0"
+        ],
+        "noMatch": [
+          "rideface result (switch off): would 122000=0, done 122001=0, errors 122002=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "rideface look (switch on): chat begun from 4 metres behind the horse, she faces the other woman True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rideface look (switch on): chat begun from 4 metres behind the horse, she faces the other woman True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "rideface result (switch on): would 122000=0, done 122001=1, errors 122002=0"
+        ],
+        "noMatch": [
+          "rideface result (switch on): would 122000=0, done 122001=1, errors 122002=2",
+          "rideface result (switch on): would 122000=0, done 122001=0, errors 122002=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "rideface make (switch off): ready True"
+        ],
+        "noMatch": [
+          "rideface make (switch off): not found"
+        ]
+      },
+      "she goes to the horse True": {
+        "match": [
+          "rideface mount (switch off): she goes to the horse True"
+        ],
+        "noMatch": [
+          "rideface mount (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "rideface clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "rideface clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "shylook-force",
+    "bug": "a Shy Sim looks at no object in the room (docs/12677)",
+    "fix": "ts3fixes HomeThings.cs: shylook (default on, EA bug fix), docs/12677",
+    "save": "any world",
+    "note": "The selected Sim is on its home lot, and a room there has things to look at. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own number for every object in a room, for the same Sim without traits and with Shy. off: nothing is worth a look for the Shy Sim, BROKEN. on: the same numbers, FIXED.",
+    "switches": [
+      "shylook"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shylook": false
+        },
+        "mustMatch": "\"shylook\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shylook": true
+        },
+        "mustMatch": "\"shylook\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShyLookCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shylook": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "shylook force (switch off): things worth a look for a Sim without traits True, for a Shy Sim False, all of the same worth False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "shylook force (switch on): things worth a look for a Sim without traits True, for a Shy Sim True, all of the same worth True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shylook result (switch off): would 122010=1, done 122011=0, errors 122012=0"
+        ],
+        "noMatch": [
+          "shylook result (switch off): would 122010=0, done 122011=0, errors 122012=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "shylook force (switch on): things worth a look for a Sim without traits True, for a Shy Sim True, all of the same worth True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "shylook force (switch on): things worth a look for a Sim without traits True, for a Shy Sim True, all of the same worth True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "shylook result (switch on): would 122010=0, done 122011=1, errors 122012=0"
+        ],
+        "noMatch": [
+          "shylook result (switch on): would 122010=0, done 122011=1, errors 122012=2",
+          "shylook result (switch on): would 122010=0, done 122011=0, errors 122012=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "shylook make (switch off): ready True"
+        ],
+        "noMatch": [
+          "shylook make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "shylook clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "shylook clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

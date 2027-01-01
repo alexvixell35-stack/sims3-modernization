@@ -1457,6 +1457,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kToyStay = true;  // ON by default (EA bug fix); toystay (docs/12677): a hacky sack, ball or pet stone of the household is put back after a visitor played with it, ON
+        [Tunable] public static bool kSellSculpture = true;  // ON by default (EA bug fix); sellsculpture (docs/12677): Sell sculpture sells nothing when the walk was cancelled or failed or the piece is gone, ON
+        [Tunable] public static bool kNectarTaste = true;  // ON by default (EA bug fix); nectartaste (docs/12677): a townie who tastes nectar from a rack keeps the bottle until he has drunk, ON
+        [Tunable] public static bool kFoodWaiter = true;  // ON by default (EA bug fix); foodwaiter (docs/12677): an order to the waiter of a food synthesizer goes to a machine that has one, ON
+        [Tunable] public static bool kRideFace = true;  // ON by default (EA bug fix); rideface (docs/12677): a rider turns the horse to the other Sim before a chat, ON
+        [Tunable] public static bool kShyLook = true;  // ON by default (EA bug fix); shylook (docs/12677): Shy Sims glance at objects like everyone else, ON
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
