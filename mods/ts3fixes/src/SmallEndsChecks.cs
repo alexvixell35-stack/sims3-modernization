@@ -324,8 +324,12 @@ namespace Ts3Fixes
                 Skill riding = rider.SkillManager.AddElement(SkillNames.Riding);
                 if (riding == null) return "no riding skill; verdict: SETUP";
                 riding.ForceSkillLevelUp(6);
+                // No house is theirs: on their own they would leave as tourists do, in the middle of the test.
+                rider.Autonomy.IncrementAutonomyDisabled();
+                mount.Autonomy.IncrementAutonomyDisabled();
                 Relationship.Get(rider, mount, true).LTR.UpdateLiking(90f);
-                bool taken = rider.InteractionQueue.Add(Sim.Mount.Singleton.CreateInstance(mount, rider, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                sSmeMounts = 1;
+                bool taken = SmeMount(rider, mount);
                 SmeZero(kSmeCourse);
                 return taken ? "ready True" : "the order to mount was refused; verdict: SETUP";
             }
@@ -336,12 +340,33 @@ namespace Ts3Fixes
             return r;
         }
 
+        static int sSmeMounts;
+
+        static bool SmeMount(Sim rider, Sim mount)
+        {
+            return rider.InteractionQueue.Add(Sim.Mount.Singleton.CreateInstance(mount, rider, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+        }
+
         static string SmeCourseLook(Sim rider)
         {
             if (rider == null || rider.HasBeenDestroyed) return "the rider is gone; verdict: SETUP";
             if (sSmeStage == 0)
             {
-                if (!rider.IsInRidingPosture) return "waiting: not in the saddle, doing " + (rider.CurrentInteraction == null ? "nothing" : rider.CurrentInteraction.GetType().Name);
+                if (!rider.IsInRidingPosture)
+                {
+                    Sim mount = sSmePeople[1].CreatedSim;
+                    if (mount == null || mount.HasBeenDestroyed) return "the horse is gone; verdict: SETUP";
+                    string now = "not in the saddle, mounts ordered " + sSmeMounts + ", exit reason " + rider.ExitReason + ", she does " + (rider.CurrentInteraction == null ? "nothing" : rider.CurrentInteraction.GetType().Name)
+                        + ", the horse " + (mount.CurrentInteraction == null ? "nothing" : mount.CurrentInteraction.GetType().Name) + " " + (mount.Position - rider.Position).Length().ToString("0") + " m away";
+                    if (rider.InteractionQueue.Count > 0) return "waiting: " + now;
+                    // EA's Mount gives up when the two do not find together: closer, and once more
+                    if (sSmeMounts >= 6) return now + "; verdict: SETUP";
+                    sSmeMounts++;
+                    mount.InteractionQueue.CancelAllInteractions();
+                    GlobalFunctions.PlaceAtGoodLocation(rider, new World.FindGoodLocationParams(mount.Position), false);
+                    rider.RemoveExitReason(ExitReason.Default);
+                    return "waiting: " + now + ", told again " + SmeMount(rider, mount);
+                }
                 InteractionDefinition course = (InteractionDefinition)sSmeCourse.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
                 sSmeRide = course.CreateInstance(sSmeJump, rider, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 if (!rider.InteractionQueue.Add(sSmeRide)) return "the order to ride the course was refused; verdict: SETUP";
