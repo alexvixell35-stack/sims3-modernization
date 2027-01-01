@@ -318126,7 +318126,7 @@
             "make"
           ]
         },
-        "mustMatch": "state Running",
+        "mustMatch": "wash ordered True",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm set-up"
@@ -318223,7 +318223,7 @@
             "make"
           ]
         },
-        "mustMatch": "state Running",
+        "mustMatch": "wash ordered True",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm set-up"

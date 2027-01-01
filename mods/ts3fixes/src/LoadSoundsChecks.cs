@@ -243,6 +243,16 @@ namespace Ts3Fixes
             return "after its time: music still on " + on + "; verdict: " + (on ? "BROKEN" : "FIXED");
         }
 
+        static bool sLsWashLong;
+        static Sim sLsWashBy;
+
+        static void LsWashStart()
+        {
+            try { ((LsSimFn)Bind(typeof(LsSimFn), sLsWasher, typeof(WashingMachine).GetMethod("StartWashCycle", kInstAll)))(sLsWashBy); sLsAt = "started"; }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { sLsAt = "start failed: " + ex.GetType().Name; }
+        }
+
         static string LsWashStep(string what, Sim me)
         {
             if (what == "make")
@@ -252,8 +262,18 @@ namespace Ts3Fixes
                 if (sLsWasher == null) return "no free washing machine on the home lot";
                 // the second arm finds the wash of the first one still running
                 sLsAt = "start of the wash, state " + sLsWashState.GetValue(sLsWasher);
-                if (sLsWasher.IsUsable) ((LsSimFn)Bind(typeof(LsSimFn), sLsWasher, typeof(WashingMachine).GetMethod("StartWashCycle", kInstAll)))(me);
-                sLsAt = "alarms, state " + sLsWashState.GetValue(sLsWasher);
+                // started in a task of its own, as the game does: from here the chain of calls would be too deep for the script engine
+                if (sLsWasher.IsUsable) Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(new Sims3.Gameplay.Function(LsWashStart)));
+                sLsWashLong = false;
+                sLsWashBy = me;
+                return "wash ordered True";
+            }
+            if (sLsWasher == null) return "nothing was set up; verdict: SETUP";
+            string state = sLsWashState.GetValue(sLsWasher).ToString();
+            if (state != "Running") return "the wash has not begun, state " + state + ", " + sLsAt + "; verdict: SETUP";
+            if (!sLsWashLong)
+            {
+                sLsWashLong = true;
                 // a wash takes half an hour, too short for both arms: its end comes a day later, and it does not begin to shake
                 FieldInfo end = typeof(WashingMachine).GetField("mWashCycleAlarmHandle", kInstAll), shake = typeof(WashingMachine).GetField("mShakeViolentlyAlarmHandle", kInstAll);
                 AlarmTimerCallback stop = (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), sLsWasher, typeof(WashingMachine).GetMethod("StopWashCycle", kInstAll));
@@ -264,10 +284,8 @@ namespace Ts3Fixes
                 sLsWasher.AlarmWillYield(later);
                 end.SetValue(sLsWasher, later);
                 sLsAt = "end";
-                return "state " + sLsWashState.GetValue(sLsWasher);
+                return "the wash runs, its end is put off; verdict: SETUP";
             }
-            if (sLsWasher == null) return "nothing was set up; verdict: SETUP";
-            string state = sLsWashState.GetValue(sLsWasher).ToString();
             uint was = (uint)sLsWashSound.GetValue(sLsWasher);
             if (was == 0) return "the machine is not heard yet, state " + state + "; verdict: SETUP";
             // a load: the sound is gone, its number is still there
