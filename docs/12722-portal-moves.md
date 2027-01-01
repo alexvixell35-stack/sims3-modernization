@@ -1,6 +1,6 @@
 # 12722. The time portal after a move, and four more things lost or stuck (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PortalMoves.cs` and `PortalMovesChecks.cs`. No tuning file changes, no type of ours in a save. Five bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-02a). Sources `mods/ts3fixes/src/PortalMoves.cs` and `PortalMovesChecks.cs`. No tuning file changes, no type of ours in a save. Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -34,3 +34,17 @@ Not covered: the friend left behind in Oasis Landing stays there. A doll that wa
 ## Test
 
 `portalmoves-force`, `portfoliokept-force`, `robotbirthday-force`, `waxhair-force` and `dollfuture-force`, each in one command after test Sims are made. No world is left. The step of the move itself is asked directly, because the game's own would change the season; the step after a load is the game's. The parents' return runs with a neighbour's household and nobody to bring. Its stand-in for the vacation is marked as over, so that `vacreturnskip` does not end it. The doll goes through the game's own packing and unpacking, once more for a child who gets its new age only after the unpacking.
+
+## Result (2027-01-01, run multi-02a)
+
+Sunset Valley, simler90's core installed, in one game together with 10 other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `portalmoves` | No arrival of the portal is set up after a move, nor after a load in the new town | It is set up after the move and after the load. Not twice, not for a family that never moved, and not when a portal is in a chest, in a pocket or with a parent on vacation |
+| `portfoliokept` | A portfolio cut off from its job stays dead after a load and after the vacation | Works again both times |
+| `robotbirthday` | A birthday due in robot form is not ordered | It is ordered and the robot form is off. Another transformation stays, as before |
+| `waxhair` | A werewolf without body hair of her own counts as hairy | She does not. The test town had no Sim with real body hair, so that case had nothing to compare |
+| `dollfuture` | The doll belongs to nobody and the friend does not exist | Child, bond and friend are there. For a child who grew up on the trip a friend of the new age comes |
+
+Forced: the game's own steps of a move, a load, a vacation and a birthday were called with test Sims. No real move or trip was made.

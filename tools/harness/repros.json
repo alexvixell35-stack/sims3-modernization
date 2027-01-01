@@ -316930,7 +316930,7 @@
     "bug": "a family that moves to another town without the time portal never gets one there (docs/12722)",
     "fix": "ts3fixes PortalMoves.cs: portalmoves (default on, EA bug fix), docs/12722",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, any ordinary town, a teen or older Sim in the family. Portals already in town are left out of the count. Source PortalMoves.cs. Expected counts: off would 3 (the second load is counted again, as nothing was marked), on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, any ordinary town, a teen or older Sim in the family. Portals already in town are left out of the count. Source PortalMoves.cs. Expected counts: off would 3 (the second load is counted again, as nothing was marked), on done 2. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a).",
     "expect": "The steps of the game after a move and a load, with no portal, with one in the chest, with one in a pocket and with one a parent on vacation has. off: no arrival is set up, BROKEN. on: one after a move and one after a load, none the second time, FIXED. In both arms none for a family that never moved or has its portal along.",
     "switches": [
       "portalmoves"
@@ -317207,7 +317207,7 @@
     "bug": "a stylist's portfolio is dead after the free vacation of the parents (docs/12722)",
     "fix": "ts3fixes PortalMoves.cs: portfoliokept (default on, EA bug fix), docs/12722",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, a neighbour with a home, no free vacation running. Source PortalMoves.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, a neighbour with a home, no free vacation running. Source PortalMoves.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a).",
     "expect": "The game cuts the link of a test Sim with a Stylist career, twice; then its step after a load and its return of the parents run. off: never linked again, BROKEN. on: both times, FIXED.",
     "switches": [
       "portfoliokept"
@@ -317484,7 +317484,7 @@
     "bug": "a Sim in robot form never has a birthday (docs/12722)",
     "fix": "ts3fixes PortalMoves.cs: robotbirthday (default on, EA bug fix), docs/12722",
     "save": "any world",
-    "note": "Into the Future (EP11), and Supernatural (EP7) for the other transformation. Source PortalMoves.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11), and Supernatural (EP7) for the other transformation. Source PortalMoves.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a).",
     "expect": "The game's birthday step for a test Sim in robot form and for one in another transformation. off: no birthday and the form stays, BROKEN. on: the birthday is ordered and the form is off, FIXED. In both arms the other transformation stays and delays the birthday.",
     "switches": [
       "robotbirthday"
@@ -317761,7 +317761,7 @@
     "bug": "Get Waxed is always offered to a werewolf (docs/12722)",
     "fix": "ts3fixes PortalMoves.cs: waxhair (default on, EA bug fix), docs/12722",
     "save": "any world",
-    "note": "Supernatural (EP7) installed. Source PortalMoves.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) installed. Source PortalMoves.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a).",
     "expect": "The question of the game for Get Waxed, for a test Sim made a werewolf. off: she counts as hairy, BROKEN. on: she does not, FIXED. Sims in town with real body hair count as hairy in both arms.",
     "switches": [
       "waxhair"
@@ -318038,7 +318038,7 @@
     "bug": "an imaginary friend who came to life in Oasis Landing is gone at home and the doll belongs to nobody (docs/12722)",
     "fix": "ts3fixes PortalMoves.cs: dollfuture (default on, EA bug fix), docs/12722",
     "save": "any world",
-    "note": "Generations (EP4) installed, any ordinary town. Source PortalMoves.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, any ordinary town. Source PortalMoves.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a).",
     "expect": "A doll whose living friend does not exist in this town goes through the game's packing and unpacking. off: it belongs to nobody, BROKEN. on: child and bond are kept and the friend exists, FIXED. The same for a child who is still a toddler at the unpacking: the friend is made afterwards and is a child. In both arms a friend who lives here stays the same Sim.",
     "switches": [
       "dollfuture"
