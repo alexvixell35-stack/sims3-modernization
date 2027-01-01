@@ -330423,8 +330423,8 @@
     "bug": "OccultFrankenstein.OnAddition adds ImmuneToFire and OnRemoval never takes it away (docs/7202)",
     "fix": "ts3fixes SimBotFixes.cs: simbotcurefire (default on, EA bug fix), docs/7202",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: OccultGenie and OccultImaginaryFriend remove the same hidden trait. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61066 up). on: 'verdict: FIXED' (fixed 61067 up). errors 61068 = 0.",
+    "note": "Case trace: OccultGenie and OccultImaginaryFriend remove the same hidden trait. Built 2026-12-22 from code, not yet run in game. Op career (1 Jan 2027, not yet run in game), on arm only: the SimBot is a firefighter of the level whose reward is the same trait when he is cured. Off says nothing here: EA never takes the trait away.",
+    "expect": "off: 'verdict: BROKEN' (would 61066 up). on: 'verdict: FIXED' (fixed 61067 up). errors 61068 = 0. Career case, on: he stays fireproof, fixed and errors do not move (FIXED).",
     "switches": [
       "simbotcurefire"
     ],
@@ -330543,6 +330543,36 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a SimBot, made for the career case",
+        "max": 700,
+        "timeoutS": 60
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "career"
+        },
+        "waitS": 1,
+        "note": "on arm: simbotcurefire career case",
+        "max": 700,
+        "mustMatch": "simbotcurefire career case \\(switch on\\).*errors 0; verdict: FIXED",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: career case undone",
+        "max": 700
+      },
+      {
         "cmd": "patches",
         "args": {
           "simbotcurefire": true
@@ -330618,6 +330648,15 @@
           "simbotcurefire result (switch off): would 61066=1, fixed 61067=0, errors 61068=0",
           "simbotcurefire result (switch on): would 61066=1, fixed 61067=1, errors 61068=2",
           "simbotcurefire result (switch on): would 61066=1, fixed 61067=0, errors 61068=0"
+        ]
+      },
+      "simbotcurefire career case \\(switch on\\).*errors 0; verdict: FIXED": {
+        "match": [
+          "simbotcurefire career case (switch on): firefighter of level 9 (its reward is the immunity), immune before True, still a SimBot False, immune after the cure True, would 0, fixed 0, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "simbotcurefire career case (switch on): firefighter of level 9 (its reward is the immunity), immune before True, still a SimBot False, immune after the cure False, would 0, fixed 1, errors 0; verdict: BROKEN",
+          "simbotcurefire career case (switch on): firefighter of level 9 (its reward is the immunity), immune before True, still a SimBot False, immune after the cure True, would 0, fixed 0, errors 1; verdict: NOBUG"
         ]
       }
     }

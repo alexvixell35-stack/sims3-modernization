@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.HobbiesSkills.Inventing;
@@ -219,6 +220,31 @@ namespace Ts3Fixes
 
         // ---- simbotcurefire -------------------------------------------------------------------------------------------------
 
+        static readonly FieldInfo sSbReward = typeof(XpBasedCareerReward).GetField("Value", kSbAll);
+
+        // Did a career of this Sim, now or before, reach a level whose reward is this same hidden trait (firefighter)? EA gives it at the
+        // promotion only, never again, and keeps it when the Sim quits.
+        static bool SbFireCareer(SimDescription d)
+        {
+            CareerManager m = d.CareerManager;
+            if (m == null || sSbReward == null) return false;
+            if (SbFireReward(m.Occupation)) return true;
+            if (m.QuitCareers != null) foreach (Occupation o in m.QuitCareers.Values) if (SbFireReward(o)) return true;
+            return false;
+        }
+
+        static bool SbFireReward(Occupation o)
+        {
+            if (!(o is XpBasedCareer)) return false;
+            for (int l = Math.Max(o.Level, o.HighestLevelAchieved); l > 0; l--)
+            {
+                XpBasedCareerLevelStaticData s = o.GetLevelStaticDataForXpBasedCareer(l);
+                if (s == null || s.Rewards == null) continue;
+                foreach (XpBasedCareerReward r in s.Rewards) if ((string)sSbReward.GetValue(r) == "ImmuneToFire") return true;
+            }
+            return false;
+        }
+
         public class SbCureHook
         {
             public void CureHook(SimDescription simDes)
@@ -228,7 +254,7 @@ namespace Ts3Fixes
                 {
                     TraitManager t = simDes.TraitManager;
                     if (t == null || !t.HasElement(TraitNames.ImmuneToFire) || (simDes.CreatedByService != null && simDes.CreatedByService.ServiceType == ServiceType.Firefighter)
-                        || simDes.IsGenie || simDes.IsImaginaryFriend || !SbTry("simbotcurefire", kSbCure)) return;
+                        || simDes.IsGenie || simDes.IsImaginaryFriend || SbFireCareer(simDes) || !SbTry("simbotcurefire", kSbCure)) return;
                     t.RemoveElement(TraitNames.ImmuneToFire);  // as OccultGenie.OnRemoval
                     SbDone(!t.HasElement(TraitNames.ImmuneToFire), kSbCure);
                 }

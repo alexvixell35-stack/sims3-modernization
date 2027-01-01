@@ -5,6 +5,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
 using Sims3.Gameplay.ActorSystems;
@@ -73,6 +74,7 @@ namespace Ts3Agent
             if (!sSbfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 61080) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (sw == "simbotcurefire" && op == "career") { r["line"] = SbfqCareer(c); return r; }
             if (op == "trigger") { sSbfqBase = (int[])c.Clone(); SbfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sSbfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -154,6 +156,42 @@ namespace Ts3Agent
                 catch (NullReferenceException) { sSbfqBug = true; }
                 sSbfqWhat = "Repair on a SimBot that is awake throws " + sSbfqBug;
             }
+        }
+
+        // simbotcurefire for a firefighter: the SimBot gets EA's firefighter career at the level whose reward is the same hidden trait, and is
+        // cured. He has earned the trait, so it stays. A cured SimBot without a career (op trigger) is the control: he loses it.
+        static string SbfqCareer(int[] c)
+        {
+            Occupation fire = CareerManager.GetStaticOccupation(OccupationNames.Firefighter);
+            FieldInfo value = typeof(XpBasedCareerReward).GetField("Value", kSbfqAll), level = typeof(XpBasedCareer).GetField("mLevel", kSbfqAll), job = typeof(CareerManager).GetField("mJob", kSbfqAll);
+            if (fire == null || value == null || level == null || job == null) throw new McpException("setup: no firefighter career (Ambitions), or a field of EA's was not found");
+            int gives = 0;
+            for (int l = 1; l <= fire.HighestLevel && gives == 0; l++)
+            {
+                XpBasedCareerLevelStaticData d = fire.GetLevelStaticDataForXpBasedCareer(l);
+                if (d != null && d.Rewards != null) foreach (XpBasedCareerReward w in d.Rewards) if ((string)value.GetValue(w) == TraitNames.ImmuneToFire.ToString()) gives = l;
+            }
+            if (gives == 0) throw new McpException("setup: no firefighter level gives the immunity to fire");
+            CareerManager m = sSbfqDesc.CareerManager;
+            if (m == null || m.Occupation != null) throw new McpException("setup: the SimBot has no career manager, or a job already");
+            bool had = sSbfqDesc.TraitManager.HasElement(TraitNames.ImmuneToFire);
+            Occupation o = fire.Clone();
+            o.OwnerDescription = sSbfqDesc;
+            level.SetValue(o, gives);
+            bool keeps, bot;
+            int would = c[61066], fixd = c[61067], err = c[61068];
+            try
+            {
+                job.SetValue(m, o);
+                sSbfqDesc.OccultManager.RemoveOccultType(OccultTypes.Frankenstein);
+                keeps = sSbfqDesc.TraitManager.HasElement(TraitNames.ImmuneToFire);
+                bot = sSbfqDesc.IsFrankenstein;
+            }
+            finally { job.SetValue(m, null); }
+            would = c[61066] - would; fixd = c[61067] - fixd; err = c[61068] - err;  // an error inside the fix keeps the trait as well
+            bool? on = ModOn("simbotcurefire");
+            return "simbotcurefire career case (switch " + (on == false ? "off" : "on") + "): firefighter of level " + gives + " (its reward is the immunity), immune before " + had + ", still a SimBot " + bot + ", immune after the cure " + keeps
+                + ", would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + (!had || bot || on == false || err != 0 || keeps && (would != 0 || fixd != 0) ? "NOBUG" : keeps ? "FIXED" : "BROKEN");
         }
 
         static string SbfqRead(int part, out bool bug)
