@@ -128461,7 +128461,7 @@
     "bug": "A Sim our fix put on the closed side of a double bed cannot get out of bed any more once the game was saved and loaded while they lay there (docs/12697)",
     "fix": "ts3fixes WooHooSnap.cs, ShowerShare.cs: the way out is known again after a load (part of woohoosnap / woohoosnaphh, default on), docs/12697",
     "save": "Sunset Valley, a family on its home lot with a free double bed and a grown Sim at home",
-    "note": "Built 2027-01-01 from code, not yet run in game. There is no switch for the old behaviour: the step bedload first asks the game's own question with nobody remembered (closed: True), then runs the event of a finished load. No game is saved or loaded. The bookcase is a copy of one in town.",
+    "note": "Built 2027-01-01 from code, proven in game 2027-01-01 (solo-2414a and solo-2414c). There is no switch for the old behaviour: the step bedload first asks the game's own question with nobody remembered (closed: True), then runs the event of a finished load. No game is saved or loaded. The bookcase is a copy of one in town.",
     "expect": "The side is closed for the game and open for the Sim after the load, the Sim gets up and can walk in the bedroom: FIXED.",
     "switches": [
       "woohoosnap",
@@ -317127,7 +317127,7 @@
     "bug": "honey and beeswax are of normal quality after a trip or a move to another town, sea shells and bottles are worth nothing, and a message in a bottle has another text (docs/12697)",
     "fix": "ts3fixes TakenAlong.cs: honeykeeps (default on, EA bug fix), docs/12697",
     "save": "any world",
-    "note": "Supernatural (EP7) installed for honey; the bottles and the shells need Island Paradise (EP10). Source TakenAlong.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) installed for honey; the bottles and the shells need Island Paradise (EP10). Source TakenAlong.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2414a and solo-2414c).",
     "expect": "Perfect honey and beeswax, normal honey, a perfect apple, two bottles and a sea shell go through the game's own export and import. off: honey and wax arrive normal at a lower price, the bottles with another text, bottles and shell worth 0, BROKEN. on: all as they were, FIXED. Normal honey and the apple are unchanged in both arms.",
     "switches": [
       "honeykeeps"
@@ -317292,7 +317292,7 @@
     "bug": "the friendship with a parrot, macaw or cockatoo is gone after a move to another town (docs/12697)",
     "fix": "ts3fixes TakenAlong.cs: birdfriend (default on, EA bug fix), docs/12697",
     "save": "any world",
-    "note": "Pets (EP5) installed, two Sims of school age or older in the family. Source TakenAlong.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, two Sims of school age or older in the family. Source TakenAlong.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2414a and solo-2414c).",
     "expect": "A Sim with a liking of 60 for a cockatoo; the bird goes through the game's own export and import. off: 0 for the new Sim, BROKEN. on: 60, FIXED. A second copy in the same town stays at 0 in both arms.",
     "switches": [
       "birdfriend"

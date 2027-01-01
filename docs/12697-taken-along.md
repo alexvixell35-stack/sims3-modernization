@@ -1,6 +1,6 @@
 # 12697. What a trip or a move loses: the quality of honey, the friendship with a bird (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/TakenAlong.cs` and `TakenAlongChecks.cs`. No tuning file changes.
+Status: proven in game 2027-01-01 (forced run solo-2414a and solo-2414c). Sources `mods/ts3fixes/src/TakenAlong.cs` and `TakenAlongChecks.cs`. No tuning file changes.
 Two bugs of the game and a repair of our own `woohoosnap` / `blockeduse` (last section). Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -42,3 +42,15 @@ Not covered:
 Now the Sims who lie in a bed when a load ends are noted (`BuBedsLoaded`). When one gets up and its own side is closed, not by a Sim, it may leave, and it is remembered as after a snap, so it comes back into the room when its next route fails. A single bed changes sides by itself and is left to the game. No new switch: it goes with `woohoosnap`, `woohoosnaphh`, `blockeduse` and `blockedusehh`. Nothing is saved. It cannot know who closed the side: a Sim who was walled in on purpose while in a double bed also gets out after a load.
 
 Test: `woohoosnap-bedload` (1 Jan 2027, not yet run in game). A Sim goes to bed, a bookcase closes that side, the event of a finished load is run, and the Sim is told to get up. No game is saved or loaded in it.
+
+## Result (2027-01-01, runs solo-2414a and solo-2414c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Part | Off | On |
+|---|---|---|
+| `honeykeeps` | Perfect honey and beeswax arrive normal and cheaper; bottles lose text and price, a shell its price | All keep quality, price and text. Normal honey and a perfect apple are the same in both |
+| `birdfriend` | A liking of 60 for the cockatoo is 0 after the move | It stays 60. A second copy of the bird in the same town stays at 0 |
+| Out of bed after a load (no switch) | The game calls the side closed | The side is open for that Sim, who gets up and can walk in the bedroom |
+
+Forced: the things and the bird went through the game's own packing and unpacking. For the bed, a Sim really lay down and really got up, but the load was only its event. No game was saved and no family moved. Not seen in a natural run.
