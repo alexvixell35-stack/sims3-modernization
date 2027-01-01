@@ -110,6 +110,7 @@ namespace Ts3Fixes
         static void PetChAway()
         {
             sPetChTest = null;
+            sPetChTestTalk = null;
             sPetChTestEnd = null;
             if (sPetChChanceSet) { PetManager.kChanceToUseFavoriteSurfaceOrFloorSpot = sPetChChance; sPetChChanceSet = false; }
             foreach (SimDescription d in sPetChMade)
@@ -221,11 +222,17 @@ namespace Ts3Fixes
         static readonly FieldInfo sPetChScored = typeof(Autonomy).GetField("mHasBeenScored", kInstAll), sPetChBest = typeof(Autonomy).GetField("mBestScores", kInstAll),
             sPetChSearch = typeof(Autonomy).GetField("mCurrentSearchType", kInstAll);
 
+        // what a horse at home does by itself: EA's own follow action
+        static InteractionDefinition PetChFollow()
+        {
+            return (InteractionDefinition)typeof(Sim).GetNestedType("PetFollowSimAround", BindingFlags.NonPublic | BindingFlags.Public)
+                .GetField("FollowSimSingleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
+        }
+
         // Does EA's own list of choices take "follow this person" in? The list is made anew for the question and put back.
         static bool PetChChooses(Sim animal, Sim person, AutonomySearchType how)
         {
-            InteractionDefinition follow = (InteractionDefinition)typeof(Sim).GetNestedType("PetFollowSimAround", BindingFlags.NonPublic | BindingFlags.Public)
-                .GetField("FollowSimSingleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
+            InteractionDefinition follow = PetChFollow();
             Autonomy a = animal.Autonomy;
             object scored = sPetChScored.GetValue(a), best = sPetChBest.GetValue(a), search = sPetChSearch.GetValue(a);
             try
@@ -264,7 +271,7 @@ namespace Ts3Fixes
                 sPetChFar.Clear();
                 PetChZero(kPetChFloor);
                 bool free = PetChChooses(sPetChPet, sPetChB, AutonomySearchType.Autonomy);
-                sPetChOrder = new Sim.PetFollow.Definition(1.2f, 2f, 60f, null, false, null).CreateInstance(sPetChA, sPetChPet, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                sPetChOrder = PetChFollow().CreateInstance(sPetChA, sPetChPet, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
                 bool may = sPetChOrder.Test(), put = sPetChPet.InteractionQueue.Add(sPetChOrder);
                 return "the horse may choose the second woman before " + free + ", walk to the first begun " + put + (may ? "" : " (the game's own test refuses it)") + (free && put ? "" : "; verdict: SETUP");
             }

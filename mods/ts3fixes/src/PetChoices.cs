@@ -310,7 +310,7 @@ namespace Ts3Fixes
                 if (how == kPetChNeither) PatchCounters()[kPetChJig + 5]++;
                 else if (how == kPetChNotTried) PatchCounters()[kPetChJig + 7]++;
                 else if (how == kPetChOff) PatchCounters()[kPetChJig]++;
-                if (PetChIsTestTalk(b)) sPetChTestHow = how;
+                if (b == sPetChTestTalk) sPetChTestHow = how;
             }
             catch (ResetException) { throw; }
             catch (Exception e) { PetChError("jigsecond", kPetChJig, e); how = kPetChNoCase; }
@@ -361,6 +361,7 @@ namespace Ts3Fixes
         {
             return sPetChTest != null && b.InstanceActor == sPetChTest && b.LinkedInteractionInstance != null && b.LinkedInteractionInstance.InstanceActor == sPetChPet;
         }
+        static SocialInteraction sPetChTestTalk;  // the very talk: EA unlinks the two halves once they have met
         static Vector3 sPetChTestSpot;
         static string sPetChTestEnd;
         static int sPetChTestHow;
@@ -371,12 +372,13 @@ namespace Ts3Fixes
             b.SocialJig.SetPosition(sPetChTestSpot);
             b.SocialJig.SetOpacity(0f, 0f);
             b.SocialJig.AddToWorld();
+            sPetChTestTalk = b;
             sPetChTestEnd = "waits";
         }
 
         static bool PetChTestDone(SocialInteraction b, bool met)
         {
-            if (PetChIsTestTalk(b) && sPetChTestEnd == "waits") sPetChTestEnd = met ? "met" : "given up";
+            if (b == sPetChTestTalk && sPetChTestEnd == "waits") sPetChTestEnd = met ? "met" : "given up";
             return met;
         }
 
