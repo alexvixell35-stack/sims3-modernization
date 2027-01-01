@@ -159,6 +159,11 @@ namespace Ts3Fixes
                 }
                 return "bird made " + (sQsBird != null);
             }
+            if (what == "near")  // a sound is given a number only within earshot
+            {
+                foreach (StoveExpensiveV2 s in Sims3.Gameplay.Queries.GetObjects<StoveExpensiveV2>()) if (s.InWorld && s.ActorsUsingMe.Count == 0) { s.SetPosition(sQsBird == null ? me.Position : sQsBird.Position); return "stove near the bird True"; }
+                return "no free expensive stove; verdict: SETUP";
+            }
             StoveExpensiveV2 stove = null;
             foreach (StoveExpensiveV2 s in Sims3.Gameplay.Queries.GetObjects<StoveExpensiveV2>()) if (s.InWorld && s.ActorsUsingMe.Count == 0) { stove = s; break; }
             if (stove == null) return "no free expensive stove; verdict: SETUP";
@@ -197,7 +202,7 @@ namespace Ts3Fixes
         static string QsAskMirror(Sim me)
         {
             Mirror m = null;
-            foreach (Mirror x in Sims3.Gameplay.Queries.GetObjects<Mirror>()) if (x.LotCurrent == me.LotHome && !x.InUse && !(x is MagicMirror)) { m = x; if (!x.FaceMirror) break; }
+            foreach (Mirror x in Sims3.Gameplay.Queries.GetObjects<Mirror>()) if (x.LotCurrent == me.LotCurrent && !x.InUse && !(x is MagicMirror)) { m = x; if (!x.FaceMirror) break; }
             if (m == null) return "False (no free mirror)";
             InteractionDefinition d = (InteractionDefinition)typeof(Mirror).GetNestedType("AdmireSelf", kQsNest).GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null);
             me.BuffManager.RemoveElement(BuffNames.IAmBeautiful);
@@ -211,14 +216,21 @@ namespace Ts3Fixes
             {
                 QsClean(me);
                 QsZero(kQsAdmire);
-                QsHold(me);
-                me.InteractionQueue.CancelAllInteractions();
-                sQsPhase = 1;
                 sQsTries = 0;
                 sQsCut = sQsFull = false;
-                return "ready " + QsAskMirror(me);
+                sQsParty = QsNpc(me, TraitNames.Snob);  // the game offers it to snobs only
+                if (sQsParty != null) sQsParty.GreetSimOnLot(me.LotHome);
+                return "ready " + (sQsParty != null && sQsParty.HasTrait(TraitNames.Snob));
             }
-            if (sQsAsked == null) return "nothing was set up; verdict: SETUP";
+            me = sQsParty;
+            if (me == null || me.HasBeenDestroyed) return "nothing was set up; verdict: SETUP";
+            if (sQsPhase == 0)
+            {
+                me.InteractionQueue.CancelAllInteractions();
+                string asked = QsAskMirror(me);
+                if (asked == "True") sQsPhase = 1;
+                return "sent to the mirror " + asked;
+            }
             bool gone = !me.InteractionQueue.HasInteraction(sQsAsked), has = me.BuffManager.HasElement(BuffNames.IAmBeautiful), stood = sQsAsked.StandardEntryCalled;
             if (sQsPhase == 1)
             {
@@ -385,17 +397,18 @@ namespace Ts3Fixes
                     d[i].TraitManager.RemoveAllElements();
                 }
                 sQsAt = "partners";
-                d[0].SetPartner(d[1]);
+                FieldInfo p = typeof(SimDescription).GetField("mPartner", kInstAll);  // set as a save holds it: the way over a wedding wants bodies
+                p.SetValue(d[0], d[1]);
+                p.SetValue(d[1], d[0]);
                 Relationship r = Relationship.Get(d[0], d[1], true);
                 sQsAt = "the change to partners";
-                r.LTR.ForceChangeState(LongTermRelationshipTypes.Partner);
+                typeof(LongTermRelationship).GetField("mCurrentLtr", kInstAll).SetValue(r.LTR, LongTermRelationshipTypes.Partner);
                 sQsAt = "the romance";
                 FieldInfo rv = typeof(Relationship).GetField("RomanceVisibilityState", kInstAll);
                 if (rv.GetValue(r) == null) rv.SetValue(r, Activator.CreateInstance(rv.FieldType, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new object[] { r }, null));
                 sQsAt = "letters";
                 bool away = d[0].CreatedSim == null && d[1].CreatedSim == null, love = r.AreRomantic(), couple = d[1].PartnerId == d[0].SimDescriptionId;
                 bool low = QsLetterTo(d[0], d[1], 15f), high = QsLetterTo(d[0], d[1], 60f), hate = QsLetterTo(d[0], d[1], -20f);
-                FieldInfo p = typeof(SimDescription).GetField("mPartner", kInstAll);
                 p.SetValue(d[1], d[2]);
                 bool other = QsLetterTo(d[0], d[1], 15f);
                 p.SetValue(d[1], d[0]);

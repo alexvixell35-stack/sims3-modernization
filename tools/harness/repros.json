@@ -317014,6 +317014,27 @@
         "args": {
           "speed": "normal"
         },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "near"
+          ]
+        },
+        "mustMatch": "stove near the bird True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
         "waitS": 3,
         "note": "time for it to happen"
       },
@@ -317083,6 +317104,27 @@
           ]
         },
         "mustMatch": "bird made True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "near"
+          ]
+        },
+        "mustMatch": "stove near the bird True",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm set-up"
@@ -317207,6 +317249,14 @@
           "onceding make (switch off): not found"
         ]
       },
+      "stove near the bird True": {
+        "match": [
+          "onceding near (switch off): stove near the bird True"
+        ],
+        "noMatch": [
+          "onceding near (switch off): not found"
+        ]
+      },
       "objects taken away": {
         "match": [
           "onceding clean (switch off): objects taken away"
@@ -317222,8 +317272,8 @@
     "bug": "a cancelled look in the mirror gives the I Am Beautiful moodlet (docs/12681)",
     "fix": "ts3fixes QuietSlips.cs: admiredone (default on, EA bug fix), docs/12681",
     "save": "any world",
-    "note": "A grown Sim of the family on the home lot and the floor mirror of the base game, which needs no wall and which he can reach. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "The Sim is told to admire himself and is cancelled at the mirror, then he is told again and may finish. off: moodlet after the cancelled one, BROKEN. on: none, FIXED. Both arms: moodlet after the whole one.",
+    "note": "A snobbish woman of another household, asked in, and the floor mirror of the base game, which needs no wall and which she can reach. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The woman is told to admire herself and is cancelled at the mirror, then she is told again and may finish. off: moodlet after the cancelled one, BROKEN. on: none, FIXED. Both arms: moodlet after the whole one.",
     "switches": [
       "admiredone"
     ],
