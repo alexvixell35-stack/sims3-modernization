@@ -218,19 +218,19 @@ namespace Ts3Fixes
 
         // ---- friendkept
 
-        static ImaginaryDoll FrkDoll() { return KeptThing<ImaginaryDoll>(GlobalFunctions.CreateObjectOutOfWorld("imaginaryFriendDoll", ProductVersion.EP4)); }
+        static ImaginaryDoll FrkdpxDoll() { return KeptThing<ImaginaryDoll>(GlobalFunctions.CreateObjectOutOfWorld("imaginaryFriendDoll", ProductVersion.EP4)); }
 
-        static int FrkSame(SimDescription a, SimDescription b)
+        static int FrkdpxSame(SimDescription a, SimDescription b)
         {
             int n = 0;
-            List<ulong> l = FrkTraits(b);
-            foreach (ulong t in FrkTraits(a)) if (l.Contains(t)) n++;
+            List<ulong> l = FrkdpxTraits(b);
+            foreach (ulong t in FrkdpxTraits(a)) if (l.Contains(t)) n++;
             return n;
         }
 
-        static string FrkForce(Sim me)
+        static string FrkdpxForce(Sim me)
         {
-            ImaginaryDoll a = FrkDoll(), b = FrkDoll();
+            ImaginaryDoll a = FrkdpxDoll(), b = FrkdpxDoll();
             SimDescription owner = KeptSim(CASAgeGenderFlags.Child), newOwner = KeptSim(CASAgeGenderFlags.Child), carrier = KeptSim(CASAgeGenderFlags.YoungAdult);
             if (a == null || b == null || owner == null || newOwner == null || carrier == null) return "no doll (Generations) or no Sims; verdict: SETUP";
             FieldInfo state = typeof(ImaginaryDoll).GetField("mOwnershipState", kInstAll);
@@ -239,10 +239,10 @@ namespace Ts3Fixes
             if (friend == null) return "EA made no living friend; verdict: SETUP";
             sKeptSims.Add(friend);
             state.SetValue(a, Enum.Parse(state.FieldType, "Live"));
-            int traits = FrkTraits(friend).Count;
+            int traits = FrkdpxTraits(friend).Count;
             Dictionary<ulong, SimDescription> was = Household.sOldIdToNewSimDescriptionMap, map = new Dictionary<ulong, SimDescription>();
             map.Add(owner.SimDescriptionId, newOwner);
-            if (traits == 0 || GameStates.IsTravelling || was != null || sFrkMerge != 0) return "traits of the friend " + traits + ", travelling " + GameStates.IsTravelling + ", ids in use " + (was != null) + ", a merge runs " + (sFrkMerge != 0) + "; verdict: SETUP";
+            if (traits == 0 || GameStates.IsTravelling || was != null || sFrkdpxMerge != 0) return "traits of the friend " + traits + ", travelling " + GameStates.IsTravelling + ", ids in use " + (was != null) + ", a merge runs " + (sFrkdpxMerge != 0) + "; verdict: SETUP";
             ImaginaryDoll c = null;
             Sim bearer = null;
             bool gone = false;
@@ -263,7 +263,7 @@ namespace Ts3Fixes
                 pocket = DownloadContent.StoreInventory(bearer.Inventory, ids);
                 bearer.Inventory.TryToRemove(a);
                 Household.sOldIdToNewSimDescriptionMap = new Dictionary<ulong, SimDescription>(map);
-                sFrkMerge++;
+                sFrkdpxMerge++;
                 link.PostImport();
                 gone = Household.sOldIdToNewSimDescriptionMap == null;
                 HouseholdContents file = new HouseholdContents();
@@ -274,17 +274,17 @@ namespace Ts3Fixes
                 c = KeptThing<ImaginaryDoll>(bearer.Inventory.Find<ImaginaryDoll>());
                 if (c != null) { SimDescription f = c.GetLiveFormSimDescription(); if (f != friend) sKeptSims.Add(f); }
             }
-            finally { sFrkMerge = 0; sFrkIds = null; Household.sOldIdToNewSimDescriptionMap = null; link.Destroy(); }
+            finally { sFrkdpxMerge = 0; sFrkdpxIds = null; Household.sOldIdToNewSimDescriptionMap = null; link.Destroy(); }
             SimDescription now = b.GetLiveFormSimDescription();
             if (now == null || now == friend || b.GetOwnerSimDescriptionId() != newOwner.SimDescriptionId || !gone || pocket == 0 || c == null)
                 return "a new friend after the move " + (now != null && now != friend) + ", owner found after the move " + (b.GetOwnerSimDescriptionId() == newOwner.SimDescriptionId) + ", PostImport throws the ids away " + gone + ", pocket stored " + (pocket != 0) + ", doll in the pocket " + (c != null) + "; verdict: SETUP";
-            bool mine = c.GetOwnerSimDescriptionId() == newOwner.SimDescriptionId, all = FrkSame(friend, now) == traits;
+            bool mine = c.GetOwnerSimDescriptionId() == newOwner.SimDescriptionId, all = FrkdpxSame(friend, now) == traits;
             SimDescription merged = c.GetLiveFormSimDescription();
-            bool same = mine && merged != null && merged != friend && FrkSame(friend, merged) == traits;
+            bool same = mine && merged != null && merged != friend && FrkdpxSame(friend, merged) == traits;
             return "the friend's traits all kept in a move " + all + "; in a merge the doll finds its new owner " + mine + " and the friend keeps his traits " + same + KeptVerdict(!all && !mine, all && mine && same);
         }
 
-        public static object FriendKeptCheck(string what) { return KeptCheck("friendkept", what, kFrk, new Type[] { typeof(FrkHook), typeof(FrkMergeHook), typeof(FrkLinkHook), typeof(FrkOwnerHook) }, 5, FrkForce); }
+        public static object FriendKeptCheck(string what) { return KeptCheck("friendkept", what, kFrkdpx, new Type[] { typeof(FrkdpxHook), typeof(FrkdpxMergeHook), typeof(FrkdpxLinkHook), typeof(FrkdpxOwnerHook) }, 5, FrkdpxForce); }
 
         // ---- ringcolour
 

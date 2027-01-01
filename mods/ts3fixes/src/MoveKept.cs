@@ -33,14 +33,14 @@ namespace Ts3Fixes
     // us; one without them loads here as before. EA's own data is written first and is not touched.
     public static partial class Fixes
     {
-        const int kPzk = 123540, kSck = 123550, kFrk = 123560, kRgc = 123570, kNmd = 123580;
+        const int kPzk = 123540, kSck = 123550, kFrkdpx = 123560, kRgc = 123570, kNmd = 123580;
         const uint kKeptAmount = 101638280u;     // EA's key for how full a dish looks (ServingContainer.ExportContent)
         const uint kKeptDollOwner = 192573278u;  // EA's key for the owner of the doll (ImaginaryDoll.ExportContent)
         static uint sKeptSlices, sKeptSchool, sKeptTraits, sKeptColour, sKeptMade;
         static readonly FieldInfo sPzkLeft = typeof(PizzaBox).GetField("mNumSlicesLeft", kInstAll), sPzkAll = PzkNumber("kNumSlices"), sPzkHalf = PzkNumber("kNumSlicesHalfGone"), sPzkMost = PzkNumber("kNumSlicesMostlyGone");
         static readonly Type sKeptBin = typeof(ExportBinContents).Assembly.GetType("Sims3.Gameplay.BinCommon");  // internal class
-        static int sFrkMerge;                                    // inside EA's merge of a family into an occupied house
-        static Dictionary<ulong, SimDescription> sFrkIds;        // EA's list of old and new ids, which the merge throws away before it makes the pockets
+        static int sFrkdpxMerge;                                    // inside EA's merge of a family into an occupied house
+        static Dictionary<ulong, SimDescription> sFrkdpxIds;        // EA's list of old and new ids, which the merge throws away before it makes the pockets
 
         static FieldInfo PzkNumber(string name) { return typeof(PizzaBox).GetField(name, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public); }
 
@@ -57,11 +57,11 @@ namespace Ts3Fixes
             if (Patch(typeof(PreparedFood), "ImportContent", r, typeof(PzkHook), "ImportHook", "ImportOrig")) Patch(typeof(PreparedFood), "ExportContent", w, typeof(PzkHook), "ExportHook", "ExportOrig");
             Patch(typeof(PizzaBox), "OnStartup", Type.EmptyTypes, typeof(PzkLoadHook), "StartHook", "StartOrig");
             if (Patch(typeof(SimDescription), "ImportContent", r, typeof(SckHook), "ImportHook", "ImportOrig")) Patch(typeof(SimDescription), "ExportContent", w, typeof(SckHook), "ExportHook", "ExportOrig");
-            if (Patch(typeof(ImaginaryDoll), "ReadAndCreateImaginaryFriend", new Type[] { typeof(IPropertyStreamReader) }, typeof(FrkHook), "ReadHook", "ReadOrig"))
-                Patch(typeof(ImaginaryDoll), "WriteOutImaginaryFriendData", new Type[] { typeof(IPropertyStreamWriter) }, typeof(FrkHook), "WriteHook", "WriteOrig");
+            if (Patch(typeof(ImaginaryDoll), "ReadAndCreateImaginaryFriend", new Type[] { typeof(IPropertyStreamReader) }, typeof(FrkdpxHook), "ReadHook", "ReadOrig"))
+                Patch(typeof(ImaginaryDoll), "WriteOutImaginaryFriendData", new Type[] { typeof(IPropertyStreamWriter) }, typeof(FrkdpxHook), "WriteHook", "WriteOrig");
             if (sKeptBin == null) AppliedLog().Add("friendkept: not found: BinCommon; a doll still loses its owner in a merge");
-            else if (Patch(typeof(ImaginaryDoll), "ImportContent", r, typeof(FrkOwnerHook), "ImportHook", "ImportOrig") && Patch(typeof(Household), "PostImport", Type.EmptyTypes, typeof(FrkLinkHook), "PostHook", "PostOrig"))
-                Patch(sKeptBin, "MergeHouseholdFromExportBin", new Type[] { typeof(ExportBinContents), typeof(Lot), typeof(bool) }, typeof(FrkMergeHook), "MergeHook", "MergeOrig");
+            else if (Patch(typeof(ImaginaryDoll), "ImportContent", r, typeof(FrkdpxOwnerHook), "ImportHook", "ImportOrig") && Patch(typeof(Household), "PostImport", Type.EmptyTypes, typeof(FrkdpxLinkHook), "PostHook", "PostOrig"))
+                Patch(sKeptBin, "MergeHouseholdFromExportBin", new Type[] { typeof(ExportBinContents), typeof(Lot), typeof(bool) }, typeof(FrkdpxMergeHook), "MergeHook", "MergeOrig");
             if (Patch(typeof(GameObject), "ImportContent", r, typeof(RgcHook), "ImportHook", "ImportOrig")) Patch(typeof(GameObject), "ExportContent", w, typeof(RgcHook), "ExportHook", "ExportOrig");
             if (Patch(typeof(Terrarium), "ImportContent", r, typeof(NmdHook), "ImportHook", "ImportOrig")) Patch(typeof(Terrarium), "ExportContent", w, typeof(NmdHook), "ExportHook", "ExportOrig");
         }
@@ -209,23 +209,23 @@ namespace Ts3Fixes
 
         // ---- friendkept: the doll writes only that there is a living friend and how well the two get on; in the new town EA makes another Sim with random traits.
 
-        static List<ulong> FrkTraits(SimDescription d)
+        static List<ulong> FrkdpxTraits(SimDescription d)
         {
             List<ulong> l = new List<ulong>();
             foreach (Trait t in d.TraitManager.List) if (t.IsVisible && !t.IsReward) l.Add(t.TraitGuid);
             return l;
         }
 
-        static void FrkGive(SimDescription d, ulong[] traits)
+        static void FrkdpxGive(SimDescription d, ulong[] traits)
         {
             TraitManager m = d.TraitManager;
-            foreach (ulong t in FrkTraits(d)) m.RemoveElement(t);
+            foreach (ulong t in FrkdpxTraits(d)) m.RemoveElement(t);
             foreach (ulong t in traits) m.AddElement((TraitNames)t);  // EA's own tests: a trait of a missing pack is refused
             int free = m.NumTraitsForAge() - m.CountVisibleTraits();
             if (free > 0) m.AddRandomTrait(free);  // EA's own line for a new friend
         }
 
-        public class FrkHook
+        public class FrkdpxHook
         {
             public void WriteHook(IPropertyStreamWriter writer)
             {
@@ -235,11 +235,11 @@ namespace Ts3Fixes
                     ImaginaryDoll doll = (ImaginaryDoll)(object)this;
                     SimDescription friend = GameStates.IsTravelling ? null : doll.GetLiveFormSimDescription();
                     if (friend == null || friend.TraitManager == null) return;
-                    List<ulong> l = FrkTraits(friend);
-                    if (l.Count > 0 && KeptOn("friendkept", kFrk)) writer.WriteUint64(sKeptTraits, l.ToArray());
+                    List<ulong> l = FrkdpxTraits(friend);
+                    if (l.Count > 0 && KeptOn("friendkept", kFrkdpx)) writer.WriteUint64(sKeptTraits, l.ToArray());
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { KeptFailed("friendkept", kFrk, e); }
+                catch (Exception e) { KeptFailed("friendkept", kFrkdpx, e); }
             }
             public void WriteOrig(IPropertyStreamWriter writer) { }  // receives ImaginaryDoll.WriteOutImaginaryFriendData
 
@@ -254,56 +254,56 @@ namespace Ts3Fixes
                     SimDescription friend = doll.GetLiveFormSimDescription();
                     // only a Sim EA has made just now, never one who lives here already
                     if (friend == null || friend == was || !ShortcutOn("friendkept") || !reader.ReadUint64(sKeptTraits, out traits) || traits == null || traits.Length == 0) return;
-                    FrkGive(friend, traits);
-                    PatchCounters()[kFrk + 1]++;
+                    FrkdpxGive(friend, traits);
+                    PatchCounters()[kFrkdpx + 1]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { KeptFailed("friendkept", kFrk, e); }
+                catch (Exception e) { KeptFailed("friendkept", kFrkdpx, e); }
             }
             public void ReadOrig(IPropertyStreamReader reader) { }  // receives ImaginaryDoll.ReadAndCreateImaginaryFriend
         }
 
         // A merge links the family first, which throws the list of ids away, and makes the pockets after that (a normal placing does it the other way round).
         // The doll then looks for its owner by the old id: nobody, or the Sim the library copy was made from.
-        public class FrkMergeHook
+        public class FrkdpxMergeHook
         {
             public static PlaceResult MergeHook(ExportBinContents exportBinItem, Lot lot, bool showConfirmDialog)
             {
-                sFrkMerge++;
+                sFrkdpxMerge++;
                 try { return MergeOrig(exportBinItem, lot, showConfirmDialog); }
-                finally { if (--sFrkMerge <= 0) { sFrkMerge = 0; sFrkIds = null; } }
+                finally { if (--sFrkdpxMerge <= 0) { sFrkdpxMerge = 0; sFrkdpxIds = null; } }
             }
             public static PlaceResult MergeOrig(ExportBinContents exportBinItem, Lot lot, bool showConfirmDialog) { return PlaceResult.ContentFailure; }  // receives BinCommon.MergeHouseholdFromExportBin
         }
 
-        public class FrkLinkHook
+        public class FrkdpxLinkHook
         {
             public void PostHook()
             {
-                if (sFrkMerge > 0 && Household.sOldIdToNewSimDescriptionMap != null) sFrkIds = new Dictionary<ulong, SimDescription>(Household.sOldIdToNewSimDescriptionMap);
+                if (sFrkdpxMerge > 0 && Household.sOldIdToNewSimDescriptionMap != null) sFrkdpxIds = new Dictionary<ulong, SimDescription>(Household.sOldIdToNewSimDescriptionMap);
                 PostOrig();
             }
             public void PostOrig() { }  // receives Household.PostImport
         }
 
         // The new Sim for the doll in this file, when only our copy of the list knows him.
-        static bool FrkLost(IPropertyStreamReader reader)
+        static bool FrkdpxLost(IPropertyStreamReader reader)
         {
             ulong owner;
-            return sFrkMerge > 0 && sFrkIds != null && Household.sOldIdToNewSimDescriptionMap == null && reader.ReadUint64(kKeptDollOwner, out owner, 0uL) && owner != 0 && sFrkIds.ContainsKey(owner);
+            return sFrkdpxMerge > 0 && sFrkdpxIds != null && Household.sOldIdToNewSimDescriptionMap == null && reader.ReadUint64(kKeptDollOwner, out owner, 0uL) && owner != 0 && sFrkdpxIds.ContainsKey(owner);
         }
 
-        public class FrkOwnerHook
+        public class FrkdpxOwnerHook
         {
             public bool ImportHook(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamReader reader)
             {
-                if (!FrkLost(reader) || !KeptOn("friendkept", kFrk)) return ImportOrig(resKeyTable, objIdTable, reader);
-                Household.sOldIdToNewSimDescriptionMap = sFrkIds;
+                if (!FrkdpxLost(reader) || !KeptOn("friendkept", kFrkdpx)) return ImportOrig(resKeyTable, objIdTable, reader);
+                Household.sOldIdToNewSimDescriptionMap = sFrkdpxIds;
                 try { return ImportOrig(resKeyTable, objIdTable, reader); }
                 finally
                 {
                     Household.sOldIdToNewSimDescriptionMap = null;
-                    PatchCounters()[kFrk + 3]++;
+                    PatchCounters()[kFrkdpx + 3]++;
                 }
             }
             public bool ImportOrig(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamReader reader) { return false; }  // receives ImaginaryDoll.ImportContent
