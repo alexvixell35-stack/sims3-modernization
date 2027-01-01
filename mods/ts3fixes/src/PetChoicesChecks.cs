@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
@@ -17,8 +16,8 @@ using Sims3.SimIFace.CAS;
 namespace Ts3Fixes
 {
     // Harness checks of PetChoices.cs (docs/12741). Real: EA's own tests, a horse's and a kitten's failed way to the next floor of the home lot, EA's list of
-    // choices, EA's lying down, EA's whole bottle feeding. Forced: the Sims (added to the family, without free will), the labour moodlet, the favourite spot and
-    // its chance, and for jigsecond the first place of the meeting spot. "clean" takes all of it away.
+    // choices, EA's lying down. Forced: the Sims (added to the family, without free will), the labour moodlet, the favourite spot and
+    // its chance. "clean" takes all of it away.
     public static partial class Fixes
     {
         delegate string PetChStep(string what, Sim me);
@@ -32,7 +31,6 @@ namespace Ts3Fixes
         static bool sPetChChanceSet;
         static float sPetChChance;
         static Vector3 sPetChStood;
-        static bool sPetChKickStays;
 
         static object PetChCheck(string sw, string what, int slot, PetChStep step)
         {
@@ -109,9 +107,6 @@ namespace Ts3Fixes
 
         static void PetChAway()
         {
-            sPetChTest = null;
-            sPetChTestTalk = null;
-            sPetChTestEnd = null;
             if (sPetChChanceSet) { PetManager.kChanceToUseFavoriteSurfaceOrFloorSpot = sPetChChance; sPetChChanceSet = false; }
             foreach (SimDescription d in sPetChMade)
             {
@@ -355,69 +350,5 @@ namespace Ts3Fixes
         }
 
         public static object PetBedroomCheck(string what) { return PetChCheck("petbedroom", what, kPetChBed, PetChBedStep); }
-
-        // ---- jigsecond: make, start, look, clean -----------------------------------------------------------------------------
-
-        // A place neither of them can walk to for want of any way (water, a cliff), not because of a door.
-        static bool PetChNowhere(Sim a, Sim b)
-        {
-            string last = "none asked";
-            for (int i = 0; i < 48; i++)
-            {
-                float far = 60f + 60f * (i / 8);
-                Vector3 v = new Vector3(a.Position.x + far * (float)Math.Cos(i * Math.PI / 4), 0f, a.Position.z + far * (float)Math.Sin(i * Math.PI / 4));
-                v.y = World.GetTerrainHeight(v.x, v.z);
-                Lot at = LotManager.GetLotAtPoint(v);
-                if (at != null && !at.IsWorldLot) continue;
-                Route one = a.CreateRoute(), two = b.CreateRoute();
-                one.PlanToPointRadialRange(v, 0f, 2f);
-                two.PlanToPointRadialRange(v, 0f, 2f);
-                last = one.PlanResult.mType + "/" + two.PlanResult.mType;
-                if (one.PlanResult.Succeeded() || two.PlanResult.Succeeded() || !PetChSoft(one) || !PetChSoft(two)) continue;
-                sPetChTestSpot = v;
-                return true;
-            }
-            sPetChWhy = "no place without a way found, last answer " + last;
-            return false;
-        }
-
-        static string PetChJigStep(string what, Sim me)
-        {
-            if (what == "make")
-            {
-                PetChAway();
-                sPetChA = PetChMake(me, CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Human);
-                sPetChPet = PetChMake(me, CASAgeGenderFlags.Child, CASAgeGenderFlags.Horse);
-                return "woman and foal ready " + (sPetChA != null && sPetChPet != null);
-            }
-            if (!PetChThere(sPetChA, me) || !PetChThere(sPetChPet, me)) return "no woman or no foal on the home lot; verdict: SETUP";
-            if (what == "start")
-            {
-                if (sPetChA.Level != sPetChPet.Level) return "they are not on one floor; verdict: SETUP";
-                if (!PetChNowhere(sPetChPet, sPetChA)) return sPetChWhy + "; verdict: SETUP";
-                PetChZero(kPetChJig);
-                SocialJig kick = GlobalFunctions.CreateObjectOutOfWorld("horse_kickJig", ProductVersion.EP5) as SocialJig, plain = SocialJigTwoPerson.CreateJigForTwoPersonSocial(sPetChPet, sPetChA);
-                string kind = kick == null ? "none" : kick.GetType().Name;
-                sPetChKickStays = kick is SocialJigTwoPersonHorseKick && !PetChMayMove(kick, true) && PetChMayMove(plain, true) && !PetChMayMove(plain, false);
-                if (kick != null) kick.Destroy();
-                if (plain != null) plain.Destroy();
-                sPetChTestEnd = null;
-                sPetChTestHow = kPetChNoCase;
-                sPetChTestSaid = "";
-                sPetChTest = sPetChA;
-                sPetChOrder = Sim.BottleFeedFoal.FoalActor_Singleton.CreateInstance(sPetChA, sPetChPet, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                bool put = sPetChPet.InteractionQueue.Add(sPetChOrder);
-                return "first meeting spot without a way True, bottle asked for " + put + ", the spot of a kick is " + kind + (put ? "" : "; verdict: SETUP");
-            }
-            if (what != "look") return "make|start|look|result|clean";
-            if (sPetChTestEnd == null || sPetChTestEnd == "waits")
-                return (sPetChTestEnd == null ? "she has not begun her half" : "they have not met and not given up yet") + ", the foal is at it " + PetChWaits(sPetChPet) + "; verdict: SETUP";
-            int how = sPetChTestHow;
-            bool met = sPetChTestEnd == "met", beside = (sPetChA.Position - sPetChPet.Position).Length() < 4f;
-            return (met || how == kPetChOff ? "" : "second try ended with " + how + ", " + sPetChTestSaid + ", starter " + sPetChPet.Position + " partner " + sPetChA.Position + "; ") + "the first spot had no way True; they met " + met + ", stand together " + (met && beside) + "; helped by the second plan " + (met && how == kPetChByPlan) + ", by the second place " + (met && how == kPetChByPlace) + "; the spot of a kick or one brought along stays where it is " + sPetChKickStays
-                + PetChVerdict("jigsecond", kPetChJig, !met && how == kPetChOff && sPetChKickStays, met && beside && how == kPetChByPlace && sPetChKickStays);
-        }
-
-        public static object JigSecondCheck(string what) { return PetChCheck("jigsecond", what, kPetChJig, PetChJigStep); }
     }
 }

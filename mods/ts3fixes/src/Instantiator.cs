@@ -1460,7 +1460,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kFoalLabour = true;  // ON by default (EA bug fix); foallabour (docs/12741): EA bug fix: a foal no longer asks a person in labour for the bottle again and again
         [Tunable] public static bool kHorseFloor = true;  // ON by default (EA bug fix); horsefloor (docs/12741): EA bug fix: a horse leaves out people on a floor it has just failed to reach, for three hours
         [Tunable] public static bool kPetBedroom = true;  // ON by default (EA bug fix); petbedroom (docs/12741): EA bug fix: a pet that could not reach its sleeping spot lies down where it is for the next hour
-        [Tunable] public static bool kJigSecond = false;  // OFF by default (until counted); jigsecond (docs/12741): a second try for the meeting spot of a talk with a pet
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
