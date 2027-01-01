@@ -316926,6 +316926,1230 @@
     }
   },
   {
+    "id": "roommatefix-force",
+    "bug": "a roommate asked to fix the broken things stands still for hours when the dishwasher or hot tub is broken (docs/12674)",
+    "fix": "ts3fixes Chores17.cs: roommatefix (default on, EA bug fix), docs/12674",
+    "save": "any world",
+    "note": "The selected Sim is on its home lot with nothing broken and room for a dishwasher. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim gets the roommate's job with only a dishwasher broken. off: she stands there for half an hour, BROKEN. on: it is repaired and the job is over, FIXED.",
+    "switches": [
+      "roommatefix"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Dishwasher",
+          "name": "dishwasher",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 60,
+        "setup": true,
+        "note": "a dishwasher on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatefix": false
+        },
+        "mustMatch": "\"roommatefix\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "dishwasher broken True, job taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatefix": true
+        },
+        "mustMatch": "\"roommatefix\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "dishwasher broken True, job taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateFixCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatefix": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "roommatefix look (switch off): dishwasher repaired False, job over False; standing there for half an hour; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "roommatefix look (switch on): dishwasher repaired True, job over True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roommatefix result (switch off): would 121820=1, done 121821=0, errors 121822=0"
+        ],
+        "noMatch": [
+          "roommatefix result (switch off): would 121820=0, done 121821=0, errors 121822=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "roommatefix look (switch on): dishwasher repaired True, job over True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "roommatefix look (switch on): dishwasher repaired True, job over True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "roommatefix result (switch on): would 121820=0, done 121821=1, errors 121822=0"
+        ],
+        "noMatch": [
+          "roommatefix result (switch on): would 121820=0, done 121821=1, errors 121822=2",
+          "roommatefix result (switch on): would 121820=0, done 121821=0, errors 121822=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "roommatefix make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "roommatefix make (switch off): not found"
+        ]
+      },
+      "dishwasher broken True, job taken True": {
+        "match": [
+          "roommatefix force (switch off): dishwasher broken True, job taken True"
+        ],
+        "noMatch": [
+          "roommatefix force (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "roommatefix clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "roommatefix clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gravepick-force",
+    "bug": "a grave cannot be picked up at the first click while a Sim waits to mourn there (docs/12674)",
+    "fix": "ts3fixes Chores17.cs: gravepick (default on, EA bug fix), docs/12674",
+    "save": "any world",
+    "note": "A town with a mausoleum (Sunset Valley has one), the selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Four graves: without a mourner, with a mourner whose order is first in the queue and has not begun, with one whose order is second, and one the reaper sends to the mausoleum. off: only the first is picked up, the others end in an error, BROKEN. on: all four go where they belong, FIXED.",
+    "switches": [
+      "gravepick"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gravepick": false
+        },
+        "mustMatch": "\"gravepick\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gravepick": true
+        },
+        "mustMatch": "\"gravepick\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GravePickCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gravepick": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "gravepick force (switch off): nobody waits: offered True, in the pocket True (no error); a mourner's first order waits True: offered True, in the pocket False (InvalidOperationException); her second order waits True: offered True, in the pocket False (InvalidOperationException); reaper's grave in the mausoleum False (InvalidOperationException); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gravepick force (switch on): nobody waits: offered True, in the pocket True (no error); a mourner's first order waits True: offered True, in the pocket True (no error); her second order waits True: offered True, in the pocket True (no error); reaper's grave in the mausoleum True (no error); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gravepick result (switch off): would 121830=1, done 121831=0, errors 121832=0"
+        ],
+        "noMatch": [
+          "gravepick result (switch off): would 121830=0, done 121831=0, errors 121832=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "gravepick force (switch on): nobody waits: offered True, in the pocket True (no error); a mourner's first order waits True: offered True, in the pocket True (no error); her second order waits True: offered True, in the pocket True (no error); reaper's grave in the mausoleum True (no error); verdict: FIXED"
+        ],
+        "noMatch": [
+          "gravepick force (switch on): nobody waits: offered True, in the pocket True (no error); a mourner's first order waits True: offered True, in the pocket True (no error); her second order waits True: offered True, in the pocket True (no error); reaper's grave in the mausoleum True (no error); verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gravepick result (switch on): would 121830=0, done 121831=1, errors 121832=0"
+        ],
+        "noMatch": [
+          "gravepick result (switch on): would 121830=0, done 121831=1, errors 121832=2",
+          "gravepick result (switch on): would 121830=0, done 121831=0, errors 121832=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "gravepick make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "gravepick make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "gravepick clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "gravepick clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casequestion-force",
+    "bug": "Beat Up and Bribe for information are offered on any Sim while the Sim of the case is out of the world (docs/12674)",
+    "fix": "ts3fixes Chores17.cs: casequestion (default on, EA bug fix), docs/12674",
+    "save": "any world",
+    "note": "The selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's menu lists for a case before and after its Sim leaves the world. off: another Sim gets both entries, BROKEN. on: none, FIXED. In both arms the Sim of the case has them while in town.",
+    "switches": [
+      "casequestion"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casequestion": false
+        },
+        "mustMatch": "\"casequestion\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casequestion": true
+        },
+        "mustMatch": "\"casequestion\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaseQuestionCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casequestion": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "casequestion force (switch off): in town, the Sim of the case: beat up 1 bribe 4, another Sim: beat up 0 bribe 0; out of the world True, another Sim: beat up 1 bribe 4; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "casequestion force (switch on): in town, the Sim of the case: beat up 1 bribe 4, another Sim: beat up 0 bribe 0; out of the world True, another Sim: beat up 0 bribe 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "casequestion result (switch off): would 121840=1, done 121841=0, errors 121842=0"
+        ],
+        "noMatch": [
+          "casequestion result (switch off): would 121840=0, done 121841=0, errors 121842=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "casequestion force (switch on): in town, the Sim of the case: beat up 1 bribe 4, another Sim: beat up 0 bribe 0; out of the world True, another Sim: beat up 0 bribe 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "casequestion force (switch on): in town, the Sim of the case: beat up 1 bribe 4, another Sim: beat up 0 bribe 0; out of the world True, another Sim: beat up 0 bribe 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "casequestion result (switch on): would 121840=0, done 121841=1, errors 121842=0"
+        ],
+        "noMatch": [
+          "casequestion result (switch on): would 121840=0, done 121841=1, errors 121842=2",
+          "casequestion result (switch on): would 121840=0, done 121841=0, errors 121842=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "casequestion make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "casequestion make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "casequestion clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "casequestion clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spinwith-force",
+    "bug": "Spin With is offered on a rink when no skater can be chosen (docs/12674)",
+    "fix": "ts3fixes Chores17.cs: spinwith (default on, EA bug fix), docs/12674",
+    "save": "any world",
+    "note": "Seasons (EP8) installed, a community lot with room for a rink, the selected Sim is on its home lot. Source Chores17.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's menu test while the only other skater puts her skates on, and once she skates. off: offered with nobody to choose, BROKEN. on: greyed out with the game's text, FIXED. In both arms offered once she skates.",
+    "switches": [
+      "spinwith"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SkatingRink",
+          "name": "Ice Skating Rink (Small)",
+          "free": true,
+          "near": "@far",
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a rink on a far community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spinwith": false
+        },
+        "mustMatch": "\"spinwith\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spinwith": true
+        },
+        "mustMatch": "\"spinwith\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpinWithCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spinwith": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "spinwith force (switch off): the other puts her skates on: offered True, greyed with the game's text False, partners to choose False; the other skates: offered True, greyed with the game's text False, partners to choose True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "spinwith force (switch on): the other puts her skates on: offered False, greyed with the game's text True, partners to choose False; the other skates: offered True, greyed with the game's text False, partners to choose True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spinwith result (switch off): would 121850=1, done 121851=0, errors 121852=0"
+        ],
+        "noMatch": [
+          "spinwith result (switch off): would 121850=0, done 121851=0, errors 121852=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "spinwith force (switch on): the other puts her skates on: offered False, greyed with the game's text True, partners to choose False; the other skates: offered True, greyed with the game's text False, partners to choose True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "spinwith force (switch on): the other puts her skates on: offered False, greyed with the game's text True, partners to choose False; the other skates: offered True, greyed with the game's text False, partners to choose True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "spinwith result (switch on): would 121850=0, done 121851=1, errors 121852=0"
+        ],
+        "noMatch": [
+          "spinwith result (switch on): would 121850=0, done 121851=1, errors 121852=2",
+          "spinwith result (switch on): would 121850=0, done 121851=0, errors 121852=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "spinwith make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "spinwith make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "spinwith clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "spinwith clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

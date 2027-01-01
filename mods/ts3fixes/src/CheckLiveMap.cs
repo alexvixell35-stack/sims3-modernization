@@ -166,6 +166,7 @@ namespace Ts3Fixes
                 case "carryboostexit": return EpJoin(EpLive(typeof(CbChildExitHook), 0), EpLive(typeof(CbPetExitHook), 0));
                 case "carryboostonce": return EpLive(typeof(CbOnceHook), 0);
                 case "casdefaultskin": return EpLive(typeof(CasSkinHook), 1);
+                case "casequestion": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CsqBeatHook), 0), EpLive(typeof(CsqBribeHook), 0)), EpLive(typeof(GpkHook), 0)), EpLive(typeof(GpkReaperHook), 0));
                 case "casfiltergrid": return EpLive(typeof(CesHook), 0, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sCfgSingleton", sCfgSingleton, null, "sCfgSingleton", sCfgSingleton, "static");
                 case "casgrid": return EpJoin(EpLive(typeof(CasHairHook), 1), EpLive(typeof(CasMakeupHook), 1, "sMakeupVisible", sMakeupVisible, 1));
                 case "casoccultlog": return EpJoin(EpLive(typeof(CasOccHook), 3), EpLive(typeof(CasWwHook), 1));
@@ -468,6 +469,7 @@ namespace Ts3Fixes
                 case "graaiinsdummy": return EpJoin(EpLive(typeof(ZgCleanHook), 0), EpLive(typeof(ZgSweepHook), 0));
                 case "graaiinssweep": return EpJoin(EpLive(typeof(ZgCleanHook), 0), EpLive(typeof(ZgSweepHook), 0));
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
+                case "gravepick": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CsqBeatHook), 0), EpLive(typeof(CsqBribeHook), 0)), EpLive(typeof(GpkHook), 0)), EpLive(typeof(GpkReaperHook), 0));
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
                 case "groupieclear": return EpLive(typeof(GcHook), 1, "sGcGroupie", sGcGroupie, typeof(ulong), "sGcGroupie", sGcGroupie, null);
                 case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
@@ -946,6 +948,7 @@ namespace Ts3Fixes
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
+                case "roommatefix": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CsqBeatHook), 0), EpLive(typeof(CsqBribeHook), 0)), EpLive(typeof(GpkHook), 0)), EpLive(typeof(GpkReaperHook), 0)), EpLive(typeof(RmfHook), 0));
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
                 case "routableasync": return EpLive(typeof(RouteBackoffHook), 4);
@@ -1083,6 +1086,7 @@ namespace Ts3Fixes
                 case "spelltargetend": return EpLive(typeof(B12StHook), 1);
                 case "spelltips": return EpJoin(EpJoin(EpLive(typeof(WlgFireHook), 0, "sWlgGood", sWlgGood, typeof(bool), "sWlgEpic", sWlgEpic, typeof(bool)), EpLive(typeof(WlgJigHook), 0, "sWlgPreSync", sWlgPreSync, typeof(int), "sWlgPreSync", sWlgPreSync, "static")), EpLive(typeof(WlgTipsHook), 0));
                 case "spellwaitcap": return EpJoin(EpLive(typeof(WlgFireHook), 0, "sWlgGood", sWlgGood, typeof(bool), "sWlgEpic", sWlgEpic, typeof(bool)), EpLive(typeof(WlgJigHook), 0, "sWlgPreSync", sWlgPreSync, typeof(int), "sWlgPreSync", sWlgPreSync, "static"));
+                case "spinwith": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CsqBeatHook), 0), EpLive(typeof(CsqBribeHook), 0)), EpLive(typeof(GpkHook), 0)), EpLive(typeof(GpkReaperHook), 0)), EpLive(typeof(SpwHook), 0));
                 case "spiralshare": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "spjobatwork": return EpLive(typeof(BSpAssignHook), 1);
                 case "spjobya": return EpJoin(EpLive(typeof(SjGetHook), 1), EpLive(typeof(SjLeaveHook), 1));

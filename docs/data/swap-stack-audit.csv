@@ -378,6 +378,12 @@ CasTintHook.SetStateHook,CASClickOnSim,SetState,CasTintReset.cs,SetStateOrig,no,
 CtKeepSaveHook.SaveHook,OptionsModel,SaveGameSynchronous,CasTrimKeep.cs,SaveOrig,yes,OptionsModel::SaveGameSynchronous > Simulator::Sleep,CasTrimKeep,"keep, stub remap (SavedStacks.cs)"
 CastFillHook.FillHook,CASCompositorController,PopulateMaterialsBinGridTimeslicedTask,CastFill.cs,FillOrig,yes,CASCompositorController::PopulateMaterialsBinGridTimeslicedTask > Simulator::Sleep,CastFill,"keep, stub remap (SavedStacks.cs)"
 CastColorHook.FinalHook,CASCompositorController,OnColorFinalized,CastFill.cs,FinalOrig,no,no path to a yield in 1 overload(s),CastFill,keep
+RmfHook.LoopHook,RoommateManager.FixObjectsOnLot,Loop,Chores17.cs,LoopOrig,yes,RoommateManager+FixObjectsOnLot::Loop > InteractionInstance::RunInteraction > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,Chores17,"keep, stub remap (SavedStacks.cs)"
+GpkHook.RunHook,sGpkRun,Run,Chores17.cs,RunOrig,?,not found in the index: sGpkRun::Run,Chores17,"keep, stub remap (SavedStacks.cs)"
+GpkReaperHook.AddHook,GrimReaperSituation,AddGraveToRandomMausoleum,Chores17.cs,AddOrig,yes,GrimReaperSituation::AddGraveToRandomMausoleum > InteractionQueue::PurgeInteractions > .. 5 .. > StateMachineClient::RequestState,Chores17,"keep, stub remap (SavedStacks.cs)"
+CsqBeatHook.AddHook,sCsqBeat,AddInteractions,Chores17.cs,AddOrig,?,not found in the index: sCsqBeat::AddInteractions,Chores17,"keep, stub remap (SavedStacks.cs)"
+CsqBribeHook.AddHook,sCsqBribe,AddInteractions,Chores17.cs,AddOrig,?,not found in the index: sCsqBribe::AddInteractions,Chores17,"keep, stub remap (SavedStacks.cs)"
+SpwHook.TestHook,sSpwDef,SkatableObjectTest,Chores17.cs,TestOrig,?,not found in the index: sSpwDef::SkatableObjectTest,Chores17,"keep, stub remap (SavedStacks.cs)"
 CdHook.RunHook,Toilet.Clean,Run,CleanDefer.cs,RunOrig,yes,Toilet+Clean::Run > StateMachineClient::RequestState,cleandefer (docs/686 §45): a Sim's own pick to clean a toilet ends before its walk while other Sims wait for the toilet; otherwise the game's body,"keep, stub remap (SavedStacks.cs)"
 CfPitHook.RunHook,FirePit+PutAway,Run,CleanFlag.cs,RunOrig,yes,FirePit+PutAway::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,---------- cleanflag,"keep, stub remap (SavedStacks.cs)"
 CfBasketHook.RunHook,PicnicBasket.CleanUp,Run,CleanFlag.cs,RunOrig,yes,PicnicBasket+CleanUp::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,GameplayLogic559b,"keep, stub remap (SavedStacks.cs)"
