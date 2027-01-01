@@ -38,7 +38,7 @@ The three `keep` switches add what is missing to EA's export, under keys of our 
 - **Player sees:** a motorcycle with a tuned exhaust sounds normal again after a trip or in a library copy.
 - **Cause:** `Motorcycle` does not write `HasBeenTuned`. A move in town is fine: EA moves the motorcycle itself.
 - **Fix:** the mark is written, and the sound is set again as EA's tuning order does.
-- **Repaired:** the sound was asked for with the method of `Bicycle`, so the copy got the sound of a bicycle until the next load. Now the motorcycle's own class is asked, so it gets its own tuned sound. For this `BodyOn` (`DelegateBind.cs`) compares the method and no longer the object that stands for it: the game gives another object for a method kept since its start, and the search then ended in an error. The same lines are in the repair of docs/12293. (1 Jan 2027, not yet run in game)
+- **Repaired:** the sound was asked for with the method of `Bicycle`, so the copy got the sound of a bicycle until the next load. Now the motorcycle's own class is asked, so it gets its own tuned sound. For this `BodyOn` (`DelegateBind.cs`) compares the method and no longer the object that stands for it: the game gives another object for a method kept since its start, and the search then ended in an error. The same lines are in the repair of docs/12293. (1 Jan 2027, proven in game, run solo-2068r)
 
 ## `ensorcelroommate` (118663-118665)
 
