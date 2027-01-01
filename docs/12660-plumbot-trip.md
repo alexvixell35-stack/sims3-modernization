@@ -22,7 +22,7 @@ A Sim who travels is written out and read in as a copy. On the way home that cop
 
   The other place that restores occults, `Sim.Startup`, is one of the steps after the world load, which run after step 1 as well. Nothing adds the wish back, and choosing the same wish again does nothing, because the description still names it. The wishes of the trip go home with the copy, so the loss does too.
 
-  A second visit to the same world in the same save loses nothing. `ImportTravellingHousehold` finds the Sim in `Household.PreviousTravelerHousehold` and merges the copy into that old description, which still has its `OccultRobot`. `RestoreOccultIfNecessary` then only calls `FixUpOccult`, which starts the effects.
+  A second visit to the same world in the same save does not lose the wish this way. (Corrected 1 Jan 2027: it can still be lost in another way, because the copy that is thrown away takes the effects of the chips along. `chipsstay`, docs/12701, #2418, is about that.) `ImportTravellingHousehold` finds the Sim in `Household.PreviousTravelerHousehold` and merges the copy into that old description, which still has its `OccultRobot`. `RestoreOccultIfNecessary` then only calls `FixUpOccult`, which starts the effects.
 
 ## The fix
 
