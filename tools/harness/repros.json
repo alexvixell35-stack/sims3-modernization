@@ -316930,7 +316930,7 @@
     "bug": "a Sim who first snorkelled while pregnant never gets the snorkel gear again (docs/12716)",
     "fix": "ts3fixes TailAndDew.cs: specialoutfits (default on, EA bug fix), docs/12716",
     "save": "any world",
-    "note": "Base game. A Sim is made for the test and taken away in the same step; she is never in the world. A second Sim is made beside the selected Sim for the change of clothes. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Base game. A Sim is made for the test and taken away in the same step; she is never in the world. A second Sim is made beside the selected Sim for the change of clothes. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "A pregnant Sim puts on a special outfit by its key. off: she keeps her clothes, BROKEN. on: she wears it, FIXED. Then: scuba gear before, snorkel gear during a pregnancy, then the birth, then an old save with three wrong names, and one of a waxed Sim. off: the snorkel gear is the scuba gear, during and after, and the wrong names stay, BROKEN. on: it is right both times, and only the right name is left, FIXED. Both arms: the body hair of the waxed Sim is kept. Last, shoes are put on all outfits in a pregnancy. off: the two special outfits are wrong, or the game throws ArgumentOutOfRangeException. on: no error, both are right.",
     "switches": [
       "specialoutfits"
@@ -317275,7 +317275,7 @@
     "bug": "a mermaid with a colour moodlet keeps her legs in the water (docs/12716)",
     "fix": "ts3fixes TailAndDew.cs: tailcolour (default on, EA bug fix), docs/12716",
     "save": "any world",
-    "note": "Island Paradise (EP10) and Into the Future (EP11, the pink moodlet) installed. A mermaid is made beside the selected Sim. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) and Into the Future (EP11, the pink moodlet) installed. A mermaid is made beside the selected Sim. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "A mermaid gets the pink moodlet and then her tail. off: she is thought to wear it, but her legs are there, BROKEN. on: the tail is there, in the colour, FIXED. Both arms: she is coloured and without tail again on land.",
     "switches": [
       "tailcolour"
@@ -317590,7 +317590,7 @@
     "bug": "thunder startles each pet as many times as there are pets at home (docs/12716)",
     "fix": "ts3fixes TailAndDew.cs: thunderonce (default on, EA bug fix), docs/12716",
     "save": "any world",
-    "note": "Pets (EP5) and Seasons (EP8) installed. Three cats are made on the home lot of the selected Sim. Rain is not needed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) and Seasons (EP8) installed. Three cats are made on the home lot of the selected Sim. Rain is not needed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "Three thunders are counted, then one that startles for sure. off: as many startle checks for the lot as there are animals, BROKEN. on: one, FIXED. Both arms: the sure thunder startles some.",
     "switches": [
       "thunderonce"

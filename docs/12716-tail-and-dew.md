@@ -1,6 +1,6 @@
 # 12716. Dive gear of a pregnancy, the tail of a coloured mermaid, and thunder among many pets (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TailAndDew.cs`, checks `TailAndDewChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01b and multi-01c). Source `mods/ts3fixes/src/TailAndDew.cs`, checks `TailAndDewChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,15 @@ Three bugs of the game. Mutation run: skipped.
 - `specialoutfits-force`: a Sim is made, not in the world. Scuba gear is given before, snorkel gear during a pregnant shape, by the game's own calls; then the shape and the maternity list are taken away as after a birth. Then an old save is put together by hand (two names on one place, one behind the end, one right) and our step after a load runs on this Sim alone. The same is done for a waxed Sim whose body hair shares its place with a wrong name. Then shoes are put on all outfits of the pregnant Sim by `ApplyBodyTypeToAllOutfits`, with two special outfits made in the pregnancy and with two made before it. Before all this, another Sim is made in the world, given a pregnant shape and her swimwear as a special outfit, and the game's own interaction `SwitchToOutfit` puts it on by its key (so a suit made during the pregnancy). What she wears is read from the Sim. No beekeeping box is used. No real load is made, and a Sim who is changing clothes at the load is not tested. The outfits are her own clothes, only the lists are tested.
 - `tailcolour-force`: a mermaid is made, gets the pink moodlet, and the game's own method puts the tail on and takes it off. What she really wears is read from the Sim in the world. She does not swim.
 - `thunderonce-force`: three cats are made at home. The game's own thunder code, with our hook on it, runs three times with a chance of nothing, only to count the checks of the lot, and once with a sure chance, to see that animals are still startled.
+
+## Result (2027-01-01, run multi-01b and multi-01c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `specialoutfits` | A pregnant Sim told to put on a special outfit keeps her clothes. Scuba and snorkel gear get mixed up after a pregnancy, and shoes put on all outfits stop with an error | She wears it. The right gear comes up, the shoes are on all outfits. Wrong names in an old save are put right at the next dive |
+| `tailcolour` | The game thinks the mermaid wears her tail, but it is not seen | The tail is seen, in her colour. On land it is off, colour kept |
+| `thunderonce` | With 3 animals at home one thunder gives 3 startle checks at 10 % | 1 check. A sure thunder still startles |
+
+Forced: the game's own code was called for test Sims and animals. No real save and load, and the mermaid does not really swim.
