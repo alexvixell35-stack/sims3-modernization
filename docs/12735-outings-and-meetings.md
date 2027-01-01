@@ -1,6 +1,6 @@
 # 12735. Nobody at the horse show, a dog walk across town, and two meetings that fail (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/Outings.cs` and `OutingsChecks.cs`; `horsereach` is fed and asked from `ObjFailMemo.cs`. No tuning file changes, nothing new in a save. Four bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-10c). Sources `mods/ts3fixes/src/Outings.cs` and `OutingsChecks.cs`; `horsereach` is fed and asked from `ObjFailMemo.cs`. No tuning file changes, nothing new in a save. Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -38,3 +38,16 @@ Read from the code to its end: the visitor talks outside for about 20 minutes, g
 ## Test
 
 `horseshowvisit-force`, `dogwalkfar-force`, `wolfjig-force` and `horsereach-force`. The Sims are made for the test in an unplayed family and taken away again. The Equestrian Center is made outside the world, its script on another model: its start, the offer and the wish of a townsperson to come are the game's own, but nobody walks there in the test. Whether she would come with the offer is asked in both arms, so that the missing offer is the cause. The dog test looks at the way being planned with a car allowed, not at the drive. The way in is read from the code, not seen.
+
+## Result (2027-01-01, run multi-09a, multi-09b and multi-10c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `horseshowvisit` | A competition at the riding centre makes no offer. A townsperson never wants to come, although with an offer she would, even after the doors have closed | One offer after each start. She wants to come during the competition, not before it and not after the doors have closed |
+| `dogwalkfar` | A townsperson with a dog sets out to a park 421 m away on foot | That trip stays a trip with the dog along and a car allowed. A park 168 m away is still walked to |
+| `wolfjig` | Two werewolves are to practise fighting, and she stands in a narrow place: the meeting spot stays there, although the game has found a free one | The meeting spot is on the free place |
+| `horsereach` | A horse that found no way to somebody chooses the same person again at once | It does not. It may still choose others, and her again once she has come back; orders and people are not affected |
+
+Forced: the Sims were put into the situation by the test, and the game's own methods were called. Not shown: a whole fight to its end, and how often each case comes up in a normal game.

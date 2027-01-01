@@ -316930,7 +316930,7 @@
     "bug": "no townsperson ever visits the competitions at the Equestrian Center (docs/12735)",
     "fix": "ts3fixes Outings.cs: horseshowvisit (default on, EA bug fix), docs/12735",
     "save": "any world",
-    "note": "Pets (EP5) installed. An unplayed Sim and an Equestrian Center outside the world (its script on another model) are made for the test; the town needs none. SIMULATED: the competition is started and the doors are closed by calls of the game's own methods, all within one step. That a visitor gets in at the door is not tested. Source Outings.cs. Expected counts: off would 2 or more (the step after a load asks every Equestrian Center of the town too), on done 1 or more. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed. An unplayed Sim and an Equestrian Center outside the world (its script on another model) are made for the test; the town needs none. SIMULATED: the competition is started and the doors are closed by calls of the game's own methods, all within one step. That a visitor gets in at the door is not tested. Source Outings.cs. Expected counts: off would 2 or more (the step after a load asks every Equestrian Center of the town too), on done 1 or more. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-10c).",
     "expect": "The building starts twice, as after a load. off: there is no offer and a townsperson never wants to come, although with the offer she would, even after the doors have closed, BROKEN. on: there is one offer, and she wants to come only while the competition is on and the doors are open, FIXED.",
     "switches": [
       "horseshowvisit"
@@ -317207,7 +317207,7 @@
     "bug": "a townsperson walks the dog on foot across the whole town (docs/12735)",
     "fix": "ts3fixes Outings.cs: dogwalkfar (default on, EA bug fix), docs/12735",
     "save": "any world",
-    "note": "Pets (EP5) installed, a town with a park, beach, pool or dog park without a front door and free ground 120 to 220 m and 340 to 500 m from it. An unplayed woman with a dog is made and put there. Forced: the dog always comes along, every such trip may become a walk, and the draw for the car is always lost; the four chances are put back at the look. After the near trip both are reset, and the far one begins when they have nothing left to do. Source Outings.cs. Expected counts of the far trip: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a town with a park, beach, pool or dog park without a front door and free ground 120 to 220 m and 340 to 500 m from it. An unplayed woman with a dog is made and put there. Forced: the dog always comes along, every such trip may become a walk, and the draw for the car is always lost; the four chances are put back at the look. After the near trip both are reset, and the far one begins when they have nothing left to do. Source Outings.cs. Expected counts of the far trip: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-10c).",
     "expect": "A woman with a dog sets out on her own, first to a near park, then to a far one. off: both trips become a walk on foot, BROKEN. on: only the near one, the far one stays a trip with the dog along and may use a car, FIXED.",
     "switches": [
       "dogwalkfar"
@@ -317740,7 +317740,7 @@
     "bug": "two werewolves cannot practise fighting when the first one stands in a narrow place (docs/12735)",
     "fix": "ts3fixes Outings.cs: wolfjig (default on, EA bug fix), docs/12735",
     "save": "any world",
-    "note": "Supernatural (EP7) installed, a home lot with a house or other things on it. Two werewolves are made; the first is put on a place where she can stand, but where the game finds no room for two. The fight is stopped at the look. Source Outings.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) installed, a home lot with a house or other things on it. Two werewolves are made; the first is put on a place where she can stand, but where the game finds no room for two. The fight is stopped at the look. Source Outings.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-10c).",
     "expect": "She is told to practise fighting. off: the meeting spot stays on the narrow place although the game has found a free one, BROKEN. on: it is on the free one, FIXED.",
     "switches": [
       "wolfjig"
@@ -318105,7 +318105,7 @@
     "bug": "a horse chooses a person it cannot get to again and again (docs/12735)",
     "fix": "ts3fixes Outings.cs: horsereach (default on, EA bug fix), docs/12735",
     "save": "any world",
-    "note": "Pets (EP5) installed, a town with a place no horse can walk to (water, a cliff). Two women and a horse are made. SIMULATED: instead of a porch with stairs, the first woman stands on a place without any way. Source Outings.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a town with a place no horse can walk to (water, a cliff). Two women and a horse are made. SIMULATED: instead of a porch with stairs, the first woman stands on a place without any way. Source Outings.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-10c).",
     "expect": "The horse follows a woman it cannot reach, and its way fails. Then the game's own list of choices is asked. off: the horse may choose her again at once, BROKEN. on: it may not, FIXED. In both arms: it may choose the other woman, and her when it is no free choice; a person may choose her; and the horse may choose her when she has come back.",
     "switches": [
       "horsereach"
