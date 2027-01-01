@@ -1,6 +1,6 @@
 # 12709. Plumbots: counts and moods that come apart, and residents without chips (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PlumbotKeeps.cs`, checks in `PlumbotKeepsChecks.cs`. No tuning file changes.
+Status: proven in game 2027-01-01 (forced run multi-01a and multi-01b). Source `mods/ts3fixes/src/PlumbotKeeps.cs`, checks in `PlumbotKeepsChecks.cs`. No tuning file changes.
 Three bugs of the game (Into the Future). Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -37,3 +37,15 @@ Not covered: counts already lost. Chips a resident lost with his body (see above
 ## Test
 
 `chipskills-force`, `chipmood-force` and `townbotchips-force`. The first two make a test Plumbot one step before. No trip, no move and no load are made: the check calls the game's own methods that these run. For the trip home the trait is exchanged by hand, then the game's own step follows. Broke Emotion is added and removed directly, and for the older save the trait is exchanged by hand before the load step runs. For the townspeople, the last played family is set by hand for a moment, and the purchase is the game's step that gives a bought Plumbot his body, not the whole interaction; the family tree is set as the interaction does it. `townbotchips` makes a household with the game's maker, runs the game's story action on it, and adds residents by hand.
+
+## Result (2027-01-01, run multi-01a and multi-01b)
+
+Sunset Valley, simler90's core installed, in one game together with 11 to 13 other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `chipskills` | 50 fish caught and 20 meals made are both 0 after the step of a move and of a new body | 50 and 20. Taking the chip out still takes the skill along |
+| `chipmood` | A happy Plumbot loses the happy trait in a move; a sad one has both on a new body; the mood chosen on a trip is lost at home | Mood and trait fit each time. Both go with the chip |
+| `townbotchips` | Plumbots of a new household and residents from before have no chips | 3 to 5 chips each. None for one whose chip was taken out, who was built or bought, or who is in the family played now or last; no second set after another load |
+
+Forced: the game's own steps of a move, a new body and the way home were called with test Plumbots. No real trip, move, load or purchase was made.

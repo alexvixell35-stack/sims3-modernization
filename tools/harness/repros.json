@@ -316930,7 +316930,7 @@
     "bug": "a Plumbot's counts in the skill of a chip go back to zero after a move or a trip (docs/12709)",
     "fix": "ts3fixes PlumbotKeeps.cs: chipskills (default on, EA bug fix), docs/12709",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, any town. A test Plumbot is made one step before. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, any town. A test Plumbot is made one step before. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01a and multi-01b).",
     "expect": "A Plumbot with the Fisher chip has caught 50 fish and made food 20 times. Then the game's own step of a move, and the one of a new body. off: both counts are 0, BROKEN. on: 50 and 20, FIXED. Both arms: a skill learned by himself comes back after the chip, and a chip taken out takes its skill along.",
     "switches": [
       "chipskills"
@@ -317157,7 +317157,7 @@
     "bug": "moodlet and talks of the Human Emotion chip come apart after a move or a trip (docs/12709)",
     "fix": "ts3fixes PlumbotKeeps.cs: chipmood (default on, EA bug fix), docs/12709",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, any town. A test Plumbot is made one step before. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, any town. A test Plumbot is made one step before. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01a and multi-01b).",
     "expect": "A happy Plumbot goes through the game's own step of a move, a sad one through the one of a new body. Then he is happy at home and has the sad trait of a trip, and the game's step of the way home follows. off: no happy trait after the move, happy and sad together on the new body, and the happy moodlet with the sad trait at home, BROKEN. on: happy with its trait, and twice sad with its trait, FIXED. FIXED also needs this (numbers behind the verdict): sad, then Broke Emotion and the repair, then the way home and a new body: happy with its trait each time; and a happy Plumbot with a left-over sad trait is put right by the load step. Both arms: no mode while Broke Emotion is there, and nothing left when the chip is out.",
     "switches": [
       "chipmood"
@@ -317384,7 +317384,7 @@
     "bug": "Plumbots the game makes for townspeople have no chips (docs/12709)",
     "fix": "ts3fixes PlumbotKeeps.cs: townbotchips (default on, EA bug fix), docs/12709",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, any town. The played family has room for one more, for a moment. Everything is made and taken away in the same step; the other households of the town are looked at too, as after a load. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, any town. The played family has room for one more, for a moment. Everything is made and taken away in the same step; the other households of the town are looked at too, as after a load. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01a and multi-01b).",
     "expect": "The game makes a household with a Plumbot, its story action adds another, and two residents without chips stand for an older save, one of them because the game dropped his chip when he had no body. off: no chips, BROKEN (the one of the story action has some when a core mod gives them). on: one set of 3 to 5 chips each, whatever their quality (the residents have 10 and 5), FIXED. Both arms: no second set, and none for a Plumbot whose chip was taken out, who was built by a Sim, who was bought, or who is in the played family or the one played last.",
     "switches": [
       "townbotchips"
