@@ -67,6 +67,8 @@ namespace Ts3Fixes
         static readonly MethodInfo sPtyDateM = typeof(PromSituation).GetMethod("GetPromDate", kPtyAll, null, new Type[] { typeof(SimDescription) }, null);
         public static SimDescription sPtyTestSocialite;  // forced repro: this Sim has the influence
         public static bool sPtyTestHost;                 // forced repro: an NPC host counts as the player's
+        static bool sPtyTestCounts;                      // check: stands in for another fix that counts the guest inside InviteNewSim
+        static int sPtyInner;                            // check: how far the number had risen before invitelate looked at it
         static Sim sPtyLeaving;                          // the guest whose way home is being prepared
 
         static void ApplyPartyRules()
@@ -233,14 +235,18 @@ namespace Ts3Fixes
         {
             public void InviteHook(SimDescription d)
             {
+                HouseParty p = (object)this as HouseParty;
+                int before = p == null ? 0 : (int)sPtyCount.GetValue(p);
                 InviteOrig(d);
                 try
                 {
-                    HouseParty p = (object)this as HouseParty;
+                    if (p != null && sPtyTestCounts) sPtyCount.SetValue(p, before + 1);
+                    if (p != null) sPtyInner = (int)sPtyCount.GetValue(p) - before;
                     if (p == null || d == null || p.Host == null || p.Lot == null || !p.Host.IsSelectable && !sPtyTestHost) return;
                     if (ShortcutOn("invitelate"))
                     {
-                        sPtyCount.SetValue(p, (int)sPtyCount.GetValue(p) + 1);  // the menu stops at EA's limit of guests
+                        // the menu stops at EA's limit of guests. partyinvite (#2241) hooks the same method and may have counted this guest already
+                        if ((int)sPtyCount.GetValue(p) == before) sPtyCount.SetValue(p, before + 1);
                         PtyRent(p, d);
                     }
                     if (!PtyCalled(p) || !PtyAvailable(d) || d.CreatedSim != null && p.Guests.Contains(d.CreatedSim) || !PtyTry("invitelate", kPtyLate)) return;
@@ -250,7 +256,7 @@ namespace Ts3Fixes
                     if (s == null) return;
                     p.Guests.Add(s);
                     s.AssignRole(p);
-                    ((PtySimFn)Bind(typeof(PtySimFn), p, sPtyDressM))(s);
+                    ((PtySimFn)Bind(typeof(PtySimFn), p, BodyOn(p.GetType(), sPtyDressM)))(s);  // a bachelor party has clothes of its own
                     if (s.LotCurrent != p.Lot) p.PushComeToParty(s);
                     else p.OnRouteToPartySucceeded(s, 0f);
                     PtyDone(p.Guests.Contains(s), kPtyLate);

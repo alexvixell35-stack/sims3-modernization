@@ -330624,10 +330624,10 @@
   },
   {
     "id": "invitelate-force",
-    "bug": "inviting one more guest only puts him on a list that is read once, an hour before the party, while the phone offers it until the party begins; he does not count for the limit of guests, and a rented lot does not know him (docs/9502)",
+    "bug": "inviting one more guest only puts him on a list that is read once, an hour before the party, while EA's phone action for it is written to be open until the party begins; he does not count for the limit of guests, and a rented lot does not know him. EA never put that action on a phone, so the case is only reached in play with a fix or mod that adds it (partyinvite, #2241) (docs/9502)",
     "fix": "ts3fixes PartyRules.cs: invitelate (default on, EA bug fix), docs/9502",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim says yes on the phone and never comes. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: where a fix or mod puts EA's phone action on a phone, the Sim says yes and never comes. Built 2026-12-22 from code; the force steps were proven in game on 2026-12-25. The two 'count' steps (1 Jan 2027, not yet run in game): with this fix alone the double count is shown with a stand-in; the clash with partyinvite itself is tested only in a build that also holds #2241, with partyinvite on.",
     "expect": "off: 'verdict: BROKEN' (would 82069 up). on: 'verdict: FIXED' (fixed 82070 up). errors 82071 = 0.",
     "switches": [
       "invitelate"
@@ -330695,6 +330695,17 @@
         "note": "off arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvitelateCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: a guest added to a planned party is not counted"
+      },
+      {
         "cmd": "patches",
         "args": {
           "invitelate": true
@@ -330747,6 +330758,17 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvitelateCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: a guest added to a planned party counts as one, also when a stand-in has counted him first (one command, the party is called off again)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "invitelate": true
@@ -330773,20 +330795,28 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "invitelate count (switch off): party of A B with 1 guest planned, 2 of 2 more put on the list; one more guest counts as 0, when a stand-in has counted him first as 1, with partyinvite as (not in this build); most guests allowed 8; verdict: BROKEN",
+          "invitelate count (switch off): party of A B with 1 guest planned, 3 of 3 more put on the list; one more guest counts as 0, when a stand-in has counted him first as 1, with partyinvite as 1 (switch on, it counted 1 itself); most guests allowed 8; verdict: BROKEN"
         ],
         "noMatch": [
           "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "invitelate count (switch on): party of A B with 1 guest planned, 2 of 2 more put on the list; one more guest counts as 1, when a stand-in has counted him first as 2, with partyinvite as (not in this build); most guests allowed 8; verdict: BROKEN",
+          "invitelate count (switch off): party of A B with 1 guest planned, 3 of 3 more put on the list; one more guest counts as 0, when a stand-in has counted him first as 1, with partyinvite as 0 (switch off, it counted 0 itself); most guests allowed 8; verdict: UNKNOWN (partyinvite is in this build but switched off)"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "invitelate count (switch on): party of A B with 1 guest planned, 2 of 2 more put on the list; one more guest counts as 1, when a stand-in has counted him first as 1, with partyinvite as (not in this build); most guests allowed 8; verdict: FIXED",
+          "invitelate count (switch on): party of A B with 1 guest planned, 3 of 3 more put on the list; one more guest counts as 1, when a stand-in has counted him first as 1, with partyinvite as 1 (switch on, it counted 1 itself); most guests allowed 8; verdict: FIXED"
         ],
         "noMatch": [
           "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "invitelate count (switch on): party of A B with 1 guest planned, 2 of 2 more put on the list; one more guest counts as 1, when a stand-in has counted him first as 2, with partyinvite as (not in this build); most guests allowed 8; verdict: BROKEN",
+          "invitelate count (switch on): party of A B with 1 guest planned, 3 of 3 more put on the list; one more guest counts as 1, when a stand-in has counted him first as 1, with partyinvite as 1 (switch on, it counted 0 itself); most guests allowed 8; verdict: UNKNOWN (partyinvite counted 0 guests itself, not 1)"
         ]
       },
       "\"invitelate\":false": {
