@@ -297,6 +297,6 @@ namespace Ts3Fixes
         public static object TubeQueueCheck(string what) { return DodCheck("tubequeue", what, kTbq, DodMakeOne, TbqForce, null); }
         public static object SprayGuestCheck(string what) { return DodCheck("sprayguest", what, kSph, SphMake, SphForce, null); }
         public static object WallMailReturnCheck(string what) { return DodCheck("wallmailreturn", what, kWmr, WmrMake, WmrForce, WmrLook); }
-        public static object FloorServoCheck(string what) { return DodCheck("floorservo", what, kFsv, FsvMake, FsvForce, FsvLook); }
+        public static object FloorServoCheck(string what) { return DodCheck("floorservo", what, kFsvBase, FsvMake, FsvForce, FsvLook); }
     }
 }

@@ -28,7 +28,7 @@ namespace Ts3Fixes
     //   the inventory goes on.
     public static partial class Fixes
     {
-        const int kTbq = 121650, kSph = 121660, kWmr = 121670, kFsv = 121680;  // each: would (off) / done (on) / errors
+        const int kTbq = 121650, kSph = 121660, kWmr = 121670, kFsvBase = 121680;  // each: would (off) / done (on) / errors
         const BindingFlags kDodAll = BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type sTbqDef = DodDefinition(typeof(TubeElevator), "GotoFloor"), sSphDef = DodDefinition(typeof(MosquitoRepellent), "SpraySim"),
             sSphHalf = DodNested(typeof(MosquitoRepellent), "SpraySocialB", "SpraySocialBDefinition"),
@@ -201,7 +201,7 @@ namespace Ts3Fixes
                 {
                     if (!FsvTake(i.Actor, i.Target)) return false;
                     i.mRanFromInventory = true;
-                    PatchCounters()[kFsv + 1]++;
+                    PatchCounters()[kFsvBase + 1]++;
                 }
                 return RunOrig();
             }
@@ -209,7 +209,7 @@ namespace Ts3Fixes
             {
                 if (i == null || i.mRanFromInventory || i.Target == null || i.Target.Parent != null || i.Target.InInventory) return false;
                 bool on = ShortcutOn("floorservo");
-                if (!on) PatchCounters()[kFsv]++;
+                if (!on) PatchCounters()[kFsvBase]++;
                 return on;
             }
             public bool RunOrig() { return false; } // receives FutureBar.FutureBarGlass.DrinkServoJuice.RunCommon
