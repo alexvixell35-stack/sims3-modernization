@@ -248,6 +248,9 @@ namespace Ts3Fixes
                 Sim s = sPbfMade.Count > 0 ? sPbfMade[0].CreatedSim : null;
                 if (a == null || b == null || used == null || h == null || s == null) return "a puddle or the Sim is gone; verdict: SETUP";
                 used.AddToUseList(s);
+                h.AddToUseList(s);  // held while the lot takes the new puddle into its lists; free again only for the questions below
+                Simulator.Sleep(60u);
+                h.RemoveFromUseList(s);
                 bool dirt = Lot.DoesObjectNeedCleaning(h, false), list = home.FindAllObjectsToClean().Contains(h), auto = Lot.DoesObjectNeedCleaning(h, true), busy = Lot.DoesObjectNeedCleaning(used, false);
                 InteractionInstance order = home.FindNearestObjectToClean(s, true, true, new Dictionary<GameObject, int>());
                 bool mop = order != null && order.Target == h;
