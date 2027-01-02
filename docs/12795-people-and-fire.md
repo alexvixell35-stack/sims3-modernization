@@ -1,6 +1,6 @@
 # 12795: people and a fire at home
 
-Status: decompiled, built 2027-01-02. `firepanicend` and `firefamilyfight` **shown in game** on 2027-01-02 (forced, run multi-29i). `firecoat` **failed in that run**; repaired, the repaired build has **not run yet**. Needs docs/12748 (`PafFireHook` in `PetsAndFire.cs`) first. Mutation run: skipped.
+Status: decompiled, built 2027-01-02. `firepanicend` and `firefamilyfight` **shown in game** on 2027-01-02 (forced, run multi-29i). `firecoat` failed in that run, was repaired and is **shown in game** in run multi-29m of the same day. Needs docs/12748 (`PafFireHook` in `PetsAndFire.cs`) first. Mutation run: skipped.
 
 ## What was wrong
 
@@ -68,3 +68,11 @@ Simulated: the moments of the call and the time gone by; the move back to 16 m; 
 Why `firecoat-force` was WRONG: the game's test said no to our order (`DisallowUserDirected`, see above), so the fix would not have given a coat in either arm. The weather, Seasons and the check's own rule were not the cause; the verdict was right to refuse. The run did not print the test result by name; the cause follows from the code and the shipped tuning.
 
 Log lines: 7 fires, each with a start and an end line, place, lot and level right. All 7 were lit by checks (`petfirefree-force` 2, these three 5), so "nearest machine none within 3 m" is right. "nearest person none" was wrong by the letter for the fires of these three checks: the test woman had been made on that spot in the same moment, and the lot did not list her yet (likely, from the code). `FpMake` now waits a moment after making her, so the line should name her. In the end lines of `firefamilyfight-force` (39 and 43 sim-min) the time is not the real one, because the check sets the start of the fire back by 31 minutes; in the other two it counts from the first call of the force step, not from the flame.
+
+## Run of 2 January 2027, multi-29m
+
+| `firecoat`: a woman panics at a fire in the cold | Off | On |
+|---|---|---|
+| Wears | Everyday | Outerwear |
+| The order that was waiting is kept | yes | yes |
+| Errors | 0 | 0 |
