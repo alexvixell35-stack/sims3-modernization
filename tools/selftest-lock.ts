@@ -618,7 +618,7 @@ function selfCheck() {
         writeFileSync(join(gr, 'scratch.log'), 'x');
         const wu = workTree(gr);
         ok(wu.tree === t1 && wu.untracked.join() === 'scratch.log', `an untracked file stays out of the tree and is listed: ${wu.untracked}`);
-        writeFileSync(join(gr, 'b.txt'), 'b'); G('add', 'b.txt'); writeFileSync(join(gr, 'a.txt'), 'a2');
+        writeFileSync(join(gr, 'b.txt'), 'b'); G('add', 'b.txt'); writeFileSync(join(gr, 'a.txt'), 'a2 longer');  // another size: git can miss an edit of the same size in the same moment
         const ws = workTree(gr); G('commit', '-qam', 'c2');
         ok(ws.tree === G('rev-parse', 'HEAD^{tree}'), 'staged new file + modified tracked file = the tree that gets committed');
         const sd = join(gr, 'stamps'); mkdirSync(sd);
