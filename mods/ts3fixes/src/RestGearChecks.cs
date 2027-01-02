@@ -240,10 +240,10 @@ namespace Ts3Fixes
             for (ushort q = 0; q < 3; q++) { sRgxQuality.SetValue(tower, q); rooms += (q == 0 ? "" : "/") + RgxRestOf(kid); }
             sRgxQuality.SetValue(tower, was);
             RgxStop(kid);
-            ResortTower.TurnInForTheNight grown = new ResortTower.TurnInForTheNight();  // the adult's order is only asked for its strength, not run: it needs a resort
-            grown.Target = tower;
+            // the adult's order is only asked for its strength, not run: it needs a resort
+            InteractionInstance grown = ResortTower.TurnInForTheNight.Singleton.CreateInstance(tower, nan2, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             string verdict = bed == own && floor == -1 && rooms == "10/20/30" ? "FIXED" : bed == -1 && floor == -1 && rooms == "-1/-1/-1" ? "BROKEN" : "MIXED";
-            return "Well Rested (-1 none): crib " + bed + " of " + own + ", floor " + floor + ", tower by room " + rooms + "; adult's order in the cheap room " + RgxStrength(kid, grown) + "; verdict: " + verdict;
+            return "Well Rested (-1 none): crib " + bed + " of " + own + ", floor " + floor + ", tower by room " + rooms + "; adult's order in the cheap room " + RgxStrength(nan2, grown) + "; verdict: " + verdict;
         }
 
         // ---- plumbotnight: a real charge; the family that counts is the test's own for the length of a few calls ----
