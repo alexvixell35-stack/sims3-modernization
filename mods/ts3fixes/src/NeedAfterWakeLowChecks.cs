@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
@@ -11,15 +12,17 @@ using Sims3.Gameplay.Objects.Pets;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
+using Queries = Sims3.Gameplay.Queries;
 
 namespace Ts3Fixes
 {
     // Harness checks of NeedAfterWakeLow.cs (docs/12802 part 4): "make horse" or "make people", then "force horse" or "force people", "result", "clean". Each step runs in a task of its own: ask again until the answer is there.
-    // A water trough (horse) and a fridge (people) are bought by the repro before. The free will setting is Low only while "force" runs.
+    // A water trough (horse) is bought by the repro before; the fridge (people) is a copy of one in town, put in the yard. The free will setting is Low only while "force" runs.
     public static partial class Fixes
     {
         static readonly List<SimDescription> sNwlMade = new List<SimDescription>();
         static readonly System.Reflection.FieldInfo sNwlDrinks = typeof(WaterTrough).GetField("mDrinksLeft", kInstAll);
+        static GameObject sNwlFridge;
         static bool sNwlBusy;
         static string sNwlSaid = "", sNwlSaidTo = "";
 
@@ -100,6 +103,8 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e) { bad++; DiagLine("needafterwakelow clean: " + e.GetType().Name + " " + e.Message); }
             sNwlMade.Clear();
+            if (sNwlFridge != null && !sNwlFridge.HasBeenDestroyed) sNwlFridge.Destroy();
+            sNwlFridge = null;
             return "cleaned " + n + ", failed " + bad;
         }
 
@@ -111,6 +116,15 @@ namespace Ts3Fixes
             WaterTrough trough = horse ? NwlTrough(home) : null;
             if (horse && trough == null) return "no free water trough at home; verdict: SETUP";
             if (horse && !SccPut(trough, SccGround(home))) return "no free ground for the trough; verdict: SETUP";   // bought beside the selected Sim, perhaps indoors
+            if (!horse)
+            {
+                // A small house may have no free spot for a fridge (multi-30a), so a copy of any fridge in town stands in the yard, where the test Sim is.
+                GameObject like = null;
+                foreach (Sims3.Gameplay.Objects.Appliances.Fridge f in Queries.GetObjects<Sims3.Gameplay.Objects.Appliances.Fridge>()) { like = f; break; }
+                if (like == null) return "no fridge in this town to copy; verdict: SETUP";
+                sNwlFridge = GlobalFunctions.CreateObject(like.GetResourceKeyForClone(false), home.EntryPoint(), 0, Vector3.UnitZ) as GameObject;
+                if (sNwlFridge == null) return "no fridge made; verdict: SETUP";
+            }
             SimDescription d = horse ? GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Horse)
                 : Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
             if (d == null) return "nobody made; verdict: SETUP";
@@ -122,9 +136,35 @@ namespace Ts3Fixes
             s.Autonomy.IncrementAutonomyDisabled();
             s.TraitManager.RemoveAllElements();
             s.Motives.MaxEverything();
-            if (!SccPut(s, horse ? trough.Position + Vector3.UnitZ * 3f : home.EntryPoint())) return "no free ground for her; verdict: SETUP";
-            return (horse ? "horse" : "Sim") + " ready True";
+            if (!horse) return NwlPlace(s, home);
+            return SccPut(s, trough.Position + Vector3.UnitZ * 3f) ? "horse ready True" : "no free ground for her; verdict: SETUP";
         }
+
+        // The fridge on a free place of the yard and the Sim outdoors beside it, both on the home lot: near the edge of a small lot one side can be the street, the neighbour's lot or the house. Three places for the fridge,
+        // four sides of each, last the entry of the lot for her.
+        static string NwlPlace(Sim s, Lot home)
+        {
+            string tried = "";
+            for (int i = 1; i <= 3; i++)
+            {
+                bool put = SccPut(sNwlFridge, SccGround(home));
+                Simulator.Sleep(5u);
+                tried += "; fridge " + (put ? NwlAt(sNwlFridge) : "no free ground");
+                if (!put || sNwlFridge.LotCurrent != home) continue;
+                Vector3 at = sNwlFridge.Position;
+                Vector3[] places = { at + Vector3.UnitZ * 3f, at - Vector3.UnitZ * 3f, at + Vector3.UnitX * 3f, at - Vector3.UnitX * 3f, home.EntryPoint() };
+                for (int k = 0; k < (i == 3 ? 5 : 4); k++)
+                {
+                    if (!SccPut(s, places[k])) { tried += ", she no free ground"; continue; }
+                    Simulator.Sleep(5u);
+                    if (s.LotCurrent == home && (k == 4 || s.IsOutside)) return "Sim ready True at " + home.Name + ", fridge " + NwlAt(sNwlFridge) + ", she " + NwlAt(s);
+                    tried += ", she " + NwlAt(s) + (s.IsOutside ? "" : " indoors");
+                }
+            }
+            return "no place for the fridge and her on the home lot " + home.Name + tried + "; verdict: SETUP";
+        }
+
+        static string NwlAt(GameObject o) { return o.Position.x.ToString("0") + "/" + o.Position.z.ToString("0") + (o.LotCurrent == null ? " on no lot" : o.LotCurrent.IsWorldLot ? " on the street" : " on " + o.LotCurrent.Name); }
 
         static BuffInstance NwlMoodlet(Sim a, CommodityKind c)
         {
@@ -218,6 +258,12 @@ namespace Ts3Fixes
                     string second = NwlEmpty(a, trough, ref broken, ref good);
                     if (second == null) { how = "the part with the empty trough was not set up"; continue; }
                     line += second;
+                }
+                else if (broken)   // would the search have found food? Without it the missing order shows nothing
+                {
+                    InteractionInstance food = ((NawFindFn)Bind(typeof(NawFindFn), a.BuffManager, sNawFind))(c, false);  // bind-ok
+                    if (food == null) { how = "no food for her at " + home.Name; continue; }
+                    line += ", the game's search asked now finds " + NwlName(food);
                 }
                 string limits = NwlLimits(a, c, low, ref good);
                 if (limits == null) { how = "the limits were not set up"; continue; }

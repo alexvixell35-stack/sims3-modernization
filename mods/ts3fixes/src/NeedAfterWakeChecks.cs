@@ -8,6 +8,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.InteractionsShared;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -102,6 +103,9 @@ namespace Ts3Fixes
         {
             SccNeed(cat, c, -100f);
             for (int i = 0; i < 60 && !NawHasMoodlet(cat, c); i++) Simulator.Sleep(10u);
+            SccIdle(cat);
+            RepairableComponent whole = sSccThings[1].Repairable;   // the player may order to scratch only a whole thing, and what she scratched before may have broken this one
+            if (whole.Broken) whole.ForceRepaired(cat);
             cat.Autonomy.DecrementAutonomyDisabled();
             try
             {
@@ -123,15 +127,24 @@ namespace Ts3Fixes
                 NawEnded(cat, gone, false);
                 bool quiet = gone.SatisfiesCommodity(c) && sNawRows.TryGetValue(cat.ObjectId.Value, out row) && !row.Due && NawWhyNot(cat, c, -100f, row, out m) == "hour"
                     && PatchCounters()[kNaw + 1] == ran && cat.InteractionQueue.GetInteractionSatisfying(c) == null;
+                // The game's table takes an order to relieve itself only at -40 or lower and never from the player (run multi-30a: both orders here were refused, the queue was empty and the answer "yes" meant nothing).
+                if (cat.InteractionQueue.Count > 0) return "; the cat has an order of her own before the limits: " + NwlName(cat.CurrentInteraction) + "; verdict: SETUP";
                 // the other half of a social that another animal began by itself
+                cat.Motives.SetValue(CommodityKind.Bladder, -60f);
                 InteractionInstance half = Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true), lead = Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
                 half.LinkedInteractionInstance = lead;
-                cat.InteractionQueue.Add(half);
+                if (!cat.InteractionQueue.Add(half) || !cat.InteractionQueue.HasInteraction(half)) return "; the half of a social was not taken into the queue; verdict: SETUP";
                 string led = NawWhyNot(cat, c, -100f, new NawRow(), out m);
                 half.LinkedInteractionInstance = null;
                 cat.InteractionQueue.RemoveInteractionByRef(half);
-                cat.InteractionQueue.Add(Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                cat.Motives.SetValue(CommodityKind.Bladder, 100f);
+                if (cat.InteractionQueue.Count > 0) return "; the half of a social did not leave the queue; verdict: SETUP";
+                // the player's order: scratch the whole chair (allowed to the player in the game's table)
+                InteractionInstance mine = ScratchObject.Singleton.CreateInstance(sSccThings[1], cat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (mine == null || !cat.InteractionQueue.Add(mine) || !cat.InteractionQueue.HasInteraction(mine))
+                    return "; no order of the player was taken into the queue (first chair broken " + sSccThings[0].Repairable.Broken + ", second " + whole.Broken + ", in use " + sSccThings[1].InUse + "); verdict: SETUP";
                 string order = NawWhyNot(cat, c, -100f, new NawRow(), out m);
+                if (free != "yes") return "; the cat may not look even without anything in the way: " + free + "; verdict: SETUP";   // else the refusals below mean nothing
                 good &= quiet && led == "order" && mild == "need" && hour == "hour" && tries == "tries" && order == "order";
                 return "; may look: free " + free + ", at -40 " + (mild ?? "yes") + ", within the hour " + (hour ?? "yes") + ", fourth time " + (tries ?? "yes") + ", with an order of the player " + (order ?? "yes") + ", led by another " + (led ?? "yes") + ", quiet after the player stopped it " + quiet + SccVerdict(false, good);
             }
@@ -166,26 +179,65 @@ namespace Ts3Fixes
             return line + SccVerdict(low < lowWhole + 30f, low > lowWhole + 45f && worse >= low && early < earlyWhole + 20f && post < lowWhole + 30f && gentle < 60f);
         }
 
-        // A place outdoors above level 0 on the lot with a way down to the yard.
-        static bool NawPorch(Sim dog, out Vector3 porch)
+        // A real floor outdoors above level 0 with a way down to a yard where a dog may dig: every tile of the lot is asked, first the home, then the homes of other families. The dog becomes a member of the family
+        // of that lot, as the game lets a dog dig by itself at home only. Random points (until multi-30a) mostly hung in the air or missed a small porch. said: what was looked at.
+        static bool NawPorch(Sim dog, out Vector3 porch, out string said)
         {
-            Lot home = dog.LotHome;
-            Vector3 yard = SccGround(home);
             porch = Vector3.Invalid;
-            if (!ScaDigGround(home, yard)) return false;
-            int begun = System.Environment.TickCount;
-            for (int i = 0; i < 60 && System.Environment.TickCount - begun < 60000; i++, Simulator.Sleep(1u))
+            List<Lot> lots = new List<Lot>();
+            lots.Add(dog.LotHome);
+            foreach (Lot l in LotManager.AllLots)
+                if (l != null && !l.IsWorldLot && !l.IsCommunityLot && l != dog.LotHome && l.Household != null && l.Household.CanAddSpeciesToHousehold(dog.SimDescription.Species)) lots.Add(l);
+            int begun = System.Environment.TickCount, seen = 0, floors = 0, noYard = 0, noWay = 0;
+            foreach (Lot lot in lots)
             {
-                Vector3 pos = home.GetRandomPosition(false, true, TerrainType.LotFloor, (sbyte)(i % 4 == 3 ? 2 : 1));   // level 0 is no case: the game's search works from a low platform
-                if (pos == Vector3.Invalid || pos == Vector3.Zero || !NawUp(pos)) continue;
-                dog.SetPosition(pos);
-                Simulator.Sleep(5u);
-                if (!NawOnFloor(dog)) continue;   // a point in the air above the yard has the number of the storey too, but the game searches from the ground then
-                if (!dog.IsOutside || dog.LotCurrent != home || !NawUp(dog.Position) || !dog.CreateRoute().PlanToPoint(yard).Succeeded()) continue;
-                porch = pos;
-                return true;
+                if (System.Environment.TickCount - begun > 300000) break;
+                seen++;
+                List<Vector3> tiles = NawFloors(lot);
+                if (tiles.Count == 0) continue;
+                floors++;
+                Vector3 yard = SccGround(lot);
+                if (!ScaDigGround(lot, yard)) { noYard++; continue; }
+                int step = Math.Max(1, tiles.Count / 12);   // about twelve places, spread over all of them
+                for (int i = 0; i < tiles.Count; i += step)
+                {
+                    dog.SetPosition(tiles[i]);
+                    Simulator.Sleep(5u);
+                    if (!dog.IsOutside || dog.LotCurrent != lot || !NawUp(dog.Position) || !NawOnFloor(dog) || !dog.CreateRoute().PlanToPoint(yard).Succeeded()) continue;
+                    porch = tiles[i];
+                    if (lot != dog.LotHome)
+                    {
+                        dog.Household.Remove(dog.SimDescription);
+                        lot.Household.Add(dog.SimDescription);
+                        Simulator.Sleep(5u);
+                    }
+                    said = (lot.Name ?? "") + " (" + (lot.Address ?? "") + "), lot " + seen + " of " + lots.Count;
+                    if (dog.LotHome == lot) return true;
+                    said = "found a raised floor at " + said + ", but the dog did not join that family, her home is now " + (dog.LotHome == null ? "none" : dog.LotHome.Name);
+                    return false;
+                }
+                noWay++;
             }
+            said = "no raised floor outdoors with a way to a yard: " + seen + " of " + lots.Count + " homes looked at: " + floors + " with a raised floor outdoors, of these " + noYard + " without a yard, " + noWay + " without a way down";
             return false;
+        }
+
+        static List<Vector3> NawFloors(Lot lot)
+        {
+            List<Vector3> found = new List<Vector3>();
+            Vector3 zero = lot.Corners[0], x = lot.Corners[1] - zero, z = lot.Corners[3] - zero;
+            int nx = (int)Math.Round(x.Length()), nz = (int)Math.Round(z.Length()), asked = 0;
+            for (int level = 1; level <= 2; level++)
+                for (int i = 0; i < nx; i++)
+                    for (int k = 0; k < nz; k++)
+                    {
+                        if (++asked % 400 == 0) Simulator.Sleep(1u);
+                        Vector3 pos = zero + x * ((i + 0.5f) / nx) + z * ((k + 0.5f) / nz);
+                        pos.y = World.GetLevelHeight(pos.x, pos.z, level);
+                        LotLocation at = LotLocation.Invalid;
+                        if (World.GetLotLocation(pos, ref at) == lot.LotId && at.mLevel == level && World.HasSolidFloor(lot.LotId, at) && World.GetRoomId(pos, eRoomDefinition.LightBlocking) == 0) found.Add(pos);
+                    }
+            return found;
         }
 
         static bool NawOnFloor(Sim dog)
@@ -202,33 +254,61 @@ namespace Ts3Fixes
             return dog.Position.x.ToString("0.0") + "/" + dog.Position.y.ToString("0.0") + "/" + dog.Position.z.ToString("0.0") + " level " + at.mLevel + (NawOnFloor(dog) ? " on a floor" : " no floor");
         }
 
+        // With the fix up to three rounds: both random points of the yard can miss on a small one, and another order can push the digging aside before the need has risen (multi-29t). What she did in each is told.
         static string NawCheckDig(Sim dog)
         {
             Vector3 porch;
+            string lot, rounds = "";
             SccIdle(dog);
-            if (!NawPorch(dog, out porch)) return "no raised place outdoors with a way to a yard on this lot; verdict: SETUP";
-            SccNeed(dog, CommodityKind.DogDestruction, -95f);
-            dog.SetPosition(porch);
-            Simulator.Sleep(5u);
-            sScaNoDig.Clear();
-            bool raised = NawUp(dog.Position);
-            InteractionInstance order = ((InteractionDefinition)Sim.DogDigAutonomy.Singleton).CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            if (!raised || order == null || !dog.InteractionQueue.Add(order)) return "the dog is not on the porch or does not take the order; verdict: SETUP";
-            bool dug = false, over = false;
-            string from = NawPlace(dog), where = "nowhere";
-            for (int start = System.Environment.TickCount; System.Environment.TickCount - start < 240000; Simulator.Sleep(5u))
+            if (!NawPorch(dog, out porch, out lot)) return lot + "; verdict: SETUP";
+            bool on = ShortcutOn("digfromground");
+            int aside = 0;
+            for (int round = 1; ; round++)
             {
-                over = !SccDigs(dog);
-                if (over) break;
-                Sim.DogDig dig = dog.CurrentInteraction as Sim.DogDig;
-                if (dug || dig == null || dig.mCurrentStateMachine == null) continue;   // with it she stands at the spot and digs
-                dug = true;
-                where = NawPlace(dog);
+                SccIdle(dog);
+                SccNeed(dog, CommodityKind.DogDestruction, -95f);
+                dog.SetPosition(porch);
+                Simulator.Sleep(5u);
+                sScaNoDig.Clear();
+                string from = NawPlace(dog), where = "nowhere", other = "none";
+                int done = PatchCounters()[kNaw + 5];
+                InteractionInstance order = ((InteractionDefinition)Sim.DogDigAutonomy.Singleton).CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                if (!NawUp(dog.Position) || !NawOnFloor(dog) || order == null || !dog.InteractionQueue.Add(order)) return "at " + lot + " the dog is not on the porch or does not take the order (" + from + ")" + rounds + "; verdict: SETUP";
+                bool dug = false, yard = false, over = false, pushed = false;
+                ExitReason why = ExitReason.None;
+                for (int start = System.Environment.TickCount; System.Environment.TickCount - start < 90000; Simulator.Sleep(1u))
+                {
+                    foreach (InteractionInstance i in dog.InteractionQueue.InteractionList)
+                        if (!(i is Sim.DogDigAutonomy) && !(i is Sim.DogDig))
+                        {
+                            other = NwlName(i) + " " + i.GetPriority().Level;
+                            pushed |= i.GetPriority() > order.GetPriority();
+                        }
+                    over = !SccDigs(dog);
+                    if (over) break;
+                    Sim.DogDig dig = dog.CurrentInteraction as Sim.DogDig;
+                    if (dig == null) continue;
+                    why |= dog.ExitReason;
+                    if (dug || dig.mCurrentStateMachine == null) continue;   // with it she stands at the spot and digs
+                    dug = true;
+                    yard = !NawUp(dog.Position);
+                    where = NawPlace(dog);
+                }
+                float need = dog.Motives.GetValue(CommodityKind.DogDestruction);
+                bool barred = ScaCannotDig(dog), ran = PatchCounters()[kNaw + 5] > done;
+                pushed |= (why & ExitReason.HigherPriorityNext) != ExitReason.None;
+                if (!over) SccIdle(dog);
+                rounds += "; round " + round + ": dug " + dug + " at " + where + (over ? "" : ", not over") + ", the fix searched " + ran + ", need " + SccN(need) + ", barred " + barred + ", reason " + why + ", other order " + other;
+                DiagLine("digfromground: " + lot + " from " + from + rounds);
+                string line = "dog at -95 on a raised place at " + lot + " from " + from + rounds;
+                bool good = over && dug && yard && ran && !barred && need > -70f;
+                if (!on || good) return line + SccVerdict(!on && over && !dug && barred && need < -90f, good);
+                bool cut = over && dug && yard && ran && !barred && pushed;
+                if (cut) aside++;
+                if (round < 3 && (cut || over && !dug)) continue;
+                // the digging began in the yard every time and was pushed aside every time: this says nothing about the fix
+                return line + (aside == 3 ? "; always pushed aside by another order; verdict: SETUP" : SccVerdict(false, false));
             }
-            float need = dog.Motives.GetValue(CommodityKind.DogDestruction);
-            bool barred = ScaCannotDig(dog);
-            if (!over) SccIdle(dog);
-            return "dog at -95 on a raised place: she dug " + dug + " (from " + from + ", at " + where + ")" + (over ? "" : ", not over") + ", need after it " + SccN(need) + ", digging barred for two hours " + barred + SccVerdict(over && !dug && barred && need < -90f, over && dug && !barred && need > -70f);
         }
     }
 }

@@ -319140,7 +319140,7 @@
     "bug": "with free will on Low a Sim who gets very hungry in the sleep does not look for food after waking (docs/12802)",
     "fix": "ts3fixes NeedAfterWakeLow.cs: needafterwakelow (default on), docs/12802 part 4",
     "save": "any world",
-    "note": "A fridge is bought for the home. A test Sim sleeps on the floor (BuffExhausted.PassOut, 15 sim-minutes, no bed needed) while hunger is set to -65 and wakes by herself. Free will is set to Low only while force runs and is put back. Up to three rounds. The bought object stays in the test town, which is not saved. Built 2027-01-02, not yet run.",
+    "note": "A copy of any fridge in town is put in the yard of the home, so the size of the house does not matter (run multi-30a: no free spot in the house). Three places are tried for it and four sides of each for her, all on the home lot. A test Sim beside it sleeps on the floor (BuffExhausted.PassOut, 15 sim-minutes, no bed needed) while hunger is set to -65 and wakes by herself. Free will is set to Low only while force runs and is put back. Up to three rounds. In the off arm the game's own search must find food when asked afterwards, else SETUP. clean takes the fridge away. Built 2027-01-02; in run multi-30a only the set-up ran; changed since, not yet run again.",
     "expect": "off: nothing is ordered after waking, counted as would, BROKEN. on: the game's own search gives an order, counted as done; nothing is looked for at full free will, at the lowest setting, with an order of the player in the queue, right after the player stopped the sleep and within the hour; the alarm is set, also by the look after loading, and gives the order when nothing is in the way, FIXED. What could not be made: SETUP.",
     "switches": [
       "needafterwakelow"
@@ -319180,20 +319180,6 @@
         "timeoutS": 300,
         "waitS": 8,
         "note": "a selected Sim; a fresh town has none"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Fridge",
-          "free": true,
-          "on_lot": true,
-          "must_place": true
-        },
-        "setup": true,
-        "waitS": 3,
-        "timeoutS": 120,
-        "max": 600,
-        "note": "food for the Sim"
       },
       {
         "cmd": "patches",
@@ -319241,7 +319227,7 @@
           ]
         },
         "mustMatch": "ready True",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm set-up"
       },
@@ -319289,7 +319275,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -319337,7 +319323,7 @@
           ]
         },
         "mustMatch": "failed 0",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm set-up"
       },
@@ -319350,7 +319336,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm counters"
       },
@@ -319400,7 +319386,7 @@
           ]
         },
         "mustMatch": "ready True",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm set-up"
       },
@@ -319448,7 +319434,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -319496,7 +319482,7 @@
           ]
         },
         "mustMatch": "failed 0",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm set-up"
       },
@@ -319509,7 +319495,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm counters"
       }
@@ -319595,7 +319581,7 @@
     "bug": "a cat or dog whose need to scratch or destroy gets low while it sleeps, eats or relieves itself is never looked after by the game when it is free again (docs/12802)",
     "fix": "ts3fixes NeedAfterWake.cs: needafterwake (default on), docs/12802",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo on the lot. A cat relieves itself (bladder -60) while the need to scratch is set from -55 to -100; the first look at the queue after that order decides. Up to four rounds. Free will of the cat is on only for that time. Built 2027-01-02, not yet run.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo on the lot. A cat relieves itself (bladder -60) while the need to scratch is set from -55 to -100; the first look at the queue after that order decides. Up to four rounds. Free will of the cat is on only for that time. Run multi-30a: off BROKEN; on the order came, but the two orders of the last questions were refused by the game's table (bladder full), so WRONG. The check now makes orders the game takes, and says SETUP when one is not in the queue. Not yet run again.",
     "expect": "off: no order for the need when the cat is free, BROKEN. on: the game's search gives one, counted as done, and nothing is looked for at -40, within the hour, a fourth time without a rise, with an order of the player or one led by another in the queue, or right after the player stopped such an order, FIXED. What she scratches and the need afterwards are only told.",
     "switches": [
       "needafterwake"
@@ -320473,7 +320459,7 @@
     "bug": "a dog on a raised porch finds no place to dig although the yard has grass, and then may not dig for two hours (docs/12802)",
     "fix": "ts3fixes NeedAfterWake.cs: digfromground (default on), docs/12802",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family whose home has a porch or a balcony outdoors above level 0 with a way down to a yard with grass; else SETUP (a low platform on the ground does not count: the game's search works there). The dog is put on the raised place and gets the order as her own idea. Built 2027-01-02, not yet run.",
+    "note": "Pets (EP5) installed, a played family with a home. Every tile of the home, then of the homes of other families, is asked for a real floor outdoors on level 1 or 2 with a way down to a yard with grass; elsewhere the dog joins the family of that home. None in town = SETUP with the numbers. The dog is put on the raised place and gets the order as her own idea. In the on arm up to three rounds: when both random points of the yard miss, or another order pushes the digging aside before the need has risen; each round is told, pushed aside three times = SETUP. Run multi-29t dug from a point that may have hung in the air, multi-30a found no place on a tiny lot by random points. Not yet run again.",
     "expect": "off: the search fails, no digging, need stays at -95 and digging is barred for two hours, BROKEN. on: she walks down and digs, the need rises above -70 and nothing is barred, FIXED.",
     "switches": [
       "digfromground"
@@ -320547,7 +320533,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 700,
+          "maxS": 900,
           "hollow": "\"make\" gave no answer in time"
         }
       },
@@ -320560,7 +320546,7 @@
           ]
         },
         "mustMatch": "ready True",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm set-up"
       },
@@ -320595,7 +320581,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 700,
+          "maxS": 900,
           "hollow": "\"force\" gave no answer in time"
         }
       },
@@ -320608,7 +320594,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -320643,7 +320629,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 700,
+          "maxS": 900,
           "hollow": "\"clean\" gave no answer in time"
         }
       },
@@ -320656,7 +320642,7 @@
           ]
         },
         "mustMatch": "failed 0",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm set-up"
       },
@@ -320669,7 +320655,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm counters"
       },
@@ -320706,7 +320692,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 700,
+          "maxS": 900,
           "hollow": "\"make\" gave no answer in time"
         }
       },
@@ -320719,7 +320705,7 @@
           ]
         },
         "mustMatch": "ready True",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm set-up"
       },
@@ -320754,7 +320740,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 700,
+          "maxS": 900,
           "hollow": "\"force\" gave no answer in time"
         }
       },
@@ -320767,7 +320753,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -320802,7 +320788,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 700,
+          "maxS": 900,
           "hollow": "\"clean\" gave no answer in time"
         }
       },
@@ -320815,7 +320801,7 @@
           ]
         },
         "mustMatch": "failed 0",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm set-up"
       },
@@ -320828,7 +320814,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm counters"
       }
@@ -320858,10 +320844,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "digfromground force (switch off): dog at -95 on a raised place: she dug False (from 960.1/19.5/1142.1 level 1 on a floor, at nowhere), need after it -95.2, digging barred for two hours True; verdict: BROKEN"
+          "digfromground force (switch off): dog at -95 on a raised place at Lake House (12 Main Street), lot 4 of 30 from 960.1/19.5/1142.1 level 1 on a floor; round 1: dug False at nowhere, the fix searched False, need -95.2, barred True, reason None, other order none; verdict: BROKEN"
         ],
         "noMatch": [
-          "digfromground force (switch on): dog at -95 on a raised place: she dug True (from 960.1/19.5/1142.1 level 1 on a floor, at 951.0/16.4/1150.2 level 0 on a floor), need after it 4.1, digging barred for two hours False; verdict: FIXED"
+          "digfromground force (switch on): dog at -95 on a raised place at Lake House (12 Main Street), lot 4 of 30 from 960.1/19.5/1142.1 level 1 on a floor; round 1: dug True at 951.0/16.4/1150.2 level 0 on a floor, the fix searched True, need 4.1, barred False, reason Finished, other order none; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -320874,10 +320860,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "digfromground force (switch on): dog at -95 on a raised place: she dug True (from 960.1/19.5/1142.1 level 1 on a floor, at 951.0/16.4/1150.2 level 0 on a floor), need after it 4.1, digging barred for two hours False; verdict: FIXED"
+          "digfromground force (switch on): dog at -95 on a raised place at Lake House (12 Main Street), lot 4 of 30 from 960.1/19.5/1142.1 level 1 on a floor; round 1: dug True at 951.0/16.4/1150.2 level 0 on a floor, the fix searched True, need 4.1, barred False, reason Finished, other order none; verdict: FIXED"
         ],
         "noMatch": [
-          "digfromground force (switch on): dog at -95 on a raised place: she dug True (from 960.1/19.5/1142.1 level 1 on a floor, at 951.0/16.4/1150.2 level 0 on a floor), need after it 4.1, digging barred for two hours False; verdict: WRONG"
+          "digfromground force (switch on): dog at -95 on a raised place at Lake House (12 Main Street), lot 4 of 30 from 960.1/19.5/1142.1 level 1 on a floor; round 1: dug True at 951.0/16.4/1150.2 level 0 on a floor, the fix searched True, need 4.1, barred False, reason Finished, other order none; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
