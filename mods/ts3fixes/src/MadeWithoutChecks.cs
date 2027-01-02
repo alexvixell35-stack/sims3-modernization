@@ -9,6 +9,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.HobbiesSkills;
@@ -216,18 +217,45 @@ namespace Ts3Fixes
             return false;
         }
 
+        static string sMdwFar = "";
+
+        // One real makeover. sMdwFar says how far it came: both halves taken, each at the station, and why the customer's order ended.
+        static bool MdwMakeover(StylingStation at, Sim ann, Sim by, out bool asked, out bool takes, out bool over)
+        {
+            StylingStation.GetMakeover order = (StylingStation.GetMakeover)MdwOrder(typeof(StylingStation.GetMakeover), at, ann);
+            order.Styler = by;
+            order.ShouldPushOtherHalf = true;
+            order.OnMakeoverCompleted = MdwStyledNow;
+            sMdwStyled = false;
+            bool took = false, up = false, near = false;
+            ExitReason why = ExitReason.None, his = ExitReason.None;
+            asked = ann.InteractionQueue.Add(order);
+            over = MdwWait(240, delegate
+            {
+                took |= MdwQueued(by, sMdwGive); up |= at.IsActorUsingMe(ann); near |= at.IsActorUsingMe(by);
+                if (ann.ExitReason != ExitReason.None) why = ann.ExitReason;
+                if (by.ExitReason != ExitReason.None) his = by.ExitReason;
+                return MdwIdle(ann);
+            });
+            takes = took;
+            sMdwFar = "customer at the station " + up + ", stylist there " + near + ", ends " + why + "/" + his;
+            MdwStop(ann);
+            MdwStop(by);
+            return sMdwStyled;
+        }
+
         static string MdwStylistStep(string what)
         {
             StylingStation at = MdwStation();
             if (what == "make")
             {
                 if (at == null || sMdwGive == null) return "station " + (at != null) + ", order known " + (sMdwGive != null) + ", ready False";
-                Sim c = MdwBorn(MdwPerson("Ann"), at.Position), b = MdwBorn(MdwBot("Cut"), at.Position);
-                return "station True, customer " + (c != null) + ", robot " + (b != null && b.SimDescription.IsEP11Bot) + ", ready " + (c != null && b != null && b.SimDescription.IsEP11Bot);
+                Sim c = MdwBorn(MdwPerson("Ann"), at.Position), b = MdwBorn(MdwBot("Cut"), at.Position), h = MdwBorn(MdwPerson("Hum"), at.Position);
+                return "station True, customer " + (c != null) + ", robot " + (b != null && b.SimDescription.IsEP11Bot) + ", ready " + (c != null && h != null && b != null && b.SimDescription.IsEP11Bot);
             }
-            Sim ann = MdwSim("Ann"), bot = MdwSim("Cut");
+            Sim hum = MdwSim("Hum"), ann = MdwSim("Ann"), bot = MdwSim("Cut");
             RoleData data = RoleData.GetData(Role.RoleType.Stylist, GameUtils.GetCurrentWorld(), true);
-            if (at == null || ann == null || bot == null || data == null) return "station " + (at != null) + ", customer " + (ann != null) + ", robot " + (bot != null) + ", role data " + (data != null) + "; verdict: SETUP";
+            if (at == null || ann == null || hum == null || bot == null || data == null) return "station " + (at != null) + ", customer " + (ann != null) + ", robot " + (bot != null) + ", role data " + (data != null) + "; verdict: SETUP";
             bool before = MdwTakes(at, bot);
             Styling.StylistRole role = new Styling.StylistRole(data, bot.SimDescription, at);
             ((MdwVoid)Bind(typeof(MdwVoid), role, typeof(Styling.StylistRole).GetMethod("StartRole", kMdwAll)))();
@@ -235,21 +263,15 @@ namespace Ts3Fixes
             MdwStop(bot);  // the way to a salon: here the home lot stands for it
             string waits = MdwWaits(at, bot);
             bool free = MdwIdle(bot) && !at.InUse && Styling.CanSimReceiveMakeover(ann, bot, false);
-            StylingStation.GetMakeover order = (StylingStation.GetMakeover)MdwOrder(typeof(StylingStation.GetMakeover), at, ann);
-            order.Styler = bot;
-            order.ShouldPushOtherHalf = true;
-            order.OnMakeoverCompleted = MdwStyledNow;
-            sMdwStyled = false;
-            bool asked = ann.InteractionQueue.Add(order), takes = false;
-            bool over = MdwWait(240, delegate { takes |= MdwQueued(bot, sMdwGive); return MdwIdle(ann); });
-            bool made = sMdwStyled;
-            MdwStop(ann);
-            MdwStop(bot);
+            bool asked, takes, over, x, y, z;
+            bool human = MdwMakeover(at, ann, hum, out x, out y, out z);  // the same with a human stylist: does a makeover come to its end here at all?
+            string far = sMdwFar;
+            bool made = MdwMakeover(at, ann, bot, out asked, out takes, out over);
             role.RemoveSimFromRole();
             bool cleared = bot.WorkMotive == CommodityKind.None, after = MdwTakes(at, bot), later = MdwWaits(at, bot) != "False";  // at once: the end of the shift sends the robot home
             MdwStop(bot);
-            bool premise = !before && duty && free && asked && over && (waits == "True" || waits == "False");
-            return "robot without the job refused " + !before + ", on duty " + duty + ", station and Sims free " + free + ", customer asks " + asked + ", order over " + over + "; robot takes the makeover " + takes + ", makeover done " + made + ", may wait at the station " + waits
+            bool premise = human && !before && duty && free && asked && over && (waits == "True" || waits == "False");
+            return "human stylist finishes one " + human + " (" + far + "); robot without the job refused " + !before + ", on duty " + duty + ", station and Sims free " + free + ", customer asks " + asked + ", order over " + over + "; robot takes the makeover " + takes + ", makeover done " + made + " (" + sMdwFar + "), may wait at the station " + waits
                 + "; after the shift: work motive gone " + cleared + ", refused again " + !after + ", waiting refused again " + !later
                 + "; verdict: " + (!premise ? "SETUP" : !cleared || after || later ? "MIXED" : takes && made && waits == "True" ? "FIXED" : !takes && !made && waits == "False" ? "BROKEN" : "MIXED");
         }
@@ -435,7 +457,7 @@ namespace Ts3Fixes
             return parks;
         }
 
-        // One visit with the given draw at the exit. 1 = threw up, 2 = wet itself, 4 = went in, 8 = all over in time.
+        // One visit with the given draw at the exit. 1 = threw up, 2 = wet itself, 4 = came out again, 8 = all over in time.
         static int MdwVisit(Sim s, HauntedHouse h, float[] draw)
         {
             object exit = sMdwExit.GetValue(null), scare = sMdwScare.GetValue(null);
@@ -445,18 +467,18 @@ namespace Ts3Fixes
             InteractionInstance order = MdwOrder(sMdwEnter, h, s);
             sMdwExit.SetValue(null, draw);
             sMdwScare.SetValue(null, calm);
+            EventListener outside = EventTracker.AddListener(EventTypeId.kBravedHauntedHouse, delegate(Event e) { seen |= 4; return ListenerAction.Keep; }, s);
             try
             {
                 if (!s.InteractionQueue.Add(order)) return 0;
                 if (MdwWait(150, delegate
                 {
-                    if (s.Parent == h) seen |= 4;
                     foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
                         if (i is BuffNauseous.ThrowUpOutside) { seen |= 1; sMdwWet.Add(s.Position); } else if (i is Sim.BladderFailure) { seen |= 2; sMdwWet.Add(s.Position); }
                     return MdwIdle(s);
                 })) seen |= 8;
             }
-            finally { sMdwExit.SetValue(null, exit); sMdwScare.SetValue(null, scare); }
+            finally { EventTracker.RemoveListener(outside); sMdwExit.SetValue(null, exit); sMdwScare.SetValue(null, scare); }
             MdwStop(s);
             return seen;
         }
@@ -477,10 +499,11 @@ namespace Ts3Fixes
             Sim man = MdwSim("Hal"), bot = MdwSim("Bolt");
             if (man == null || bot == null || sMdwHouse == null) return "Sim " + (man != null) + ", Plumbot " + (bot != null) + ", house " + (sMdwHouse != null) + "; verdict: SETUP";
             int m1 = MdwVisit(man, sMdwHouse, new float[] { 1f, 0f, 0f, 0f }), b1 = MdwVisit(bot, sMdwHouse, new float[] { 1f, 0f, 0f, 0f }), b2 = MdwVisit(bot, sMdwHouse, new float[] { 0f, 0f, 1f, 0f });
+            bool can = MdwOrder(typeof(Sim.BladderFailure), bot, bot).Test();  // no where frightbladder (#2491) is on: then the game queues no accident for a Plumbot, and there is nothing to calm
             bool all = (m1 & b1 & b2 & 12) == 12, human = (m1 & 1) != 0;
             int calmed = PatchCounters()[kMdwNausea + 1];
-            return "three visits went through " + all + ", human throws up " + human + "; Plumbot throws up " + ((b1 & 1) != 0) + ", wets itself " + ((b2 & 2) != 0) + ", shivers " + (calmed == 2)
-                + "; verdict: " + (!all || !human ? "SETUP" : (b1 & 1) == 0 && (b2 & 2) == 0 && calmed == 2 ? "FIXED" : (b1 & 1) != 0 && (b2 & 2) != 0 ? "BROKEN" : "MIXED") + " (" + m1 + ", " + b1 + ", " + b2 + ")";
+            return "three visits went through " + all + ", human throws up " + human + "; Plumbot throws up " + ((b1 & 1) != 0) + ", wets itself " + ((b2 & 2) != 0) + " (allowed " + can + "), shivers each time " + (calmed == (can ? 2 : 1))
+                + "; verdict: " + (!all || !human ? "SETUP" : (b1 & 1) == 0 && (b2 & 2) == 0 && calmed == (can ? 2 : 1) ? "FIXED" : (b1 & 1) != 0 && ((b2 & 2) != 0) == can ? "BROKEN" : "MIXED") + " (" + m1 + ", " + b1 + ", " + b2 + ")";
         }
 
         public static object RobotStylistCheck(string what) { return MdwCheck("robotstylist", what, kMdwStylist, MdwStylistStep); }
