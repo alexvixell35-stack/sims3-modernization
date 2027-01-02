@@ -316930,7 +316930,7 @@
     "bug": "a Sim chooses a partner for a talk again and again although no talk is possible (docs/12760)",
     "fix": "ts3fixes TalkMemoChecks.cs: emptytalk (default on, EA bug fix), docs/12760",
     "save": "any world",
-    "note": "Pets (EP5) and Seasons (EP8) installed, a played family with a home that has a garden. Sunset Valley, as for both. SIMULATED: the 30 minutes pass by moving the note, and the child's \"be read to\" only stands first in its queue for a few calls. The umbrella, the choice and the action are the game's. Source TalkMemo.cs. Expected counts: off would 5, on done 2, more when Sims of the town have their own case. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) and Seasons (EP8) installed, a played family with a home that has a garden. Sunset Valley, as for both. SIMULATED: the 30 minutes pass by moving the note, and the child's \"be read to\" only stands first in its queue for a few calls. The umbrella, the choice and the action are the game's. Source TalkMemo.cs. Expected counts: off would 5, on done 2, more when Sims of the town have their own case. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-24b).",
     "expect": "A test woman with an umbrella may choose her dog five times. off: she does it five times and no talk follows, and she would choose a child that is read to, BROKEN. on: once, and the child not at all, FIXED. In both arms her friend, the dog for somebody else, a script of the game and the dog 31 minutes later are let through. NOBUG in the off arm means the game already leaves the dog out.",
     "switches": [
       "emptytalk"
@@ -317369,7 +317369,7 @@
     "bug": "a hungry foal goes to its sleeping mother again and again (docs/12760)",
     "fix": "ts3fixes TalkMemoChecks.cs: nursesleep (default on, EA bug fix), docs/12760",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home that has a garden. Sunset Valley, as for both. SIMULATED: the mare's sleep is given for a few calls; the foal's action runs once for real against the sleeping mare. Source TalkMemo.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family with a home that has a garden. Sunset Valley, as for both. SIMULATED: the mare's sleep is given for a few calls; the foal's action runs once for real against the sleeping mare. Source TalkMemo.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-24b).",
     "expect": "A foal is hungry, its mother sleeps. off: it still wants to nurse by itself, BROKEN. on: it does not, FIXED. In both arms an order passes the test, and so does its own wish once she is awake.",
     "switches": [
       "nursesleep"

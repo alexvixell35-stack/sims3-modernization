@@ -1,6 +1,6 @@
 # 12760. Asking somebody who cannot answer, again and again (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TalkMemo.cs`, check `TalkMemoChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-24b). Source `mods/ts3fixes/src/TalkMemo.cs`, check `TalkMemoChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -42,3 +42,14 @@ Works with `streettalk` (its extra partners pass the same test), `venuetalk`, `t
 Before each test the Sims leave what others have begun with them. If one of them is still busy or in a talk, the answer is SETUP with the name and the reason.
 
 The mother in a car is not in the test. The Plumbot on its charger is not in the test either. It takes the same path as the child.
+
+## Result (2027-01-02, run multi-24b)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `emptytalk` | With an umbrella in her hand a Sim chooses her dog five times out of five, and no talk follows. A child that is read to is chosen too | She chooses the dog once. Then it is left out for her, while her friend stays open, and so does the dog for others, for a script of the game and for her 31 minutes later. The child is not chosen |
+| `nursesleep` | A hungry foal wants to nurse by itself although its mother sleeps and refuses | It does not while she sleeps. An order still goes through, and once she is awake it wants to again |
+
+Forced: the choices were asked for by the check. Sleep is only the mark of a sleeping mare. Not played: a Plumbot on its charger and a mother in a car. `emptytalk` passed twice (multi-24a and multi-24b). `nursesleep` was not reached in the first run, because the test foal was a stranger on the lot; the check was corrected, the fix was not changed.
