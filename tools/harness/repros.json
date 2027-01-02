@@ -317385,7 +317385,7 @@
     "bug": "deer and raccoons begin somewhere in town and walk to their first lot (docs/12777)",
     "fix": "ts3fixes WildPetsChecks.cs: wildstart (default on, EA bug fix), docs/12777",
     "save": "any world",
-    "note": "Pets installed. Any time of day: three test deer get the role of the game and begin it at once. The lot of the real deer that are out is set aside for each start, so that every round draws its own. Not judged, but counted in the answer and named in the log: a lot in view or unfit (left to the game), and a lot without a place on the street out of view within 30 m of its entry (the game's own second search takes a street within 200 m). Then another deer is made, twelve at most. Source WildPets.cs. Built 2026-12-31 from code. First run 2 January 2027 (multi-28b, Sunset Valley): off 3 of 3 elsewhere; on 2 beside their lot, 1 at 202 m, so it failed; the check with the reasons has not run yet.",
+    "note": "Pets installed. Any time of day: three test deer get the role of the game and begin it at once. The lot of the real deer that are out is set aside for each start, so that every round draws its own. Not judged, but counted in the answer and named in the log: a lot in view or unfit (left to the game), and a lot without a place on the street out of view within 30 m of its entry (the game's own second search takes a street within 200 m). Then another deer is made, twelve at most. Source WildPets.cs. Built 2026-12-31 from code. First run 2 January 2027 (multi-28b, Sunset Valley): off 3 of 3 elsewhere; on 2 beside their lot, 1 at 202 m, so it failed; with the reasons in the check proven in game 2 January 2027 (multi-28c).",
     "expect": "Three deer begin their role. off: made somewhere in town, more than 80 m from the entry of the lot they are sent to, BROKEN. on: every judged deer beside it and at least one judged, FIXED.",
     "switches": [
       "wildstart"
@@ -317840,7 +317840,7 @@
     "bug": "deer that are out together keep sending each other to new lots (docs/12777)",
     "fix": "ts3fixes WildPetsChecks.cs: deerherd (default on, EA bug fix), docs/12777",
     "save": "any world",
-    "note": "Pets installed. Any time of day: two test deer get the role of the game. For the looks, which happen in one moment, they are the only deer in the lists of the town. Before that their orders are taken back until both stand with an empty queue on their two lots. Source WildPets.cs. Built 2026-12-31 from code. The first run on 2 January 2027 (multi-28b) stopped at SETUP, because the deer had begun to walk; the repaired check has not run yet.",
+    "note": "Pets installed. Any time of day: two test deer get the role of the game. For the looks, which happen in one moment, they are the only deer in the lists of the town. Before that their orders are taken back until both stand with an empty queue on their two lots. Source WildPets.cs. Built 2026-12-31 from code. The first run on 2 January 2027 (multi-28b) stopped at SETUP, because the deer had begun to walk; the repaired check passed the same day (multi-28c).",
     "expect": "One deer grazes on the lot of the herd, the other stands on another lot; both are looked at ten times from the same start, then the first is shooed away ten times from the same start. off: the other draws a new lot and the grazing one leaves, also the lot after the shoo (by chance the same lot can be drawn twice, but not ten times), BROKEN. on: 10 and 10, and the lot after the shoo is kept 10 times, FIXED.",
     "switches": [
       "deerherd"

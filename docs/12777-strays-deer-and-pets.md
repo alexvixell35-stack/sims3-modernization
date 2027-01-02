@@ -1,6 +1,6 @@
 # 12777. Strays, deer and pets that end up in the wrong place (2027-01-02)
 
-Status: `gnomeclock`, `petbackhome` and `poolrefill` PROVEN in game on 2 January 2027 (run multi-28b, Sunset Valley), each in both arms. `wildstart` and `deerherd`: not proven yet, their checks are repaired and have NOT RUN again (see Test). Sources `mods/ts3fixes/src/WildPets.cs` and `WildPetsChecks.cs`. No tuning value changes.
+Status: `gnomeclock`, `petbackhome` and `poolrefill` PROVEN in game on 2 January 2027 (run multi-28b, Sunset Valley), each in both arms. `wildstart` and `deerherd` PROVEN the same day with repaired checks (run multi-28c). Sources `mods/ts3fixes/src/WildPets.cs` and `WildPetsChecks.cs`. No tuning value changes.
 Five bugs of the game, all with Pets. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -46,3 +46,10 @@ Not covered: the later trips of a deer or raccoon on the same day, which stay wa
 - `poolrefill`, passed: without the fix the group of strays still counted as full after the death, and the herd kept the number of its dead lead horse; with it the group had room, the other horse led, and a dead number from an old save was cleared.
 - `wildstart`, failed: without the fix 3 of 3 deer were made elsewhere in town (150, 205 and 663 m from the entry of their lot). With it two were made beside their lot (30 and 32 m) and one 202 m from the entry of Crystal Springs. The check gave no reason for that one. It did not count as left to the game. What fits is the second search of the game's own way, within 200 m, which it takes when no place on the street out of view lies within 30 m; in logs of earlier runs wild horses set out for the same lot from 202 m as well. So this is taken as the known limit described above, and the fix is unchanged. The check now asks that first search itself and names the reason. It judges only the other deer, needs at least one of them, and a deer far away without a reason still fails it.
 - `deerherd`, no verdict: the deer did not stand still. By the code, the walk to their first lot was still waiting in the queue when the check first looked, so it took them for resting. It now takes their orders back until both stand with an empty queue on their lots, and when they do not, it says what each is doing. The test animals of both checks also no longer begin or end their role by the clock.
+
+### Second run (2 January 2027, run multi-28c, Sunset Valley)
+
+| check | off | on |
+|---|---|---|
+| `wildstart` | 3 of 3 deer began elsewhere in town: BROKEN | 9 deer made; 3 of 3 judged ones began beside their lot, 6 not judged because there was no hidden street place near the entry: FIXED |
+| `deerherd` | in 10 looks the deer away from the herd never went to it, the grazing one never stayed; a lot given after a shoo was kept at the next look 2 times of 10: BROKEN | 10 of 10, 10 of 10, 10 of 10: FIXED |
