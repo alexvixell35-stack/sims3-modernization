@@ -21,14 +21,14 @@ Status: proven in game 2027-01-02 (forced run multi-19a, multi-19c). Source `mod
 
 ## The fix
 
-- `petfirecalm`: a dog, cat or horse that is outside and at least 10 m from the nearest flame is called once per fire. 10 m is the game's own safe distance. Inside, nearer than that, or for a new fire it reacts as before. One exception: a dog with the trait Loyal barks people out of a burning room from any distance, and tries again with every call. While somebody is in the room of the nearest flame, it is called as before. Unicorns have their own reaction and are left alone. What is remembered is the pet and the fire, only until the fire is out.
+- `petfirecalm`: a dog, cat or horse that is outside and at least 10 m from the nearest flame is called once per fire. 10 m is the game's own safe distance. Inside, nearer than that, or for a new fire it reacts as before. One exception: a dog with the trait Loyal barks people out of a burning room from any distance, and tries again with every call. While somebody is in the room of the nearest flame, it is called as before. Unicorns have their own reaction and are left alone. What is remembered is the pet and the fire, only until the fire is out. The first call still breaks off a meal or nap. After that the pet may not begin a new one on the burning lot, or follow another order there, until the fire is out: the game refuses nearly every order within 65 m of a fire on the lot, for pets and people alike, and this fix leaves that rule alone. (Text corrected 2 Jan 2027, no change in the code.)
 - `horsefireyard`: when a pet outside is startled by a fire on another floor, its ring lies on its own floor. Size, direction and speed are the game's. Without a way there either, the game's own flight is tried. A pet tied to a post is untied first, as before.
 - `lasttoilet`: where no toilet on the lot works, `bathroomwait` treats a clogged one like any other, if the game lets that Sim use it. A working toilet always goes first, also when it is busy or locked. The log line "sent to the toilet" then ends with "clogged, no other works". The counters count each Sim and toilet once.
 - `flathorse`: both are refused with the game's own text, "CannotAdoptHorse", after all other tests have passed.
 
 `firesafe` (docs/12150) leads pets out of a burning house. These two fixes begin where the pet is outside.
 
-Not covered: a horse that already belongs to a family in a flat. A home with a working toilet that the player has locked for that Sim: the clogged one is not considered then. `bathroomwait` does not send a Sim while a toilet is free, whether clogged or not; that is left to the Sim's own choice, as before.
+Not covered: a pet that gets hungry or tired while it burns. It has to wait until the fire is out. A horse that already belongs to a family in a flat. A home with a working toilet that the player has locked for that Sim: the clogged one is not considered then. `bathroomwait` does not send a Sim while a toilet is free, whether clogged or not; that is left to the Sim's own choice, as before.
 
 ## Test
 
