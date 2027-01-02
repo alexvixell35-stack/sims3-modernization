@@ -581,6 +581,7 @@ namespace Ts3Fixes
                     if (!home && !moving) continue;
                     if (!TownieUnseen(s, null) || UfInTransit(s)) continue;  // docs/202 §3.7: D holds are in transit
                     if (s.Household == null) continue;  // unknown = household (TownieUnseen lets a Sim with no household through)
+                    if (PlaStray(s, cur)) continue;  // petlonghomeall (NeedClock.cs, docs/12800): a stray without a home that nobody sees any more
                     ulong id = s.ObjectId.Value;
                     Seen seen;
                     if (!mSeen.TryGetValue(id, out seen) || (s.Position - seen.Pos).Length() > 1f)

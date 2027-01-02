@@ -1155,6 +1155,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
     <kTownJobs value="True" />
+    <kNeedClock value="True" />
+    <kPetLongHomeAll value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />
     <kSpPensionPrompt value="True" />
