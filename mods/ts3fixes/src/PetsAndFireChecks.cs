@@ -453,6 +453,7 @@ namespace Ts3Fixes
                     if (there.Length > 0) { like = there[0]; if (l == LotManager.ActiveLot) break; }
                 }
                 if (like == null) return "no toilet in town to copy, ready False";
+                int free = 0, noSim = 0, off = 0, order = 0;
                 foreach (Lot l in PafLots(false))
                 {
                     if (sPafStop) return "stopped, ready False";
@@ -460,6 +461,7 @@ namespace Ts3Fixes
                     bool own = false;
                     foreach (Toilet t in l.GetObjects<Toilet>()) if (!sPafThings.Contains(t)) own = true;
                     if (own) continue;
+                    free++;
                     Vector3 mid = l.GetCenterPosition();
                     if (PafSim(0) == null && PafBorn(CASAgeGenderFlags.Human, mid) == null) return "no test Sim, ready False";
                     while (sPafThings.Count < 2)
@@ -469,17 +471,20 @@ namespace Ts3Fixes
                         t.AddToWorld();
                         sPafThings.Add(t);
                     }
-                    if (!PafPut(PafSim(0), mid, 4f) || !PafPut(sPafThings[0], PafAround(mid, 4f, 0), 2f) || !PafPut(sPafThings[1], PafAround(mid, 9f, 4), 2f)) continue;
+                    if (!PafPut(PafSim(0), mid, 20f)) { noSim++; continue; }
+                    // nobody uses them: they need no free place, only a distance from the Sim
+                    for (int i = 0; i < 2; i++) { Vector3 at = PafAround(PafSim(0).Position, i == 0 ? 3f : 8f, i * 4); at.y = World.GetTerrainHeight(at.x, at.z); sPafThings[i].SetPosition(at); }
+                    Simulator.Sleep(2);
                     bool here = true;
                     foreach (GameObject o in sPafThings) here &= LotManager.GetLotAtPoint(o.Position) == l && o.Repairable != null;
-                    if (!here || LotManager.GetLotAtPoint(PafSim(0).Position) != l) continue;
+                    if (!here || LotManager.GetLotAtPoint(PafSim(0).Position) != l) { off++; continue; }
                     if (!PafNearer(PafSim(0))) sPafThings.Reverse();
-                    if (!PafNearer(PafSim(0))) continue;
+                    if (!PafNearer(PafSim(0))) { order++; continue; }
                     foreach (GameObject o in sPafThings) if (!o.Repairable.Broken) o.Repairable.BreakObject(null, false);
                     sPafLot = l;
                     return "ready True, two toilets on " + l.Name + ", clogged " + sPafThings[0].Repairable.Broken + " " + sPafThings[1].Repairable.Broken;
                 }
-                return "no free ground on a lot without a toilet, ready False";
+                return "no free ground on a lot without a toilet: " + free + " lots without one, no place for the Sim " + noSim + ", off the lot " + off + ", distance " + order + ", ready False";
             }
             Sim s = PafSim(0);
             if (s == null || sPafLot == null || sPafThings.Count < 2) return "Sim or toilets gone; verdict: SETUP";
