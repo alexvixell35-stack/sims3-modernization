@@ -3787,6 +3787,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "surgeryclothes": return Instantiator.kSurgeryClothes;  // SurgeryClothes.cs, docs/2318: plastic surgery with MasterController Integration works in every outfit
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

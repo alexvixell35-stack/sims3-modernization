@@ -330011,6 +330011,115 @@
     "cleanup": []
   },
   {
+    "id": "surgeryclothes-force",
+    "bug": "with MasterController Integration a Sim in outdoor or work clothes gets no plastic surgery (docs/2318)",
+    "fix": "ts3fixes SurgeryClothes.cs: surgeryclothes (default on), docs/2318",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "surgeryclothes"
+    ],
+    "expect": "off: the step answers False and no operation screen opens. on: the screen opens, and the Sim wears the outdoor clothes again afterwards.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryclothes": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "cas_surgery_force",
+        "args": {
+          "op": "start"
+        },
+        "max": 600,
+        "waitS": 12,
+        "note": "a face operation in outdoor clothes"
+      },
+      {
+        "cmd": "cas_surgery_force",
+        "args": {
+          "op": "state"
+        },
+        "max": 600,
+        "waitS": 2,
+        "note": "refused",
+        "mustMatch": "screen closed, step answered False, .* wears Outerwear"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryclothes": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "cas_surgery_force",
+        "args": {
+          "op": "start"
+        },
+        "max": 600,
+        "waitS": 25,
+        "note": "the same"
+      },
+      {
+        "cmd": "cas_surgery_force",
+        "args": {
+          "op": "state"
+        },
+        "max": 600,
+        "waitS": 2,
+        "note": "the operation screen is open",
+        "mustMatch": "screen open, step waiting"
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 15,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "done"
+      },
+      {
+        "cmd": "cas_surgery_force",
+        "args": {
+          "op": "state"
+        },
+        "max": 600,
+        "waitS": 3,
+        "note": "back in live mode",
+        "mustMatch": "screen closed, step answered .* wears Outerwear"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

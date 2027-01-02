@@ -57,6 +57,7 @@ namespace Ts3Fixes
 
         internal static void ApplyCompatPrecedence()
         { // reapply-safe: each target once (sCrDone)
+            SurgeryClothesPatch();   // docs/2318 (SurgeryClothes.cs)
             List<string> names = new List<string>();
             List<Assembly> asms = new List<Assembly>();
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { names.Add(a.GetName().Name); asms.Add(a); }

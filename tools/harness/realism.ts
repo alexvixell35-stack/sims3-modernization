@@ -58,7 +58,7 @@ export function stepLabel(s: { cmd: string; args?: any }, t = table()): Label {
 export const worst = (ls: Label[]): Label => LABELS[Math.max(0, ...ls.map(l => LABELS.indexOf(l)))];
 
 // game mode a step leaves the game in (the agent's mode commands), and steps sent in a mode their row does not allow
-const NEXT: Record<string, (a: any) => string> = {
+const NEXT: Record<string, (a: any) => string | undefined> = { // undefined: the mode stays
   build_mode: a => a?.on === false ? 'Live' : 'Build', buy_open: () => 'Buy', buy_close: () => 'Live', cas_open: () => 'CAS',
   cas_close: () => 'Live', cas_accept: () => 'Live', enter_live_mode: () => 'Live', travel_vacation: () => 'Travel', travel_university: () => 'Travel',
   travel_future: () => 'Travel', travel_home: () => 'Live', fresh_world: () => 'Live', load_save: () => 'Live', main_menu: () => 'MainMenu',
@@ -66,6 +66,7 @@ const NEXT: Record<string, (a: any) => string> = {
   load_world: a => (a?.state === 'PlayFlow' ? 'Map' : a?.state === 'EditTown' ? 'EditTown' : 'Live'), enter_play_flow: () => 'Map',
   picker_play: () => 'Live', picker_nav: a => ((a?.nav ?? 'Play') === 'Play' ? 'Live' : 'Map'), picker_cas: () => 'CAS',
   et_move_lot: () => 'EditTown',
+  cas_surgery_force: a => (a?.op === 'start' ? 'CAS' : undefined), // the operation screen is CAS
 };
 export function modeViolations(steps: { cmd: string; args?: any }[], t = table(), start = 'Live'): string[] {
   const out: string[] = [];
@@ -76,7 +77,7 @@ export function modeViolations(steps: { cmd: string; args?: any }[], t = table()
     if (!ok) out.push(`step ${i} ${s.cmd} in ${mode} (valid: ${r!.states.join('/')})`);
     if (s.cmd === 'picker_cas' || s.cmd === 'cas_open') casBack = s.cmd === 'picker_cas' ? 'Map' : 'Live';
     if (s.cmd === 'cas_close' || s.cmd === 'cas_accept') mode = casBack;
-    else if (NEXT[s.cmd]) mode = NEXT[s.cmd](s.args);
+    else if (NEXT[s.cmd]) mode = NEXT[s.cmd](s.args) ?? mode;
   }
   return out;
 }
