@@ -66,7 +66,7 @@ namespace Ts3Fixes
                 return FgfNearby(obj, objIdsToIgnore, ref position, ref forward, offset, searches, fglBools);
             }
 
-            // the chain: RouteRelax.cs (fglnonescan / fglnnearspot), then fglinbound, then EA's body
+            // the chain: RouteRelax.cs (fglnonescan / fglnnearspot; fglnonescan asks fglinbound for the indoors stage, FibIndoorsFirst), then fglinbound, then EA's body
             internal static bool NearbyChain(IGameObject obj, ObjectGuid[] objIdsToIgnore, ref Vector3 position, ref Vector3 forward, float offset,
                 GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans fglBools)
             {
@@ -201,6 +201,18 @@ namespace Ts3Fixes
         }
 
         static string FibPos(Vector3 p) { return p.x.ToString("0.00") + "," + p.y.ToString("0.00") + "," + p.z.ToString("0.00"); }
+
+        // fglnonescan's first step (RouteRelax.cs): the indoors stage by our path, when EA would run it. Returns 1 found (position / forward set), 0 no indoor spot,
+        // -1 not searched (switch off, ts3native not answering, error): the one scan then looks for indoor spots as well.
+        static int FibIndoorsFirst(IGameObject obj, ObjectGuid[] ids, Vector3 p0, Vector3 f0, float offset, FindGoodLocationBooleans bools, out Vector3 position, out Vector3 forward)
+        {
+            position = p0; forward = f0;
+            if (!ShortcutOn("fglinbound")) return -1;
+            if (!ShortcutOn("fglinboundhh") && HouseholdExempt(FibTaskSim())) { PatchCounters()[kFibExempt]++; return -1; }
+            try { return FibStage(obj, ids, p0, f0, offset, bools, out position, out forward); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kFibErrors]++; return -1; }
+        }
 
         // FibNearbyHook's branch. Returns 1 / 0 = the call's answer, -1 = not ours (the caller runs EA's body unchanged).
         static int FibNearby(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset, int s, FindGoodLocationBooleans bools)
@@ -338,6 +350,123 @@ namespace Ts3Fixes
             return b.Append(different ? "; live verdict: DIFFERENT" : "; live verdict: ok").ToString();
         }
 
+        // FglInBoundCheck chain: whole calls from indoor tiles of many lots, each by three paths: EA's body, the one scan alone (how fglnonescan answered before it
+        // asked fglinbound) and the chain as the game calls it. Spots compared with EA's; times only from starts without a free indoor spot. Nothing is placed.
+        const uint kFibChainUs = 20000000;      // the check ends after this time
+        const uint kFibChainGapUs = 30000;      // longer than [FglMemo] GapMs: no path may live on the failed tests of the one before
+        static readonly string[] sFibChainJigs = new string[] { "GuitarJig", "SocialJigTwoPerson_3Unit", "CarLimo" };
+
+        static bool FibChainRun(int path, IGameObject jig, int s, ref Vector3 p, ref Vector3 f, FindGoodLocationBooleans bools, out uint us)
+        {
+            uint t = SrcNowUs();
+            while (unchecked(SrcNowUs() - t) < kFibChainGapUs) { }
+            Vector3 p0 = p;
+            bool found;
+            t = SrcNowUs();
+            if (path == 0) found = FibNearbyHook.NearbyOrig(jig, null, ref p, ref f, 0f, (GlobalFunctions.FindGoodLocationStrategies)s, bools);
+            else if (path == 1) found = FglnScan(jig, null, p0, s, RouteRelaxCore.Stages(s, true, 1), bools, -1f, out p, out f) == 1;
+            else found = FibNearbyHook.NearbyChain(jig, null, ref p, ref f, 0f, (GlobalFunctions.FindGoodLocationStrategies)s, bools);
+            us = unchecked(SrcNowUs() - t);
+            return found;
+        }
+
+        static int FibRoomAt(Vector3 p)
+        {
+            LotLocation l = LotLocation.Invalid;
+            ulong lot = World.GetLotLocation(p, ref l);
+            return lot == 0 ? 0 : World.GetRoomId(lot, l, eRoomDefinition.LightBlocking);
+        }
+
+        static string FibChain()
+        {
+            bool on = ShortcutOn("fglinbound");
+            string head = "chain (fglinbound " + (on ? "on" : "off") + ", fglinboundhh " + (ShortcutOn("fglinboundhh") ? "on" : "off") + ", fglnonescan " + (ShortcutOn("fglnonescan") ? "on" : "off") + "): ";
+            if (!sFibNearbyReady) return head + "verdict: NO STAGE, FindGoodLocationNearby swap missing";
+            bool native = DiagSend(kFglInsideOp, 1);
+            DiagSend(kFglInsideOp, 0);
+            if (!native) return head + "verdict: NO STAGE, ts3native [FglInside] does not answer";
+            if (!ShortcutOn("fglnonescan")) return head + "verdict: NO STAGE, fglnonescan is off";
+            int[] c = PatchCounters();
+            int[] sets = new int[] { kFibIndoors | RouteRelaxCore.kOutdoors | RouteRelaxCore.kSameLot, kFibIndoors | RouteRelaxCore.kSameLot, kFibIndoors | RouteRelaxCore.kOutdoors,
+                kFibIndoors | RouteRelaxCore.kOutdoors | RouteRelaxCore.kSameLot | RouteRelaxCore.kAnywhere };
+            FindGoodLocationBooleans bools = FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable;
+            System.Collections.Generic.List<Sims3.Gameplay.Core.Lot> lots = new System.Collections.Generic.List<Sims3.Gameplay.Core.Lot>();
+            if (Sim.ActiveActor != null && Sim.ActiveActor.LotHome != null) lots.Add(Sim.ActiveActor.LotHome);
+            foreach (Sims3.Gameplay.Core.Lot l in Sims3.Gameplay.Core.LotManager.AllLots) if (l != null && !l.IsWorldLot && !lots.Contains(l)) lots.Add(l);
+            int lotsUsed = 0, starts = 0, cases = 0, full = 0, nowhere = 0, announced = 0, differ = 0, facing = 0, errors = c[kFibErrors] + c[kFibNoNative] + sFglnErrors;
+            float[] sum = new float[3];
+            uint[] worst = new uint[3];
+            string first = "", missing = "";
+            IGameObject[] jigs = new IGameObject[sFibChainJigs.Length];
+            uint begin = SrcNowUs();
+            try
+            {
+                for (int j = 0; j < jigs.Length; j++)
+                {
+                    jigs[j] = GlobalFunctions.CreateObjectOutOfWorld(sFibChainJigs[j]);
+                    if (jigs[j] == null || jigs[j] is Sims3.Gameplay.Core.FailureObject) missing += " " + sFibChainJigs[j];
+                }
+                for (int n = 0; n < lots.Count && unchecked(SrcNowUs() - begin) < kFibChainUs; n++)
+                {
+                    Vector3 cp = lots[n].GetCenterPosition();
+                    LotLocation loc = LotLocation.Invalid;
+                    ulong lot = World.GetLotLocation(cp, ref loc);
+                    byte[] cls; int w, h, asked;
+                    if (lot == 0 || !FibClass(lot, loc, out cls, out w, out h, out asked)) continue;
+                    System.Collections.Generic.List<Vector3> tiles = new System.Collections.Generic.List<Vector3>();
+                    for (int i = 0; i < cls.Length; i++)
+                    {
+                        if (cls[i] != 1) continue;
+                        Vector3 p = cp;
+                        World.GetWorldPosition(lot, new LotLocation(i % w, i / w, loc.mLevel, 0), ref p);
+                        LotLocation at = LotLocation.Invalid;
+                        if (World.GetLotLocation(p, ref at) == lot && World.GetRoomId(lot, at, eRoomDefinition.LightBlocking) > 0) tiles.Add(p);
+                    }
+                    if (tiles.Count == 0) continue;
+                    lotsUsed++;
+                    for (int k = 1; k <= 2; k++)
+                    {
+                        Vector3 p0 = tiles[tiles.Count * k / 3];
+                        starts++;
+                        for (int j = 0; j < jigs.Length; j++)
+                        {
+                            if (jigs[j] == null || jigs[j] is Sims3.Gameplay.Core.FailureObject || unchecked(SrcNowUs() - begin) >= kFibChainUs) continue;
+                            int s = sets[cases % sets.Length];
+                            Vector3[] p = new Vector3[] { p0, p0, p0 }, f = new Vector3[] { Vector3.UnitZ, Vector3.UnitZ, Vector3.UnitZ };
+                            bool[] found = new bool[3];
+                            uint[] us = new uint[3];
+                            int stages = c[kFibStages];
+                            for (int o = 0; o < 3; o++)
+                            {
+                                int path = (o + j + starts) % 3;     // for each object the three paths take turns at being first, from start to start
+                                found[path] = FibChainRun(path, jigs[j], s, ref p[path], ref f[path], bools, out us[path]);
+                            }
+                            cases++;
+                            if (c[kFibStages] > stages) announced++;
+                            if (!FibSame(found[0], p[0], found[2], p[2]))
+                            {
+                                differ++;
+                                if (first.Length == 0) first = ", first: " + sFibChainJigs[j] + " stages " + s + " from " + FibPos(p0) + " EA " + (found[0] ? FibPos(p[0]) : "none") + " ours " + (found[2] ? FibPos(p[2]) : "none");
+                            }
+                            else if (found[0] && f[0].x * f[2].x + f[0].z * f[2].z < 0.99f) facing++;
+                            if (found[0] && FibRoomAt(p[0]) > 0) continue;
+                            full++;
+                            if (!found[0]) nowhere++;
+                            for (int o = 0; o < 3; o++) { sum[o] += us[o] / 1000f; if (us[o] > worst[o]) worst[o] = us[o]; }
+                        }
+                    }
+                }
+            }
+            finally { for (int j = 0; j < jigs.Length; j++) if (jigs[j] != null) jigs[j].Destroy(); }
+            errors = c[kFibErrors] + c[kFibNoNative] + sFglnErrors - errors;
+            string v = cases < 12 ? "NO STAGE, fewer than 12 calls" : full == 0 ? "NO STAGE, every start had a free indoor spot" : differ > 0 || errors > 0 ? "WRONG"
+                : announced == 0 ? "BROKEN" : announced < cases ? "WRONG, not every indoors stage announced" : sum[2] < sum[1] ? "FIXED" : "NOT FASTER (expected with [FglInside] Shadow=1)";
+            float d = Math.Max(1, full);
+            return head + "lots " + lotsUsed + ", starts " + starts + ", calls " + cases + ", indoors stage announced " + announced + ", differ " + differ + first + ", other facing " + facing + ", errors " + errors
+                + "; without a free indoor spot " + full + " (nowhere on the lot " + nowhere + "): ms a call EA " + (sum[0] / d).ToString("0.0") + ", one scan alone " + (sum[1] / d).ToString("0.0") + ", now " + (sum[2] / d).ToString("0.0")
+                + "; longest " + (worst[0] / 1000) + " / " + (worst[1] / 1000) + " / " + (worst[2] / 1000) + (missing.Length > 0 ? "; not created:" + missing : "") + "; verdict: " + v;
+        }
+
         // FglInBoundCheck run: is the native half there (op 48 answered for arm and end)? live / live:big: FibLive.
         public static object FglInBoundCheck(string what)
         {
@@ -348,7 +477,16 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e) { return "fglinbound live: threw " + e.GetType().Name + " " + e.Message; }
             }
-            if (what != "run") return "fglinbound <run|live|live:big|result>";
+            if (what == "chain")
+            {
+                string line;
+                try { line = "fglinbound " + FibChain(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { line = "fglinbound chain: threw " + e.GetType().Name + " " + e.Message; }
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return "fglinbound <run|live|live:big|chain|result>";
             bool on = ShortcutOn("fglinbound");
             bool arm = false, end = false;
             try { arm = DiagSend(kFglInsideOp, 1); } finally { end = DiagSend(kFglInsideOp, 0); }

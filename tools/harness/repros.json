@@ -124543,7 +124543,7 @@
   {
     "id": "fglnonescan-check",
     "bug": "docs/675 §3.1: GlobalFunctions.FindGoodLocationNearby runs its indoors, outdoors and same-lot searches one after the other from the same start with the same object and constraints; they differ only in the managed check, and a search that finds nothing walks the whole lot (s154-s158: a guitar jig's indoors search 654 / 675 ms with 196 passing spots refused as outdoors, then 271 / 273 ms for the outdoors search over the same tiles; laptop and toddler put-down two or three identical failed scans)",
-    "fix": "ts3fixes RouteRelax.cs + RouteRelaxCore.cs: fglnonescan (tuning kFglnOneScan, default off): one scan, EA's stage order decides among the spots it passes (docs/675)",
+    "fix": "ts3fixes RouteRelax.cs + RouteRelaxCore.cs: fglnonescan (tuning kFglnOneScan, on since docs/12591): one scan, EA's stage order decides among the spots it passes (docs/675)",
     "save": "pure part needs no save",
     "note": "FglnOneScanCheck run puts the logged jig shape and 24 control shapes through EA's stage order and through the one scan (pure); result prints the session's counts (one scans, ms, kept spots, kept spot not confirmed, errors) and the swap's live state. In-game effect: repro ip-routerelax-storm",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
@@ -124607,7 +124607,7 @@
       {
         "cmd": "patches",
         "args": {
-          "fglnonescan": false
+          "fglnonescan": true
         },
         "note": "back to the default"
       }
@@ -124616,7 +124616,7 @@
       {
         "cmd": "patches",
         "args": {
-          "fglnonescan": false
+          "fglnonescan": true
         }
       }
     ]
@@ -124856,7 +124856,7 @@
       {
         "cmd": "patches",
         "args": {
-          "fglnonescan": false,
+          "fglnonescan": true,
           "fglnnearspot": false,
           "followerlasttry": false
         }
@@ -125228,15 +125228,15 @@
   {
     "id": "fglinbound-check",
     "bug": "docs/682: GlobalFunctions.FindGoodLocationNearby's lot-wide indoors stage asks its managed check IsInside only for spots that already passed the native placement test, so learning that a lot has no free indoor spot costs a placement test on every tile: a guitar jig placed from a small room on a 64 x 64 lot tests 3344 tiles, 196 spots pass and are refused as outdoors, 230-270 ms; with the outdoors search after it one 350-460 ms sim-thread frame (stall leaf World_FindGoodLocation; s189-type storms 2026-11-20, inferred for s202 / s203)",
-    "fix": "design 3 (docs/682 §9): ts3native [FglInside] Enabled=1 (fglprof.cpp, default 0) + ts3fixes fglinbound (FglInBound.cs, its own FindGoodLocationNearby swap FibNearbyHook, tuning kFglInBound, default off). ts3fixes makes the indoors stage's search itself (EA's call word for word) between two op 48 messages; ts3native answers a facing test of that search 'no' without the call when the tile has no light-blocking room on the search's level or one either side (IsInside would refuse every spot there). Same tiles accepted in the same order. fglinboundhh includes household Sims; shadows: [FglInside] Shadow=1 (tests run, a search ending on such a tile is a mismatch) and kFglInBoundShadow (EA's stage runs too, answers compared, slot 1502)",
+    "fix": "design 3 (docs/682 §9): ts3native [FglInside] Enabled=1 (fglprof.cpp, on since docs/12591) + ts3fixes fglinbound (FglInBound.cs, its own FindGoodLocationNearby swap FibNearbyHook, tuning kFglInBound, on since docs/12591). ts3fixes makes the indoors stage's search itself (EA's call word for word) between two op 48 messages; ts3native answers a facing test of that search 'no' without the call when the tile has no light-blocking room on the search's level or one either side (IsInside would refuse every spot there). Same tiles accepted in the same order. fglinboundhh includes household Sims; shadows: [FglInside] Shadow=1 (tests run, a search ending on such a tile is a mismatch) and kFglInBoundShadow (EA's stage runs too, answers compared, slot 1502)",
     "save": "needs a loaded world; live: a selected Sim on a lot with rooms; live:big: any world with a built lot (no save change)",
-    "note": "Designs 1 (one radius, s207 / s208) and 2 (cluster searches, s222) gave no gain on lots whose rooms spread over the lot and are removed. Design 3 ran on the contributor's rig: s227 shadow ([FglInside] mismatch 0, live:big 3/3 same, live 3/3 same tile), s228 serve (live:big EA 193-197 ms -> ours 40-41 ms, same answer x3). Job ini: [FglInside] Enabled=1 (Shadow=1 for the first arm), [UserDiag] on. 'run' only asks whether ts3native answers op 48. 'live' / 'live:big' are the real compare and need no guitar: a GuitarJig is created on up to three indoor tiles of the lot (live: the selected Sim's; live:big: the largest lot with indoor tiles), our armed stage search and EA's stage run from each, the answers are compared (slots 1501 / 1502), the jig is destroyed; nothing is placed. They call the paths directly, so they work with the switch on or off. Storm arms: docs/682 §9.8.",
-    "expect": "start: 'OK   fgl inside: Mode=1 Shadow=..'. off: 'verdict: BROKEN'. on: 'verdict: FIXED' (arm True, end True). live / live:big: 'live verdict: ok', every tile '-> same' (never 'DIFFERENT', 'threw' or 'did not answer'); with Shadow=0 ours ms well below EA's where the answer is 'no indoor spot'. Log: one 'fgl inside: search found ..., tiles that reached a facing test: N with no room ... (M facing tests answered 0 ...), K that may be indoors (...)' per armed search, never 'fgl inside: SHADOW MISMATCH'; the minute line ends 'shadow mismatch 0'. result: shadow different 1502=0, 1497=0; no new exceptions",
+    "note": "Designs 1 (one radius, s207 / s208) and 2 (cluster searches, s222) gave no gain on lots whose rooms spread over the lot and are removed. Design 3 ran on the contributor's rig: s227 shadow ([FglInside] mismatch 0, live:big 3/3 same, live 3/3 same tile), s228 serve (live:big EA 193-197 ms -> ours 40-41 ms, same answer x3). Job ini: [FglInside] Enabled=1 (Shadow=1 for the first arm), [UserDiag] on. 'run' only asks whether ts3native answers op 48. 'live' / 'live:big' are the real compare and need no guitar: a GuitarJig is created on up to three indoor tiles of the lot (live: the selected Sim's; live:big: the largest lot with indoor tiles), our armed stage search and EA's stage run from each, the answers are compared (slots 1501 / 1502), the jig is destroyed; nothing is placed. They call the paths directly, so they work with the switch on or off. Storm arms: docs/682 §9.8. 'chain' (1 Jan 2027, proven in game, run solo-2238w): with fglnonescan on, its one scan used to answer every call with two or more lot-wide stages, so the indoors stage was never announced; now the announced stage runs first. Three paths per call (EA's body, the one scan alone, the chain), taking turns at being first for each object, 30 ms apart so that [FglMemo] carries nothing over; times only from starts without a free indoor spot. Needs fglnonescan on and [FglInside] Enabled=1, else 'NO STAGE' with the reason. The time verdict needs [FglInside] Shadow=0: with Shadow=1 every test still runs, so 'NOT FASTER' is no fault there and the step's must line can fail; in a shadow run only 'differ 0' and 'errors 0' of chain count.",
+    "expect": "start: 'OK   fgl inside: Mode=1 Shadow=..'. off: 'verdict: BROKEN'. on: 'verdict: FIXED' (arm True, end True). live / live:big: 'live verdict: ok', every tile '-> same' (never 'DIFFERENT', 'threw' or 'did not answer'); with Shadow=0 ours ms well below EA's where the answer is 'no indoor spot'. Log: one 'fgl inside: search found ..., tiles that reached a facing test: N with no room ... (M facing tests answered 0 ...), K that may be indoors (...)' per armed search, never 'fgl inside: SHADOW MISMATCH'; the minute line ends 'shadow mismatch 0'. result: shadow different 1502=0, 1497=0; no new exceptions. chain (needs [FglInside] Shadow=0): on 'verdict: FIXED' (announced = calls, differ 0, now below 'one scan alone'), off 'verdict: BROKEN' (announced 0).",
     "steps": [
       {
         "cmd": "patches",
         "args": {
-          "fglinbound": false
+          "fglinbound": false, "fglnonescan": true
         },
         "waitS": 1,
         "note": "off first"
@@ -125251,6 +125251,20 @@
         },
         "waitS": 2,
         "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FglInBoundCheck",
+          "args": [
+            "chain"
+          ]
+        },
+        "mustMatch": "chain \\(fglinbound off,.*announced 0, differ 0, .*errors 0;.*verdict: BROKEN",
+        "max": 1400,
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "off: the same calls, the one scan alone; no indoors stage is announced"
       },
       {
         "cmd": "reflect_call",
@@ -125279,6 +125293,20 @@
         },
         "waitS": 2,
         "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FglInBoundCheck",
+          "args": [
+            "chain"
+          ]
+        },
+        "mustMatch": "chain \\(fglinbound on,.*announced [1-9]\\d*, differ 0, .*errors 0;.*verdict: FIXED",
+        "max": 1400,
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "on: whole calls from indoor tiles of many lots: the announced indoors stage, then the one scan without it; same spots as EA, faster than the one scan alone (needs [FglInside] Shadow=0; 20 s at most)"
       },
       {
         "cmd": "reflect_call",
@@ -125314,7 +125342,7 @@
       {
         "cmd": "patches",
         "args": {
-          "fglinbound": false
+          "fglinbound": true
         },
         "note": "back to the default"
       }
@@ -125323,10 +125351,29 @@
       {
         "cmd": "patches",
         "args": {
-          "fglinbound": false
+          "fglinbound": true
         }
       }
-    ]
+    ],
+    "regexCases": {
+      "chain \\(fglinbound on,.*announced [1-9]\\d*, differ 0, .*errors 0;.*verdict: FIXED": {
+        "match": [
+          "fglinbound chain (fglinbound on, fglinboundhh on, fglnonescan on): lots 9, starts 18, calls 54, indoors stage announced 54, differ 0, other facing 0, errors 0; without a free indoor spot 12 (nowhere on the lot 2): ms a call EA 90.0, one scan alone 60.0, now 20.0; longest 300 / 200 / 50; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fglinbound chain (fglinbound on, fglinboundhh on, fglnonescan on): lots 9, starts 18, calls 54, indoors stage announced 54, differ 2, first: GuitarJig stages 88 from 1.00,2.00,3.00 EA none ours 1.00,2.00,3.00, other facing 0, errors 0; without a free indoor spot 12 (nowhere on the lot 2): ms a call EA 90.0, one scan alone 60.0, now 20.0; longest 300 / 200 / 50; verdict: WRONG",
+          "fglinbound chain (fglinbound off, fglinboundhh on, fglnonescan on): lots 9, starts 18, calls 54, indoors stage announced 0, differ 0, other facing 0, errors 0; without a free indoor spot 12 (nowhere on the lot 2): ms a call EA 90.0, one scan alone 60.0, now 20.0; longest 300 / 200 / 50; verdict: BROKEN"
+        ]
+      },
+      "chain \\(fglinbound off,.*announced 0, differ 0, .*errors 0;.*verdict: BROKEN": {
+        "match": [
+          "fglinbound chain (fglinbound off, fglinboundhh on, fglnonescan on): lots 9, starts 18, calls 54, indoors stage announced 0, differ 0, other facing 0, errors 0; without a free indoor spot 12 (nowhere on the lot 2): ms a call EA 90.0, one scan alone 60.0, now 20.0; longest 300 / 200 / 50; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fglinbound chain (fglinbound on, fglinboundhh on, fglnonescan on): lots 9, starts 18, calls 54, indoors stage announced 54, differ 0, other facing 0, errors 0; without a free indoor spot 12 (nowhere on the lot 2): ms a call EA 90.0, one scan alone 60.0, now 20.0; longest 300 / 200 / 50; verdict: FIXED"
+        ]
+      }
+    }
   },
   {
     "id": "lw-load-2048-control",

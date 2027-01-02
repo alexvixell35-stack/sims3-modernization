@@ -102,7 +102,7 @@ the pass is dropped), that `HasDiagonalWall` is true for every tile holding more
 - `kFglInBoundShadow` (false): after our stage EA's stage runs too (`NearbyOrig` with the Indoors bit alone), **EA's
   answer is returned**, and found / position are compared: `ts3fixes: fglinbound: shadow same|DIFFERENT, ours ...; EA N ms ...`.
 - `kFglInBoundProbeRadius` (7; below 1 = no probe).
-- When `fglnonescan` or `fglnnearspot` is on, those take the call (parked switches; not combined).
+- When `fglnonescan` or `fglnnearspot` is on, those take the call. Since 1 Jan 2027 `fglnonescan` lets `fglinbound` search the indoors stage first (docs/12591); `fglnnearspot` stays alone.
 - Log: `ts3fixes: fglinbound: N ms (probe a, tile pass b, search c), <object type>, lot W x H, M tiles may be indoors
   (L lookups), radius R m = T tiles, found | no indoor spot` for a stage of 20 ms or more. Switch off: a
   `FindGoodLocationNearby` call of 100 ms or more logs `ts3fixes: fglinbound: EA's FindGoodLocationNearby N ms (switch
