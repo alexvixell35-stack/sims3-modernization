@@ -18,7 +18,7 @@ using Sims3.SimIFace.Enums;
 namespace Ts3Fixes
 {
     // Harness check of WalkInstead.cs (docs/12757). Real: a rider and her horse, EA's order VisitCommunityLot with EA's own question for the horse, the walk to the mount
-    // place that fails, the trip that follows or does not. Stand-in: the horse is shut in by a ring of EA's invisible placeholders (the ones socials use).
+    // place that fails, the trip that follows or does not. Stand-in: the horse is shut in by a ring of furniture (the first kind that really stops it).
     // "make" puts both on a community lot, "force" gives the order, "look" waits for the end, "clean" takes all away.
     public static partial class Fixes
     {
@@ -202,13 +202,12 @@ namespace Ts3Fixes
             if (rider == null || horse == null || sWihStart == null) return "make first; verdict: SETUP";
             if (rider.LotCurrent != sWihStart || horse.LotCurrent != sWihStart) return "rider on the lot " + (rider.LotCurrent == sWihStart) + ", horse " + (horse.LotCurrent == sWihStart) + "; verdict: SETUP";
             bool before = WihWay(horse, rider);  // the control: without the ring she can be reached
-            WihRingUp(horse);
-            Simulator.Sleep(30);  // the ground is taken a moment later
-            bool shut = !WihWay(horse, rider);
+            string ring = before ? WihShut(horse, rider) : "not tried";
+            bool shut = ring.StartsWith("True", StringComparison.Ordinal);
             Sim asked;
             bool rides = HorseManager.NpcShouldRideHorse(rider, out asked) && asked == horse;
             VisitCommunityLot v = WihNearest(rider);
-            string premise = "way before " + before + ", horse shut in " + shut + ", EA takes the horse along " + rides + ", lot to visit " + (v != null);
+            string premise = "way before " + before + ", horse shut in " + ring + ", EA takes the horse along " + rides + ", lot to visit " + (v != null);
             if (!before || !shut || !rides || v == null) return premise + "; verdict: SETUP";
             // EA's own list for a trip with a horse. Given beforehand, because townspeople without company may be helped along unseen by our other fixes.
             List<Sim> with = new List<Sim>();
@@ -222,22 +221,43 @@ namespace Ts3Fixes
             return premise + ", order given " + rider.InteractionQueue.Add(v);
         }
 
-        // Fourteen placeholders round the horse, each with the ground of one standing Sim.
-        static void WihRingUp(Sim horse)
+        // A closed ring round the horse, side by side. Bookcases first, then chairs, then cars: which of them stop an animal is asked, not assumed.
+        static string WihShut(Sim horse, Sim rider)
+        {
+            string[] names = { "BookshelfCheap", "ChairDiningPatioPlastic", "CarSedan" };
+            float[] radius = { 2.4f, 2.2f, 3.6f };
+            int[] count = { 16, 24, 7 };
+            string tried = "";
+            for (int k = 0; k < names.Length; k++)
+            {
+                int up = WihRingUp(horse, names[k], radius[k], count[k]);
+                Simulator.Sleep(60);  // the ground is taken a moment later
+                if (up == count[k] && !WihWay(horse, rider)) return "True (" + names[k] + tried + ")";
+                tried += ", not " + names[k] + " " + up;
+                foreach (GameObject o in sWihRing) if (!o.HasBeenDestroyed) o.Destroy();
+                sWihRing.Clear();
+                Simulator.Sleep(30);
+            }
+            return "False (" + tried.Substring(2) + ")";
+        }
+
+        static int WihRingUp(Sim horse, string name, float radius, int count)
         {
             Vector3 mid = horse.Position;
-            for (int i = 0; i < 14; i++)
+            for (int i = 0; i < count; i++)
             {
-                GameObject o = GlobalFunctions.CreateObjectOutOfWorld("SocialJigOnePerson") as GameObject;
-                if (o == null) return;
-                double a = i * Math.PI / 7.0;
-                Vector3 at = mid + new Vector3(1.7f * (float)Math.Cos(a), 0f, 1.7f * (float)Math.Sin(a));
+                GameObject o = GlobalFunctions.CreateObjectOutOfWorld(name) as GameObject;
+                if (o == null) break;
+                if (o is FailureObject) { o.Destroy(); break; }
+                double a = i * 2.0 * Math.PI / count;
+                Vector3 outward = new Vector3((float)Math.Cos(a), 0f, (float)Math.Sin(a)), at = mid + radius * outward;
                 at.y = World.GetTerrainHeight(at.x, at.z);
                 o.SetPosition(at);
-                o.SetOpacity(0f, 0f);
+                o.SetForward(name == "CarSedan" ? new Vector3(-outward.z, 0f, outward.x) : outward);
                 o.AddToWorld();
                 sWihRing.Add(o);
             }
+            return sWihRing.Count;
         }
 
         static string WihLook(bool on)
