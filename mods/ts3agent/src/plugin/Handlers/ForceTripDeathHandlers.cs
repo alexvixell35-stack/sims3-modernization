@@ -26,41 +26,41 @@ namespace Ts3Agent
     {
         static void RegisterForceTripDeath()
         {
-            Dispatcher.Register("tripdeath_trip", FtdRealTrip);
-            Dispatcher.Register("tripgravehome_force", delegate (Args a) { return FtdRun(a, 0); });
-            Dispatcher.Register("tripwidow_force", delegate (Args a) { return FtdRun(a, 1); });
-            Dispatcher.Register("tripdeadjob_force", delegate (Args a) { return FtdRun(a, 2); });
-            Dispatcher.Register("peturnhome_force", delegate (Args a) { return FtdRun(a, 4); });
+            Dispatcher.Register("tripdeath_trip", FtdhRealTrip);
+            Dispatcher.Register("tripgravehome_force", delegate (Args a) { return FtdhRun(a, 0); });
+            Dispatcher.Register("tripwidow_force", delegate (Args a) { return FtdhRun(a, 1); });
+            Dispatcher.Register("tripdeadjob_force", delegate (Args a) { return FtdhRun(a, 2); });
+            Dispatcher.Register("peturnhome_force", delegate (Args a) { return FtdhRun(a, 4); });
         }
 
-        static readonly string[] kFtdSwitch = { "tripgravehome", "tripwidow", "tripdeadjob", "peturnplace", "peturnhome" };
-        static readonly int[] kFtdWould = { 113000, 113003, 113006, 113009, 113012 };
-        const BindingFlags kFtdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFtdBase;
-        static bool sFtdSet;
-        const ulong kFtdNobody = 0x7E57000000000002;  // no Sim has this id: "one more traveller", so that not all of them are dead
-        delegate void FtdVoid();
-        delegate List<SimDescription> FtdBack();
-        delegate int FtdPackFn(Household h);
-        delegate void FtdLeave(Household h);
-        static SimDescription sFtdDead, sFtdOther;
-        static Urnstone sFtdUrn;
-        static bool sFtdBug;
-        static string sFtdWhat;
-        static ulong sFtdAbroad;
-        static bool sFtdHalf;             // the state is neither the one nor the other: no verdict
-        static int sFtdAll;
-        static ulong sFtdTripGround, sFtdTripPocket, sFtdTripPet;
+        static readonly string[] kFtdhSwitch = { "tripgravehome", "tripwidow", "tripdeadjob", "peturnplace", "peturnhome" };
+        static readonly int[] kFtdhWould = { 113000, 113003, 113006, 113009, 113012 };
+        const BindingFlags kFtdhAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFtdhBase;
+        static bool sFtdhSet;
+        const ulong kFtdhNobody = 0x7E57000000000002;  // no Sim has this id: "one more traveller", so that not all of them are dead
+        delegate void FtdhVoid();
+        delegate List<SimDescription> FtdhBack();
+        delegate int FtdhPackFn(Household h);
+        delegate void FtdhLeave(Household h);
+        static SimDescription sFtdhDead, sFtdhOther;
+        static Urnstone sFtdhUrn;
+        static bool sFtdhBug;
+        static string sFtdhWhat;
+        static ulong sFtdhAbroad;
+        static bool sFtdhHalf;             // the state is neither the one nor the other: no verdict
+        static int sFtdhAll;
+        static ulong sFtdhTripGround, sFtdhTripPocket, sFtdhTripPet;
 
-        static Delegate FtdFn(Type d, Type t, string m)
+        static Delegate FtdhFn(Type d, Type t, string m)
         {
-            MethodInfo i = t.GetMethod(m, kFtdAll);
+            MethodInfo i = t.GetMethod(m, kFtdhAll);
             if (i == null) throw new McpException(t.Name + "." + m + " not found");
             return Delegate.CreateDelegate(d, i);  // bind-ok: static methods of EA and of our own mod
         }
 
         // Urns of this Sim, or all urns (id 0).
-        static int FtdUrns(ulong id)
+        static int FtdhUrns(ulong id)
         {
             int n = 0;
             foreach (Urnstone u in Sims3.Gameplay.Queries.GetObjects<Urnstone>())
@@ -69,7 +69,7 @@ namespace Ts3Agent
         }
 
         // One half of a married couple of NPCs that lives in town (with a career on request).
-        static SimDescription FtdCouple(bool career)
+        static SimDescription FtdhCouple(bool career)
         {
             foreach (Household h in Household.GetHouseholdsLivingInWorld())
             {
@@ -84,13 +84,13 @@ namespace Ts3Agent
         }
 
         // The travel record says dead, as it does after a death abroad.
-        static void FtdRecordDead(SimDescription d)
+        static void FtdhRecordDead(SimDescription d)
         {
             MiniSimDescription.AddMiniSim(d);
             MiniSimDescription.Find(d.SimDescriptionId).mDeathStyle = SimDescription.DeathType.Drown;
         }
 
-        static void FtdStand(Urnstone u)
+        static void FtdhStand(Urnstone u)
         {
             if (u == null) throw new McpException("no urn made");
             Vector3 pos = Sim.ActiveActor.Position, fwd = Vector3.UnitZ;
@@ -100,15 +100,15 @@ namespace Ts3Agent
         }
 
         // What EA's import does for an urn that comes home in a pocket: the Sim object goes, the urn is his.
-        static void FtdGrave(SimDescription d)
+        static void FtdhGrave(SimDescription d)
         {
             d.SetDeathStyle(SimDescription.DeathType.Drown, false);
             Urnstone u = Urnstone.CreateGrave(d, false, true);
-            FtdStand(u);
+            FtdhStand(u);
             if (d.CreatedSim != null) d.CreatedSim.Destroy();
         }
 
-        static Urnstone FtdPetUrn()
+        static Urnstone FtdhPetUrn()
         {
             SimDescription p = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, CASAgeGenderFlags.Cat);
             if (p == null) throw new McpException("no test pet (Pets is not installed)");
@@ -121,54 +121,54 @@ namespace Ts3Agent
         }
 
         // Runs with the travel data of a trip that is ending.
-        static void FtdTrip(FtdVoid run, List<ulong> travellers, List<ulong> dead)
+        static void FtdhTrip(FtdhVoid run, List<ulong> travellers, List<ulong> dead)
         {
-            FieldInfo f = typeof(GameStates).GetField("sTravelData", kFtdAll);
+            FieldInfo f = typeof(GameStates).GetField("sTravelData", kFtdhAll);
             object old = f.GetValue(null);
             if (old != null) throw new McpException("a trip is running");
             object t = Activator.CreateInstance(f.FieldType, true);
-            FieldInfo state = f.FieldType.GetField("mState", kFtdAll);
+            FieldInfo state = f.FieldType.GetField("mState", kFtdhAll);
             state.SetValue(t, Enum.Parse(state.FieldType, "EndVacation"));
-            f.FieldType.GetField("mTravelerIds", kFtdAll).SetValue(t, travellers);
-            f.FieldType.GetField("mDeadSims", kFtdAll).SetValue(t, dead);
+            f.FieldType.GetField("mTravelerIds", kFtdhAll).SetValue(t, travellers);
+            f.FieldType.GetField("mDeadSims", kFtdhAll).SetValue(t, dead);
             f.SetValue(null, t);
             try { run(); }
             finally { f.SetValue(null, null); }
         }
 
         // EA's last step of the way home, with this Sim (0: nobody) as a traveller who did not come back.
-        static void FtdReturn(ulong id, bool allDead)
+        static void FtdhReturn(ulong id, bool allDead)
         {
             List<ulong> t = new List<ulong>(), d = new List<ulong>();
             if (id != 0) { t.Add(id); d.Add(id); }
-            if (!allDead) t.Add(kFtdNobody);
-            FtdBack back = (FtdBack)FtdFn(typeof(FtdBack), typeof(GameStates), "PostTravelingFixUp");
-            FtdTrip(delegate { back(); }, t, d);
+            if (!allDead) t.Add(kFtdhNobody);
+            FtdhBack back = (FtdhBack)FtdhFn(typeof(FtdhBack), typeof(GameStates), "PostTravelingFixUp");
+            FtdhTrip(delegate { back(); }, t, d);
         }
 
         // The step of the fix before the family is packed (the packing itself writes files, so only the step is run).
-        static void FtdPack(Household h)
+        static void FtdhPack(Household h)
         {
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = asm.GetType("Ts3Fixes.Fixes", false);
                 if (t == null) continue;
-                ((FtdPackFn)FtdFn(typeof(FtdPackFn), t, "TrdPackGraves"))(h);
+                ((FtdhPackFn)FtdhFn(typeof(FtdhPackFn), t, "TrdPackGraves"))(h);
                 return;
             }
             throw new McpException("ts3fixes is not loaded");
         }
 
-        delegate void FtdBondFn(SimDescription d);
+        delegate void FtdhBondFn(SimDescription d);
 
         // The step of the fix after EA's last step of the way home, for one dead Sim.
-        static void FtdEndBond(SimDescription d)
+        static void FtdhEndBond(SimDescription d)
         {
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = asm.GetType("Ts3Fixes.Fixes", false);
                 if (t == null) continue;
-                ((FtdBondFn)FtdFn(typeof(FtdBondFn), t, "TrdEndBond"))(d);
+                ((FtdhBondFn)FtdhFn(typeof(FtdhBondFn), t, "TrdEndBond"))(d);
                 return;
             }
             throw new McpException("ts3fixes is not loaded");
@@ -176,7 +176,7 @@ namespace Ts3Agent
 
         // ---- the real trip (repro tripdeath-trip): start at home, kill abroad, count at home ----
 
-        static object FtdRealTrip(Args a)
+        static object FtdhRealTrip(Args a)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
@@ -185,127 +185,127 @@ namespace Ts3Agent
             if (me == null) throw new McpException("no active Sim");
             if (op == "start")
             {
-                sFtdTripGround = 0; sFtdTripPocket = 0;
-                Urnstone u = FtdPetUrn();
+                sFtdhTripGround = 0; sFtdhTripPocket = 0;
+                Urnstone u = FtdhPetUrn();
                 if (!me.Inventory.TryToAdd(u)) throw new McpException("the pocket did not take the pet's urn");
-                sFtdTripPet = u.DeadSimsDescription.SimDescriptionId;
+                sFtdhTripPet = u.DeadSimsDescription.SimDescriptionId;
             }
             else if (op == "kill")
             {
                 if (!GameUtils.IsOnVacation()) throw new McpException("not on a trip");
                 foreach (Sim s in new List<Sim>(me.Household.AllActors))
                 {
-                    if (s == me || !s.IsHuman || sFtdTripPocket != 0) continue;
+                    if (s == me || !s.IsHuman || sFtdhTripPocket != 0) continue;
                     SimDescription d = s.SimDescription;
                     Household h = d.Household;
                     d.SetDeathStyle(SimDescription.DeathType.Drown, false);
                     Urnstone u = Urnstone.CreateGrave(d, false, true);
-                    FtdStand(u);
+                    FtdhStand(u);
                     Urnstone.FinalizeSimDeath(d, h, false);
                     u.GhostCleanup(s, true, false);
                     s.Destroy();
-                    if (sFtdTripGround == 0) sFtdTripGround = d.SimDescriptionId;
+                    if (sFtdhTripGround == 0) sFtdhTripGround = d.SimDescriptionId;
                     else
                     {
                         u.RemoveFromWorld();
                         if (!me.Inventory.TryToAdd(u)) throw new McpException("the pocket did not take the second urn");
-                        sFtdTripPocket = d.SimDescriptionId;
+                        sFtdhTripPocket = d.SimDescriptionId;
                     }
                 }
-                if (sFtdTripGround == 0) throw new McpException("nobody but the active Sim is on this trip");
+                if (sFtdhTripGround == 0) throw new McpException("nobody but the active Sim is on this trip");
             }
             else if (op != "count") throw new McpException("tripdeath_trip: op start|kill|count");
-            r["line"] = "tripdeath " + op + ": urn left on the ground " + FtdState(sFtdTripGround) + "; urn in a pocket " + (sFtdTripPocket == 0 ? "not tested (only two travellers)" : FtdState(sFtdTripPocket))
-                + "; pet's urns " + FtdUrns(sFtdTripPet) + (sFtdTripPet != 0 && Urnstone.FindGhostsGrave(sFtdTripPet) != null && me.Inventory.Contains(Urnstone.FindGhostsGrave(sFtdTripPet)) ? " in the pocket" : " not in the pocket") + "; all urns " + FtdUrns(0);
+            r["line"] = "tripdeath " + op + ": urn left on the ground " + FtdhState(sFtdhTripGround) + "; urn in a pocket " + (sFtdhTripPocket == 0 ? "not tested (only two travellers)" : FtdhState(sFtdhTripPocket))
+                + "; pet's urns " + FtdhUrns(sFtdhTripPet) + (sFtdhTripPet != 0 && Urnstone.FindGhostsGrave(sFtdhTripPet) != null && me.Inventory.Contains(Urnstone.FindGhostsGrave(sFtdhTripPet)) ? " in the pocket" : " not in the pocket") + "; all urns " + FtdhUrns(0);
             return r;
         }
 
-        static string FtdState(ulong id)
+        static string FtdhState(ulong id)
         {
             SimDescription d = id == 0 ? null : SimDescription.Find(id);
-            return "urns " + (id == 0 ? 0 : FtdUrns(id)) + ", " + (d == null ? "no Sim" : "dead " + (d.DeathStyle != SimDescription.DeathType.None) + ", in the family " + (d.Household != null) + ", walks " + (d.CreatedSim != null)
+            return "urns " + (id == 0 ? 0 : FtdhUrns(id)) + ", " + (d == null ? "no Sim" : "dead " + (d.DeathStyle != SimDescription.DeathType.None) + ", in the family " + (d.Household != null) + ", walks " + (d.CreatedSim != null)
                 + ", partner " + (d.Partner != null) + ", job " + (d.CareerManager != null && d.CareerManager.Occupation != null));
         }
 
-        static object FtdRun(Args a, int part)
+        static object FtdhRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFtdSwitch[part], op = a.Str("op", "read");
+            string sw = kFtdhSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FtdUndo(); sFtdSet = true; FtdSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFtdSet; FtdUndo(); return r; }
-            if (!sFtdSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FtdhUndo(); sFtdhSet = true; FtdhSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFtdhSet; FtdhUndo(); return r; }
+            if (!sFtdhSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 113014) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFtdBase = (int[])c.Clone(); FtdTrigger(part, r); return r; }
+            if (op == "trigger") { sFtdhBase = (int[])c.Clone(); FtdhTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFtdBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFtdWould[part];
-            int would = c[ws] - sFtdBase[ws], fixd = c[ws + 1] - sFtdBase[ws + 1], err = c[ws + 2] - sFtdBase[ws + 2];
+            if (sFtdhBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFtdhWould[part];
+            int would = c[ws] - sFtdhBase[ws], fixd = c[ws + 1] - sFtdhBase[ws + 1], err = c[ws + 2] - sFtdhBase[ws + 2];
             bool bug;
-            string detail = FtdRead(part, out bug);
+            string detail = FtdhRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 || sFtdHalf ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || sFtdhHalf ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
-        static void FtdSetup(int part, Dictionary<string, object> r)
+        static void FtdhSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFtdSwitch[part];
+            string sw = kFtdhSwitch[part];
             switch (sw)
             {
                 case "tripgravehome":
                 {
-                    sFtdDead = FtdCouple(false);
-                    FtdRecordDead(sFtdDead);
-                    sFtdUrn = Urnstone.CreateGrave(SimDescription.DeathType.Drown);
-                    FtdStand(sFtdUrn);
-                    r["urns"] = FtdUrns(0);
+                    sFtdhDead = FtdhCouple(false);
+                    FtdhRecordDead(sFtdhDead);
+                    sFtdhUrn = Urnstone.CreateGrave(SimDescription.DeathType.Drown);
+                    FtdhStand(sFtdhUrn);
+                    r["urns"] = FtdhUrns(0);
                     break;
                 }
                 case "tripwidow":
                 {
-                    sFtdDead = FtdCouple(false);
-                    sFtdOther = sFtdDead.Partner;
-                    FtdRecordDead(sFtdDead);
-                    FtdGrave(sFtdDead);
+                    sFtdhDead = FtdhCouple(false);
+                    sFtdhOther = sFtdhDead.Partner;
+                    FtdhRecordDead(sFtdhDead);
+                    FtdhGrave(sFtdhDead);
                     break;
                 }
                 case "tripdeadjob":
                 {
-                    sFtdDead = FtdCouple(true);
-                    sFtdOther = sFtdDead.Partner;
-                    RockBand band = sFtdDead.SkillManager.AddElement(SkillNames.RockBand) as RockBand;
+                    sFtdhDead = FtdhCouple(true);
+                    sFtdhOther = sFtdhDead.Partner;
+                    RockBand band = sFtdhDead.SkillManager.AddElement(SkillNames.RockBand) as RockBand;
                     if (band == null) throw new McpException("no band skill (Late Night is not installed)");
-                    if (sFtdOther.SkillManager.AddElement(SkillNames.RockBand) == null) throw new McpException("no band skill for the spouse");
-                    band.AddBandMember(sFtdOther);
-                    FtdRecordDead(sFtdDead);
-                    FtdGrave(sFtdDead);
+                    if (sFtdhOther.SkillManager.AddElement(SkillNames.RockBand) == null) throw new McpException("no band skill for the spouse");
+                    band.AddBandMember(sFtdhOther);
+                    FtdhRecordDead(sFtdhDead);
+                    FtdhGrave(sFtdhDead);
                     break;
                 }
                 case "peturnhome":
                 {
-                    sFtdUrn = FtdPetUrn();
-                    if (!Sim.ActiveActor.Inventory.TryToAdd(sFtdUrn)) throw new McpException("the pocket did not take the urn");
+                    sFtdhUrn = FtdhPetUrn();
+                    if (!Sim.ActiveActor.Inventory.TryToAdd(sFtdhUrn)) throw new McpException("the pocket did not take the urn");
                     break;
                 }
             }
         }
 
-        static void FtdTrigger(int part, Dictionary<string, object> r)
+        static void FtdhTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFtdSwitch[part];
+            string sw = kFtdhSwitch[part];
             switch (sw)
             {
                 case "tripgravehome":
                 {
-                    sFtdAbroad = sFtdUrn.DeadSimsDescription.SimDescriptionId;
+                    sFtdhAbroad = sFtdhUrn.DeadSimsDescription.SimDescriptionId;
                     Sim me = Sim.ActiveActor;
-                    sFtdAll = FtdUrns(0);
-                    FtdTrip(delegate { FtdPack(me.Household); FtdPack(me.Household); }, new List<ulong>(new ulong[] { me.SimDescription.SimDescriptionId, sFtdAbroad }), new List<ulong>());
-                    FtdReturn(sFtdDead.SimDescriptionId, true);
+                    sFtdhAll = FtdhUrns(0);
+                    FtdhTrip(delegate { FtdhPack(me.Household); FtdhPack(me.Household); }, new List<ulong>(new ulong[] { me.SimDescription.SimDescriptionId, sFtdhAbroad }), new List<ulong>());
+                    FtdhReturn(sFtdhDead.SimDescriptionId, true);
                     r["next"] = "op read, in a later tick";
                     break;
                 }
@@ -313,69 +313,69 @@ namespace Ts3Agent
                 {
                     // simler90's core ends the marriage in EA's last step itself (docs/12222). So the spouse stays as EA's own body leaves
                     // him without grief, and only our step after it is called.
-                    FtdEndBond(sFtdDead);
-                    bool partner = sFtdOther.Partner == sFtdDead, married = Relationship.Get(sFtdOther, sFtdDead, true).LTR.HasInteractionBit(LongTermRelationship.InteractionBits.Marry);
-                    int n = FtdUrns(sFtdDead.SimDescriptionId);
-                    sFtdBug = partner && married;
-                    sFtdWhat = "SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner " + partner + ", still married " + married + "; urns of the dead " + n;
-                    if (partner != married || n != 1) throw new McpException("half done: " + sFtdWhat);
+                    FtdhEndBond(sFtdhDead);
+                    bool partner = sFtdhOther.Partner == sFtdhDead, married = Relationship.Get(sFtdhOther, sFtdhDead, true).LTR.HasInteractionBit(LongTermRelationship.InteractionBits.Marry);
+                    int n = FtdhUrns(sFtdhDead.SimDescriptionId);
+                    sFtdhBug = partner && married;
+                    sFtdhWhat = "SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner " + partner + ", still married " + married + "; urns of the dead " + n;
+                    if (partner != married || n != 1) throw new McpException("half done: " + sFtdhWhat);
                     break;
                 }
                 case "tripdeadjob":
                 {
-                    CareerLocation at = sFtdDead.CareerManager.OccupationAsCareer.CareerLoc;
-                    FtdReturn(sFtdDead.SimDescriptionId, false);
-                    bool job = sFtdDead.CareerManager.Occupation != null, listed = at.Workers.Contains(sFtdDead);
-                    RockBand mine = sFtdDead.SkillManager.GetSkill<RockBand>(SkillNames.RockBand);
-                    bool band = mine != null && mine.IsBandMember(sFtdDead);
-                    int n = FtdUrns(sFtdDead.SimDescriptionId);
-                    sFtdBug = job && listed && band;
-                    sFtdWhat = "the urn came home: the dead still has his job " + job + ", is on the list of workers " + listed + ", is in the band " + band + "; urns of the dead " + n;
-                    if (job != band || job != listed || n != 1) throw new McpException("half done: " + sFtdWhat);
+                    CareerLocation at = sFtdhDead.CareerManager.OccupationAsCareer.CareerLoc;
+                    FtdhReturn(sFtdhDead.SimDescriptionId, false);
+                    bool job = sFtdhDead.CareerManager.Occupation != null, listed = at.Workers.Contains(sFtdhDead);
+                    RockBand mine = sFtdhDead.SkillManager.GetSkill<RockBand>(SkillNames.RockBand);
+                    bool band = mine != null && mine.IsBandMember(sFtdhDead);
+                    int n = FtdhUrns(sFtdhDead.SimDescriptionId);
+                    sFtdhBug = job && listed && band;
+                    sFtdhWhat = "the urn came home: the dead still has his job " + job + ", is on the list of workers " + listed + ", is in the band " + band + "; urns of the dead " + n;
+                    if (job != band || job != listed || n != 1) throw new McpException("half done: " + sFtdhWhat);
                     break;
                 }
                 case "peturnhome":
                 {
                     Household h = Sim.ActiveActor.Household;
-                    ((FtdLeave)FtdFn(typeof(FtdLeave), typeof(GameStates), "LeavePetUrnstonesAtHome"))(h);
-                    bool put = sFtdUrn.InWorld;
-                    FtdReturn(0, false);
-                    bool lies = sFtdUrn.InWorld, back = Sim.ActiveActor.Inventory.Contains(sFtdUrn);
-                    int n = FtdUrns(sFtdUrn.DeadSimsDescription.SimDescriptionId);
-                    sFtdBug = lies && !back;
-                    sFtdWhat = "put down by the mailbox at the start " + put + "; after the return: on the lot " + lies + ", in the pocket it came from " + back + "; urns of the pet " + n;
-                    if (!put || n != 1 || lies == back) throw new McpException("not as expected: " + sFtdWhat);
+                    ((FtdhLeave)FtdhFn(typeof(FtdhLeave), typeof(GameStates), "LeavePetUrnstonesAtHome"))(h);
+                    bool put = sFtdhUrn.InWorld;
+                    FtdhReturn(0, false);
+                    bool lies = sFtdhUrn.InWorld, back = Sim.ActiveActor.Inventory.Contains(sFtdhUrn);
+                    int n = FtdhUrns(sFtdhUrn.DeadSimsDescription.SimDescriptionId);
+                    sFtdhBug = lies && !back;
+                    sFtdhWhat = "put down by the mailbox at the start " + put + "; after the return: on the lot " + lies + ", in the pocket it came from " + back + "; urns of the pet " + n;
+                    if (!put || n != 1 || lies == back) throw new McpException("not as expected: " + sFtdhWhat);
                     break;
                 }
             }
         }
 
-        static void FtdReadGrave()
+        static void FtdhReadGrave()
         {
-            ulong id = sFtdDead.SimDescriptionId;
-            bool pocket = Sim.ActiveActor.Inventory.Contains(sFtdUrn);
-            int one = FtdUrns(sFtdAbroad), home = FtdUrns(id), now = FtdUrns(0);
+            ulong id = sFtdhDead.SimDescriptionId;
+            bool pocket = Sim.ActiveActor.Inventory.Contains(sFtdhUrn);
+            int one = FtdhUrns(sFtdhAbroad), home = FtdhUrns(id), now = FtdhUrns(0);
             Urnstone u = Urnstone.FindGhostsGrave(id);
             bool lies = u != null && (u.InWorld || Inventory.ParentInventory(u) != null);
-            sFtdBug = !pocket && home == 0;
-            sFtdWhat = "urn left lying abroad: urns " + one + ", in a survivor's pocket " + pocket + "; a dead traveller nobody brought home: urns at home " + home + "; all urns before " + sFtdAll + ", after " + now;
-            sFtdHalf = one != 1 || (!sFtdBug && (!pocket || home != 1 || !lies || now != sFtdAll + 1 || u.DeadSimsDescription.CreatedSim != null));
-            if (sFtdHalf) sFtdWhat = "not one urn each (yet): " + sFtdWhat;
+            sFtdhBug = !pocket && home == 0;
+            sFtdhWhat = "urn left lying abroad: urns " + one + ", in a survivor's pocket " + pocket + "; a dead traveller nobody brought home: urns at home " + home + "; all urns before " + sFtdhAll + ", after " + now;
+            sFtdhHalf = one != 1 || (!sFtdhBug && (!pocket || home != 1 || !lies || now != sFtdhAll + 1 || u.DeadSimsDescription.CreatedSim != null));
+            if (sFtdhHalf) sFtdhWhat = "not one urn each (yet): " + sFtdhWhat;
         }
 
-        static string FtdRead(int part, out bool bug)
+        static string FtdhRead(int part, out bool bug)
         {
-            sFtdHalf = false;
-            if (kFtdSwitch[part] == "tripgravehome") FtdReadGrave();
-            bug = sFtdBug;
-            return sFtdWhat;
+            sFtdhHalf = false;
+            if (kFtdhSwitch[part] == "tripgravehome") FtdhReadGrave();
+            bug = sFtdhBug;
+            return sFtdhWhat;
         }
 
-        static void FtdUndo()
+        static void FtdhUndo()
         {
-            if (sFtdUrn != null && !sFtdUrn.HasBeenDestroyed) sFtdUrn.Destroy();
-            sFtdDead = null; sFtdOther = null; sFtdUrn = null; sFtdWhat = null; sFtdBug = false;
-            sFtdSet = false; sFtdBase = null;
+            if (sFtdhUrn != null && !sFtdhUrn.HasBeenDestroyed) sFtdhUrn.Destroy();
+            sFtdhDead = null; sFtdhOther = null; sFtdhUrn = null; sFtdhWhat = null; sFtdhBug = false;
+            sFtdhSet = false; sFtdhBase = null;
         }
     }
 }
