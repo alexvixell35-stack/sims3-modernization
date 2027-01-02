@@ -1,6 +1,6 @@
 # 12767. Two lanes: doors (2027-01-02)
 
-Status: `freelane` PROVEN in game on 2 January 2027 (runs multi-27b and multi-28a, Sunset Valley). `horsepush` built from code, NOT YET PROVEN (see "Runs"). Source `mods/ts3fixes/src/DoorLanes.cs`, checks in `DoorLanesChecks.cs`. No tuning file changes, nothing new in a save. Two faults of the game. Mutation run: skipped.
+Status: both PROVEN in game on 2 January 2027, Sunset Valley: `freelane` in runs multi-27b and multi-28a, `horsepush` in run multi-29c. Source `mods/ts3fixes/src/DoorLanes.cs`, checks in `DoorLanesChecks.cs`. No tuning file changes, nothing new in a save. Two faults of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -34,7 +34,7 @@ Runs multi-27b and multi-28a (Sunset Valley, a two-lane patio door on the home l
 - `horsepush` has no result. In multi-27b the check stopped with an error: the horse was made to wait from a task that is not her own. In multi-28a, switch off, the person was not asked aside and the horse got the other lane, but the control failed too: she did not step aside for the game's own push. So the run says nothing about the fix. The reason is not known; the best guess is that the game's plan for stepping aside found no goal at that place. In multi-29a the check found no place among 20: the last one had a step aside of 0.6 m, and the check asked for more than 0.7. The game goes 0.6 m at least, and the check counted a step only above 0.6, so in multi-28a she may have stepped aside unseen. The limit is 0.5 m now, measured from where she really stood; not yet run in game.
 - Since then the check takes a place only when that plan, asked in the person's own task, finds a goal from both ends she is put on. The control prints whether she may be asked, what she is doing, her lot and room, the answer of the push, whether `BePushed` came into her queue, how and when its run ended, her exit reasons and how far she got. If she stays, the plan is asked once more and printed. The rules for the verdict are unchanged.
 
-Not known until the next run: whether a Sim on the horse's end steps aside with `horsepush` on.
+- `horsepush` is proven in run multi-29c. Off: the person on the horse's end stays. On: she steps 0.6 m aside. In both arms the game's own push moves her by 0.6 m, so the control works; that distance was the reason the earlier check saw nothing. The horse got a free lane in both arms, so a walk through her was not shown.
 
 ## Test
 
