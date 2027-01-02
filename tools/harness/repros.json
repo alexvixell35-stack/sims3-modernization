@@ -316930,7 +316930,7 @@
     "bug": "the host of the own birthday party gets no memory of it (docs/12754)",
     "fix": "ts3fixes OwnMemoriesChecks.cs: hostmemory (default on, EA bug fix), docs/12754",
     "save": "any world",
-    "note": "Any town; Sunset Valley. One Sim of teen age or older in the played family, anywhere in town. SIMULATED: the good party and who aged up; 13 fish count as 0 and the list of islands is empty for the step. The islands are left out of the verdict where the row is missing. Source OwnMemories.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town; Sunset Valley. One Sim of teen age or older in the played family, anywhere in town. SIMULATED: the good party and who aged up; 13 fish count as 0 and the list of islands is empty for the step. The islands are left out of the verdict where the row is missing. Source OwnMemories.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-22a).",
     "expect": "Each event is sent once by somebody else, once by the Sim and once more by the Sim. Somebody else: one page, or the step says SETUP. off: none when the Sim did it, BROKEN. on: one page, still one the second time, FIXED. Housemates get what they got before.",
     "switches": [
       "hostmemory"
@@ -317165,7 +317165,7 @@
     "bug": "nobody remembers a pet taken by the social worker (docs/12754)",
     "fix": "ts3fixes OwnMemoriesChecks.cs: petmemory (default on, EA bug fix), docs/12754",
     "save": "any world",
-    "note": "Pets installed; Sunset Valley. The dog is a test Sim with a household of its own. SIMULATED: no social worker, so the step of the game ends where she would get her order; for the second part the dog is taken out of its household for the step, as a pregnant or ghost pet is. Source OwnMemories.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed; Sunset Valley. The dog is a test Sim with a household of its own. SIMULATED: no social worker, so the step of the game ends where she would get her order; for the second part the dog is taken out of its household for the step, as a pregnant or ghost pet is. Source OwnMemories.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-22a).",
     "expect": "The game's own step takes the test dog from the home lot of the played family, twice, and once more while the dog is in no household. off: no page, BROKEN. on: one page about the dog for each teen and adult, still one the second time, and no disgrace is sent, FIXED.",
     "switches": [
       "petmemory"
@@ -317604,7 +317604,7 @@
     "bug": "nobody remembers that a genie's wish brought somebody back (docs/12754)",
     "fix": "ts3fixes OwnMemoriesChecks.cs: wishmemory (default on, EA bug fix), docs/12754",
     "save": "any world",
-    "note": "Any town; Sunset Valley. Two people in the played family, one of them a teen or older. SIMULATED: the event of the wish, without the lamp; a living family member stands for the revived Sim. Source OwnMemories.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town; Sunset Valley. Two people in the played family, one of them a teen or older. SIMULATED: the event of the wish, without the lamp; a living family member stands for the revived Sim. Source OwnMemories.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-22a).",
     "expect": "The event of the wish is sent twice, with a family member as the revived Sim. off: no page, BROKEN. on: one page about that Sim for the wisher and the housemates, none for the revived Sim, still one the second time, FIXED.",
     "switches": [
       "wishmemory"

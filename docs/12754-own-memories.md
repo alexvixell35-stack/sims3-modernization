@@ -1,6 +1,6 @@
 # 12754. Three memories that never come (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OwnMemories.cs`, check `OwnMemoriesChecks.cs`. No tuning file changes. Three bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-22a). Source `mods/ts3fixes/src/OwnMemories.cs`, check `OwnMemoriesChecks.cs`. No tuning file changes. Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -43,3 +43,15 @@ Not covered: memories that were missed before. A pet that the game deletes at on
 `hostmemory-force`, `petmemory-force` and `wishmemory-force` hand the event to the game's memory system and count the pages in the books of the played family. Each first shows that the page is possible at all. During the step the pages of that memory are laid aside and the queue that shows new ones is off; both are put back, so nobody keeps a page of the test.
 
 Simulated: the good outcome of the party and who aged up at it; "13 perfect fish" counts as 0 and the list of found islands is empty for that step; the wish is the game's event, without the lamp. For the pet, the game's own step runs with a test dog and without a social worker, so it ends before she gets an order. A second part takes the same dog while it is in no household, as a pregnant or ghost pet is; the dog itself is an ordinary one. It first shows that the game's own event gives no memory then.
+
+## Result (2027-01-02, run multi-22a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `hostmemory` | The host ages up at the own great party: no memory. None either for the last perfect fish or the last hidden island | One memory for each, and still one when the event comes again |
+| `petmemory` | A neglected pet is taken: nobody remembers it | One memory for the Sim and one for the housemate, with the pet's name, also when the pet is in no household. No disgrace is sent |
+| `wishmemory` | A wish brings somebody back: no memory | One for the wisher and one for the housemate, about the revived Sim |
+
+Forced: the game's own events and steps, sent by the check. A party, a fish bowl, a social worker and a lamp were not played. The dog was an ordinary one, and a living family member stood for the revived Sim.
