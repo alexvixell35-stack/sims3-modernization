@@ -316930,7 +316930,7 @@
     "bug": "a pet's reaction runs after its target through the whole town (docs/12764)",
     "fix": "ts3fixes ReactChase.cs: petreactstay (default on, EA bug fix), docs/12764",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Needs two ordinary community lots less than 300 m apart. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. On the home lot of the played family, which the test dog joins (the game allows this reaction of a pet only there); needs a free garden. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, not yet run in game.",
     "expect": "A test dog reacts to a test Sim. In both arms she is reached when she stays. Then she leaves the lot and keeps ahead. off: the dog still follows 35 minutes after that, BROKEN. on: it stops and the reaction ends, FIXED.",
     "switches": [
       "petreactstay"

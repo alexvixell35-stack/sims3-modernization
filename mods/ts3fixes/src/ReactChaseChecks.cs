@@ -76,8 +76,17 @@ namespace Ts3Fixes
 
         static Sim RchtSim(int i) { return i < sRchtMade.Count ? sRchtMade[i].CreatedSim : null; }
 
-        static void RchtJoin(SimDescription d, string name)
+        // family null: the two strangers' own household
+        static void RchtJoin(SimDescription d, string name, Household family)
         {
+            if (family != null)
+            {
+                d.FirstName = name;
+                d.LastName = "Rchfollow";
+                family.Add(d);
+                sRchtMade.Add(d);
+                return;
+            }
             if (sRchtFamily == null) { sRchtFamily = Household.Create(); sRchtFamily.Name = "Rchfollow"; }
             d.FirstName = name;
             d.LastName = "Rchfollow";
@@ -131,15 +140,19 @@ namespace Ts3Fixes
             string old = RchtClean();
             if (old.IndexOf("failed:", StringComparison.Ordinal) >= 0) return "earlier things " + old + "; ready False";
             if (pet && !GameUtils.IsInstalled(ProductVersion.EP5)) return "needs Pets; ready False";
-            RchtJoin(Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue), "Lea");
+            RchtJoin(Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue), "Lea", null);
             SimDescription fd = pet ? GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Dog)
                 : Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Male, GameUtils.GetCurrentWorld(), uint.MaxValue);
             if (fd == null) return "no follower made; ready False";
-            RchtJoin(fd, "Fin");
+            // the game lets a pet take this reaction on its own home lot only (tuning), so the dog joins the played family for the test
+            Household played = pet ? Household.ActiveHousehold : null;
+            Lot home = played != null ? played.LotHome : null;
+            if (pet && home == null) return "no played family with a home; ready False";
+            RchtJoin(fd, "Fin", played);
             List<Lot> lots = new List<Lot>();
             foreach (Lot l in LotManager.AllLots)
             {
-                if (l.IsWorldLot || !l.IsCommunityLot || l.IsHouseboatLot() || l.IsDivingLot || l.IsPortLot() || l.ResortManager != null || l.LotType == LotType.Tutorial || l == LotManager.ActiveLot) continue;
+                if (l.IsWorldLot || l != home && !l.IsCommunityLot || l.IsHouseboatLot() || l.IsDivingLot || l.IsPortLot() || l.ResortManager != null || l.LotType == LotType.Tutorial || l != home && l == LotManager.ActiveLot) continue;
                 CommercialLotSubType k = l.CommercialLotSubType;
                 bool roomy = k == CommercialLotSubType.kSmallPark || k == CommercialLotSubType.kBigPark;
                 lots.Insert(roomy ? 0 : lots.Count, l);
@@ -148,8 +161,9 @@ namespace Ts3Fixes
             int tried = 0;
             foreach (Lot l in lots)
             {
+                if (pet && l != home) continue;
                 Lot other = null;
-                float least = 300f;
+                float least = pet ? 1500f : 300f;  // only the direction she walks off to
                 Vector3 mid = l.GetCenterPosition();
                 foreach (Lot o in lots)
                 {
