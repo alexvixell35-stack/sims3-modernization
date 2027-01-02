@@ -334,7 +334,8 @@ namespace Ts3Fixes
                 {
                     School c = (School)(object)this;
                     Sim s = c.OwnerDescription == null ? null : c.OwnerDescription.CreatedSim;
-                    if (s != null && !c.IsAtWork && s.RabbitHoleCurrent == null && SdyTry("schoolresetday", kSdyReset))
+                    // only EA's own schools: the home school of NRaas Careers is never "at work", and each of its days ended here
+                    if (s != null && !c.IsAtWork && s.RabbitHoleCurrent == null && c.GetType().Assembly == typeof(School).Assembly && SdyTry("schoolresetday", kSdyReset))
                     {
                         c.AddHomeworkToStudent(true);  // what EA does for a reset outside of school
                         SdyDone(true, kSdyReset);
