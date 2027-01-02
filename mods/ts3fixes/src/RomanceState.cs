@@ -36,7 +36,7 @@ namespace Ts3Fixes
         static FieldInfo sRsState;      // Relationship.RomanceVisibilityState (internal field)
         static MethodInfo sRsBrandNew;  // Relationship.UpdateRomanceVisibilityForBrandNewRomance() (internal)
         static bool sRsQuiet;
-        static string sRsLast = "";
+        static string sRomStLast = "";
 
         static void ApplyRomanceState()
         {
@@ -56,7 +56,7 @@ namespace Ts3Fixes
             return "romancestate " + what + ": rep=" + EpSwapCount(typeof(RsRepHook)) + "/1 slate=" + EpSwapCount(typeof(RsSlateHook)) + "/1 switch="
                 + (ShortcutOn("romancestate") ? 1 : 0) + " hh=" + (ShortcutOn("romancestatehh") ? 1 : 0) + " passes=" + c[kRsRuns] + " romantic=" + c[kRsRomantic]
                 + " nostate=" + c[kRsNoState] + " nostatehh=" + c[kRsNoStateHh] + " made=" + c[kRsMade] + " ea=" + c[kRsEnsure] + " slate=" + c[kRsSlate]
-                + " would=" + c[kRsWould] + " wouldhh=" + c[kRsWouldHh] + " quieted=" + c[kRsQuieted] + " errors=" + c[kRsErrors] + " last=" + sRsLast;
+                + " would=" + c[kRsWould] + " wouldhh=" + c[kRsWouldHh] + " quieted=" + c[kRsQuieted] + " errors=" + c[kRsErrors] + " last=" + sRomStLast;
         }
 
         // Forced repro / status: runs the pass now (the census line and, with a switch on, the repair).
@@ -127,7 +127,7 @@ namespace Ts3Fixes
                     }
                     finally { sRsQuiet = false; }
                 }
-                sRsLast = "romantic " + romantic + " nostate " + none + " hh " + noneHh + " mode " + mode + " made " + made + " would " + would;
+                sRomStLast = "romantic " + romantic + " nostate " + none + " hh " + noneHh + " mode " + mode + " made " + made + " would " + would;
                 string line = "romancestate census: romantic pairs " + romantic + ", without a romance state " + none + " (" + noneHh
                     + " with a household Sim); mode " + (mode == RomanceStateCore.kAll ? "EA whole pass" : mode == RomanceStateCore.kNpc ? "NPC pairs, made " + made : "count only, would make " + would);
                 ShortcutLog(line);
