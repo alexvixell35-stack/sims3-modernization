@@ -7035,6 +7035,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "doorshare.cpp"   // docs/674: [RouteSnap] DoorShare (before hostcalls.cpp: the door stub calls it)
 #include "doorfast.cpp"   // docs/548: [DoorFast] (after snap.cpp: the door tables; before hostcalls.cpp: its door stub calls it)
 #include "hostcalls.cpp"
+#include "packwait.cpp"  // docs/12758: [PackWait] key questions answered while the main thread writes an outfit texture (needs lotstream.cpp, crashfx.cpp, savewrite.cpp), off by default
 #include "lanea.cpp"  // docs/321 §10 [LaneA] CP-3/CP-4 consumers of the lot hub (after autshadow, snap, replandedupe, earlyout, hostcalls)
 #include "fgrender.cpp"  // docs/162 §7: [Harness] ForegroundRender (TEST ONLY)
 #include "thumbstall.cpp"  // [ThumbStall]: timeout for state 0x11 of the Sim thumbnail queue (EXPERIMENT, off)
@@ -7290,6 +7291,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyImageGuard(ini) || keepLog;  // docs/232 Run 8d: off by default, EA build only
 #endif
         keepLog = ApplyPkgLock(ini) || keepLog;  // docs/539 §13.9: off by default ([PkgLock] Mode=0); vtable slots only
+        keepLog = ApplyPackWait(ini) || keepLog;  // docs/12758: off by default ([PackWait] Enabled=0)
         keepLog = ApplyPkgProbe(ini) || keepLog;  // docs/549 §4: off by default ([PkgProbe] Enabled=0, RemoveFix=0)
         keepLog = ApplyAudioStateDup(ini) || keepLog;  // docs/549 §5: off by default ([AudioStateDup] Enabled=0, Fix=0)
         keepLog = ApplyWorldAStarRefs(ini) || keepLog;  // docs/67 §30: off by default

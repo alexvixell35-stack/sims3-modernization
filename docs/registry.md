@@ -1557,6 +1557,21 @@ Next ts3native build after 0.36.143 (docs/124 §17.10, not built yet): `AutShado
 
 Adding a version: append fields at the end of `Ts3nCounters` under a `// vN: ...` comment, set the first initializer value to N, update the "read N int32 (vN)" comment above the struct, bump `TS3NATIVE_VERSION`, add the `if (c.readS32() >= N) f.push(...)` line in `tools/probe/agent.js`, and add the row here. Runtime switches are `volatile LONG` and written by the probe (`/native?...`).
 
+## ts3native `ts3native_packwait` export (`PackWaitCounters` in `native/ts3native/packwait.cpp`)
+
+Separate struct of `LONG`, not versioned (`[PackWait]`, docs/12758). Append fields at the end only. The `ts3native_counters` layout is unchanged.
+
+| Offsets | Fields |
+|---|---|
+| 0x00-0x0B | live settings: `mode` (0 measure, 1 answer during the write, 2 also during the packing), `testDelayMs` (TEST ONLY), `verify` |
+| 0x0C-0x13 | `on` (all hooks installed), `offMain` (records closed into the cache by another thread, left alone) |
+| 0x14, 0x88, 0xFC | three blocks `PackWaitMode` of 0x74 bytes: everything counted while mode 0, 1 and 2 was on. Offsets inside a block: |
+| +0x00-0x17 | `records`, `windows`, `oddIndex` (window not opened: index of another kind), `answered`, `answeredYes`, `sparedUs` (per window, from its first answer to its end) |
+| +0x18-0x23 | `ownKey` (asked for the key being written), `realReads`, `keptMaxUs` (longest wait of these two, by design in every mode) |
+| +0x24-0x3B | questions for another key behind a record: `asks20` (20 ms or more), `asks20Sim` (on the sim thread), `asks150`, `askMaxUs`, `late` and `lateMaxUs` (already in the game's blocking lock when the record started) |
+| +0x3C-0x57 | `waits` of 1 ms or more behind a record, `waitPackUs`, `waitWriteUs`, `waitRestUs` (by what the main thread did when the caller came), `others`, `otherUs`, `otherMaxUs` (no record of the main thread: the lock was held for something else) |
+| +0x58-0x73 | `packUs`, `writeUs`, `writeMaxUs`, `writeFails`, `plain` (unpacked writes), `checked`, `checkBad` (must stay 0) |
+
 ## ts3native `ts3native_mtprobe` export (`Ts3nMtProbe` in `native/ts3native/monothread-m5.cpp`)
 
 Separate append-only struct of `LONG` for the second Mono thread (M5 build, docs/30 §14), so the routing lanes' `Ts3nCounters` versions stay untouched. `version` (offset 0) as above. Read by `tools/probe/agent.js` `nativeCounters` into `/native` as `mtprobe: {...}` (so a queue job's `-native.json` carries it); a new version appends its names to that list.
