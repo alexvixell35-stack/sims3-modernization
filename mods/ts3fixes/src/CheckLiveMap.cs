@@ -725,6 +725,7 @@ namespace Ts3Fixes
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "newsstoryagent": return EpJoin(EpJoin(EpLive(typeof(CrbkLawHook), 3), EpLive(typeof(CrbkPressHook), 3)), EpLive(typeof(CrbkTopicHook), 1));
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
+                case "noroomrest": return EpJoin(EpJoin(EpLive(typeof(NrrNearHook), 1), EpLive(typeof(NrrQueueHook), 1)), EpLive(typeof(NrrScoreHook), 1));
                 case "notraittips": return EpLive(typeof(NttHook), 1);
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcageocculthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
