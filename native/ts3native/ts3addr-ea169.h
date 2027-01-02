@@ -17,18 +17,26 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00452630, 0x00452800},
     {0x00452D30, 0x00452F00},
     {0x0049C5F0, 0x0049C740},
+    {0x004A75C0, 0x00000000},
+    {0x004A7630, 0x00000000},
+    {0x004A76E0, 0x00000000},
     {0x004A7910, 0x004A78A0},
     {0x004A7DE0, 0x00000000},
     {0x004A7E70, 0x00000000},
     {0x004A82C0, 0x00000000},
     {0x004A8380, 0x004A8310},
     {0x004A850F, 0x004A845F},
+    {0x004A852C, 0x00000000},
+    {0x004A8537, 0x00000000},
     {0x004A8910, 0x00000000},
     {0x004A8A55, 0x00000000},
     {0x004A8A89, 0x00000000},
     {0x004A8B32, 0x00000000},
     {0x004A8EAE, 0x00000000},
+    {0x004A8EEF, 0x00000000},
     {0x004A94C0, 0x00000000},
+    {0x004A94E7, 0x00000000},
+    {0x004A9BF7, 0x00000000},
     {0x004AA1B0, 0x004AA080},
     {0x004ABE50, 0x00000000},
     {0x004ADCE0, 0x00000000},
@@ -1426,6 +1434,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00F9A5AC, 0x00FE46FC},
     {0x00FB24F8, 0x00FFC6A0},
     {0x00FB2600, 0x00000000},
+    {0x00FB2618, 0x00000000},
     {0x00FB2910, 0x00000000},
     {0x00FB2DA0, 0x00FFCF18},
     {0x00FB901C, 0x01003160},
@@ -1849,4 +1858,13 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1726;
+// unresolved: 0x004A75C0 no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A7630 no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A76E0 no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A852C no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A8537 no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A8EEF no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A94E7 no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A9BF7 no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x00FB2618 no-ea-1.69-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+constexpr int ts3addr_count = 1735;

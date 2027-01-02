@@ -7037,6 +7037,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "hostcalls.cpp"
 #include "packwait.cpp"  // docs/12758: [PackWait] key questions answered while the main thread writes an outfit texture (needs lotstream.cpp, crashfx.cpp, savewrite.cpp), on by default
 #include "lanea.cpp"  // docs/321 §10 [LaneA] CP-3/CP-4 consumers of the lot hub (after autshadow, snap, replandedupe, earlyout, hostcalls)
+#include "cacheflush.cpp"  // docs/12761: [CacheFlush] texture caches are forced to the disk at their close, not in play (after savewrite.cpp, pkglock.cpp, routegate.cpp, lotstream.cpp), off by default
 #include "fgrender.cpp"  // docs/162 §7: [Harness] ForegroundRender (TEST ONLY)
 #include "thumbstall.cpp"  // [ThumbStall]: timeout for state 0x11 of the Sim thumbnail queue (EXPERIMENT, off)
 #include "played.cpp"    // docs/14 section 8.6: played-household sidecar store for ts3fixes (op 6 + "played:" lines on the 0x87 channel)
@@ -7294,6 +7295,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyPackWait(ini) || keepLog;  // docs/12758: on by default ([PackWait] Enabled=1)
         keepLog = ApplyPkgProbe(ini) || keepLog;  // docs/549 §4: off by default ([PkgProbe] Enabled=0, RemoveFix=0)
         keepLog = ApplyAudioStateDup(ini) || keepLog;  // docs/549 §5: off by default ([AudioStateDup] Enabled=0, Fix=0)
+        keepLog = ApplyCacheFlush(ini) || keepLog;  // docs/12761: off by default ([CacheFlush] Enabled=0)
         keepLog = ApplyWorldAStarRefs(ini) || keepLog;  // docs/67 §30: off by default
         keepLog = ApplyPortalFlagRefs(ini) || keepLog;  // docs/67 §30.5: off by default
         keepLog = ApplyLotGridMiss(ini) || keepLog;  // docs/67 §31.8
@@ -7368,6 +7370,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         MpExit();   // [MonoFast] PairCount: the last pair report
         LuExit();  // [RouteSnap] LotUseReadout: the exit summary (last walk's bytes, final job counts)
         UdExit();
+        TxfExit();  // docs/12761: caches the quit did not close
         AdExit();  // docs/316: final report, Clean=1
         CrCleanExit();
         FgRevert();  // [Harness] ForegroundRender: original bytes back

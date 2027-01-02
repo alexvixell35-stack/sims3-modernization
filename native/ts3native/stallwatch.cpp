@@ -464,7 +464,7 @@ static bool ApplyStallWatch(const wchar_t* ini) {
         const int stallMs = (int)GetPrivateProfileIntW(L"StallWatch", L"StallMs", 0, ini);  // sub-second sampling (0 = use StallS)
         const int everyMs = (int)GetPrivateProfileIntW(L"StallWatch", L"EveryMs", 0, ini);
         if (stallMs > 0) {
-            g_ssStallMs = (DWORD)(stallMs < 150 ? 150 : stallMs > 120000 ? 120000 : stallMs);
+            g_ssStallMs = (DWORD)(stallMs < 60 ? 60 : stallMs > 120000 ? 120000 : stallMs);
             g_ssPollMs = g_ssStallMs / 3 < 1000 ? (g_ssStallMs / 3 < 25 ? 25 : g_ssStallMs / 3) : 1000;
         }
         if (everyMs > 0) g_ssEveryMs = (DWORD)(everyMs < 50 ? 50 : everyMs > 300000 ? 300000 : everyMs);

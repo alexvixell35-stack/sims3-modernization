@@ -13505,6 +13505,7 @@ static void TestP5() {
 #include "packwait-test.h"  // TestPackWait ([PackWait], docs/12758)
 #include "pkgprobe-test.h"  // TestPkgProbe ([PkgProbe], docs/549 §4)
 #include "audiodup-test.h"  // TestAudioStateDup ([AudioStateDup], docs/549 §5)
+#include "cacheflush-test.h"  // TestCacheFlush ([CacheFlush], docs/12761)
 #include "cullrace-test.h"  // TestCullRace ([CrashForensics] CullRaceWatch + [EaCrashFixes] CullDrainWait, docs/338)
 #include "keepopts-test.h"  // TestKeepOptions ([EaCrashFixes] KeepOptionsOnGpuChange, docs/37 §12)
 #include "eafix-test.h"   // TestEaCrashFixes ([EaCrashFixes] ConformActor + ThumbPose, docs/67 §26.4 / §27.5)
@@ -15125,6 +15126,7 @@ int main(int argc, char** argv) {
     TestPackWait();  // docs/12758
     TestPkgProbe();  // docs/549 §4
     TestAudioStateDup();  // docs/549 §5
+    TestCacheFlush();  // docs/12761
     TestCullRace();  // docs/338
     TestKeepOptions();  // docs/37 §12
     TestWorldAStarRefs();

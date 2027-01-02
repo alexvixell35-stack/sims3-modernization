@@ -107999,6 +107999,91 @@
     ]
   },
   {
+    "id": "cacheflush-outfit",
+    "bug": "3 s after the last new outfit texture the main thread forces the texture cache to the disk and holds the package lock meanwhile; every thread that looks up a resource waits (docs/12761)",
+    "fix": "ts3native [CacheFlush] Mode, one load with Mode=0 and one with Mode=1, both Enabled=1 and TestDelayMs=300 in the job's ts3native.ini",
+    "save": "Baseline-SV",
+    "note": "NOT RUN. Move simCompositorCache.package and the town's _sims.package away before each load, else nothing is written; put them back and remove every *.unflushed file afterwards (a run that is closed hard leaves the markers). Judged by the last 'cacheflush: totals of mode N' line. This repro does not cover the quit: by hand, Mode=1, leave the town, quit to the desktop normally, then one '<file> closed ... marker removed' line for each opened cache, 'exit: every cache was closed' and no *.unflushed file left (docs/12761).",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 14,
+          "category": "athletic",
+          "townies": true
+        },
+        "waitS": 14,
+        "note": "a burst of new outfit textures, then more than 3 s without one: the flush"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 14,
+          "category": "formal",
+          "townies": true
+        },
+        "waitS": 14,
+        "note": "a burst of new outfit textures, then more than 3 s without one: the flush"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 14,
+          "category": "sleepwear",
+          "townies": true
+        },
+        "waitS": 14,
+        "note": "a burst of new outfit textures, then more than 3 s without one: the flush"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 14,
+          "category": "swimwear",
+          "townies": true
+        },
+        "waitS": 14,
+        "note": "a burst of new outfit textures, then more than 3 s without one: the flush"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 14,
+          "category": "athletic",
+          "townies": true
+        },
+        "waitS": 14,
+        "note": "a burst of new outfit textures, then more than 3 s without one: the flush"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 14,
+          "category": "formal",
+          "townies": true
+        },
+        "waitS": 14,
+        "note": "a burst of new outfit textures, then more than 3 s without one: the flush"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      }
+    ],
+    "expect": "Mode=0: 3 flushes or more, all to the disk, longest 300000 us or more, and 1 wait or more of 20 ms or more on the sim thread (else void). Mode=1: 3 left out or more, 0 to the disk, 0 without a marker, no wait of 20 ms or more; no crash",
+    "cleanup": []
+  },
+  {
     "id": "midlifeuiending-check",
     "bug": "Reading the midlife crisis moodlet tooltip no longer ends the crisis (docs/582 B9 §6)",
     "fix": "ts3fixes Batch582iLogic.cs: midlifeuiending (default off), docs/582 B9 §6",
