@@ -11,7 +11,7 @@ namespace Ts3Fixes
     // docs/2310 registerroles: at a world load NRaas Register puts { LocationMerchant: null } in place of EA's role lists, so that EA's RoleManagerTask fails at
     //   its first pass; at the first clock tick Register puts the real lists back and runs roles by itself. rolenullpurge took that mark for save damage and
     //   removed it, so EA's task saw empty lists and hired paparazzi and animals again at each load. Those roles then stood in no list: nobody counted or ended them.
-    // Here the mark stays and EA's task waits. Roles in no list are put back once per load, up to the number the game wants; the rest of them end. The Sims stay in town.
+    // Here the mark stays and EA's task ends. Roles in no list are put back once per load, up to the number the game wants; the rest of them end. The Sims stay in town.
     public static partial class Fixes
     {
         static WeakReference sRgrDone = new WeakReference(null);   // the RoleManager that was repaired; every load makes a new one
@@ -61,7 +61,13 @@ namespace Ts3Fixes
             public void VerifyHook()
             {
                 object o = this;
-                if (RgrIsMark(((RoleManager)o).mRoles)) Simulator.Sleep(uint.MaxValue);   // EA's task waits here until Register removes it; no error for ErrorTrap to report
+                if (RgrIsMark(((RoleManager)o).mRoles))
+                {
+                    // EA's task catches this and stops without an error. It must not sleep here until Register removes it: after that removal nothing of this method
+                    // runs any more, EA's pass goes on by itself and throws at its first pause.
+                    DiagLine("registerroles: EA's role task ends, Register runs the roles");
+                    throw new ResetException();
+                }
                 VerifyOrig();
                 if (sRgrDone.Target == o || !ShortcutOn("registerroles")) return;
                 sRgrDone = new WeakReference(o);

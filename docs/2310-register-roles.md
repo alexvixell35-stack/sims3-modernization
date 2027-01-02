@@ -24,7 +24,8 @@ the town is in no list.
 ## Fix
 
 - `rolenullpurge` leaves Register's mark alone. It knows it by its content, by EA's role task still being valid, and by Register being loaded.
-- EA's task waits on the mark until Register removes it. Without `rolenullpurge` it would fail there, as Register means it to.
+- EA's task ends at the mark, without an error. Without `rolenullpurge` it would fail there, as Register means it to. The first version let it wait until
+  Register removed it. After that removal EA's pass went on by itself and threw "Attempting to yield in a non-yielding context" at its first pause.
 - Once per load, role Sims that are in no list are put back, up to the number that the game wants. Any above that number lose the role. The Sims
   themselves stay in town. Household members of the player are left alone.
 
