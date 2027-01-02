@@ -17,6 +17,8 @@ namespace Ts3Agent
     //   {op: "read"}    line "sppickfast force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the counter deltas.
     //                   BROKEN = EA's list-building picks (would up); FIXED = the one-pass picks (37671 / 37672 up), every
     //                   result passes EA's filters and the picks spread over more than one item.
+    //                   In a build with homelesskin (pull request 2085) the trigger also builds 20 "Move In Household" actions, none
+    //                   is executed: homelesskin must be asked each time (119191-119193), in both arms, or the verdict is NOBUG.
     //   {op: "undo"}    nothing to undo (no world change).
     public static partial class Handlers
     {
@@ -45,6 +47,8 @@ namespace Ts3Agent
         static int sPqBad, sPqHhDistinct, sPqSimDistinct, sPqNulls;
         static long sPqMs, sPqBytes;
         const int kPqWould = 37670, kPqHh = 37671, kPqSim = 37672, kPqErr = 37673, kPqTries = 300;
+        const int kPqKinFirst = 119191, kPqKinLast = 119193, kPqMoveIns = 20;  // homelesskin: would, picks with ties, nobody with ties
+        static int sPqKinAsked;  // -1 = homelesskin is not in this build
 
         static int[] PqCounters()
         {
@@ -54,6 +58,27 @@ namespace Ts3Agent
         }
 
         static bool PqBadHh(Household h) { return h == null || h.IsSpecialHousehold || h.IsActive || h == GameStates.TravelHousehold; }
+
+        // homelesskin lies under sppickfast on SelectRandomHousehold: how many of the move-ins did it get to see?
+        static int PqKinAsked()
+        {
+            ModOn("sppickfast");  // finds the mod
+            if (sShortcutOn == null || sShortcutOn.DeclaringType.GetNestedType("HmkHook", BindingFlags.Public | BindingFlags.NonPublic) == null) return -1;
+            int before = PqKinSum();
+            for (int i = 0; i < kPqMoveIns; i++)
+                if (StoryProgressionService.CreateAction(new StoryProgressionService.StoryActionCreationParams("Move In Household")) == null)
+                    throw new McpException("sppickfast_force: EA made no Move In Household action");
+            return PqKinSum() - before;
+        }
+
+        static int PqKinSum()
+        {
+            int[] c = PqCounters();
+            if (c.Length <= kPqKinLast) throw new McpException("sppickfast_force: homelesskin counters missing");
+            int n = 0;
+            for (int i = kPqKinFirst; i <= kPqKinLast; i++) n += c[i];
+            return n;
+        }
 
         static object ForceSpPickFast(Args a)
         {
@@ -99,6 +124,7 @@ namespace Ts3Agent
                 sPqBytes = GC.GetTotalMemory(false) - mem0;
                 sPqAfter = (int[])PqCounters().Clone();
                 sPqHhDistinct = seenHh.Count; sPqSimDistinct = seenSim.Count;
+                sPqKinAsked = PqKinAsked();
                 Dictionary<string, object> t2 = Util.Obj();
                 t2["households"] = sPqHhDistinct; t2["sims"] = sPqSimDistinct; t2["bad"] = sPqBad; t2["ms"] = sPqMs;
                 return t2;
@@ -107,12 +133,13 @@ namespace Ts3Agent
             if (sPqAfter == null) throw new McpException("sppickfast_force: run op trigger before read");
             int would = sPqAfter[kPqWould] - sPqBase[kPqWould], fh = sPqAfter[kPqHh] - sPqBase[kPqHh], fs = sPqAfter[kPqSim] - sPqBase[kPqSim], err = sPqAfter[kPqErr] - sPqBase[kPqErr];
             bool? on = ModOn("sppickfast");
-            bool sane = sPqBad == 0 && sPqHhDistinct > 1 && sPqSimDistinct > 1;
+            bool sane = sPqBad == 0 && sPqHhDistinct > 1 && sPqSimDistinct > 1 && (sPqKinAsked < 0 || sPqKinAsked == kPqMoveIns);
             string verdict = err > 0 || !sane ? "NOBUG" : would > 0 && fh + fs == 0 ? "BROKEN" : fh > 0 && fs > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "sppickfast force (switch " + (on == true ? "on" : "off") + "): " + kPqTries + " household + " + kPqTries + " Sim picks, " + sPqHhDistinct
                 + " households and " + sPqSimDistinct + " Sims seen, " + sPqBad + " outside EA's filters, " + sPqNulls + " null, " + sPqMs + " ms, heap +" + sPqBytes
-                + " bytes; would " + would + ", fixed household " + fh + ", fixed Sim " + fs + ", errors " + err + "; verdict: " + verdict;
+                + " bytes; would " + would + ", fixed household " + fh + ", fixed Sim " + fs + ", errors " + err
+                + "; homelesskin " + (sPqKinAsked < 0 ? "not in this build" : "asked " + sPqKinAsked + " of " + kPqMoveIns + " move-ins") + "; verdict: " + verdict;
             res["would_37670"] = would; res["fixed_37671"] = fh; res["fixed_37672"] = fs; res["errors_37673"] = err;
             return res;
         }

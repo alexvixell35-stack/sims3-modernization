@@ -330015,7 +330015,7 @@
     "bug": "Every story action's SelectRandomHousehold / SelectRandomSimDescription builds a list of the whole passing town per pick and runs the protection test before the cheap bucket test (docs/4007)",
     "fix": "ts3fixes SpPickFast.cs: sppickfast (default on, performance), docs/4007",
     "save": "Baseline-BP-Spring (any world with NPC households)",
-    "note": "Case trace: StoryAction.SelectRandomHousehold / SelectRandomSimDescription add every item passing (not special, not active, not the travel household, not fully protected for a major action, in the forced bucket, the caller's predicate) to a new List and take one at random. The force step builds a MergeHouseholds (a major action, so the protection test runs) with EA's factory and calls both selectors 300 times by reflection, checking each result against EA's filters, the spread of results, and timing and heap growth (informational). Nothing in the world changes. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: StoryAction.SelectRandomHousehold / SelectRandomSimDescription add every item passing (not special, not active, not the travel household, not fully protected for a major action, in the forced bucket, the caller's predicate) to a new List and take one at random. The force step builds a MergeHouseholds (a major action, so the protection test runs) with EA's factory and calls both selectors 300 times by reflection, checking each result against EA's filters, the spread of results, and timing and heap growth (informational). Nothing in the world changes. Built 2026-12-22 from code, not yet run in game. 2027-01-02: in a build that also has homelesskin (pull request 2085) the trigger builds 20 Move In Household actions too, none is executed, and homelesskin must be asked each time in both arms (119191-119193); without 2085 the line says 'homelesskin not in this build' and the combination is not tested.",
     "expect": "off: 'verdict: BROKEN' (EA's picks, would up). on: 'verdict: FIXED' (one-pass picks, 37671 / 37672 up, every pick inside EA's filters, more than one distinct pick). errors 0.",
     "switches": [
       "sppickfast"
@@ -330194,7 +330194,8 @@
         ],
         "noMatch": [
           "{\"line\":\"sppickfast force (switch off): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 600, fixed household 0, fixed Sim 0, errors 0; verdict: BROKEN\",\"would_37670\":600}",
-          "{\"line\":\"sppickfast force (switch on): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 0, fixed household 0, fixed Sim 0, errors 0; verdict: NOBUG\",\"would_37670\":0}"
+          "{\"line\":\"sppickfast force (switch on): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 0, fixed household 0, fixed Sim 0, errors 0; verdict: NOBUG\",\"would_37670\":0}",
+          "{\"line\":\"sppickfast force (switch on): 300 household + 300 Sim picks, 41 households and 160 Sims seen, 0 outside EA's filters, 0 null, 90 ms, heap +40000 bytes; would 0, fixed household 300, fixed Sim 300, errors 0; homelesskin asked 0 of 20 move-ins; verdict: NOBUG\",\"would_37670\":0}"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {

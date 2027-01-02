@@ -12,7 +12,7 @@ namespace Ts3Fixes
             string counters = "would 37670=" + c[kPqWould] + ", fixed 37671=" + c[kPqHh] + ", fixed 37672=" + c[kPqSim] + ", errors 37673=" + c[kPqErrors];
             if (what == "result")
             {
-                string line = "sppickfast result (switch " + (ShortcutOn("sppickfast") ? "on" : "off") + "): " + counters + "; selectors " + (sPqSwapped ? "swapped" : "not swapped");
+                string line = "sppickfast result (switch " + (ShortcutOn("sppickfast") ? "on" : "off") + "): " + counters + "; selectors " + (sPqSwapped ? "swapped" : "not swapped") + PqUnderText();
                 DiagLine(line);
                 return line;
             }
@@ -31,7 +31,10 @@ namespace Ts3Fixes
             bool rows = total == 24 && wins[0] == 6 && wins[1] == 6 && wins[2] == 6 && wins[3] == 6 && PqTakes(1, 5) && !PqTakes(3, 1);
             string verdict = !rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "sppickfast check (switch " + (on ? "on" : "off") + "): rows=" + rows + ", selectors " + (sPqSwapped ? "swapped" : "not swapped")
-                + "; verdict: " + verdict + "; " + counters;
+                + "; verdict: " + verdict + "; " + counters + PqUnderText();
         }
+
+        // Which picks go to a fix that lies under ours (homelesskin, occultreason; docs/4007 "Together with other fixes").
+        static string PqUnderText() { return "; handed over: move-ins " + (sPqHhUnder ? "yes" : "no") + ", new occults " + (sPqSimUnder ? "yes" : "no"); }
     }
 }

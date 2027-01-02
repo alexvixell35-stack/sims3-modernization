@@ -35,6 +35,25 @@ Existing hooks: upstream's `spoccultpick` (`BSpOccultHook`, Batch588Logic.cs) al
 
 The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
 
+## Together with other fixes (2 January 2027)
+
+Two other pull requests hook the same two methods. `Patch` stacks hooks: the last one installed runs first and holds the
+one before it in its `...Orig` method. This hook picks by itself, so it skipped whatever lay under it [read in the code
+of the branches, not seen in the game]:
+
+| Fix | Pull request | Method | Actions it steers | Installed |
+|-----|--------------|--------|-------------------|-----------|
+| `homelesskin` (`HmkHook.PickHook`, 119191-119194) | 2085 | `SelectRandomHousehold` | `MoveInHousehold` | in `Apply`, always before this fix |
+| `occultreason` (`TroPickHook.PickHook`, 119220-119222) | 2086 | `SelectRandomSimDescription`, 3 arguments | `AddVampires`, `AddWerewolves`, `AddWitches`, `AddFairies`, `AddMermaids` | in `ApplyTuned`, before this fix as the branches stand |
+
+- At its install this fix looks whether another hook is already on the method. If so, the actions in the table go to that
+  hook, and EA's own list is built for them. All other actions keep the one-pass pick.
+- The switch of the other fix is not asked: with it off its hook must still run, because its off arm counts `would`.
+- A hook installed after this one runs first and calls this one, so both work and nothing is handed over.
+- Without the other fixes nothing lies under this one, and every pick is made in one pass as before.
+- `townmatch` hooks the 2-argument `SelectRandomSimDescription`, which calls the 3-argument one: no clash.
+- Another fix on these two methods that steers other actions must be added to `PqSteeredHousehold` / `PqSteeredSim`.
+
 ## Counters
 
 | Slot | Meaning |
@@ -44,11 +63,16 @@ The hook holds no enumerator or closure across a game call (`waitinglocals`): th
 | 37672 | Sim picks |
 | 37673 | errors (EA's pick) |
 
+The `run` and `result` lines end with `handed over: move-ins yes|no, new occults yes|no`.
+
 ## Proof status
 
 Forced repro `sppickfast-force`, queue `tools/harness/queues/force-sppickfast-1222.json`. The agent step builds a
 `MergeHouseholds` (a major action, so the protection test runs) with EA's factory and calls both selectors 300 times
 each by reflection. Each result is checked against EA's filters, and the spread of results, the time taken and the
 heap growth are reported (the last two for information). Off must raise `would` 37670, on 37671 / 37672 with every pick
-inside EA's filters and more than one distinct pick, errors 37673 at 0. Built from code, not yet run in game; the
+inside EA's filters and more than one distinct pick, errors 37673 at 0. In a build that also has
+pull request 2085 the same step builds 20 `Move In Household` actions (none is executed) and `homelesskin` must be asked
+20 times in both arms; without 2085 the line says `homelesskin not in this build` and this part proves nothing. The
+hand-over to `occultreason` (2086) has no forced check here. Built from code, not yet run in game; the
 saving is not measured in game yet.

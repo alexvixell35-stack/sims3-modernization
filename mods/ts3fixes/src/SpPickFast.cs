@@ -23,22 +23,46 @@ namespace Ts3Fixes
     // calls the 3-argument one, so it is covered; upstream's spoccultpick hook (BSpOccultHook) picks through
     // SelectRandomSimDescription and so runs through this one too (no second swap on FindOccultSimDescription).
     //
+    // A hook that was on the method before ours lies under it, in HhOrig / SimOrig, and a pick of our own would skip it. Two such
+    // hooks are known: homelesskin (TownFamilies.cs, pull request 2085) on the household pick of MoveInHousehold, and
+    // occultreason (TownRoles.cs, pull request 2086) on the Sim pick of the five "Increase ... Population" actions. When a hook
+    // lies under ours, those actions go through it, whatever its switch says (its off arm counts too). Hooks put on later lie
+    // above ours and call it. Neither is in this build: then nothing is handed over.
+    //
     // Counters: [37670] would (picks EA made with the switch flipped off after load), [37671] household picks,
     // [37672] Sim picks, [37673] errors (EA's pick). Check: SpPickFastChecks.cs.
     public static partial class Fixes
     {
         const int kPqWould = 37670, kPqHh = 37671, kPqSim = 37672, kPqErrors = 37673;
         static bool sPqSwapped;
+        static bool sPqHhUnder, sPqSimUnder;  // another fix was on the method before ours
 
         static void ApplySpPickFast()
         {
             if (!ShortcutOn("sppickfast")) return;
             Type simPred = typeof(StoryAction).GetNestedType("SimDescriptionPredicate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
             if (simPred == null) { AppliedLog().Add("sppickfast: not found: StoryAction+SimDescriptionPredicate"); return; }
+            const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            Type[] simArgs = new Type[] { simPred, typeof(StoryProgressionService.StoryActionCreationParams), typeof(bool) };
+            sPqHhUnder = PqHooked(typeof(StoryAction).GetMethod("SelectRandomHousehold", all));
+            sPqSimUnder = PqHooked(typeof(StoryAction).GetMethod("SelectRandomSimDescription", all, null, simArgs, null));
             Patch(typeof(StoryAction), "SelectRandomHousehold", null, typeof(PqHook), "HhHook", "HhOrig");
-            Patch(typeof(StoryAction), "SelectRandomSimDescription", new Type[] { simPred, typeof(StoryProgressionService.StoryActionCreationParams), typeof(bool) },
-                typeof(PqHook), "SimHook", "SimOrig");
+            Patch(typeof(StoryAction), "SelectRandomSimDescription", simArgs, typeof(PqHook), "SimHook", "SimOrig");
             sPqSwapped = true;
+        }
+
+        static bool PqHooked(System.Reflection.MethodInfo m)
+        {
+            List<Type> on;
+            return m != null && sHooksOn.TryGetValue(m.MethodHandle.Value, out on) && on.Count > 0;
+        }
+
+        // The actions whose picks another fix steers (see the top of this file).
+        static bool PqSteeredHousehold(object action) { return action is MoveInHousehold; }
+
+        internal static bool PqSteeredSim(string action)
+        {
+            return action == "AddVampires" || action == "AddWerewolves" || action == "AddWitches" || action == "AddFairies" || action == "AddMermaids";
         }
 
         // EA's IsFullProtected(SimDescription) rule (major actions only).
@@ -70,6 +94,7 @@ namespace Ts3Fixes
             protected Household HhHook(HouseholdPredicate predicate, StoryProgressionService.StoryActionCreationParams actionParams)
             {
                 if (!ShortcutOn("sppickfast")) { PatchCounters()[kPqWould]++; return HhOrig(predicate, actionParams); }
+                if (sPqHhUnder && PqSteeredHousehold(this)) return HhOrig(predicate, actionParams);  // homelesskin picks
                 Household pick = null;
                 try
                 {
@@ -95,6 +120,7 @@ namespace Ts3Fixes
             protected SimDescription SimHook(SimDescriptionPredicate predicate, StoryProgressionService.StoryActionCreationParams actionParams, bool useAllSimDescriptions)
             {
                 if (!ShortcutOn("sppickfast")) { PatchCounters()[kPqWould]++; return SimOrig(predicate, actionParams, useAllSimDescriptions); }
+                if (sPqSimUnder && PqSteeredSim(GetType().Name)) return SimOrig(predicate, actionParams, useAllSimDescriptions);  // occultreason picks
                 SimDescription pick = null;
                 try
                 {
