@@ -9,6 +9,7 @@ using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CustomContent;
+using Sims3.SimIFace.Weather;
 using Sims3.UI.Hud;
 
 namespace Ts3Agent
@@ -19,6 +20,9 @@ namespace Ts3Agent
     //   vampsleepyskill_force: trigger gives the vampire Sleepy (Slow, -3), cures it and takes Sleepy off. BROKEN = -3 left.
     //   vampnightskill_force:  trigger runs EA's SunsetCallback, writes the skills with EA's ExportContent (into memory, as a
     //                          library save does) and runs SunriseCallback. BROKEN = -1 left.
+    //     op dark in place of trigger: the same export, of the vampire without its body, in the morning hour that the winter sky keeps dark
+    //                          after the fixed sunrise, once without and once with the night share. Nothing of the share may be in what is
+    //                          written. With darkisnight (docs/12702) in the build EA's IsNightTime says yes in that hour; the line names it.
     //   vampnightlate_force:   at night, the Sim has Too Much Sun when it becomes a vampire, so EA gives no night benefits; trigger
     //                          takes the moodlet off. BROKEN = still no night benefits after the wait.
     // undo cures the NPC, takes the moodlets off and puts its skill modifier table back.
@@ -70,6 +74,78 @@ namespace Ts3Agent
             return (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), o, m);  // bind-ok: EA's concrete private method
         }
 
+        const string kVskOther = "darkisnight";  // another fix (docs/12702); a build without it answers false
+        const uint kVskNames = 167835000u, kVskSums = 167835005u;  // where SkillManager.ExportSkillGainMods writes its table
+        static readonly FieldInfo sVskBody = typeof(SimDescription).GetField("mSim", kVskAll);
+
+        // EA's ExportContent into memory, as a library save does; returns the bytes.
+        static byte[] VskExport(SkillManager m)
+        {
+            using (MemoryStream ms = new MemoryStream())
+            {
+                PropertyStreamWriter w = new PropertyStreamWriter();
+                w.Open(new BinaryWriter(ms));
+                m.ExportContent(new ResKeyTable(), new ObjectIdTable(), w);
+                w.Close();
+                return ms.ToArray();
+            }
+        }
+
+        // The Painting sum in the written table, for the Sim without its body.
+        static float VskWritten()
+        {
+            SimDescription d = sVskSim.SimDescription;
+            byte[] b;
+            sVskBody.SetValue(d, null);
+            try { b = VskExport(d.SkillManager); }
+            finally { sVskBody.SetValue(d, sVskSim); }
+            PropertyStreamReader read = new PropertyStreamReader();
+            if (!read.Open(new BinaryReader(new MemoryStream(b)))) throw new McpException("force: the written skills could not be read");
+            ushort[] names;
+            float[] sums;
+            read.ReadUint16(kVskNames, out names);
+            read.ReadFloat(kVskSums, out sums);
+            for (int i = 0; names != null && sums != null && i < names.Length && i < sums.Length; i++)
+                if (names[i] == (ushort)SkillNames.Painting) return sums[i];
+            return 0f;
+        }
+
+        // Sky, clock and body are put back before the step ends; nothing else runs in between.
+        static void VskDark(OccultVampire o, string sw)
+        {
+            if (sVskBody == null) throw new McpException(sw + "_force: SimDescription.mSim not found");
+            bool other = ModOn(kVskOther) == true;
+            if (!Sims3.Gameplay.Seasons.SeasonsManager.Enabled) throw new McpException(sw + "_force: Seasons is off, no dark winter morning");
+            WeatherSettings w = WeatherControl.Settings;
+            float wasRise = w.SunriseOffsetTime, wasSet = w.SunsetOffsetTime, rise = World.GetSunriseTime();
+            long clock = SimClock.TicksAdvanced;
+            float start = 0f, without, with;
+            bool game, hours;
+            if (sVskOld != null) sVskOld.TryGetValue(SkillNames.Painting, out start);
+            try
+            {
+                WeatherControl.SetSunriseAndSunsetTimeOffsets(2f, -2.5f);  // EA's winter; the script's copy only
+                SimClock.TicksAdvanced += SimClock.ConvertToTicks((rise + 1f - SimClock.HoursPassedOfDay + 24f) % 24f, TimeUnit.Hours);
+                game = SimClock.IsNightTime();
+                hours = SimClock.IsTimeBetweenTimes(SimClock.HoursPassedOfDay, World.GetSunsetTime(), rise);
+                without = (float)Math.Round(VskWritten() - start, 2);
+                VskCall(o, "SunsetCallback")();
+                with = (float)Math.Round(VskWritten() - start, 2);
+                VskCall(o, "SunriseCallback")();
+            }
+            finally
+            {
+                SimClock.TicksAdvanced = clock;
+                WeatherControl.SetSunriseAndSunsetTimeOffsets(wasRise, wasSet);
+            }
+            // the case stands when the fixed hours say day, and IsNightTime says night exactly when the other fix is on
+            bool stands = !hours && game == other;
+            sVskBroken = stands && without == 0f && with > 0f;
+            sVskOk = stands && without == 0f && with == 0f;
+            sVskDetail = kVskOther + " in the build and on " + other + ", dark morning: IsNightTime " + game + ", fixed hours " + hours
+                + "; night share written for a vampire without a body: by day " + without + ", left from the night " + with;
+        }
+
         static object ForceVsk(Args a, int part)
         {
             RequireLive();
@@ -99,6 +175,14 @@ namespace Ts3Agent
             }
             if (sVskSim == null) throw new McpException(sw + "_force: run op setup first");
             OccultVampire o = sVskSim.OccultManager.GetOccultType(OccultTypes.Vampire) as OccultVampire;
+            if (op == "dark" && part == 1)
+            {
+                if (o == null) throw new McpException(sw + "_force: the NPC is no vampire any more");
+                sVskBase = (int[])VskCounters().Clone();
+                VskDark(o, sw);
+                sVskDone = true;
+                return r;
+            }
             if (op == "trigger")
             {
                 if (o == null) throw new McpException(sw + "_force: the NPC is no vampire any more");
@@ -119,13 +203,7 @@ namespace Ts3Agent
                 {
                     VskCall(o, "SunsetCallback")();
                     float night = VskGain();
-                    using (MemoryStream ms = new MemoryStream())
-                    {
-                        PropertyStreamWriter w = new PropertyStreamWriter();
-                        w.Open(new BinaryWriter(ms));
-                        sVskSim.SkillManager.ExportContent(new ResKeyTable(), new ObjectIdTable(), w);
-                        w.Close();
-                    }
+                    VskExport(sVskSim.SkillManager);
                     float saved = VskGain();
                     VskCall(o, "SunriseCallback")();
                     float day = VskGain();
@@ -136,7 +214,7 @@ namespace Ts3Agent
                 return r;
             }
             if (sVskBase == null || !sVskDone) throw new McpException(sw + "_force: run op trigger first");
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|dark (vampnightskill)|read|undo");
             if (part == 2)
             {
                 bool got = o != null && o.AppliedNightBenefits && VskGain() > 0f;

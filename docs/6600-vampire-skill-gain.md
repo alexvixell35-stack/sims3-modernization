@@ -1,6 +1,6 @@
 # 6600. Vampire skill gain modifiers (vampsleepyskill, vampnightskill, vampnightlate, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/VampSkill.cs`, checks in `VampSkillChecks.cs`. Each fix has its
+Status: the three repairs passed in game (21 and 22 Dec 2026, 1 Jan 2027); the clash with `darkisnight` is NOT RUN. Source `mods/ts3fixes/src/VampSkill.cs`, checks in `VampSkillChecks.cs`. Each fix has its
 own switch. A swap is installed, with an original stub, only when its switch is on at load. No tuning value changes and no player
 order is touched. They apply to all Sims (docs/1024).
 
@@ -55,9 +55,10 @@ Fix: the share in the table always equals the flag.
 looks again until the next sunset. Fix: one sim minute after it ends at night, EA's own `SunsetCallback` runs for a living adult
 vampire without night benefits. The minute keeps the moodlet list unchanged while EA is removing from it.
 
-All three places that ask for the night here (export, return from a trip, end of Too Much Sun) use the world's fixed sunset and sunrise, the
+**Clash with `darkisnight` (PR #2419).** All three places that ask for the night here (export, return from a trip, end of Too Much Sun) use the world's fixed sunset and sunrise, the
 hours of the two alarms, and not `SimClock.IsNightTime`. With `darkisnight` (docs/12702) that one also says yes in the dark hours of a winter
-day, and the share would be given twice. (1 Jan 2027, proven in game, run solo-1655w)
+day, and the share would be given twice. The plain repairs were run in game with these hours on 1 Jan 2027 (solo-1655w); the dark winter
+morning with both fixes in one build was not.
 
 ## Existing saves
 
@@ -88,8 +89,12 @@ vampire for the test. The reading is EA's Painting gain modifier against its val
 |---|---|---|---|
 | `vampsleepyskill-force` | Sleepy on, cure, Sleepy off | -3 | 0 |
 | `vampnightskill-force` | sunset step, skill export into memory, sunrise step | -1 | 0 |
+| `vampnightskill-dark-force` | dark winter morning after the fixed sunrise, the vampire without its body: two exports, without and with the night share | the left share is written | nothing is written |
 | `vampnightlate-force` | at 23:00, Too Much Sun ends | no night benefits | night benefits |
 
 `undo` cures the NPC and puts its modifier table back.
 
-Repro built, not yet run in game.
+`vampnightskill-dark-force` (2 Jan 2027, no queue of its own, needs Seasons) is the combined case. Its line says whether `darkisnight` is in the
+build and on. Only with both in the build is the clash tested: `IsNightTime True, fixed hours False` and `by day 0`. An export that went by
+`IsNightTime` would write `by day 1` there. With this fix alone the line says `IsNightTime False` and the same export is tested without the
+clash. The body is taken away for the export only, by clearing `SimDescription.mSim` inside the step. Not yet run in game.
