@@ -1,6 +1,6 @@
 # 12797. Animals keep each other company, and a family that hurries (2027-01-02)
 
-Status: `petfriend` proven in game 2027-01-02 (run multi-29i, one run). `petwarned` built, not proven: its check stopped at its own set-up in that run with the switch off, the check is repaired and has to run again. Source `mods/ts3fixes/src/PetFriend.cs`, checks in `PetFriendChecks.cs`. It builds on `petlonely` (docs/12790, `PetCare.cs`), which goes first. No tuning file changes, no hook of its own, nothing new in a save. Mutation run: skipped.
+Status: `petfriend` proven in game 2027-01-02 (run multi-29i, one run). `petwarned` proven in game 2027-01-02 (run multi-29m), switch off and on. Source `mods/ts3fixes/src/PetFriend.cs`, checks in `PetFriendChecks.cs`. It builds on `petlonely` (docs/12790, `PetCare.cs`), which goes first. No tuning file changes, no hook of its own, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -47,3 +47,13 @@ Run multi-29i, 2 January 2027, Sunset Valley:
 - **A pass that was too easy, found by reading the code, not seen in a run.** When both women get something of their own just before a look, nobody is woken for that reason, and the check would have read it as a guard that held, or blamed the fix for the waking. Now a look in the urgent way that wakes nobody while nobody is free, or after the cat's sleep has ended, answers SETUP with what both women and the cat are doing. This covers the waking, the second sleep within six hours, the sleep on an order and the snuggling. With the switch off no look is urgent, so nothing changes there.
 - In the log of a check, a member of the family who is no test Sim now reads "not in this check". It said "free will is off", which was never looked up for them. So it is not known whether one of them could have talked to a test animal in the meantime.
 - **Open.** `petwarned` with the switch on has never run: two people at once, the waking, the talk after it.
+
+## Run of 2 January 2027, multi-29m
+
+| `petwarned`: cat and dog at Social -85 | Off | On |
+|---|---|---|
+| People sent at once | 0 | 2 |
+| Social of cat and dog rises | no | yes |
+| A very lonely sleeping cat is woken once | no | yes |
+| Woken on an order of the player, with nobody free, with busy people only, beside another pet, twice in six hours | no | no |
+| Errors | 0 | 0 |
