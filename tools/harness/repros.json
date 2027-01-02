@@ -330011,6 +330011,285 @@
     "cleanup": []
   },
   {
+    "id": "paintclubs-force",
+    "bug": "the face paint of a festival wipes the Sim's own costume makeup from every outfit for good; with aging off a child near the birthday can never join an after-school club (docs/2331)",
+    "fix": "ts3fixes PaintAndClubs.cs: ownmakeup, clubnoaging (default on), docs/2331",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "ownmakeup",
+      "clubnoaging"
+    ],
+    "expect": "off: 'verdict: BROKEN' twice. on: 'verdict: FIXED' three times, once after a save and a load.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "pupil"
+        },
+        "max": 900,
+        "waitS": 5,
+        "until": {
+          "cmd": "paintclubs_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ownmakeup": false,
+          "clubnoaging": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "club"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "sign-up with aging off",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "dress"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "paint"
+        },
+        "max": 900,
+        "waitS": 6
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "painted"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "wash"
+        },
+        "max": 900,
+        "waitS": 4
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the paint is washed off",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ownmakeup": true,
+          "clubnoaging": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "club"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "sign-up with aging off",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "dress"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "paint"
+        },
+        "max": 900,
+        "waitS": 6
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "painted"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "paint",
+          "second": true
+        },
+        "max": 900,
+        "waitS": 6,
+        "note": "a second paint over the first"
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "painted",
+          "second": true
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "wash"
+        },
+        "max": 900,
+        "waitS": 4
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the paint is washed off",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "paint"
+        },
+        "max": 900,
+        "waitS": 6
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "painted"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-Paint"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        },
+        "note": "saved while painted"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-Paint.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-Paint.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "painted"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "still painted after the load"
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "wash"
+        },
+        "max": 900,
+        "waitS": 4
+      },
+      {
+        "cmd": "paintclubs_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "washed off after a load",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
