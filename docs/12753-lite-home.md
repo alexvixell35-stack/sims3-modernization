@@ -1,6 +1,6 @@
 # 12753. A Sim with a house who counts as homeless (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/NewHomes.cs`, check `NewHomesChecks.cs`. No tuning file changes. One bug of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-21b). Source `mods/ts3fixes/src/NewHomes.cs`, check `NewHomesChecks.cs`. No tuning file changes. One bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -48,3 +48,13 @@ Not covered: what was thrown away already does not come back by itself. Two Sims
 ## Test
 
 `litehome-force`, with four test Sims that are deleted again with their records: a family of two, a neighbour and a Sim without a home. The records are made by the game's own code. The home test is asked between all of them, and three wishes from the game's own list go through the game's whole test or judge. An old wrong record is asked again, a relationship is copied, the neighbour's household loses the house to the Sim without a home, and a Sim without a home and a Sim of another world must be left alone. Simulated: the two homes are empty houses that only the test households know of, the neighbour's record is given the house by hand before it is lost, and waking up at the neighbour's is the game's event without the sleep.
+
+## Result (2027-01-02, run multi-21b)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `litehome` | A neighbour and a Sim without a home count as living with her, a housemate does not. "Move in with" and "Visit the home of" are thrown away, a night at the neighbour's does not count. After a family loses its house its records keep the old address | Every answer is right, both wishes are offered and the night counts. Old empty records are filled, and the address goes when the house is lost |
+
+Forced: four test Sims in two houses that stay unsold; the game's own code makes the records and answers the wishes. Sims without a home and Sims of other worlds are left alone in both arms. Not shown: a wish that comes up by itself, a real move out.

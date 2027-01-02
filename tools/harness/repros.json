@@ -316930,7 +316930,7 @@
     "bug": "a Sim with a house counts as homeless until the next load (docs/12753)",
     "fix": "ts3fixes NewHomesChecks.cs: litehome (default on, EA bug fix), docs/12753",
     "save": "any world",
-    "note": "Sunset Valley or any town with two empty houses. Only four test Sims are touched. SIMULATED: the two homes are empty houses that only the test households know of, the record of the neighbour is given the house by hand before it is lost, and waking up is the event without the sleep. Source NewHomes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley or any town with two empty houses. Only four test Sims are touched. SIMULATED: the two homes are empty houses that only the test households know of, the record of the neighbour is given the house by hand before it is lost, and waking up is the event without the sleep. Source NewHomes.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21b).",
     "expect": "Records of the test Sims are made by the game's own two ways. Without any record every answer is right, or the step says SETUP. off: a neighbour and a Sim without a home count as living with her, a housemate does not, and the wishes are dropped, and a Sim who lost the house counts as living with the next family there, BROKEN. on: all right, FIXED. NOBUG when the game fills the home by itself.",
     "switches": [
       "litehome"
