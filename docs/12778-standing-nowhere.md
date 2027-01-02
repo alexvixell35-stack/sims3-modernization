@@ -1,6 +1,6 @@
 # 12778. Standing nowhere (2027-01-02)
 
-Status: two game runs on 2 January 2027 (multi-29b and multi-29e, Sunset Valley). `catjumpsafe-force` passed in the first and was not part of the second, `liftlanding-force` passed in the second. `lostrescue-force` has not passed (SETUP, then NOBUG), so `lostrescue` is NOT PROVEN in game; its check was repaired and has not run again. Source `mods/ts3fixes/src/Nowhere.cs`, check `NowhereChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: three game runs on 2 January 2027 (multi-29b and multi-29e, Sunset Valley). `catjumpsafe-force` passed in the first and was not part of the second, `liftlanding-force` passed in the second. `lostrescue-force` gave SETUP and NOBUG there; with the repaired check it PASSED in the third run (multi-29f). Source `mods/ts3fixes/src/Nowhere.cs`, check `NowhereChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -84,3 +84,13 @@ In `bigstep-force` (docs/12784) a horse set in the yard stood on the porch momen
 Proposal: `lostrescue` starts its search for horses from the edge of the yard, as `horsehomespot` does (docs/12785), and counts an animal as back only when the place passes the test; for a kitten or puppy a route of its own age is asked too. The checks that make animals should let them rest before they move them.
 
 The kitten that was reset in the middle of `CatPee` is another case. She was a test kitten in a closed upper room of a far lot, with every planned walk ending at a locked door. The game's reset found no safe spot there and looked by the front door. Who asked for the reset is not in the log; the game's stuck check, which resets after three failed rounds, fits but is a guess.
+
+## Run of 2 January 2027, multi-29f
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `lostrescue` | Two cats at no place are still there after 14 minutes | Both are back at the front door of their home after 3 to 4 minutes, can walk again, and nobody else was moved |
+
+With two minutes of rest before they were lost, the cats did not come back without the fix. That fits the idea that a walk begun earlier had carried them back in the run before.
