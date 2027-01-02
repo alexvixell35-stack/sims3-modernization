@@ -648,6 +648,10 @@ CmlHook.LoadHook,CASCompositorController,Load,CompositorLeak.cs,LoadOrig,no,no p
 CmHook.MergeHook,Conversation,Merge,ConvMerge.cs,MergeOrig,yes,Conversation::Merge > Conversation::Create > .. 7 .. > StateMachineClient::RequestState,ConvMerge,"keep, stub remap (SavedStacks.cs)"
 CcHook.AddHook,CookingProcess,AddObjectListeners,CookClickListener.cs,AddOrig,no,no path to a yield in 1 overload(s),CookClickListener,keep
 CcHook.ClearHook,CookingProcess,ClearObjectListeners,CookClickListener.cs,ClearOrig,no,no path to a yield in 1 overload(s),CookClickListener,keep
+CrsPlanHook.CourseHook,course,DoPlan,HorseCourse.cs,CourseOrig,yes,Sim::PlanRunUsingPathPoints > Simulator::Sleep,coursenull / coursesmooth (docs/12794),"keep, stub remap (SavedStacks.cs)"
+CrsLapsHook.LapsHook,Sim,PlanRunUsingPathPoints,HorseCourse.cs,LapsOrig,yes,Simulator::Sleep,coursesmooth (docs/12794): marks the laps,"keep, stub remap (SavedStacks.cs)"
+CrsRouteHook.InsertHook,ScriptCore.Route,InsertRouteSubPathsAtIndex,HorseCourse.cs,InsertOrig,yes,CrsPause > Simulator::Sleep,coursesmooth (docs/12794): one tick before a piece,"keep, stub remap (SavedStacks.cs)"
+CrsRouteHook.SmoothHook,ScriptCore.Route,SmoothenSubPathConnections,HorseCourse.cs,SmoothOrig,yes,CrsPause > Simulator::Sleep,coursesmooth (docs/12794): one tick before a piece,"keep, stub remap (SavedStacks.cs)"
 ClHook.LeaveHook,AcademicCareer,RemoveStudent,CourseListener.cs,LeaveOrig,no,no path to a yield in 1 overload(s),courselistener (docs/555 §4): course listeners removed in LeaveJobNow's RemoveStudent step,keep
 ClHook.ScheduleHook,AcademicCareer,CreateCoursesSchedule,CourseListener.cs,ScheduleOrig,yes,AcademicCareer::CreateCoursesSchedule > AcademicCareer::GenerateCourseName > .. 10 .. > Simulator::Sleep,courselistener (docs/555 §4): old course listeners removed before CreateCoursesSchedule,"keep, stub remap (SavedStacks.cs)"
 ClSpecHook.MoveHook,AcademicCareer.CourseCreationSpec,ChangeRabbitHoleTo,CourseListener.cs,MoveOrig,no,no path to a yield in 1 overload(s),courselistener (docs/555 §4): a moved course re-adds its listener on the new rabbit hole,keep
