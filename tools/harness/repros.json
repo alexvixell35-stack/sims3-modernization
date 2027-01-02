@@ -317334,7 +317334,7 @@
           "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: FIXED"
         ],
         "noMatch": [
-          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: FIXED"
+          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317773,7 +317773,7 @@
           "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: FIXED"
         ],
         "noMatch": [
-          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: FIXED"
+          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318212,7 +318212,7 @@
           "dogeveningdig force (switch on): digging at need 20: at 21 h 60, at 12 h 0, at 21 h hungry 0; at need 90 at 21 h 0; at need -95 at 12 h 450; verdict: FIXED"
         ],
         "noMatch": [
-          "dogeveningdig force (switch on): digging at need 20: at 21 h 60, at 12 h 0, at 21 h hungry 0; at need 90 at 21 h 0; at need -95 at 12 h 450; verdict: FIXED"
+          "dogeveningdig force (switch on): digging at need 20: at 21 h 60, at 12 h 0, at 21 h hungry 0; at need 90 at 21 h 0; at need -95 at 12 h 450; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318651,7 +318651,7 @@
           "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: FIXED"
         ],
         "noMatch": [
-          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: FIXED"
+          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
