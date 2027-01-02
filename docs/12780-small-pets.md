@@ -1,6 +1,6 @@
 # 12780. Two orders of small pets that end with nothing (2027-01-02)
 
-Status: `petputdown` PASSED in game with the switch off and on (run multi-29e, 2 January 2027, Sunset Valley). `puppypee`: the part with the switch off passed in run multi-29f (the bug is there, the grown cat walks out), then the run stopped at a set-up step of the check. That step is repaired, NOT YET RUN again; `puppypee` with the switch on has never run in game. See "Game run". Source `mods/ts3fixes/src/SmallPets.cs`, check `SmallPetsChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
+Status: `petputdown` PASSED in game with the switch off and on (run multi-29e, 2 January 2027, Sunset Valley). `puppypee` PASSED with the switch off and on (run multi-29j, 2 January 2027, Sunset Valley). See "Game run". Source `mods/ts3fixes/src/SmallPets.cs`, check `SmallPetsChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -63,3 +63,17 @@ Repaired after this run (it held in multi-29f, see below): the visit of each ani
 Repaired after this run, not yet run again: see "Test" for the new order and the two placements. The log now names the distance of bowl and litter box. The verdicts and the 1.1 m are as strict as before. Going through the later steps also showed: the litter box was placed anywhere in the room and asked only afterwards whether the kitten has a way to it, and for a moment it stood on top of the kitten. It now comes into the world at its place, and up to twelve places are tried.
 
 Built but not checked by a forced case: the walks to front door, mailbox and lot corners (the check only plans them), a real walk that is cut short on the way, carpet, rugs and doorways, and water or a step beside the carrier.
+
+## Run of 2 January 2027, multi-29j
+
+Sunset Valley, a house where only steps lead out. All four animals are told to go outside with a full bladder.
+
+| Case | Off | On |
+|---|---|---|
+| Kitten | gave up | relieved indoors |
+| Puppy | gave up | relieved indoors |
+| Kitten beside a pet bowl | gave up | stepped away from the bowl, relieved there |
+| Kitten with a litter box in reach | gave up | used the box |
+| Grown cat | walked out, not touched | walked out, not touched |
+
+Counters with the switch on: done 4, errors 0. Not forced: carpet, rugs, doorways.
