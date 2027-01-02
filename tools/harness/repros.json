@@ -316926,6 +316926,884 @@
     }
   },
   {
+    "id": "gallopturn-force",
+    "bug": "the picture stops for a moment when a horse wants to gallop against a fence, and the horse gives up (docs/12766)",
+    "fix": "ts3fixes GallopTurnChecks.cs: gallopturn (default on, EA bug fix), docs/12766",
+    "save": "any world",
+    "note": "Pets installed. Sunset Valley, as for both. The check makes its own horse on a community lot and takes it away. SIMULATED: shorter legs than in the gallop order, and a ring of chairs as the fence. The plans, their number and the stop are real; the order itself is not run. Checks in GallopTurnChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "The call of the gallop order is made with a free way, with the leg ahead shut, and with the horse shut in on all sides. off: ten plans for the shut leg and no way, BROKEN. on: another way at the second plan, and at most four plans when all is shut, FIXED.",
+    "switches": [
+      "gallopturn"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gallopturn": false
+        },
+        "mustMatch": "\"gallopturn\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gallopturn": true
+        },
+        "mustMatch": "\"gallopturn\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GallopTurnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gallopturn": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "gallopturn force (switch off): free way: plans 1, found True; shut ahead: first plan failed True, plans 10, found False; shut in: plans 10, found False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gallopturn force (switch on): free way: plans 1, found True; shut ahead: first plan failed True, plans 2, found True; shut in: plans 4, found False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gallopturn result (switch off): would 125300=1, done 125301=0, errors 125302=0"
+        ],
+        "noMatch": [
+          "gallopturn result (switch off): would 125300=0, done 125301=0, errors 125302=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "gallopturn force (switch on): free way: plans 1, found True; shut ahead: first plan failed True, plans 2, found True; shut in: plans 4, found False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "gallopturn force (switch on): free way: plans 1, found True; shut ahead: first plan failed True, plans 2, found True; shut in: plans 4, found False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gallopturn result (switch on): would 125300=0, done 125301=1, errors 125302=0"
+        ],
+        "noMatch": [
+          "gallopturn result (switch on): would 125300=0, done 125301=1, errors 125302=2",
+          "gallopturn result (switch on): would 125300=0, done 125301=0, errors 125302=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "gallopturn make (switch off): ready True"
+        ],
+        "noMatch": [
+          "gallopturn make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "gallopturn clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "gallopturn clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moodletclick-force",
+    "bug": "a click on an animal's need moodlet does nothing after two failed walks (docs/12766)",
+    "fix": "ts3fixes GallopTurnChecks.cs: moodletclick (default on, EA bug fix), docs/12766",
+    "save": "any world",
+    "note": "Pets installed, autonomyfailcooldown on. Sunset Valley, as for both. SIMULATED: the low need, and the two failed walks, which are marks written by hand. The horse is not of the played family, so the call behind the click is made directly. Checks in GallopTurnChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "The call of a clicked moodlet gives a horse an order. Then that order, and whatever else is found instead, is marked as failed twice. off: in the end nothing is given, BROKEN. on: the marked order is given again, FIXED. In both arms the horse's own free will is refused.",
+    "switches": [
+      "moodletclick"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodletclick": false
+        },
+        "mustMatch": "\"moodletclick\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodletclick": true
+        },
+        "mustMatch": "\"moodletclick\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodletClickCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodletclick": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "moodletclick force (switch off): the click gave an order True; after two failed walks: order given False; her own free will refused True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "moodletclick force (switch on): the click gave an order True; after two failed walks: order given True; her own free will refused True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moodletclick result (switch off): would 125310=1, done 125311=0, errors 125312=0"
+        ],
+        "noMatch": [
+          "moodletclick result (switch off): would 125310=0, done 125311=0, errors 125312=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "moodletclick force (switch on): the click gave an order True; after two failed walks: order given True; her own free will refused True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "moodletclick force (switch on): the click gave an order True; after two failed walks: order given True; her own free will refused True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "moodletclick result (switch on): would 125310=0, done 125311=1, errors 125312=0"
+        ],
+        "noMatch": [
+          "moodletclick result (switch on): would 125310=0, done 125311=1, errors 125312=2",
+          "moodletclick result (switch on): would 125310=0, done 125311=0, errors 125312=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "moodletclick make (switch off): ready True"
+        ],
+        "noMatch": [
+          "moodletclick make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "moodletclick clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "moodletclick clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

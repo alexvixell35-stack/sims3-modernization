@@ -269,6 +269,7 @@ namespace Ts3Fixes
                     cool = dr != null && dr.Cooling(now, AfcLen());  // the definition on every target (3 distinct targets failed)
                 }
                 if (!cool) return false;
+                if (MclSpare(a)) return false;  // moodletclick (MoodletClick.cs, docs/12766): the player clicked a need moodlet
                 // household, selected or unknown-scope Sims are refused as NPCs (docs/1024), counted apart
                 int v = AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), IsPlayerSim(s), ShortcutOn("autonomyfailcooldownhh"));
                 PatchCounters()[AfcRow.VerdictCounter(v)]++;

@@ -362,6 +362,7 @@ namespace Ts3Fixes
                 if (!ok) VfwNoDest(f, res);  // vhomenodest lines (VhomeFadeWalk.cs, docs/783), logging only; boats' drivers too
                 HbndPlan(r, sim, res);  // houseboatnodest lines (HouseboatNoDest.cs, docs/2006), logging only; a success or other failure clears the Sim's count
                 if (sim == null) return;
+                GtnPlan(sim, ok);  // gallopturn (GallopTurn.cs, docs/12766): its check counts a test animal's plans
                 if (!ok) BtPlanFailed(r, sim, res);  // burnttilefloor: learn MopBurnt tiles EA's planner finds no destination for (BurntTileFloor.cs)
                 if (!ok) SrlReplan(r, sim, kind, res);  // socialreplanlog (SocialReplanLog.cs, docs/577 §2), logging only
                 if (!ok) RclPlan(r, sim, kind, res);  // routecauselog (RouteCauseLog.cs, docs/580), logging only
