@@ -316926,6 +316926,1762 @@
     }
   },
   {
+    "id": "scratchagain-force",
+    "bug": "a cat may not scratch what is scratched already, and a cat with the trait NonDestructivePet finds nothing at all once the post is used up (docs/12798)",
+    "fix": "ts3fixes ScratchAgain.cs: scratchagain (default on, EA bug fix), docs/12798",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
+    "expect": "The game's own test and score, then the order itself. off: the scratched chair is refused to both cats, BROKEN. on: it is preferred to the whole one, the cat with the trait gets only the scratched one and only at -60 or lower, much less of it shortly after a failed way, a cat without a need gets hardly more than before, her order runs its full time, the need rises and no break is counted; the click stays refused, FIXED.",
+    "switches": [
+      "scratchagain"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scratchagain": false
+        },
+        "mustMatch": "\"scratchagain\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scratchagain": true
+        },
+        "mustMatch": "\"scratchagain\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScratchAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scratchagain": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "scratchagain force (switch off): cat at -80: scratched 0, whole 54.2; cat with the trait at -95: scratched 0, whole -98.1, at -40 scratched 0; the player may click the scratched one False; her own scratch on it: refused; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scratchagain result (switch off): would 126220=1, done 126221=0, errors 126228=0"
+        ],
+        "noMatch": [
+          "scratchagain result (switch off): would 126220=0, done 126221=0, errors 126228=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "scratchagain result (switch on): would 126220=0, done 126221=1, errors 126228=0"
+        ],
+        "noMatch": [
+          "scratchagain result (switch on): would 126220=0, done 126221=1, errors 126228=2",
+          "scratchagain result (switch on): would 126220=0, done 126221=0, errors 126228=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "scratchagain make (switch off): two animals, one scratched and one whole ChairDining ready True"
+        ],
+        "noMatch": [
+          "scratchagain make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "scratchagain clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "scratchagain clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dogdigsearch-force",
+    "bug": "a dog in need is sent to the sofa or nowhere, because the search for a cure never asks for digging (docs/12798)",
+    "fix": "ts3fixes ScratchAgain.cs: dogdigsearch (default on, EA bug fix), docs/12798",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
+    "expect": "The game's own search for a cure for a dog at -95. off: furniture or nothing, BROKEN. on: digging at home, and the need rises by it; with the note of a failed dig the search leaves digging alone, FIXED. A lot with no spot to dig gives SETUP.",
+    "switches": [
+      "dogdigsearch"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogdigsearch": false
+        },
+        "mustMatch": "\"dogdigsearch\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogdigsearch": true
+        },
+        "mustMatch": "\"dogdigsearch\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogDigSearchCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogdigsearch": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dogdigsearch force (switch off): for a dog at -95 at home the search finds furniture; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dogdigsearch result (switch off): would 126222=1, done 126223=0, errors 126228=0"
+        ],
+        "noMatch": [
+          "dogdigsearch result (switch off): would 126222=0, done 126223=0, errors 126228=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dogdigsearch result (switch on): would 126222=0, done 126223=1, errors 126228=0"
+        ],
+        "noMatch": [
+          "dogdigsearch result (switch on): would 126222=0, done 126223=1, errors 126228=2",
+          "dogdigsearch result (switch on): would 126222=0, done 126223=0, errors 126228=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "dogdigsearch make (switch off): two animals, one scratched and one whole ChairDining ready True"
+        ],
+        "noMatch": [
+          "dogdigsearch make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "dogdigsearch clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "dogdigsearch clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dogeveningdig-force",
+    "bug": "a dog goes to bed with a need that runs out in the night, because it has no wish to dig before (docs/12798)",
+    "fix": "ts3fixes ScratchAgain.cs: dogeveningdig (default on, EA bug fix), docs/12798",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
+    "expect": "The game's own score of digging and of a chew toy, the hour handed in. off: the same at 21 h as at noon, BROKEN. on: 60 for digging and 65 for the toy at 21 h at need 20, nothing more at noon, and no more digging after a failed dig, when hungry or when the need is full, FIXED.",
+    "switches": [
+      "dogeveningdig"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogeveningdig": false
+        },
+        "mustMatch": "\"dogeveningdig\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogeveningdig": true
+        },
+        "mustMatch": "\"dogeveningdig\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogEveningDigCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogeveningdig": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dogeveningdig force (switch off): digging at need 20: at 21 h 0, at 12 h 0, at 21 h hungry 0; at need 90 at 21 h 0; at need -95 at 12 h 450; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dogeveningdig force (switch on): digging at need 20: at 21 h 60, at 12 h 0, at 21 h hungry 0; at need 90 at 21 h 0; at need -95 at 12 h 450; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dogeveningdig result (switch off): would 126224=1, done 126225=0, errors 126228=0"
+        ],
+        "noMatch": [
+          "dogeveningdig result (switch off): would 126224=0, done 126225=0, errors 126228=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dogeveningdig force (switch on): digging at need 20: at 21 h 60, at 12 h 0, at 21 h hungry 0; at need 90 at 21 h 0; at need -95 at 12 h 450; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dogeveningdig force (switch on): digging at need 20: at 21 h 60, at 12 h 0, at 21 h hungry 0; at need 90 at 21 h 0; at need -95 at 12 h 450; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dogeveningdig result (switch on): would 126224=0, done 126225=1, errors 126228=0"
+        ],
+        "noMatch": [
+          "dogeveningdig result (switch on): would 126224=0, done 126225=1, errors 126228=2",
+          "dogeveningdig result (switch on): would 126224=0, done 126225=0, errors 126228=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "dogeveningdig make (switch off): two animals, one scratched and one whole ChairDining ready True"
+        ],
+        "noMatch": [
+          "dogeveningdig make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "dogeveningdig clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "dogeveningdig clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petfightboth-force",
+    "bug": "a dog that is attacked gets nothing for its need to destroy things, although the game's table gives it to both (docs/12798)",
+    "fix": "ts3fixes ScratchAgain.cs: petfightboth (default on, EA bug fix), docs/12798",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
+    "expect": "A real fight of two dogs, both at -50. off: only the attacker rises, BROKEN. on: both rise, FIXED.",
+    "switches": [
+      "petfightboth"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfightboth": false
+        },
+        "mustMatch": "\"petfightboth\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfightboth": true
+        },
+        "mustMatch": "\"petfightboth\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFightBothCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfightboth": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petfightboth force (switch off): after the fight the attacker is at -28.4, the attacked dog at -52.1 (both began at -50); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petfightboth result (switch off): would 126226=1, done 126227=0, errors 126228=0"
+        ],
+        "noMatch": [
+          "petfightboth result (switch off): would 126226=0, done 126227=0, errors 126228=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: FIXED"
+        ],
+        "noMatch": [
+          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petfightboth result (switch on): would 126226=0, done 126227=1, errors 126228=0"
+        ],
+        "noMatch": [
+          "petfightboth result (switch on): would 126226=0, done 126227=1, errors 126228=2",
+          "petfightboth result (switch on): would 126226=0, done 126227=0, errors 126228=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petfightboth make (switch off): two animals, one scratched and one whole ChairDining ready True"
+        ],
+        "noMatch": [
+          "petfightboth make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petfightboth clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petfightboth clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

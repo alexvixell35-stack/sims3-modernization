@@ -9,6 +9,10 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kScratchAgain = true;  // ON by default (cats may scratch what is scratched already, with no new damage); scratchagain (docs/12798): cats may scratch what is scratched already, with no new damage
+        [Tunable] public static bool kDogDigSearch = true;  // ON by default (the search for a cure asks for digging too, before the sofa); dogdigsearch (docs/12798): the search for a cure asks for digging too, before the sofa
+        [Tunable] public static bool kDogEveningDig = true;  // ON by default (in the evening a dog likes to dig or chew a toy before the night); dogeveningdig (docs/12798): in the evening a dog likes to dig or chew a toy before the night
+        [Tunable] public static bool kPetFightBoth = true;  // ON by default (an attacked dog gets its share of the need in a fight too); petfightboth (docs/12798): an attacked dog gets its share of the need in a fight too
         [Tunable] public static bool kBabymachineleft = true;  // ON by default (EA bug fix); babymachineleft (docs/12285): a partner who no longer takes part in the baby machine is not taken home
         [Tunable] public static bool kMealguestleft = true;  // ON by default (EA bug fix); mealguestleft (docs/12285): a guest whose order at the restaurant has ended is not fed from afar
         [Tunable] protected static bool kInstantiator = false;

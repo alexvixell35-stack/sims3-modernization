@@ -286,6 +286,8 @@ namespace Ts3Fixes
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
+                case "dogdigsearch": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScaCureHook), 1), EpLive(typeof(ScaDigEndHook), 1)), EpLive(typeof(ScaFightHook), 1)), EpLive(typeof(ScaLoopHook), 1)), EpLive(typeof(ScaScoreHook), 1)), EpLive(typeof(ScaTestHook), 1));
+                case "dogeveningdig": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScaCureHook), 1), EpLive(typeof(ScaDigEndHook), 1)), EpLive(typeof(ScaFightHook), 1)), EpLive(typeof(ScaLoopHook), 1)), EpLive(typeof(ScaScoreHook), 1)), EpLive(typeof(ScaTestHook), 1));
                 case "doorbumpdedup": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "doorgen": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DoorGenBuffHook), 2), EpLive(typeof(DoorGenBuffHook2), 2)), EpLive(typeof(DoorGenDescHook), 4)), EpLive(typeof(DoorGenDoorHook), 5)), EpLive(typeof(DoorGenFireHook), 2)), EpLive(typeof(DoorGenHouseholdHook), 4)), EpLive(typeof(DoorGenLotHook), 2)), EpLive(typeof(DoorGenOccultHook), 1)), EpLive(typeof(DoorGenPoolHook), 2)), EpLive(typeof(DoorGenResortHook), 6)), EpLive(typeof(DoorGenRoleHook), 2)), EpLive(typeof(DoorGenRoleTaskHook), 1)), EpLive(typeof(DoorGenServiceHook), 1)), EpLive(typeof(DoorGenSimHook), 2)), EpLive(typeof(DoorGenVipHook), 2));
                 case "doorlockowner": return EpLive(typeof(BDlHook), 2);
@@ -801,6 +803,7 @@ namespace Ts3Fixes
                 case "petbonushuman": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petbonushumanhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petdreamtimer": return EpLive(typeof(B12PdHook), 1, "sPdTimer", sPdTimer, typeof(float), "sPdTimer", sPdTimer, null, "sPdFreq", sPdFreq, typeof(float), "sPdFreq", sPdFreq, "static");
+                case "petfightboth": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScaCureHook), 1), EpLive(typeof(ScaDigEndHook), 1)), EpLive(typeof(ScaFightHook), 1)), EpLive(typeof(ScaLoopHook), 1)), EpLive(typeof(ScaScoreHook), 1)), EpLive(typeof(ScaTestHook), 1));
                 case "petfireplan": return EpLive(typeof(PetFirePlanHook), 1);
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
@@ -971,6 +974,7 @@ namespace Ts3Fixes
                 case "schoolbusskip": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CprHorseHook), 0), EpLive(typeof(CprSchoolHook), 0)), EpLive(typeof(CprSkipHook), 0)), EpLive(typeof(CprTeenHook), 0, "sCprPickUp", sCprPickUp, null)), EpLive(typeof(CprWorkHook), 0));
                 case "schooloppkeep": return EpLive(typeof(SokHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
+                case "scratchagain": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScaCureHook), 1), EpLive(typeof(ScaDigEndHook), 1)), EpLive(typeof(ScaFightHook), 1)), EpLive(typeof(ScaLoopHook), 1)), EpLive(typeof(ScaScoreHook), 1)), EpLive(typeof(ScaTestHook), 1));
                 case "scubalotskip": return EpLive(typeof(WgHook), 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seashellfade": return EpLive(typeof(SsfdHook), 0);
