@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -575,29 +576,94 @@ namespace Ts3Fixes
         // Where the three animals stand for the test.
         static readonly Vector3[] sYptSpot = new Vector3[3];
 
-        // The house of the test can belong to other people. The game then makes the animal a guest there, and a guest left alone loses its orders and is sent home every ten minutes. So the
-        // visit is ended (the game's own Exit), the queue emptied, and an animal that is no longer on its lot or in its room is put back.
+        // The house of the test can belong to other people. The game then makes the animal a guest there, and a guest left alone (nobody at home) loses its orders and is sent home, at once and
+        // then every ten minutes. Ending the visit does not help: at the next change of room the game makes a new one, which cancels the order. So the visit is kept and set to greeted (the
+        // game's own state), and its two alarms are taken away: one looks every ten minutes who is at home and makes the animal a guest left alone again, the other ends a visit that is late.
+        static void YptGreet(Sim s)
+        {
+            VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s);
+            if (v != null && v.Lot != s.LotCurrent) v.Exit();
+            if (s.LotCurrent != null && !s.LotCurrent.IsWorldLot) VisitSituation.Create(s, s.LotCurrent);  // gives back the one that is there; none at home or in an empty house
+            v = VisitSituation.FindVisitSituationInvolvingGuest(s);
+            if (v == null) return;
+            VisitSituation.SetVisitToGreeted(s);
+            foreach (string name in new string[] { "mCheckForArrivingAndLeaving", "mAlarmHandle" })
+            {
+                FieldInfo f = typeof(VisitSituation).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+                if (f == null) { DiagLine("puppypee: the visit has no " + name + ", the game can send the animal home"); continue; }
+                AlarmManager.Global.RemoveAlarm((AlarmHandle)f.GetValue(v));
+                f.SetValue(v, AlarmHandle.kInvalidHandle);
+            }
+        }
+
+        // An animal that has left its place by more than a step, or stands where the game calls it unsafe (the cat of the run multi-29e, on its walk home), is put back. NRaas Overwatch moves a
+        // Sim whose ways have failed for half an hour at one and the same point: first the minute it takes for that is waited out, then the animal is set a centimetre aside, which starts its
+        // count anew.
         static void YptStay(int i)
         {
             Sim s = YptSim(i);
-            VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s);
             InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
-            string was = v == null ? "none" : v.Child == null ? "no state" : v.Child.GetType().Name;
-            if (v != null) v.Exit();
+            string was = YptVisit(s);
+            YptGreet(s);
             YptCalm(s);
-            bool away = World.GetRoomId(s.Position) != World.GetRoomId(sYptSpot[i]) || LotManager.GetLotAtPoint(s.Position) != LotManager.GetLotAtPoint(sYptSpot[i]);
-            if (away)
-            {
-                s.SetPosition(sYptSpot[i]);
-                Simulator.Sleep(5u);  // back on the lot it is a guest again
-                v = VisitSituation.FindVisitSituationInvolvingGuest(s);
-                if (v != null) v.Exit();
-                YptCalm(s);
-            }
-            DiagLine("puppypee: animal " + i + " before: visit " + was + ", order " + (now == null ? "none" : now.GetType().Name) + ", put back " + away + ", a safe place to the game " + s.IsInSafeLocation());
+            Simulator.Sleep(60u);
+            bool safe = s.IsInSafeLocation(), away = !safe || !YptNear(s.Position, sYptSpot[i], 0.5f) || World.GetRoomId(s.Position) != World.GetRoomId(sYptSpot[i]);
+            string from = YptWhere(s);
+            sYptAside[i] = 0.01f - sYptAside[i];
+            s.SetPosition(sYptSpot[i] + sYptAside[i] * Vector3.UnitX);
+            if (away) Simulator.Sleep(5u);  // back on the lot it is a guest again
+            YptGreet(s);
+            YptCalm(s);
+            DiagLine("puppypee: animal " + i + " before: visit " + was + ", order " + (now == null ? "none" : now.GetType().Name) + ", stood " + from + ", a safe place to the game " + safe + ", put back " + away
+                + "; now " + YptWhere(s) + ", safe " + s.IsInSafeLocation() + ", visit " + YptVisit(s) + ", orders " + s.InteractionQueue.Count);
         }
 
-        // As YptGo. With the switch off an animal that the game has sent to another lot has given no answer: it is put back and asked again, twice at most. With the switch on that is a failure.
+        static readonly float[] sYptAside = new float[3];  // one for each animal: 0.01 and 0 in turn, so never the same point twice running
+
+        static string YptWhere(Sim s)
+        {
+            Vector3 p = s.Position;
+            return p.x.ToString("0.0") + "," + p.y.ToString("0.0") + "," + p.z.ToString("0.0") + " room " + World.GetRoomId(p) + (s.IsOutside ? " outside" : " indoors")
+                + (s.LotCurrent == s.LotHome ? " at home" : s.LotCurrent == null || s.LotCurrent.IsWorldLot ? " on no lot" : " on lot " + s.LotCurrent.LotId.ToString("X"));
+        }
+
+        static string YptVisit(Sim s)
+        {
+            VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s);
+            return v == null ? "none" : v.Child == null ? "no state" : v.Child.GetType().Name;
+        }
+
+        // YptOrder with a record of how the order ends. A walk that fails or is cut short, a cancelled order and a reset look the same in the bladder; the exit reasons, the visit, the place
+        // and the order that follows tell them apart.
+        static bool YptWatch(Sim s, InteractionInstance i)
+        {
+            s.ClearExitReasons();
+            if (!s.InteractionQueue.Add(i)) { DiagLine("puppypee: " + s.FullName + " does not take the order"); return false; }
+            int t = System.Environment.TickCount, ran = -1, shown = 0;
+            ExitReason why = ExitReason.None, all = ExitReason.None;
+            string visit = "", at = "";
+            while (!s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i) && unchecked(System.Environment.TickCount - t) < 90000)
+            {
+                int ms = unchecked(System.Environment.TickCount - t);
+                if (ran < 0 && s.CurrentInteraction == i) ran = ms;
+                why = s.ExitReason;
+                string v = YptVisit(s), w = s.IsOutside ? "outside" : "indoors";
+                if ((v != visit || w != at || (why & ~all) != 0) && shown++ < 12)
+                    DiagLine("puppypee: " + s.FullName + " after " + ms + " ms: " + YptWhere(s) + ", visit " + v + ", exit reasons " + why + ", bladder " + (int)s.Motives.GetValue(CommodityKind.Bladder));
+                visit = v;
+                at = w;
+                all |= why;
+                Simulator.Sleep(1u);
+            }
+            if (s.HasBeenDestroyed) return false;
+            bool over = !s.InteractionQueue.HasInteraction(i);
+            InteractionInstance next = s.InteractionQueue.GetCurrentInteraction();
+            DiagLine("puppypee: " + s.FullName + " order over " + over + " after " + unchecked(System.Environment.TickCount - t) + " ms, began after " + ran + " ms, cancelled " + i.Cancelled + " " + i.CancelledReason + ", exit reasons seen " + all
+                + ", last " + why + ", " + YptWhere(s) + ", visit " + YptVisit(s) + ", next order " + (next == null ? "none" : next.GetType().Name));
+            return over;
+        }
+
+        // As YptGo. With the switch off a puppy or kitten that was moved to another lot (NRaas Overwatch does that after failed ways) has given no answer: it is put back and asked again, twice at most. With the switch on that is a failure.
         static string YptAsk(int i, InteractionDefinition outdoors)
         {
             for (int again = 0; ; again++)
@@ -625,9 +691,9 @@ namespace Ts3Fixes
             int room = s.RoomId;
             if (!s.SimDescription.AdultOrAbove && !YptBehindSteps(s)) return "has a way out";
             if (s.IsOutside) return "is outside already";
-            if (!YptOrder(s, outdoors.CreateInstance(s, s, YptAsked(InteractionPriorityLevel.UserDirected), true, true))) return "the order is not taken or not over";
-            int t = System.Environment.TickCount;  // the litter box is an order of its own
-            while (!YptFull(s) && s.InteractionQueue.Count > 0 && unchecked(System.Environment.TickCount - t) < 60000) Simulator.Sleep(5u);
+            if (!YptWatch(s, outdoors.CreateInstance(s, s, YptAsked(InteractionPriorityLevel.UserDirected), true, true))) return "the order is not taken or not over";
+            int t = System.Environment.TickCount;  // the litter box is an order of its own; without one nothing more can come, and a minute of waiting only lets other orders move the animal
+            while (sYptThings.Count > 0 && sYptThings[0] is LitterBox && !YptFull(s) && s.InteractionQueue.Count > 0 && unchecked(System.Environment.TickCount - t) < 60000) Simulator.Sleep(5u);
             bool full = YptFull(s), box = sYptThings.Count > 0 && sYptThings[0] is LitterBox && YptNear(s.Position, sYptThings[0].Position, 1.6f);
             DiagLine("puppypee: bladder " + (int)s.Motives.GetValue(CommodityKind.Bladder) + ", outside " + s.IsOutside + ", same room " + (s.RoomId == room) + ", at the box " + box);
             return !full ? (s.Motives.GetValue(CommodityKind.Bladder) < -40f ? "gave up" : "half done") : s.IsOutside ? "went outside" : box ? "box" : "indoors";
@@ -652,6 +718,7 @@ namespace Ts3Fixes
             if (what == "force")
             {
                 int before = c[kYptPee] + c[kYptPee + 1];
+                for (int i = 1; i < 3; i++) YptStay(i);  // no orders to go home while the cat is asked
                 string big = YptAsk(0, Sim.CatPee.PeeOutdoorSingleton);
                 bool alone = c[kYptPee] + c[kYptPee + 1] == before;
                 string one = YptAsk(1, Sim.CatPee.PeeOutdoorSingleton), two = YptAsk(2, Sim.DogPee.PeeOutdoorSingleton);
