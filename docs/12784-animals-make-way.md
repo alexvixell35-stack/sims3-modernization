@@ -1,6 +1,6 @@
 # 12784. Animals that make way (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29c, Sunset Valley). `petstairstart` passed. `bigbodypush` did what it should, but its counter did not count. `bigstep` and `smallways` are NOT proven: their checks broke off. Count and checks are repaired, not yet run again. Source `mods/ts3fixes/src/PetMakeWay.cs`, checks in `PetMakeWayChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: two game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petstairstart`, `bigstep` and `smallways` passed. `bigbodypush` has NOT passed yet: in the first run it did what it should, but its counter did not count; in the second its check gave no verdict, most likely because the home lot burned. Counter and check are repaired, not yet run again. Source `mods/ts3fixes/src/PetMakeWay.cs`, checks in `PetMakeWayChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -43,7 +43,7 @@ A switch that leaves the plan out would keep the horse on its first way also whe
 
 ## Test
 
-`bigbodypush-force`, `bigstep-force`, `smallways-force` and `petstairstart-force`, in Sunset Valley with Pets. Each makes its own animals and its own woman, members of the played family for the time of the test.
+`bigbodypush-force`, `bigstep-force`, `smallways-force` and `petstairstart-force`, in Sunset Valley with Pets. Each makes its own animals and its own woman, members of the played family for the time of the test. A fire on the home lot is put out first, and the answer says so.
 
 - `bigbodypush`: the game's own question for a place 0.9 m before a horse. Controls: a free place, and the same place while the woman's order is for this horse.
 - `bigstep`: horse, large dog and woman are asked aside by the game's own request in the middle of a walk. The distances the step was planned with decide: 3.5 to 5 m for the horse and 1.5 to 3 m for the dog with the fix, 0.6 to 2.5 m without it and for the woman always. The walked distance is shown too, but a dog can go far enough by chance without the fix.
@@ -69,3 +69,16 @@ A switch that leaves the plan out would keep the horse on its first way also whe
 - In `bigstep` the horse stood at the front door when its walk began, although it had been put 28 m away. Every walk was then 0 m long. Why it was back there is not known. The check now looks again after a moment, puts the animal back at most three times and prints how often. It also walks to the end that is farther away, and puts an animal back once when it has no way there.
 
 **Found by reading:** a step planned before the question could be taken for the answer, a walk of the dog could count as cut off before it had begun, and the dog did not have to start in the yard. All three are repaired, and the waits have a limit on the game's clock.
+
+## Second game run (2 January 2027, run multi-29e)
+
+| Test | Result |
+|---|---|
+| `bigstep-force` | passed: horse planned with 0.6 to 2.5 m off, 3.5 to 5 m on; large dog 0.6 to 2.5 m off, 1.5 to 3 m on |
+| `smallways-force` | passed: the unicorn can be pushed and stops off, neither on; the order to follow goes on off, ends on |
+| `bigbodypush-force` | no verdict with the switch off: the woman's order for the horse, a control, did not run; the switch on was not reached |
+| `petstairstart-force` | not in this run |
+
+**The order that did not run.** Proven by the log: the home lot burned. Neighbours reacted to a fire there from before this check began until about two minutes into it, and the wait for the order took three and a half minutes. Proven by the game's code: a Sim within the reach of a fire is refused every order below the priority of a fire (`InteractionDefinitionUtilities.CommonTests`, `FireManager.IsSimNearSource`), and she is sent an order to react to it, which outranks this one. Her queue was empty when the order was given, and a running order would have been seen. NOT proven: that the fire reached her. The check did not print whether the order was taken, and the log names neither the place of the fire nor its reach. What lit the fire is not known.
+
+**Repaired.** All four checks put out the fires on the home lot first and print how many and where. An order that was refused or thrown out is no longer waited for, and the wait ends after 30 minutes on the game's clock. When the order does not run, the check prints whether it was taken, what the game's own test says to it, her queue, posture and exit reasons, and whether a fire is near her. The verdicts are unchanged.

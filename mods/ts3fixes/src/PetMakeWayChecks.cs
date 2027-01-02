@@ -11,6 +11,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Routing;
 using Sims3.Gameplay.Seasons;
 using Sims3.Gameplay.Utilities;
@@ -24,7 +25,7 @@ namespace Ts3Fixes
     // Harness check of PetMakeWay.cs (docs/12784). "make": the animals and the woman a check needs, as members of the played family for the time of the test, in the yard of
     // its home. "force": the game's own calls and walks with them. "clean" takes all away. "make" and "force" run in a task of their own: ask again until the answer is there.
     // Nothing here waits inside a "finally": the game refuses to let a task wait there ("non-yielding context", run multi-29c).
-    // No clock, weather or setting of the game is touched.
+    // No clock, weather or setting of the game is touched. A fire on the home lot is put out first, see MwyFires.
     public static partial class Fixes
     {
         delegate string MwyTurn();
@@ -65,7 +66,8 @@ namespace Ts3Fixes
             {
                 if (what == "make") MwyClean();
                 if (what == "force") for (int i = 0; i < 5; i++) PatchCounters()[slot + i] = 0;
-                r = step();
+                string fires = what == "make" || what == "force" ? MwyFires() : "";
+                r = fires + step();
             }
             catch (ResetException) { MwySay(key, r); throw; }
             catch (Exception ex) { r = "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
@@ -111,6 +113,23 @@ namespace Ts3Fixes
             sMwyAlong = 0;
             sMwyStay = false;
             return "taken away " + n + ", failed " + bad + who;
+        }
+
+        // Puts out the fires on the home lot and says so. While a fire burns near a Sim the game refuses her every order below the priority of a fire
+        // (InteractionDefinitionUtilities.CommonTests) and lets her run from it. In run multi-29e the lot burned while bigbodypush ran.
+        static string MwyFires()
+        {
+            Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            if (home == null || !home.IsFireOnLot()) return "";
+            int n = 0;
+            string first = "";
+            foreach (Fire f in new List<Fire>(home.GetObjects<Fire>()))
+            {
+                if (n++ == 0) first = ", the first at " + MwyAt(f.Position);
+                f.ExtinguishFireNow(true);
+            }
+            for (int i = 0; i < 300 && home.IsFireOnLot(); i++) Simulator.Sleep(0u);
+            return "the home lot burned, fires put out " + n + first + ", still burning " + home.IsFireOnLot() + "; ";
         }
 
         static SimDescription MwyBeing(char kind)
@@ -362,7 +381,24 @@ namespace Ts3Fixes
             return s.DoRoute(r) ? "arrived" : "ended early";
         }
 
-        static bool MwyOrder(Sim s, Sim target) { return s.InteractionQueue.AddNext(MwyWalk.Singleton.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)); }
+        static InteractionInstance MwyNew(Sim s, Sim target) { return MwyWalk.Singleton.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true); }
+
+        static bool MwyOrder(Sim s, Sim target) { return s.InteractionQueue.AddNext(MwyNew(s, target)); }
+
+        static bool MwyRuns(Sim s, Sim target) { return s.InteractionQueue.RunningInteraction != null && s.InteractionQueue.RunningInteraction.Target == target; }
+
+        // Why an order does not run: what the game's own test says to it now, and what the Sim is doing instead.
+        static string MwyWhyNot(Sim s, Sim target, bool taken)
+        {
+            InteractionInstanceParameters asked = MwyNew(s, target).GetInteractionParameters();
+            GreyedOutTooltipCallback grey = null;
+            string test = MwyWalk.Singleton.Test(ref asked, ref grey).ToString();
+            InteractionInstance head = s.InteractionQueue.GetHeadInteraction(), between = s.InteractionQueue.TransitionInteraction;
+            Lot lot = s.LotCurrent;
+            return " (taken into the queue " + taken + ", still in it " + s.InteractionQueue.HasInteractionOfType(MwyWalk.Singleton) + ", the game's test says " + test + ", " + s.InteractionQueue.Count + " in the queue, first "
+                + (head == null ? "none" : head.GetType().Name) + ", in between " + (between == null ? "none" : between.GetType().Name) + ", posture " + (s.Posture == null ? "none" : s.Posture.GetType().Name) + ", exit reasons " + s.ExitReason
+                + ", fire on the lot " + (lot != null && lot.IsFireOnLot()) + ", near her " + (lot != null && lot.FireManager != null && lot.FireManager.IsSimNearSource(s)) + ")";
+        }
 
         // Ends every order of the animal and waits until it stands without one.
         static bool MwyRest(Sim s)
@@ -415,13 +451,16 @@ namespace Ts3Fixes
             her.PushSims(off, 0.6f, false);
             bool free = !MwyAsked(horse);
             sMwyStay = true;
-            MwyOrder(her, horse);
-            for (int i = 0; i < 6000 && (her.InteractionQueue.RunningInteraction == null || her.InteractionQueue.RunningInteraction.Target != horse); i++) Simulator.Sleep(0u);
-            bool runs = her.InteractionQueue.RunningInteraction != null && her.InteractionQueue.RunningInteraction.Target == horse;
+            bool taken = MwyOrder(her, horse);
+            DateAndTime since = SimClock.CurrentTime();
+            // An order that was refused or thrown out never begins: no use in waiting for it.
+            for (int i = 0; i < 6000 && !MwyRuns(her, horse) && !MwyLate(since, 30f) && her.InteractionQueue.HasInteractionOfType(MwyWalk.Singleton); i++) Simulator.Sleep(0u);
+            bool runs = MwyRuns(her, horse);
+            string whyNot = runs ? "" : MwyWhyNot(her, horse, taken);
             her.PushSims(at, 0.6f, false);
             bool left = !MwyAsked(horse);
             bool rest = MwyRest(her);
-            line += "; free place nobody asked " + free + "; order for the horse itself runs " + runs + ", not asked " + left;
+            line += "; free place nobody asked " + free + "; order for the horse itself runs " + runs + whyNot + ", not asked " + left;
             if (!free || !runs || !left || !rest || MwyFar(was, horse.Position) > 0.1f) return line + ", at rest " + rest + ", horse moved " + MwyFar(was, horse.Position).ToString("0.0") + " m; verdict: " + (runs && rest ? "WRONG" : "SETUP");
             sMwyWatch = horse.ObjectId.Value;
             sMwyPlanned = -1f;
