@@ -1,6 +1,6 @@
 # 12790. A family that looks after its animals (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetCare.cs`, checks in `PetCareChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29d, Sunset Valley). `eatbeforesleep` and `horsedighungry` passed with the switch off and on. `petlonely` and `petbowlneeded` were not tested in it, because their checks stopped while setting up; the checks are repaired and NOT YET RUN again (see Test). Source `mods/ts3fixes/src/PetCare.cs`, checks in `PetCareChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -39,3 +39,17 @@ Not covered: another animal of the family as company when nobody is free. Waking
 ## Test
 
 `petlonely-force`, `eatbeforesleep-force`, `petbowlneeded-force` and `horsedighungry-force`, Sunset Valley. Each makes its own people and animals in the played family on the home lot.
+
+### First game run, 2 January 2027 (multi-29d)
+
+| Check | Result |
+|---|---|
+| `eatbeforesleep-force` | passed: off, the sleep of the dog and the horse counts as in the game; on, x0 with hunger -50 and food ready, and x1 after an hour without a meal, with an empty bowl, without hunger and when very tired |
+| `horsedighungry-force` | passed: off x1, on x0.25 at hunger -50 and x1 at hunger 50 |
+| `petlonely-force` | stopped with the switch off: "a woman is not free again (1, 0)". Says nothing about the fix. |
+| `petbowlneeded-force` | stopped while making the hay bale, before the bowl was looked at. Says nothing about the fix. |
+
+- `petlonely-force`. Known from the answer and the code: the woman who was not free is the first one, who never had an order of the check; the one released from her order was free again. The first had one thing of free will in her queue, and the check waited only for the second. What that thing was is not known. The check now waits until both women, the cat and the horse have nothing to do, before the start and after the order. What does not end by itself it takes away and writes to the log by name. If a woman is still not free, the answer names what she does, and the verdict stays SETUP.
+- `petbowlneeded-force`. Known from the game's files: the key 0x98AD3B is `hayStorage` of Pets, an object without a script, which cannot be made this way. The check now makes the square hay bale of the base game (`hayBaleSquare`). If no bale can be made or placed, it says why, and the bowl is tested all the same. The number for the hay is printed and does not decide the verdict.
+
+The fixes themselves were not changed.

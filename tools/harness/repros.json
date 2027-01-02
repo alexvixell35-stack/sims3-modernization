@@ -316930,7 +316930,7 @@
     "bug": "nobody in the family reacts to a lonely pet until the social worker takes it (docs/12790)",
     "fix": "ts3fixes PetCareChecks.cs: petlonely (default on, EA bug fix), docs/12790",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. Two women, a cat and a horse. The check runs the look of every 10 minutes itself; the talk is the game's own, at normal speed. SIMULATED: the values of the needs, the sleep of one woman (the game's own mark), one woman made a loner for a moment, and the three failed walks, which are written into the cat's request before one round of the game's own method. Checks in PetCareChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. Two women, a cat and a horse. The check runs the look of every 10 minutes itself; the talk is the game's own, at normal speed. SIMULATED: the values of the needs, the sleep of one woman (the game's own mark), one woman made a loner for a moment, and the three failed walks, which are written into the cat's request before one round of the game's own method. Checks in PetCareChecks.cs. Built 2027-01-02. First game run 2027-01-02 (multi-29d): SETUP with the switch off, the woman without an order had one thing of her own in her queue. The check now waits for everybody, takes such things away and names them in the log. Not yet run again.",
     "expect": "off: nobody comes, the Social of cat and horse does not rise, and the lost request stays lost, BROKEN. on: one woman talks to each, and the PET's Social rises by 15 or more, FIXED. In both arms a sleeping woman, one on an order of the player and one in need are left alone, the other woman is taken when the nearer one is a loner whom the game refuses, and nobody is sent twice within the hour.",
     "switches": [
       "petlonely"
@@ -317369,7 +317369,7 @@
     "bug": "a hungry pet can go to bed at night although food is ready (docs/12790)",
     "fix": "ts3fixes PetCareChecks.cs: eatbeforesleep (default on, EA bug fix), docs/12790",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. A dog, a horse on the grass, a bowl and a large pet bed. SIMULATED: the values of the needs and the hour that has gone by. The scoring function of the order's tuning is asked, by which the game multiplies its score, so the time of day does not matter; the numbers are how many times the game's own number. The choice itself is not played. A full bowl of the family itself stops the check with SETUP. Checks in PetCareChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. A dog, a horse on the grass, a bowl and a large pet bed. SIMULATED: the values of the needs and the hour that has gone by. The scoring function of the order's tuning is asked, by which the game multiplies its score, so the time of day does not matter; the numbers are how many times the game's own number. The choice itself is not played. A full bowl of the family itself stops the check with SETUP. Checks in PetCareChecks.cs. Built 2027-01-02. Passed in the game 2027-01-02 (run multi-29d).",
     "expect": "off: the game's number for the sleep in all cases, BROKEN. on: no sleep with hunger -50 and food ready; the game's number again after an hour, with an empty bowl, without hunger, and when very tired, FIXED.",
     "switches": [
       "eatbeforesleep"
@@ -317808,7 +317808,7 @@
     "bug": "people fill the bowl of a starving pet no sooner than that of a full one (docs/12790)",
     "fix": "ts3fixes PetCareChecks.cs: petbowlneeded (default on, EA bug fix), docs/12790",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. A woman, a dog, a horse and a bowl. SIMULATED: the values of the needs and the empty bowl. The scoring function of the order's tuning is asked, by which the game multiplies its score; the numbers are how many times the game's own number. Hay is tested only when a bale can be made, and then it is only printed. Checks in PetCareChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. A woman, a dog, a horse and a bowl. SIMULATED: the values of the needs and the empty bowl. The scoring function of the order's tuning is asked, by which the game multiplies its score; the numbers are how many times the game's own number. Hay is tested only when a bale can be made, and then it is only printed. Checks in PetCareChecks.cs. Built 2027-01-02. First game run 2027-01-02 (multi-29d): stopped in make, the key of the bale was a thing without a script. Repaired (the square bale of the base game; without a bale the bowl is tested all the same), not yet run again.",
     "expect": "off: the game's number in all cases, BROKEN. on: three times as much with a hungry dog and an empty bowl, the game's number with a content dog, a tired woman or a full bowl, FIXED.",
     "switches": [
       "petbowlneeded"
@@ -318193,10 +318193,11 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "petbowlneeded force (switch off): an empty bowl and a dog at hunger -45: filling x1; dog at 50 x1, woman with energy -70 x1, full bowl x1; no hay to scatter could be made, hay not tested; verdict: BROKEN"
+          "petbowlneeded force (switch off): an empty bowl and a dog at hunger -45: filling x1; dog at 50 x1, woman with energy -70 x1, full bowl x1; a hungry horse, piles at home False, a free stall False: hay x1; verdict: BROKEN",
+          "petbowlneeded force (switch off): an empty bowl and a dog at hunger -45: filling x1; dog at 50 x1, woman with energy -70 x1, full bowl x1; no hay to scatter could be made, hay not tested (no free ground for the hay); verdict: BROKEN"
         ],
         "noMatch": [
-          "petbowlneeded force (switch on): an empty bowl and a dog at hunger -45: filling x3; dog at 50 x1, woman with energy -70 x1, full bowl x1; no hay to scatter could be made, hay not tested; verdict: FIXED"
+          "petbowlneeded force (switch on): an empty bowl and a dog at hunger -45: filling x3; dog at 50 x1, woman with energy -70 x1, full bowl x1; a hungry horse, piles at home False, a free stall False: hay x3; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318209,10 +318210,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "petbowlneeded force (switch on): an empty bowl and a dog at hunger -45: filling x3; dog at 50 x1, woman with energy -70 x1, full bowl x1; no hay to scatter could be made, hay not tested; verdict: FIXED"
+          "petbowlneeded force (switch on): an empty bowl and a dog at hunger -45: filling x3; dog at 50 x1, woman with energy -70 x1, full bowl x1; a hungry horse, piles at home False, a free stall False: hay x3; verdict: FIXED"
         ],
         "noMatch": [
-          "petbowlneeded force (switch on): an empty bowl and a dog at hunger -45: filling x3; dog at 50 x1, woman with energy -70 x1, full bowl x1; no hay to scatter could be made, hay not tested; verdict: WRONG"
+          "petbowlneeded force (switch on): an empty bowl and a dog at hunger -45: filling x3; dog at 50 x1, woman with energy -70 x1, full bowl x1; a hungry horse, piles at home False, a free stall False: hay x3; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318247,7 +318248,7 @@
     "bug": "a hungry horse digs for food and gets none (docs/12790)",
     "fix": "ts3fixes PetCareChecks.cs: horsedighungry (default on, EA bug fix), docs/12790",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. One horse. SIMULATED: its hunger. The game's own scoring is asked; the numbers are how many times the game's own number. Checks in PetCareChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. One horse. SIMULATED: its hunger. The game's own scoring is asked; the numbers are how many times the game's own number. Checks in PetCareChecks.cs. Built 2027-01-02. Passed in the game 2027-01-02 (run multi-29d).",
     "expect": "off: the game's number, BROKEN. on: a quarter at hunger -50, the game's number at hunger 50, FIXED.",
     "switches": [
       "horsedighungry"

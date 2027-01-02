@@ -196,7 +196,9 @@ namespace Ts3Fixes
             sLptOnly = new List<Sim>();
             for (int i = 0; i < 4; i++) sLptOnly.Add(LptSimAt(i));
             LptForget();
+            string found = LptStill("before the start");
             string guards = LptGuards();
+            if (found.Length > 0) DiagLine("petlonely: " + found);
             if (guards.IndexOf("SETUP", StringComparison.Ordinal) >= 0) return guards;
             bool cat = LptLonelyOne(2), again = LptSecondTime(2);
             LptForget();
@@ -214,6 +216,7 @@ namespace Ts3Fixes
         static string LptGuards()
         {
             Sim a = LptSimAt(0), b = LptSimAt(1), cat = LptSimAt(2);
+            if (LptPersonRank(a, cat) != 0 || LptPersonRank(b, cat) != 0) return "a woman is not free at the start (" + LptDoing(a, cat) + "; " + LptDoing(b, cat) + "); verdict: SETUP";
             if (LptFound(cat) == null) return "neither woman is free, or the cat is not (" + a.InteractionQueue.Count + ", " + b.InteractionQueue.Count + ", " + cat.InteractionQueue.Count + "); verdict: SETUP";
             bool found, needy, early;
             b.InteractionQueue.Add(Sim.WaitToBeTalkedTo.Singleton.CreateInstance(a, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
@@ -221,8 +224,9 @@ namespace Ts3Fixes
             try { sLptSleeping.SetValue(a, true); found = LptFound(cat) != null; }
             finally { sLptSleeping.SetValue(a, false); b.InteractionQueue.CancelAllInteractions(); b.AddExitReason(ExitReason.CanceledByScript); b.SetObjectToReset(); }
             if (!took) return "the busy woman did not take her order; verdict: SETUP";
-            for (int i = 0; i < 300 && (b.InteractionQueue.Count > 0 || LptPersonRank(b, cat) != 0); i++) Simulator.Sleep(1u);  // else she is refused as busy, not for her need
-            if (LptPersonRank(a, cat) != 0 || LptPersonRank(b, cat) != 0) return "a woman is not free again (" + LptPersonRank(a, cat) + ", " + LptPersonRank(b, cat) + "); verdict: SETUP";
+            string between = LptStill("after the order");  // else a woman is refused as busy, not for her need
+            if (between.Length > 0) DiagLine("petlonely: " + between);
+            if (LptPersonRank(a, cat) != 0 || LptPersonRank(b, cat) != 0) return "a woman is not free again (" + LptDoing(a, cat) + "; " + LptDoing(b, cat) + "); " + between + "; verdict: SETUP";
             b.Motives.SetValue(CommodityKind.Hunger, -70f);
             a.Motives.SetValue(CommodityKind.Energy, -70f);
             needy = LptFound(cat) != null;
@@ -235,6 +239,41 @@ namespace Ts3Fixes
             if (next.IndexOf("SETUP", StringComparison.Ordinal) >= 0) return next;
             Simulator.Sleep(30u);
             return "one woman asleep, one on an order of the player: somebody found " + found + "; a need at -70 " + needy + "; a cat at -50 looked at " + early + next;
+        }
+
+        // Until both women, the cat and the horse have nothing to do. The game gives even a Sim without free will things of her own to do (run multi-29d: one thing in the queue of the
+        // woman who never had an order of ours). These are taken away, and named in the log (when it does not help, in the answer too), so that the next run says what they were.
+        static string LptStill(string when)
+        {
+            string r = "";
+            Sim cat = LptSimAt(2);
+            for (int n = 0; n < 900; n++)
+            {
+                bool still = true;
+                for (int i = 0; i < 4; i++)
+                {
+                    Sim s = LptSimAt(i);
+                    if (s == null || cat == null) return r + " test Sim " + i + " or the cat is gone";
+                    if (s.InteractionQueue.Count == 0 && (i > 1 || LptPersonRank(s, cat) == 0)) continue;
+                    still = false;
+                    if (n % 150 != 20) continue;  // what ends by itself may do so first
+                    if (r.Length < 600) r += (r.Length == 0 ? when + " taken away:" : ",") + " " + LptDoing(s, cat);
+                    s.InteractionQueue.CancelAllInteractions();
+                    if (n > 300) s.AddExitReason(ExitReason.CanceledByScript);
+                }
+                if (still) return r;
+                Simulator.Sleep(1u);
+            }
+            return r + "; still busy after 900 rounds";
+        }
+
+        static string LptDoing(Sim s, Sim cat)
+        {
+            string r = s.FirstName + " rank " + LptPersonRank(s, cat) + ", " + (s.Posture == null ? "no posture" : s.Posture.GetType().Name) + ", queue";
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+                r += " [" + i.GetType().FullName.Replace("Sims3.Gameplay.", "") + (i.Autonomous ? " own" : " ordered") + " " + i.GetPriority().Level + (s.InteractionQueue.IsRunning(i, true) ? " running" : " waiting")
+                    + " at " + (i.Target == null ? "nothing" : i.Target.GetType().Name) + "]";
+            return r + (s.InteractionQueue.Count == 0 ? " empty" : "");
         }
 
         static Sim LptFound(Sim cat) { InteractionInstance order; return LptPerson(cat, null, out order); }
@@ -263,6 +302,7 @@ namespace Ts3Fixes
             LptCalm();
             LptSimAt(who).Motives.SetValue(CommodityKind.Social, -65f);
             LptLook();
+            DiagLine("petlonely: the look for " + LptSimAt(who).FirstName + ": somebody sent " + (sLptTalk != null) + "; " + LptDoing(LptSimAt(0), LptSimAt(who)) + "; " + LptDoing(LptSimAt(1), LptSimAt(who)));
             return LptRose(who, -65f);
         }
 
@@ -429,15 +469,36 @@ namespace Ts3Fixes
 
         // ---- petbowlneeded ---------------------------------------------------------------------------------------------------
 
+        static string sLptNoHay;  // why there is no bale; null: there is one
+
+        // The square bale of the base game (hayBaleSquare, class HayBaleSquare). 0x98AD3B of Pets, used first, is "hayStorage", a thing without a script. Without a bale the bowl is tested all the same.
+        static string LptMakeHay(Lot home)
+        {
+            HayBale b = null;
+            try
+            {
+                b = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x9E8UL, 0x319E4F1Du, 0u)) as HayBale;
+                string w = LptPut(b, "hay", home);
+                if (w == null) return null;
+                if (b != null) { sLptThings.Remove(b); b.Destroy(); }
+                return w.Replace("; verdict: SETUP", "");
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e)
+            {
+                if (b != null) { sLptThings.Remove(b); b.Destroy(); }
+                return "failed: " + e.GetType().Name + " " + e.Message.Replace("\n", " ");
+            }
+        }
+
         static string LptBowlStep(string what, Sim me)
         {
             if (what == "make")
             {
                 string w = LptMake(me, CASAgeGenderFlags.Human) ?? LptMake(me, CASAgeGenderFlags.Dog) ?? LptMake(me, CASAgeGenderFlags.Horse) ?? LptMakeBowl(me);
                 if (w != null) return w;
-                HayBale b = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98AD3BUL, 0x319E4F1Du, 0x48000000u)) as HayBale;
-                if (b != null) w = LptPut(b, "hay", me.LotHome);
-                return w ?? "a woman, a dog, a horse and a bowl ready True, hay " + (b != null);
+                sLptNoHay = LptMakeHay(me.LotHome);
+                return "a woman, a dog, a horse and a bowl ready True, hay " + (sLptNoHay ?? "True");
             }
             string no = LptThere(me, 3);
             if (no != null) return no;
@@ -469,7 +530,7 @@ namespace Ts3Fixes
         {
             InteractionObjectPair scatter = null;
             foreach (GameObject o in sLptThings) if (o is HayBale) scatter = LptOffer(o, "ScatterHay");
-            if (scatter == null) return "; no hay to scatter could be made, hay not tested";
+            if (scatter == null) return "; no hay to scatter could be made, hay not tested (" + (sLptNoHay ?? "the bale offers no scattering") + ")";
             horse.Motives.SetValue(CommodityKind.Hunger, -45f);
             return "; a hungry horse, piles at home " + LptHasPile(horse.LotCurrent) + ", a free stall " + LptHasStall(horse.LotCurrent, horse) + ": hay x" + LptN(LptFactor(woman, scatter));
         }
