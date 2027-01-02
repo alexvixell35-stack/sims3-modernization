@@ -3788,7 +3788,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
-                case "birthdaynotice": return Instantiator.kBirthdayNotice;  // SmallKeeps.cs, docs/2328: NRaas Overwatch leaves the birthday and graduation notices alone
+                case "owkeepnotice": return Instantiator.kOwKeepNotice;  // SmallKeeps.cs, docs/2328: NRaas Overwatch leaves the birthday and graduation notices alone
                 case "lifefruitseed": return Instantiator.kLifeFruitSeed;  // SmallKeeps.cs, docs/2328: a Life Fruit plant from unicorn fertilizer survives the next load
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;

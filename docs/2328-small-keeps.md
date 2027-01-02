@@ -2,7 +2,7 @@
 
 Code: `mods/ts3fixes/src/SmallKeeps.cs`. Two switches, on by default.
 
-## `birthdaynotice`
+## `owkeepnotice`
 
 Just after midnight the game sets an alarm for the morning: "the birthday is coming" in the last two days before one, and "graduation is coming" in the last
 four days of a teen. NRaas Overwatch checks every four hours for age alarms of Sims who are too young to age, and cancels all of them with the game's own

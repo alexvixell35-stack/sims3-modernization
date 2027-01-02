@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // docs/2328:
-    //   birthdaynotice: NRaas Overwatch cancels the age alarms of everybody who is too young to age, every four hours. That takes away EA's notices for the days before a birthday
+    //   owkeepnotice: NRaas Overwatch cancels the age alarms of everybody who is too young to age, every four hours. That takes away EA's notices for the days before a birthday
     //     and, with agingalarmcancel, for the days before a graduation. Both are armed just after midnight for the morning.
     //   lifefruitseed: unicorn fertilizer can turn a plant into a Life Fruit plant. EA destroys the seed right after it planted it, and a plant without its seed is deleted at the next load.
     public static partial class Fixes
@@ -46,7 +46,7 @@ namespace Ts3Fixes
         {
             protected static void CheckHook()
             {
-                sSkCheck = ShortcutOn("birthdaynotice");
+                sSkCheck = ShortcutOn("owkeepnotice");
                 try { CheckOrig(); }
                 finally { sSkCheck = false; }
             }

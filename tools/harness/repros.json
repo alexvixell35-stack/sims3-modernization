@@ -330059,7 +330059,7 @@
       {
         "cmd": "patches",
         "args": {
-          "birthdaynotice": false,
+          "owkeepnotice": false,
           "lifefruitseed": false
         },
         "waitS": 1,
@@ -330156,7 +330156,7 @@
       {
         "cmd": "patches",
         "args": {
-          "birthdaynotice": true,
+          "owkeepnotice": true,
           "lifefruitseed": true
         },
         "waitS": 1,
@@ -330240,7 +330240,7 @@
       {
         "cmd": "patches",
         "args": {
-          "birthdaynotice": false,
+          "owkeepnotice": false,
           "lifefruitseed": false
         },
         "waitS": 1,
@@ -330306,7 +330306,7 @@
       {
         "cmd": "patches",
         "args": {
-          "birthdaynotice": true,
+          "owkeepnotice": true,
           "lifefruitseed": true
         },
         "waitS": 1,
