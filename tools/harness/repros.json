@@ -330419,6 +330419,542 @@
     }
   },
   {
+    "id": "drinkinpeace-force",
+    "bug": "a horse breaks off its drink half way because somebody decides to talk to it (docs/10000)",
+    "fix": "ts3fixes TalkOrders.cs: drinkinpeace (default on, EA bug fix), docs/10000",
+    "save": "any world",
+    "note": "Pets installed. Sunset Valley. The check makes its own horse and its own woman, greeted guests on the home lot, and takes them and the bought trough away; troughs that were there before are noted first and left alone. SIMULATED: the drink and her wish to talk are pushed, marked as their own choice, and the thirst is set; the game's own test, her walk and the end of the drink are real. Checks in DrinkPeaceChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "off: her talk passes the game's test and the drink ends with HigherPriorityNext, the answer names her, BROKEN. on: each of her four orders is refused by this rule, the horse drinks on, an order of the player still passes, FIXED.",
+    "switches": [
+      "drinkinpeace"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinkinpeace": false
+        },
+        "mustMatch": "\"drinkinpeace\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "before"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"before\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "before"
+          ]
+        },
+        "mustMatch": "noted True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm: the troughs that are there before ours is bought"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WaterTrough",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "note": "off arm: a water trough on the home lot; the clean step takes it away"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm cleaned"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinkinpeace": true
+        },
+        "mustMatch": "\"drinkinpeace\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "before"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"before\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "before"
+          ]
+        },
+        "mustMatch": "noted True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm: the troughs that are there before ours is bought"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WaterTrough",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "note": "on arm: a water trough on the home lot; the clean step takes it away"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm cleaned"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkInPeaceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinkinpeace": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "drinkinpeace force (switch off): horse at rest: her own choice Pass; drinking: gives thirst True, gives hunger False, her own choice Pass, order of the player Pass; her orders to talk: taken 1, refused 0, by drinkinpeace 0; drink cut True by Dora Dkpeace (HigherPriorityNext); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "drinkinpeace force (switch on): horse at rest: her own choice Pass; drinking: gives thirst True, gives hunger False, her own choice Social_TargetIsEatingOrPeeing, order of the player Pass; her orders to talk: taken 0, refused 4, by drinkinpeace 4; drink cut False, still drinking True; verdict: FIXED",
+          "drinkinpeace force (switch off): horse at rest: her own choice Pass; drinking: gives thirst True, gives hunger False, her own choice Pass, order of the player Pass; her orders to talk: taken 0, refused 4, by drinkinpeace 0; drink cut False, still drinking True; verdict: SETUP, she did not cut it"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "drinkinpeace force (switch on): horse at rest: her own choice Pass; drinking: gives thirst True, gives hunger False, her own choice Social_TargetIsEatingOrPeeing, order of the player Pass; her orders to talk: taken 0, refused 4, by drinkinpeace 4; drink cut False, still drinking True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "drinkinpeace force (switch off): horse at rest: her own choice Pass; drinking: gives thirst True, gives hunger False, her own choice Pass, order of the player Pass; her orders to talk: taken 1, refused 0, by drinkinpeace 0; drink cut True by Dora Dkpeace (HigherPriorityNext); verdict: BROKEN",
+          "drinkinpeace force (switch on): horse at rest: her own choice Pass; drinking: gives thirst True, gives hunger False, her own choice Social_TargetIsEatingOrPeeing, order of the player Pass; her orders to talk: taken 1, refused 0, by drinkinpeace 0; drink cut True by Dora Dkpeace (HigherPriorityNext); verdict: WRONG",
+          "drinkinpeace force (switch on): horse at rest: her own choice Pass; drinking: gives thirst True, gives hunger False, her own choice Social_TargetIsEatingOrPeeing, order of the player Pass; her orders to talk: taken 0, refused 4, by drinkinpeace 0; drink cut False, still drinking True; verdict: SETUP, an order was refused for another reason"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drinkinpeace result (switch off): would 125330=1, done 125331=0, errors 125332=0"
+        ],
+        "noMatch": [
+          "drinkinpeace result (switch off): would 125330=0, done 125331=0, errors 125332=0"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "drinkinpeace result (switch on): would 125330=0, done 125331=1, errors 125332=0"
+        ],
+        "noMatch": [
+          "drinkinpeace result (switch on): would 125330=0, done 125331=1, errors 125332=2",
+          "drinkinpeace result (switch on): would 125330=0, done 125331=0, errors 125332=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "drinkinpeace make (switch off): ready True, other troughs 0, on the home lot True, greeted True"
+        ],
+        "noMatch": [
+          "drinkinpeace make (switch off): ready False, other troughs 0, on the home lot False, greeted True"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "drinkinpeace clean (switch off): cleaned 2 test Sims, trough True, failed 0"
+        ],
+        "noMatch": [
+          "drinkinpeace clean (switch off): cleaned 2 test Sims, trough True, failed: Dora NullReferenceException"
+        ]
+      },
+      "noted True": {
+        "match": [
+          "drinkinpeace before (switch off): noted True, troughs there already 0"
+        ],
+        "noMatch": [
+          "drinkinpeace before (switch off): no home lot; verdict: SETUP"
+        ]
+      }
+    }
+  },
+  {
     "id": "hugkeepsgroup-force",
     "bug": "after every social that needs two Sims in one place, EA makes all others in the talk leave and walks them away (`SocialInteractionA.Run`) (docs/10000)",
     "fix": "ts3fixes TalkOrders.cs: hugkeepsgroup (default on, not tested in game), docs/10000",

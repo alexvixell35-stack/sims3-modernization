@@ -132,6 +132,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFiresafe value="True" />
     <kOrphanroommate value="False" />
     <kSocialorders value="True" />
+    <kDrinkInPeace value="True" />
     <kPetjoinstalk value="True" />
     <kHugkeepsgroup value="True" />
     <kInstantiator value="True" />

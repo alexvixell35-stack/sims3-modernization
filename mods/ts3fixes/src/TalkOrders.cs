@@ -12,11 +12,11 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Conversations and what the player ordered (docs/10000). Three switches, all ON. No tuning value changes.
+    // Conversations and what the player ordered (docs/10000). Four switches, all ON. No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     public static partial class Fixes
     {
-        const int kTkoOrders = 87000, kTkoPet = 87003, kTkoHug = 87006;
+        const int kTkoOrders = 87000, kTkoPet = 87003, kTkoHug = 87006, kTkoDrink = 125330;
 
         const BindingFlags kTkoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -24,9 +24,13 @@ namespace Ts3Fixes
         // read back is not there.
         static bool TkoTry(string sw, int would)
         {
-            if (ShortcutOn(sw)) return true;
-            PatchCounters()[would]++;
-            return false;
+            return TkoTry(ShortcutOn(sw), would);
+        }
+
+        static bool TkoTry(bool on, int would)
+        {
+            if (!on) PatchCounters()[would]++;
+            return on;
         }
 
         static void TkoDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
@@ -46,10 +50,15 @@ namespace Ts3Fixes
         {
             if (ShortcutOn("socialorders"))
                 Patch(typeof(SocialInteraction), "CancelNonBSocialInteractionsFromQueue", new Type[] { typeof(Sim) }, typeof(TkoQueueHook), "ClearHook", "ClearOrig");
-            if (ShortcutOn("petjoinstalk") && TkoHave("petjoinstalk", sTkoHungry, "Sim.PetBegForFood.kHungerLevelUnderWhichPetIsConsideredHungry"))
-                Patch(typeof(SocialInteractionA.Definition), "CanSocializeWith", new Type[] { typeof(string), typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType(), typeof(bool), typeof(bool), typeof(bool) }, typeof(TkoPetHook), "CanHook", "CanOrig");
             if (ShortcutOn("hugkeepsgroup") && TkoHave("hugkeepsgroup", sTkoPaired, "SocialInteraction.mbPairedSocial"))
                 Patch(typeof(SocialInteractionA), "CallProceduralEffectAfterUpdate", Type.EmptyTypes, typeof(TkoHugHook), "EffectHook", "EffectOrig");
+        }
+
+        // petjoinstalk and drinkinpeace: always installed, the hook asks for each switch when it runs
+        static void ApplyTalkWaits()
+        {
+            if (TkoHave("petjoinstalk", sTkoHungry, "Sim.PetBegForFood.kHungerLevelUnderWhichPetIsConsideredHungry"))
+                Patch(typeof(SocialInteractionA.Definition), "CanSocializeWith", new Type[] { typeof(string), typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType(), typeof(bool), typeof(bool), typeof(bool) }, typeof(TkoPetHook), "CanHook", "CanOrig");
         }
 
         // ---- socialorders --------------------------------------------------------------------------------------------------
@@ -192,6 +201,23 @@ namespace Ts3Fixes
             return c != null && TkoWait(true, true, false, true, c.ContainsSim(actor), c.NumMembers - 1) && !TkoBegs(social, actor);
         }
 
+        // ---- drinkinpeace --------------------------------------------------------------------------------------------------
+
+        // EA lets nobody begin a talk by his own choice with somebody who is eating: the other one's half of the talk is more urgent than the meal
+        // (SocialInteraction.CreateSocialB) and would end it. Its test names Hunger and Bladder. A drinking horse gets HorseThirst, so that test lets a talk pass.
+        internal static bool TkoDrinks(bool pass, bool byItself, bool started, bool horse, bool headIsWater) { return pass && byItself && !started && horse && headIsWater; }
+
+        static bool TkoAtWater(Sim target)
+        {
+            InteractionInstance head = target.InteractionQueue != null ? target.InteractionQueue.GetHeadInteraction() : null;
+            return head != null && head.SatisfiesCommodity(CommodityKind.HorseThirst);
+        }
+
+        static bool TkoDrinkWaits(InteractionTestResult r, Sim target, bool byItself, bool started)
+        {
+            return byItself && !started && target != null && TkoDrinks(r == InteractionTestResult.Pass, true, false, target.IsHorse, target.IsHorse && TkoAtWater(target));
+        }
+
         public class TkoPetHook
         {
             public static InteractionTestResult CanHook(string social, Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback, bool bAllowOnToddlers, bool interactionHasAlreadyStarted, bool isSyncCheck)
@@ -199,7 +225,7 @@ namespace Ts3Fixes
                 InteractionTestResult r = CanOrig(social, actor, target, isAutonomous, ref greyedOutTooltipCallback, bAllowOnToddlers, interactionHasAlreadyStarted, isSyncCheck);
                 try
                 {
-                    if (TkoPetWaits(r, social, actor, target, isAutonomous, interactionHasAlreadyStarted) && TkoTry("petjoinstalk", kTkoPet))
+                    if (TkoPetWaits(r, social, actor, target, isAutonomous, interactionHasAlreadyStarted) && TkoTry(ShortcutOn("petjoinstalk"), kTkoPet))
                     {
                         PatchCounters()[kTkoPet + 1]++;
                         return InteractionTestResult.Social_AD_PairedInGroup;  // EA's answer when a social would break up a group
@@ -207,6 +233,16 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kTkoPet + 2]++; }
+                try
+                {
+                    if (TkoDrinkWaits(r, target, isAutonomous, interactionHasAlreadyStarted) && TkoTry(ShortcutOn("drinkinpeace"), kTkoDrink))
+                    {
+                        PatchCounters()[kTkoDrink + 1]++;
+                        return InteractionTestResult.Social_TargetIsEatingOrPeeing;  // EA's answer for somebody who eats
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTkoDrink + 2]++; }
                 return r;
             }
             public static InteractionTestResult CanOrig(string social, Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback, bool bAllowOnToddlers, bool interactionHasAlreadyStarted, bool isSyncCheck) { return InteractionTestResult.Pass; }

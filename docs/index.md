@@ -903,4 +903,4 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - [rakepickhh-static-1224](handoff/rakepickhh-static-1224.md): static review behind `rakepickhh` ON (kRakePickHh).
 - [v037-hook-waits-1224](handoff/v037-hook-waits-1224.md): family-fire loss moved off the start hook's frame (FamilyFire.cs, waitinglocals).
 - [v037-switch-audit-1224](handoff/v037-switch-audit-1224.md): which v0.3.7 switches have a game job, and the 18 Steam jobs.
-- `docs/10000-talk-orders.md` (2026-12-22, decompiled, built, NOT RUN): talks and the orders of the player; ON: `socialorders` (87000-87002), `petjoinstalk` (87003-87005), `hugkeepsgroup` (87006-87008, not tested in game). Repros `<switch>-force`, queues `force-<switch>-1222`.
+- `docs/10000-talk-orders.md` (2026-12-22, decompiled, built, NOT RUN): talks and the orders of the player; ON: `socialorders` (87000-87002), `petjoinstalk` (87003-87005), `drinkinpeace` (125330-125332, 2027-01-02), `hugkeepsgroup` (87006-87008, not tested in game). Repros `<switch>-force`, queues `force-<switch>-1222` (`drinkinpeace-force` has no queue).

@@ -14203,6 +14203,16 @@
       "worktree": "<worktree>"
     },
     {
+      "id": "fixes-125330",
+      "kind": "fixes",
+      "from": 125330,
+      "to": 125339,
+      "by": "talk-build-1222",
+      "what": "drinkinpeace 125330-125332, the rest spare",
+      "at": "2027-01-02T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
       "id": "doc-5104",
       "kind": "doc",
       "from": 5104,
@@ -17520,7 +17530,7 @@
       "from": 10000,
       "to": 10000,
       "by": "talk-build-1222",
-      "what": "socialorders, petjoinstalk, hugkeepsgroup",
+      "what": "socialorders, petjoinstalk, hugkeepsgroup, drinkinpeace",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
