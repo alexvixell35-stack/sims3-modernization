@@ -317133,7 +317133,6 @@
             "clean"
           ]
         },
-        "timeoutS": 60,
         "waitS": 1,
         "note": "nothing left behind"
       },
