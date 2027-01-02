@@ -1,10 +1,10 @@
 # 12783. Pets pick a place they can get to (2027-01-02)
 
-Status: three game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petpond-force` passed in the first and was not part of the second. `petcircle-force` passed in the second, after it was rebuilt. `petpuddle-force` and `petrug-force` stopped in the off arm there; repaired, both PASSED in the third run (multi-29f). Source `mods/ts3fixes/src/PetPlaces.cs`, checks `PetPlacesChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: the puddles behind shut doors (section "Puddles behind a shut door") are built, not yet run in game. The rest: three game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petpond-force` passed in the first and was not part of the second. `petcircle-force` passed in the second, after it was rebuilt. `petpuddle-force` and `petrug-force` stopped in the off arm there; repaired, both PASSED in the third run (multi-29f). Source `mods/ts3fixes/src/PetPlaces.cs`, checks `PetPlacesChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
-| `petpuddle` | on | 125840-125846: the game's first puddle is not the nearest, or has no way (off) / sent to one with a way (on) / errors / not asked again yet / another than the game's first / plans without a way / offers to play refused (125847-125849 spare) |
+| `petpuddle` | on | 125840-125847: the game's first puddle is not the nearest, or has no way (off) / sent to one with a way (on) / errors / not asked again yet / another than the game's first / plans without a way / offers to play refused / searches that left shut rooms out (125848, 125849 spare) |
 | `petrug` | on | 125850-125854: a rug with its middle taken (off) / sent to a place (on) / errors / not the middle / offers refused (125855-125859 spare) |
 | `petcircle` | on | 125860-125863: the game's circle has no way (off) / another run instead (on) / errors / of these roaming (125864-125869 spare) |
 | `petpond` | on | 125870-125877: no way (off) / at the water (on) / errors / plans without a way / more of the bank / nowhere / another spot than the game's / offers rested (125878, 125879 spare) |
@@ -18,13 +18,31 @@ Status: three game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valle
 
 ## The fix
 
-- `petpuddle`: the puddles are sorted by distance and up to three are planned, one per tick. Puppies and kittens do not try a puddle a storey away. When none has a way, the pet does not plan again for 10 minutes, unless a puddle comes or goes, and playing in a puddle is not offered to it for that time. Other pets are not affected. The game runs this order beside the queue, where the pet still carries the reason its last order ended with; that one does not stop the search. The pet stops when it is called away, leaves the lot or gets another order.
+- `petpuddle`: the puddles are sorted by distance and up to three are planned, one per tick. Puppies and kittens do not try a puddle a storey away. When none has a way, the pet does not plan again for 10 minutes, unless a puddle it could get to comes or goes, and playing in a puddle is not offered to it for that time. Other pets are not affected. The game runs this order beside the queue, where the pet still carries the reason its last order ended with; that one does not stop the search. The pet stops when it is called away, leaves the lot or gets another order.
 - `petrug`: the middle if the cat can stand there, else a free place half way to an edge or towards a corner, else the next rug, else the carpet as the game searches it. The offer asks the same and keeps the answer for 10 minutes per room and kind of pet. In a room without a rug everything stays the game's (and `carpetfailmemo`'s).
 - `petcircle`: only when the game's own circle has no way. Then the same circle is planned at half the size, and if that fails too the pet roams, as it does in half of its runs anyway. Every circle the game finds stays as it is. The plans that fail are still made first.
 - `petpond`: up to three spots of the lot's water, nearest first, then once 24 places around the nearest. An animal that stands at the water drinks there. When all of that fails, drinking is not offered to this animal on this lot for 3 hours. Another animal there, which may stand on the right side of the fence, is still offered it.
 - The short memories end when a door or gate of the lot is set, moved, locked or unlocked.
 
 Only orders the game gave by itself. A player's click on a pond goes the game's way, and so does a ridden horse. Locks count as before. Nobody is moved.
+
+### Puddles behind a shut door
+
+The first version of `petpuddle` made work of its own. In a run of 2 January 2027 a stray cat and a stray dog made at least 51 plans to puddles inside the house of the played family. No door lets a stray through before the household has greeted it (`CommonDoor.IsAllowedThrough`), so none of them could succeed. Three faults of ours:
+
+- All three plans went to puddles in the same shut room, and a puddle outdoors that lay farther off was never tried.
+- The order runs beside the queue. While it waited between two plans the pet looked idle, the game gave the same order again, and two or three searches ran side by side.
+- "No way" was written down only after the last plan. Another order in between lost it, and any puddle that came or went ended it, also one in the shut room.
+
+Now:
+
+- One search at a time for a pet. A note marks it before the first plan and is taken back at the end; if the task is killed it runs out after 10 minutes.
+- When a plan ends with "door shut for you" (`FailedBecauseDestinationPortalLocked`), the other puddles of that room are skipped. Other failures, such as chairs in the way, count for the one puddle only.
+- The note keeps the shut rooms, also when another order ends the search or a puddle elsewhere was reached. A new puddle in such a room changes nothing, one in another room or outdoors is tried. A door that is locked, unlocked, set or moved ends the note as before.
+- When a puddle with a way is found, an older "no way to any" is taken back. Before, that note could hold the pet off from a puddle it can reach, for 10 minutes at most, when the number of puddles fell back to the old one.
+- A stray nobody let in gets no plan to a puddle in a room other than its own, and playing is not offered when only such puddles are left. Whether it was let in is asked each time, so a greeting counts at once.
+
+No lock is loosened. For such a stray a room with an opening that is no door for the game is left out as well. The cost of the 51 plans was small, mostly 30 to 45 ms each at the end of that run.
 
 Not covered:
 
@@ -38,6 +56,13 @@ Not covered:
 ## Test
 
 `petpuddle-force`: three puddles on the lawn of the home lot, the first of the game's list inside a ring of 24 chairs, an own cat before the ring. It gets the game's own order to play in a puddle, started beside the queue as the game does, with the reason of an earlier order still on it. Then only the shut puddle is left, and after one try the offer is asked. `petrug-force`: an own rug on the lawn with a chair on its middle, which stands for the table; then the whole rug is covered and the offer is asked. `petcircle-force`: a dog on the lawn is asked for 4 circles, which must have a way, then a ring of 24 chairs is put around it and 8 more are asked for. The ring stands for the shut room. Only the plans are looked at, the dog does not run them. Only the big dog's circle is judged. The same dog is then asked for 4 circles of a cat's size, and their reach and length are printed: half of a cat's circle is about 1.2 m with three points that may each move 2 m, and whether that gives a real run or a step on the spot is not measured yet (the full size gave a reach of 1.7 and 1.8 m and at least 2.7 m of way). `petpond-force`: a dog by the water of a community lot, with chairs on the places the game tries. The rest of 3 hours is set by hand there, and the offer is asked with and without it. That a second animal is still offered the water is not tested: the check has one dog.
+
+Two more, built and not yet run in game. Both keep the switch on and compare with the first version of the fix, which a flag of the check brings back, because the game itself never looks for a second puddle:
+
+- `petpuddle-rooms-force`: the cat of the family outdoors, three puddles in a room whose doors are locked, one farther off on the lawn. Counted are the plans without a way: one order; two orders in the same tick; a new puddle in the locked room; a new one on the lawn; another order between two plans (a walk to the lawn: SETUP when the queue does not take it or the search goes on all the same); an old "no way" note that must be taken back. For the new version only: a "busy" note nobody takes back, which must hold at once and be over after 11 minutes; and a search that is killed, after which the cat must be free again within 11 minutes. Whether the game stops a task that ends itself is not known; when the search goes on, the check says "kill had no effect" and SETUP.
+- `petpuddle-stray-force`: a stray cat nobody let in, three puddles indoors, two orders in the same tick, then one more puddle on the lawn, then the stray is let in. At each of the three stages our own rule is asked directly whether the pet is held off. The offer of the game is asked as well, but the tuning may refuse a stray made by hand; then the line says "offer not tested" and the offer counts as no proof.
+
+Both need a home with a closed room that has free floor for three puddles, and say SETUP with the reasons when there is none.
 
 What the first run showed, and what was changed:
 

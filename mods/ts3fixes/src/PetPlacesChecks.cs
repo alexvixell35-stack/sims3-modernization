@@ -11,6 +11,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Pets;
+using Sims3.Gameplay.PetSystems;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -72,7 +73,8 @@ namespace Ts3Fixes
 
         public static object PetPuddleCheck(string what)
         {
-            return PplcAsk("petpuddle", kPplcPuddle, "rested/another than the first/plans without a way/offers refused", what, what == "make" ? PplcMakeCat : what == "force" ? PplcPuddleForce : what == "clean" ? (PplcWork)PplcClean : null);
+            return PplcAsk("petpuddle", kPplcPuddle, "rested/another than the first/plans without a way/offers refused/searches that left shut rooms out", what,
+                what == "roomsold" ? PplcRoomsOld : what == "roomsnew" ? PplcRoomsNew : what == "strayold" ? PplcStrayOld : what == "straynew" ? PplcStrayNew : what == "make" ? PplcMakeCat : what == "force" ? PplcPuddleForce : what == "clean" ? (PplcWork)PplcClean : null);
         }
         public static object PetRugCheck(string what)
         {
@@ -126,6 +128,8 @@ namespace Ts3Fixes
                 try { PplcWet(v, false); } catch (ResetException) { throw; } catch (Exception e) { bad += " puddle " + e.GetType().Name; }
             sPplcWet.Clear();
             sPplcNotes.Clear();
+            sPplcOldWay = false; sPplcNudge = null; sPplcTask = null;
+            try { PplcLocks(); PplcStrayAway(); } catch (ResetException) { throw; } catch (Exception e) { bad += " stray or doors " + e.GetType().Name; }
             if (n == 1)
                 try
                 {
@@ -238,7 +242,7 @@ namespace Ts3Fixes
             sPplcOrder = PplcOwnOrder(s, singleton);
             s.AddExitReason(ExitReason.Finished);
             sPplcLeft = s.HasExitReason(ExitReason.Finished) && s.InteractionQueue.Count == 0;
-            Simulator.AddObject(new ImmediateInteractionTask(s, sPplcOrder));
+            PplcStart(s, sPplcOrder);
             for (int i = 0; i < 90 && !PplcQueued(s, kind); i++) Simulator.Sleep(0u);   // up to three plans, a tick apart
             return PplcWalk(s, kind, enough);
         }
@@ -361,6 +365,366 @@ namespace Ts3Fixes
             if (!alone || !before1) return line + "; verdict: SETUP";
             if (lot.IsFireOnLot()) return line + "; a fire broke out; verdict: SETUP";   // near a fire nothing is offered
             return line + (toShut && !got && after ? "; verdict: BROKEN" : !toShut && got && !after ? "; verdict: FIXED" : on && after ? "; verdict: BROKEN" : "; verdict: UNCLEAR");
+        }
+
+        // ---- petpuddle, puddles behind a shut door (roomsold, roomsnew: a cat of the family, a locked room; strayold, straynew: a stray nobody let in) ----
+        // "old" runs the first version of the fix (sPplcOldWay): every puddle planned for itself, no mark while a search runs, a note that ends with any puddle.
+
+        sealed class PplcLock { public CommonDoor Door; public CommonDoor.tLock Type; public SimDescription Owner; public int OneWay; }
+        static readonly List<PplcLock> sPplcLocks = new List<PplcLock>();
+        static SimDescription sPplcStray;
+        static Lot sPplcGreeted;
+        static bool sPplcWasGreeted;
+        static int sPplcTries;                      // failed plans of the test's own pet
+        static InteractionInstance sPplcNudge;      // given to the pet right after its next failed plan
+        static bool sPplcNudged;                    // the queue took it
+        static ImmediateInteractionTask sPplcTask;  // killed right after the next failed plan
+
+        // PplcGoToPuddle calls it after each plan without a way.
+        static void PplcTried(Sim s)
+        {
+            SimDescription d = s.SimDescription;
+            if (d == null || (d != sPplcPet && d != sPplcStray)) return;
+            sPplcTries++;
+            InteractionInstance nudge = sPplcNudge;
+            ImmediateInteractionTask task = sPplcTask;
+            sPplcNudge = null; sPplcTask = null;
+            if (nudge != null) sPplcNudged = s.InteractionQueue.Add(nudge);
+            if (task != null) Simulator.DestroyObject(task.ObjectId);
+        }
+
+        // The game's tuning may refuse the order to a pet made by hand, so the stray's order runs without the test before it; Run is the same.
+        static ImmediateInteractionTask PplcStart(Sim s, InteractionInstance order)
+        {
+            if (s.SimDescription == sPplcStray) { Simulator.AddObject(new LoopTask(delegate { try { order.RunInteractionWithoutCleanup(); } finally { order.Cleanup(); } })); return null; }
+            ImmediateInteractionTask t = new ImmediateInteractionTask(s, order);
+            Simulator.AddObject(t);
+            return t;
+        }
+
+        static void PplcLocks()
+        {
+            foreach (PplcLock l in sPplcLocks) if (!l.Door.HasBeenDestroyed) l.Door.SetLockTypeAndOwner(l.Type, l.Owner, l.OneWay);
+            sPplcLocks.Clear();
+        }
+
+        static void PplcLockRoom(Lot lot, int room)
+        {
+            foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
+            {
+                int[] sides = d.GetRoomConnections();
+                if (sides == null || sides.Length < 2 || (sides[0] != room && sides[1] != room)) continue;
+                PplcLock l = new PplcLock();
+                l.Door = d; l.Type = d.LockType; l.Owner = d.LockOwner; l.OneWay = d.OneWayRoomDestinationId;
+                sPplcLocks.Add(l);
+                d.SetLockType(CommonDoor.tLock.Nobody);
+            }
+        }
+
+        static void PplcStrayAway()
+        {
+            SimDescription d = sPplcStray;
+            sPplcStray = null;
+            if (d == null) return;
+            Sim s = d.CreatedSim;
+            if (Household.PetHousehold != null && sPplcGreeted != null)
+            {
+                Household.PetHousehold.RemoveGreetedLotForHousehold(sPplcGreeted, s == null ? ObjectGuid.InvalidObjectGuid : s.ObjectId);
+                if (sPplcWasGreeted) Household.PetHousehold.AddGreetedLotToHousehold(sPplcGreeted, ObjectGuid.InvalidObjectGuid);
+            }
+            sPplcGreeted = null;
+            if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            PetPoolManager.RemovePet(PetPoolType.StrayCat, d);
+            if (d.Household != null) d.Household.Remove(d);
+            MovedSims().Remove(d.FullName);
+            if (s != null) s.Destroy();
+        }
+
+        static void PplcDry()
+        {
+            foreach (Vector3 v in sPplcWet) PplcWet(v, false);
+            sPplcWet.Clear();
+        }
+
+        static void PplcLayAll(List<Vector3> spots, int from, int to)
+        {
+            for (int i = from; i < to; i++) { PplcWet(spots[i], true); if (!sPplcWet.Contains(spots[i])) sPplcWet.Add(spots[i]); }
+            PplcTicks(5);
+        }
+
+        // Three places for a puddle in one room indoors that answers "door shut" from where the pet stands outdoors; lockIt: the doors of the room are locked first.
+        static List<Vector3> PplcIndoor(Sim s, Lot lot, bool lockIt, out Vector3 stand, out string why)
+        {
+            Dictionary<long, List<Vector3>> rooms = new Dictionary<long, List<Vector3>>();
+            int looked = 0;
+            stand = Vector3.Invalid;
+            foreach (GameObject o in lot.GetObjects<GameObject>())
+            {
+                if (o is Sim || o.HasBeenDestroyed || o.RoomId <= 0 || looked >= 300) continue;
+                if (++looked % 10 == 0) Simulator.Sleep(0u);
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 at, facing;
+                    if (!GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(o.Position + PplcTo(k * 90f)), out at, out facing) || World.IsPositionOutside(at)) continue;
+                    LotLocation l = PplcPlace(at);
+                    if (l.mRoom == 0 || l.mLevel < 0 || LotManager.GetLotAtPoint(at) != lot || !Terrain.SplashInPuddle.IsPuddleValid(at, false, false)) continue;
+                    List<Vector3> there;
+                    if (!rooms.TryGetValue(PplcRoom(l), out there)) rooms[PplcRoom(l)] = there = new List<Vector3>();
+                    bool apart = there.Count < 3;
+                    foreach (Vector3 v in there) if (PplcFlat(v, at) < 1.5f) apart = false;
+                    if (apart) there.Add(at);
+                }
+            }
+            int big = 0, noStand = 0;
+            string other = "";
+            foreach (List<Vector3> there in rooms.Values)
+            {
+                if (there.Count < 3) continue;
+                big++;
+                stand = Vector3.Invalid;
+                for (int i = 0; i < 60 && stand == Vector3.Invalid; i++)
+                {
+                    stand = PplcSpot(s, lot, there[0] + PplcTo(i * 30f) * (3f + 2f * (i / 12)));
+                    if (stand != Vector3.Invalid && PplcPlace(stand).mRoom != 0) stand = Vector3.Invalid;
+                }
+                if (stand == Vector3.Invalid) { noStand++; continue; }
+                if (lockIt) PplcLockRoom(lot, PplcPlace(there[0]).mRoom);
+                PplcPut(s, stand);
+                int shut = 0;
+                foreach (Vector3 v in there)
+                {
+                    RoutePlanResultType got = PplcPuddlePlan(s, v);
+                    if (got == RoutePlanResultType.FailedBecauseDestinationPortalLocked) shut++; else other += " " + got;
+                    Simulator.Sleep(0u);
+                }
+                if (shut == 3) { why = "a room of " + rooms.Count; return there; }
+                PplcLocks();
+            }
+            why = looked + " things indoors, " + rooms.Count + " rooms, with three places " + big + ", no place to stand " + noStand + ", other answers" + other;
+            return null;
+        }
+
+        // A puddle place on the lawn with a way, farther from the pet than every one of the others, the nearest such; Invalid = none.
+        static Vector3 PplcFarLawn(Sim s, Lot lot, List<Vector3> inside)
+        {
+            float least = 0f, best = 999f;
+            Vector3 found = Vector3.Invalid;
+            foreach (Vector3 v in inside) least = Math.Max(least, (v - s.Position).Length());
+            foreach (Vector3 v in PplcLawn(s, lot))
+            {
+                float far = (v - s.Position).Length();
+                if (far < least + 1f || far >= best || PplcPlace(v).mRoom != 0 || !Terrain.SplashInPuddle.IsPuddleValid(v, false, false) || !PplcWayToPuddle(s, v)) continue;
+                best = far; found = v;
+            }
+            return found;
+        }
+
+        // One order from the same place; adds "tries t, went to the lawn g" to the line.
+        static bool PplcOnce(Sim s, object play, Vector3 stand, Vector3 lawn, out int tries)
+        {
+            PplcPut(s, stand);
+            sPplcTries = 0;
+            bool chose = PplcFollowNow(s, play, typeof(Terrain.PetPuddleInteraction), 1.2f);
+            tries = sPplcTries;
+            return chose && PplcFlat(sPplcHit, lawn) < 1.5f && sPplcClosest < 1.2f;
+        }
+
+        // Two orders in the same tick, as when the game gives a second one while the first still searches.
+        static int PplcTwice(Sim s, object play, Vector3 stand)
+        {
+            PplcPut(s, stand);
+            sPplcTries = 0;
+            InteractionInstance a = PplcOwnOrder(s, play), b = PplcOwnOrder(s, play);
+            PplcStart(s, a);
+            PplcStart(s, b);
+            PplcTicks(60);   // six plans at most, a tick apart; not longer, the note of the first call must still hold in the calls after it
+            s.InteractionQueue.CancelAllInteractions();
+            return sPplcTries;
+        }
+
+        static InteractionInstance PplcGoHere(Sim s, Vector3 at)
+        {
+            Terrain.GoHere go = Terrain.GoHere.SameLotSingleton.CreateInstance(Terrain.Singleton, s, new InteractionPriority(InteractionPriorityLevel.High), true, true) as Terrain.GoHere;
+            go.Hit = new GameObjectHit(GameObjectHitType.LotTerrain);
+            go.Hit.mPoint = at;
+            go.SetDestination(at, false);
+            return go;
+        }
+
+        static string PplcRoomsOld(bool on) { return PplcShutArm(on, true, PplcRoomsForce); }
+        static string PplcRoomsNew(bool on) { return PplcShutArm(on, false, PplcRoomsForce); }
+        static string PplcStrayOld(bool on) { return PplcShutArm(on, true, PplcStrayForce); }
+        static string PplcStrayNew(bool on) { return PplcShutArm(on, false, PplcStrayForce); }
+
+        static string PplcShutArm(bool on, bool old, PplcWork work)
+        {
+            if (!on) return "needs petpuddle on; verdict: SETUP";
+            string bad = "";
+            PplcDry();
+            PplcAway(ref bad);
+            sPplcNotes.Clear();
+            sPplcOldWay = old;
+            try { return (old ? "first version: " : "now: ") + work(old); }
+            finally { sPplcOldWay = false; sPplcNudge = null; sPplcTask = null; PplcDry(); PplcLocks(); PplcStrayAway(); sPplcNotes.Clear(); }
+        }
+
+        static string PplcRoomsForce(bool old)
+        {
+            Sim s = PplcPet();
+            if (s == null || s.HasBeenDestroyed) return "no pet, make first; verdict: SETUP";
+            Lot lot = s.LotHome;
+            if (PplcOutFires(lot) < 0) return "a fire on the home lot does not go out; verdict: SETUP";
+            s.TraitManager.RemoveAllElements();
+            PplcTicks(5);
+            int had = PplcPuddles(lot).Count;
+            if (had > 0) return had + " puddles lie on the lot already; verdict: SETUP";
+            Vector3 stand;
+            string why;
+            List<Vector3> spots = PplcIndoor(s, lot, true, out stand, out why);
+            if (spots == null) return "no room for it: " + why + "; verdict: SETUP";
+            Vector3 lawn = PplcFarLawn(s, lot, spots);
+            if (lawn == Vector3.Invalid) return "no place on the lawn farther off than the room; verdict: SETUP";
+            spots.Add(lawn);
+            object play = PplcSingleton(typeof(Sim).GetNestedType("PlayInPuddle", kPplcAll));
+            PplcLayAll(spots, 0, 4);
+            string line = PplcPuddles(lot).Count + " puddles, three in a locked room, one farther off on the lawn";
+            if (play == null || PplcPuddles(lot).Count != 4 || !PplcOffered(s, play)) return line + "; not laid or not offered; verdict: SETUP";
+            int t1, t4, t5, t6, t7;
+            sPplcNotes.Clear();
+            bool got1 = PplcOnce(s, play, stand, lawn, out t1);
+            line += "; one order: plans without a way " + t1 + ", went to the lawn " + got1;
+            // only two puddles, both in the locked room; then a third one there; then one on the lawn
+            PplcWet(spots[3], false); PplcWet(spots[2], false);
+            sPplcNotes.Clear();
+            PplcTicks(5);
+            int t2 = PplcTwice(s, play, stand);
+            PplcWet(spots[2], true);
+            int t3 = PplcTwice(s, play, stand);
+            PplcWet(spots[3], true);
+            bool got4 = PplcOnce(s, play, stand, lawn, out t4);
+            line += "; only the locked room, two orders at once: " + t2 + "; a new puddle in that room, two orders: " + t3 + "; a new one on the lawn: " + t4 + ", went there " + got4;
+            // another order between two plans: what was learned stays
+            PplcPut(s, stand);
+            sPplcNotes.Clear();
+            sPplcTries = 0;
+            sPplcNudged = false;
+            sPplcNudge = PplcGoHere(s, lawn);   // some metres away, so that it is still the head of the queue when the search looks
+            string key = PplcPuddleKey(s);
+            int sent = PatchCounters()[kPplcPuddle + 1];
+            PplcStart(s, PplcOwnOrder(s, play));
+            PplcTicks(60);
+            bool nudged = sPplcNudged && PatchCounters()[kPplcPuddle + 1] == sent;   // in the queue, and the search ended without a walk of its own
+            int first = sPplcTries;
+            PplcNote mark = PplcNoteOf(key, lot);
+            bool learned = mark != null && mark.Shut != null && !mark.All;
+            bool got5 = PplcOnce(s, play, stand, lawn, out t5);
+            line += "; another order between two plans " + nudged + " after " + first + ", shut room noted " + learned + ", the next search " + t5 + ", went to the lawn " + got5;
+            // an older "no way to any of 2 puddles", then a way to the only one there is, then a second one: the old note must not hold the cat off
+            for (int i = 0; i < 3; i++) PplcWet(spots[i], false);
+            PplcTicks(5);
+            PplcPut(s, stand);
+            sPplcNotes.Clear();
+            mark = PplcNoteDown(PplcPuddleKey(s), lot, false, 120f);   // long enough for the walk
+            mark.All = true; mark.Count = 2;
+            bool got7 = PplcOnce(s, play, stand, lawn, out t7);
+            PplcPut(s, stand);
+            PplcWet(spots[0], true);
+            PplcTicks(5);
+            bool stale = PplcPuddleRests(s);
+            line += "; an old note, went to the lawn " + got7 + ", held off by it afterwards " + stale;
+            PplcLayAll(spots, 0, 4);
+            if (lot.IsFireOnLot() || PplcPuddles(lot).Count != 4) return line + "; a fire, or the puddles changed (" + PplcPuddles(lot).Count + "); verdict: SETUP";
+            if (old) return line + (!got1 && t1 >= 3 && t2 > 2 && t3 > 0 && !got4 && got7 && stale ? "; verdict: BROKEN" : "; verdict: UNCLEAR");
+            bool good = got1 && t1 == 1 && t2 == 1 && t3 == 0 && got4 && t4 == 0 && got7 && t7 == 0 && !stale;
+            if (!good) return line + "; verdict: BROKEN";
+            if (!nudged) return line + "; the other order was not taken (queue " + sPplcNudged + "); verdict: SETUP";
+            if (first != 1 || !learned || !got5 || t5 != 0) return line + "; verdict: BROKEN";
+            // a "busy" note that nobody takes back runs out by itself
+            PplcPut(s, stand);
+            sPplcNotes.Clear();
+            PplcNoteDown(PplcBusyKey(s), lot, false, kPplcShort);
+            bool rest = PplcPuddleRests(s);
+            for (float t = PplcNow(); PplcNow() - t < 11f; ) Simulator.Sleep(0u);
+            bool over = !PplcPuddleRests(s);
+            line += "; a busy note nobody takes back holds " + rest + ", over after 11 minutes " + over;
+            if (!rest || !over) return line + "; verdict: BROKEN";
+            // the task is killed while it searches: the pet is free again after 10 minutes at the latest
+            PplcPut(s, stand);
+            sPplcNotes.Clear();
+            sPplcTries = 0;
+            sent = PatchCounters()[kPplcPuddle + 1];
+            sPplcTask = PplcStart(s, PplcOwnOrder(s, play));
+            PplcTicks(30);
+            if (sPplcTask != null || sPplcTries != 1) return line + "; plans without a way before the kill " + sPplcTries + " instead of 1; verdict: SETUP";
+            if (PatchCounters()[kPplcPuddle + 1] != sent || PplcQueued(s, typeof(Terrain.PetPuddleInteraction))) return line + "; kill had no effect; verdict: SETUP";
+            bool held = PplcPuddleRests(s);
+            for (float t = PplcNow(); PplcNow() - t < 11f; ) Simulator.Sleep(0u);
+            bool free = !PplcPuddleRests(s);
+            PplcLayAll(spots, 0, 4);
+            bool got6 = PplcOnce(s, play, stand, lawn, out t6);
+            line += "; search killed True, held off right after " + held + ", free after 11 minutes " + free + ", went to the lawn " + got6;
+            return line + (free && got6 ? "; verdict: FIXED" : "; verdict: BROKEN");
+        }
+
+        static string PplcStrayForce(bool old)
+        {
+            Sim a = Sim.ActiveActor;
+            if (a == null || a.LotHome == null || Household.PetHousehold == null) return "no played family with a home, or no strays in this game; verdict: SETUP";
+            Lot lot = a.LotHome;
+            if (PplcOutFires(lot) < 0) return "a fire on the home lot does not go out; verdict: SETUP";
+            int had = PplcPuddles(lot).Count;
+            if (had > 0) return had + " puddles lie on the lot already; verdict: SETUP";
+            SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
+            if (d == null) return "no pet made; verdict: SETUP";
+            d.FirstName = "Strella";
+            d.LastName = "Pplcplace";
+            sPplcStray = d;
+            if (!PetPoolManager.AddPet(PetPoolType.StrayCat, d)) return "the town has all its stray cats; verdict: SETUP";
+            Sim s = d.Instantiate(lot.EntryPoint());
+            if (s == null) return "no stray placed; verdict: SETUP";
+            s.Autonomy.IncrementAutonomyDisabled();
+            s.TraitManager.RemoveAllElements();
+            sPplcWasGreeted = s.IsGreetedOnLot(lot);
+            sPplcGreeted = lot;
+            if (sPplcWasGreeted) s.RemoveSimGreetedOnLot(lot);
+            PplcTicks(5);
+            Vector3 stand;
+            string why;
+            List<Vector3> spots = PplcIndoor(s, lot, false, out stand, out why);
+            string line = "a stray " + d.IsStray + ", let in " + s.IsGreetedOnLot(lot);
+            if (spots == null || !d.IsStray || s.IsGreetedOnLot(lot)) return line + ", no room for it: " + why + "; verdict: SETUP";
+            Vector3 lawn = PplcFarLawn(s, lot, spots);
+            if (lawn == Vector3.Invalid) return line + ", no place on the lawn farther off than the room; verdict: SETUP";
+            spots.Add(lawn);
+            object play = PplcSingleton(typeof(Sim).GetNestedType("PlayInPuddle", kPplcAll));
+            if (play == null) return line + "; order not found; verdict: SETUP";
+            PplcLayAll(spots, 0, 3);
+            if (PplcPuddles(lot).Count != 3) return line + "; " + PplcPuddles(lot).Count + " puddles instead of 3; verdict: SETUP";
+            sPplcNotes.Clear();
+            PplcPut(s, stand);
+            bool rest1 = PplcPuddleRests(s), offered = PplcOffered(s, play);
+            int t1 = PplcTwice(s, play, stand), t2, t3;
+            line += "; three puddles indoors, held off " + rest1 + ", offered " + offered + ", two orders at once: plans without a way " + t1;
+            PplcPut(s, stand);
+            PplcLayAll(spots, 3, 4);
+            bool rest2 = PplcPuddleRests(s), offered2 = PplcOffered(s, play);
+            // our own rule is asked directly, because the tuning may refuse a stray made by hand everywhere
+            string offer = (old ? offered : offered2) ? "" : ", offer not tested";
+            bool got = PplcOnce(s, play, stand, lawn, out t2);
+            line += "; one more on the lawn: held off " + rest2 + ", offered " + offered2 + offer + ", plans " + t2 + ", went there " + got;
+            // let in: the puddles indoors count again at once
+            PplcWet(lawn, false);
+            PplcPut(s, stand);
+            s.GreetSimOnLot(lot);
+            PplcTicks(5);
+            bool rest3 = PplcPuddleRests(s);
+            sPplcTries = 0;
+            bool chose = PplcFollowNow(s, play, typeof(Terrain.PetPuddleInteraction), 1.2f);
+            t3 = sPplcTries;
+            line += "; let in " + s.IsGreetedOnLot(lot) + ": held off " + rest3 + ", chose a puddle " + chose + ", plans without a way " + t3;
+            if (lot.IsFireOnLot() || PplcPuddles(lot).Count != 3) return line + "; a fire, or the puddles changed (" + PplcPuddles(lot).Count + "); verdict: SETUP";
+            if (old) return line + (!rest1 && t1 > 3 && !got && t2 > 0 ? "; verdict: BROKEN" : "; verdict: UNCLEAR");
+            return line + (rest1 && !offered && t1 == 0 && !rest2 && got && t2 == 0 && !rest3 && (chose || t3 > 0) ? "; verdict: FIXED" : "; verdict: BROKEN");
         }
 
         static object PplcSingleton(Type t)

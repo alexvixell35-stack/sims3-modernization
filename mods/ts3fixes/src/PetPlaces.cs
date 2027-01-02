@@ -23,6 +23,8 @@ namespace Ts3Fixes
     //   petpuddle  Sim+PetPuddleInteraction.Run (drink from / play in a puddle): the game takes the first puddle of the engine's list. Now the nearest one with
     //              a way, at most three plans; a puddle a storey away is left out for puppies and kittens. None with a way: no plan of this pet for 10 minutes, and playing
     //              is not offered to it (Sim+PlayInPuddle+Definition.Test). Drinking stays offered: its test lies in a generic base class, which we do not swap.
+    //              One search at a time for a pet. A room that answers "door shut for you" is asked once; the note keeps such rooms. A stray that the
+    //              lot has not greeted is let through no door (CommonDoor.IsAllowedThrough), so puddles in other rooms are left out for it without a plan.
     //   petrug     Sim+PetPlayOnCarpet.Run and .CanGetCarpetLocation: the game sends the cat to the exact middle of a rug, under the table. Now the middle
     //              or a free place half way to an edge or corner, else another rug, else the carpet. The offer asks the same, kept 10 minutes per room.
     //   petcircle  GameObject.CreateCircularPath for a pet running about: the game leaves out the points of its circle it finds no way to, and when none
@@ -60,26 +62,27 @@ namespace Ts3Fixes
 
         // ---- the short memory of petpuddle, petrug and petpond; a door or gate of the lot that is set, moved, locked or unlocked ends it ----
 
-        sealed class PplcNote { public long Until; public int Doors, Count; public bool Good; }
+        // All: no way to any puddle. Count: the puddles then, without those in the rooms of Shut (doors locked for this pet; null = none).
+        sealed class PplcNote { public long Until; public int Doors, Count; public bool Good, All; public List<long> Shut; }
         static readonly Dictionary<string, PplcNote> sPplcNotes = new Dictionary<string, PplcNote>();
 
         // Puddle and pond: "no way" is true for the one animal that tried (a shut paddock, a door locked for it), another one on the lot may stand next to the water.
-        static string PplcPuddleKey(Sim s) { return "puddle:" + s.LotCurrent.LotId + ":" + s.RoomId + ":" + s.Level + ":" + s.SimDescription.SimDescriptionId; }
+        // A stray that gets greeted starts anew: the doors open for it then, and no door changes.
+        static string PplcPuddleKey(Sim s) { return "puddle:" + s.LotCurrent.LotId + ":" + s.RoomId + ":" + s.Level + ":" + s.SimDescription.SimDescriptionId + (PplcWild(s) ? ":wild" : ""); }
+        static string PplcBusyKey(Sim s) { return "busy:" + s.SimDescription.SimDescriptionId; }
         static string PplcPondKey(Sim s) { return "pond:" + s.LotCurrent.LotId + ":" + s.SimDescription.SimDescriptionId; }
         // Rug: what is free of a room's rugs, the same for every pet of that kind in the room.
         static string PplcRugKey(Sim s) { return "rug:" + s.LotCurrent.LotId + ":" + s.RoomId + ":" + s.Level + ":" + s.SimDescription.Species + ":" + s.SimDescription.Age; }
 
-        static void PplcNoteDown(string key, Lot lot, bool good, float minutes) { PplcNoteDown(key, lot, good, minutes, 0); }
-
-        static void PplcNoteDown(string key, Lot lot, bool good, float minutes, int count)
+        static PplcNote PplcNoteDown(string key, Lot lot, bool good, float minutes)
         {
             if (sPplcNotes.Count >= 256) sPplcNotes.Clear();
             PplcNote n = new PplcNote();
             n.Until = SimClock.CurrentTicks + SimClock.ConvertToTicks(minutes, TimeUnit.Minutes);
             n.Doors = lot.GetObjectCacheVersion<IPortalConnectionObject>();
             n.Good = good;
-            n.Count = count;
             sPplcNotes[key] = n;
+            return n;
         }
 
         // False = nothing known. A note from a clock that stood later (another town, another save) is dropped.
@@ -92,6 +95,12 @@ namespace Ts3Fixes
             if (left <= 0 || left > SimClock.ConvertToTicks(kPplcLong, TimeUnit.Minutes) || n.Doors != lot.GetObjectCacheVersion<IPortalConnectionObject>()) { sPplcNotes.Remove(key); return false; }
             good = n.Good;
             return true;
+        }
+
+        static PplcNote PplcNoteOf(string key, Lot lot)
+        {
+            bool good;
+            return PplcKnown(key, lot, out good) ? sPplcNotes[key] : null;
         }
 
         // Nearest first, in place; the list is short.
@@ -127,8 +136,39 @@ namespace Ts3Fixes
 
         static bool PplcSmall(Sim s) { return s.SimDescription.Child; }
 
+        static bool sPplcOldWay;   // only PetPlacesChecks.cs sets it, for the arm that shows the first version: no rooms, no "one at a time"
+
+        static LotLocation PplcPlace(Vector3 at)
+        {
+            LotLocation l = default(LotLocation);
+            World.GetLotLocationAtFloor(at, ref l);
+            return l;
+        }
+
+        static long PplcRoom(LotLocation l) { return l.mLevel * 100000L + l.mRoom; }
+
+        // Asked anew each time, so a greeting counts at once.
+        static bool PplcWild(Sim s) { return s.IsStray && !s.IsGreetedOnLot(s.LotCurrent); }
+
+        // Takes the puddles out that lie behind doors shut for this pet: for a stray nobody let in, every room but its own; else the rooms of the note.
+        static List<Vector3> PplcOpen(Sim s, List<Vector3> list, List<long> shut)
+        {
+            bool wild = !sPplcOldWay && PplcWild(s);
+            if (!wild && shut == null) return list;
+            long own = PplcRoom(PplcPlace(s.Position));
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                LotLocation l = PplcPlace(list[i]);
+                long room = PplcRoom(l);
+                if ((wild && l.mRoom != 0 && room != own) || (shut != null && shut.Contains(room))) list.RemoveAt(i);
+            }
+            return list;
+        }
+
+        static bool PplcWayToPuddle(Sim s, Vector3 at) { return PplcPuddlePlan(s, at) == RoutePlanResultType.Succeeded; }
+
         // The same goal as the order that is pushed (PuddleInteraction.RouteToPuddle).
-        static bool PplcWayToPuddle(Sim s, Vector3 at)
+        static RoutePlanResultType PplcPuddlePlan(Sim s, Vector3 at)
         {
             LotLocation l = default(LotLocation);
             ulong lot = World.GetLotLocationAtFloor(at, ref l);
@@ -142,49 +182,55 @@ namespace Ts3Fixes
             r.AddDestination(d);
             r.SetValidRooms(lot, new int[] { l.mRoom });
             r.SetOption(Route.RouteOption.ConstrainGoalsToSingleLevel, true);
-            return r.Plan().Succeeded();
+            return r.Plan().mType;
         }
 
-        // This pet found no way from here a short while ago, and no puddle came or went since. The puddles are listed only when there is a note.
+        // This pet searches right now, or found no way from here a short while ago and no puddle it could get to came or went since, or all lie behind doors
+        // shut for it. The puddles are listed only when there is a note, or for a stray nobody let in.
         static bool PplcPuddleRests(Sim s)
         {
-            bool good;
-            if (s == null || sPplcNotes.Count == 0 || s.LotCurrent == null || s.LotCurrent.IsWorldLot) return false;
-            string key = PplcPuddleKey(s);
-            return PplcKnown(key, s.LotCurrent, out good) && sPplcNotes[key].Count == PplcPuddles(s.LotCurrent).Count;
+            if (s == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot) return false;
+            bool wild = !sPplcOldWay && PplcWild(s);
+            if (!wild && sPplcNotes.Count == 0) return false;
+            if (PplcNoteOf(PplcBusyKey(s), s.LotCurrent) != null) return true;
+            PplcNote n = PplcNoteOf(PplcPuddleKey(s), s.LotCurrent);
+            if (!wild && n == null) return false;
+            List<Vector3> list = PplcPuddles(s.LotCurrent);
+            if (list.Count == 0) return false;
+            int open = PplcOpen(s, list, n == null ? null : n.Shut).Count;
+            return open == 0 || (n != null && n.All && n.Count == open);
         }
 
-        // Up to three puddles to try, nearest first; null = the game's own way, none and key null = the order ends here. off: only counts that the game's first one is not the nearest, or has no way.
-        static Vector3[] PplcPuddleChoice(Sim s, bool on, out string key, out int all)
+        // The puddles to try, nearest first; null = the game's own way, none and key null = the order ends here. open: with those a storey away. off: only counts that the game's first one is not the nearest, or has no way.
+        static List<Vector3> PplcPuddleChoice(Sim s, bool on, out string key, out List<Vector3> open)
         {
             key = null;
-            all = 0;
+            open = null;
             Lot lot = s.LotCurrent;
             if (lot == null || lot.IsWorldLot) return null;
             List<Vector3> list = PplcPuddles(lot);
             if (list.Count == 0) return null;
             Vector3 first = list[0];
-            all = list.Count;
-            if (on && PplcSmall(s))
-                for (int i = list.Count - 1; i >= 0; i--)
-                {
-                    LotLocation l = default(LotLocation);
-                    World.GetLotLocationAtFloor(list[i], ref l);
-                    if (l.mLevel != s.Level && Math.Abs(list[i].y - s.Position.y) > kPplcStorey) list.RemoveAt(i);
-                }
-            PplcNearestFirst(list, s.Position);
             if (!on)
             {
+                PplcNearestFirst(list, s.Position);
                 if (list[0] != first || !PplcWayToPuddle(s, first)) PatchCounters()[kPplcPuddle]++;
                 // that plan takes time: a pet that is gone by then must not reach the game's body, which reads its lot and queue
-                return s.HasBeenDestroyed || s.InteractionQueue == null || s.LotCurrent != lot ? new Vector3[0] : null;
+                return s.HasBeenDestroyed || s.InteractionQueue == null || s.LotCurrent != lot ? new List<Vector3>() : null;
             }
-            if (PplcPuddleRests(s)) { PatchCounters()[kPplcPuddle + 3]++; return new Vector3[0]; }   // the note keeps its end
+            if (PplcPuddleRests(s)) { PatchCounters()[kPplcPuddle + 3]++; return new List<Vector3>(); }   // the note keeps its end
             key = PplcPuddleKey(s);
-            Vector3[] r = new Vector3[Math.Min(kPplcPlans, list.Count)];
-            for (int i = 0; i < r.Length; i++) r[i] = list[i];
-            if (r.Length > 0 && r[0] != first) PatchCounters()[kPplcPuddle + 4]++;
-            return r;
+            PplcNote known = PplcNoteOf(key, lot);
+            int all = list.Count;
+            PplcOpen(s, list, known == null ? null : known.Shut);
+            if (list.Count < all) PatchCounters()[kPplcPuddle + 7]++;
+            open = new List<Vector3>(list);
+            if (PplcSmall(s))
+                for (int i = list.Count - 1; i >= 0; i--)
+                    if (PplcPlace(list[i]).mLevel != s.Level && Math.Abs(list[i].y - s.Position.y) > kPplcStorey) list.RemoveAt(i);
+            PplcNearestFirst(list, s.Position);
+            if (list.Count > 0 && list[0] != first) PatchCounters()[kPplcPuddle + 4]++;
+            return list;
         }
 
         static bool PplcPushPuddle(InteractionInstance order, Sim s, Vector3 at)
@@ -200,42 +246,91 @@ namespace Ts3Fixes
 
         // This order runs in a task of its own (ImmediateInteractionTask), not as the head of the queue: the pet still carries the reasons its last order ended
         // with, so only reasons that come while we plan count. The pet can leave, be taken away or get another order between two plans.
-        static bool PplcGoToPuddle(InteractionInstance order, Sim s, Vector3[] spots, string key, int all)
+        // The "busy" note holds off a second search of the same pet meanwhile; it runs out by itself, because a task that is killed never takes it back.
+        static bool PplcGoToPuddle(InteractionInstance order, Sim s, List<Vector3> spots, string key, List<Vector3> open)
         {
             Lot lot = s.LotCurrent;
             ExitReason had = s.ExitReason;
             InteractionInstance head = s.InteractionQueue.GetHeadInteraction(), now;
-            for (int i = 0; i < spots.Length; i++)
+            string busyKey = PplcBusyKey(s);
+            PplcNote before = PplcNoteOf(key, lot), busy = sPplcOldWay ? null : PplcNoteDown(busyKey, lot, false, kPplcShort);
+            int doors = lot.GetObjectCacheVersion<IPortalConnectionObject>();   // a door that changes while we plan ends what we learn
+            List<long> shut = new List<long>();
+            try
             {
-                if (PplcWayToPuddle(s, spots[i]))
+                int plans = 0, i = 0;
+                for (; i < spots.Count && plans < kPplcPlans; i++)
                 {
-                    PatchCounters()[kPplcPuddle + 1]++;
-                    return PplcPushPuddle(order, s, spots[i]);
+                    long room = PplcRoom(PplcPlace(spots[i]));
+                    if (shut.Contains(room)) continue;
+                    RoutePlanResultType got = PplcPuddlePlan(s, spots[i]);
+                    plans++;
+                    if (got == RoutePlanResultType.Succeeded)
+                    {
+                        PatchCounters()[kPplcPuddle + 1]++;
+                        if (shut.Count > 0 && s.LotCurrent == lot) PplcLearn(key, lot, doors, before, shut, open, false);
+                        else if (before != null && !sPplcOldWay) before.All = false;   // there is a way after all; the shut rooms of that note stay
+                        return PplcPushPuddle(order, s, spots[i]);
+                    }
+                    PatchCounters()[kPplcPuddle + 5]++;
+                    if (got == RoutePlanResultType.FailedBecauseDestinationPortalLocked && !sPplcOldWay) shut.Add(room);
+                    PplcTried(s);
+                    Simulator.Sleep(0u);   // not two plans in one tick
+                    if (s.HasBeenDestroyed || s.InteractionQueue == null || s.LotCurrent != lot || (s.ExitReason & ~had & ExitReason.CancelExternal) != ExitReason.None) return false;
+                    now = s.InteractionQueue.GetHeadInteraction();
+                    if (now == null || now == head) continue;
+                    // another order came: what was learned stays
+                    if (!sPplcOldWay && (shut.Count > 0 || !PplcLeft(spots, i, shut))) PplcLearn(key, lot, doors, before, shut, open, !PplcLeft(spots, i, shut));
+                    return false;
                 }
-                PatchCounters()[kPplcPuddle + 5]++;
-                Simulator.Sleep(0u);   // not two plans in one tick
-                if (s.HasBeenDestroyed || s.InteractionQueue == null || s.LotCurrent != lot || (s.ExitReason & ~had & ExitReason.CancelExternal) != ExitReason.None) return false;
-                now = s.InteractionQueue.GetHeadInteraction();
-                if (now != null && now != head) return false;
+                // three plans and still a puddle left: rest all the same, unless a shut room was found; then the next order goes on with the others
+                PplcLearn(key, lot, doors, before, shut, open, shut.Count == 0 || !PplcLeft(spots, i - 1, shut));
+                return false;
             }
-            if (key != null) PplcNoteDown(key, lot, false, kPplcShort, all);
+            finally
+            {
+                PplcNote mine;
+                if (busy != null && sPplcNotes.TryGetValue(busyKey, out mine) && mine == busy) sPplcNotes.Remove(busyKey);
+            }
+        }
+
+        // Is there a puddle after number i that is not in a room found shut?
+        static bool PplcLeft(List<Vector3> spots, int i, List<long> shut)
+        {
+            for (i++; i < spots.Count; i++) if (!shut.Contains(PplcRoom(PplcPlace(spots[i])))) return true;
             return false;
+        }
+
+        // all: no way to any puddle. Rooms known from an earlier note keep that note's end, so a room is asked again after 10 minutes at the latest.
+        static void PplcLearn(string key, Lot lot, int doors, PplcNote before, List<long> shut, List<Vector3> open, bool all)
+        {
+            int n = 0;
+            foreach (Vector3 v in open) if (shut.Count == 0 || !shut.Contains(PplcRoom(PplcPlace(v)))) n++;
+            PplcNote note = PplcNoteDown(key, lot, false, kPplcShort);
+            note.Doors = doors;
+            note.All = all;
+            note.Count = n;
+            if (before != null && before.Shut != null)
+            {
+                note.Until = Math.Min(note.Until, before.Until);
+                foreach (long room in before.Shut) if (!shut.Contains(room)) shut.Add(room);
+            }
+            if (shut.Count > 0) note.Shut = shut;
         }
 
         public class PplcPuddleHook
         {
             public bool PoolHook()
             {
-                Vector3[] spots = null;
+                List<Vector3> spots = null, open = null;
                 string key = null;
-                int all = 0;
                 Sim s = null;
-                try { s = PplcActor(this); if (s != null) spots = PplcPuddleChoice(s, ShortcutOn("petpuddle"), out key, out all); }
+                try { s = PplcActor(this); if (s != null) spots = PplcPuddleChoice(s, ShortcutOn("petpuddle"), out key, out open); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPplcPuddle + 2]++; spots = null; }
                 if (spots == null) return PoolOrig();
-                if (spots.Length == 0 && key == null) return false;   // the pet rests or is gone
-                return PplcGoToPuddle((InteractionInstance)(object)this, s, spots, key, all);
+                if (spots.Count == 0 && key == null) return false;   // the pet rests or is gone
+                return PplcGoToPuddle((InteractionInstance)(object)this, s, spots, key, open);
             }
             public bool PoolOrig() { return false; } // receives Sim+PetPuddleInteraction.Run's original body
         }

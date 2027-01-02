@@ -317365,6 +317365,548 @@
     }
   },
   {
+    "id": "petpuddle-rooms-force",
+    "bug": "our petpuddle planned three puddles behind the same locked door, twice at once, and never tried the one on the lawn (docs/12783)",
+    "fix": "ts3fixes PetPlaces.cs: petpuddle (default on, EA bug fix), docs/12783",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family whose home has a closed room with free floor for three puddles, one free place on the lawn farther off, and no puddle on the lot. Sunset Valley. Built 2027-01-02, not yet run in game. The doors of that room are locked for everybody and put back afterwards. The old arm runs the first version of the fix (a flag only the check sets), because the game itself never looks for a second puddle. SETUP when the home has no such room, with the reasons counted.",
+    "expect": "A cat outdoors, three puddles in a locked room, one farther off on the lawn. old: three plans without a way, the cat never goes to the lawn, two orders at once plan twice, a new puddle in the locked room starts it again, BROKEN. new: one plan, the cat goes to the lawn; two orders make one plan; a new puddle in that room none; another order in between, an older note or a killed search does not spoil it, FIXED. SETUP when the other order was not taken or the kill had no effect.",
+    "switches": [
+      "petpuddle"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpuddle": true
+        },
+        "mustMatch": "\"petpuddle\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "the fix is on in both arms; the first one runs its first version"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the cat of the family"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+            "args": [
+              "roomsold"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900,
+          "hollow": "\"roomsold\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "roomsold"
+          ]
+        },
+        "mustMatch": "first version: .*verdict: BROKEN",
+        "max": 1800,
+        "timeoutS": 60,
+        "note": "old arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+            "args": [
+              "roomsnew"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900,
+          "hollow": "\"roomsnew\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "roomsnew"
+          ]
+        },
+        "mustMatch": "now: .*verdict: FIXED",
+        "max": 1800,
+        "timeoutS": 60,
+        "note": "new arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "everything put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "no errors counted"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpuddle": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "first version: .*verdict: BROKEN": {
+        "match": [
+          "petpuddle roomsold (switch on): first version: 4 puddles, three in a locked room, one farther off on the lawn; one order: plans without a way 3, went to the lawn False; only the locked room, two orders at once: 4; a new puddle in that room, two orders: 6; a new one on the lawn: 3, went there False; another order between two plans True after 1, shut room noted False, the next search 3, went to the lawn False; an old note, went to the lawn True, held off by it afterwards True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petpuddle roomsold (switch on): first version: no room for it: 300 things indoors, 2 rooms, with three places 0, no place to stand 0, other answers; verdict: SETUP"
+        ]
+      },
+      "now: .*verdict: FIXED": {
+        "match": [
+          "petpuddle roomsnew (switch on): now: 4 puddles, three in a locked room, one farther off on the lawn; one order: plans without a way 1, went to the lawn True; only the locked room, two orders at once: 1; a new puddle in that room, two orders: 0; a new one on the lawn: 0, went there True; another order between two plans True after 1, shut room noted True, the next search 0, went to the lawn True; an old note, went to the lawn True, held off by it afterwards False; a busy note nobody takes back holds True, over after 11 minutes True; search killed True, held off right after True, free after 11 minutes True, went to the lawn True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petpuddle roomsnew (switch on): now: 4 puddles, three in a locked room, one farther off on the lawn; one order: plans without a way 3, went to the lawn False; verdict: BROKEN"
+        ]
+      },
+      "errors \\d+=0\\b": {
+        "match": [
+          "petpuddle result (switch on): would 125840=0, done 125841=3, errors 125842=0, rested 2"
+        ],
+        "noMatch": [
+          "petpuddle result (switch on): would 125840=0, done 125841=3, errors 125842=1, rested 2"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petpuddle clean (switch on): cleaned 1 test pets and 0 things, failed 0"
+        ],
+        "noMatch": [
+          "petpuddle clean (switch on): cleaned 1 test pets and 0 things, failed: pet NullReferenceException"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petpuddle make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petpuddle make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petpuddle-stray-force",
+    "bug": "our petpuddle made strays plan again and again for puddles inside a house that lets them through no door (docs/12783)",
+    "fix": "ts3fixes PetPlaces.cs: petpuddle (default on, EA bug fix), docs/12783",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family whose home has a closed room with free floor for three puddles, one free place on the lawn farther off, and no puddle on the lot. Sunset Valley. Built 2027-01-02, not yet run in game. The stray is made by the check, put into the pool of stray cats and taken away again; whether the home lot had let strays in is put back. Its orders run without the test before them, because the tuning may refuse a pet made by hand; then the line says offer not tested, and our own rule is judged alone. The old arm runs the first version of the fix. SETUP when the town has all its stray cats.",
+    "expect": "A stray cat nobody let in stands outdoors, three puddles indoors. old: two orders at once make six plans without a way, and with a puddle on the lawn it still plans the three indoors, BROKEN. new: no plan and no offer; with a puddle on the lawn it goes there at once; once it is let in, the puddles indoors count again, FIXED.",
+    "switches": [
+      "petpuddle"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpuddle": true
+        },
+        "mustMatch": "\"petpuddle\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "the fix is on in both arms; the first one runs its first version"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+            "args": [
+              "strayold"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900,
+          "hollow": "\"strayold\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "strayold"
+          ]
+        },
+        "mustMatch": "first version: .*verdict: BROKEN",
+        "max": 1800,
+        "timeoutS": 60,
+        "note": "old arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+            "args": [
+              "straynew"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900,
+          "hollow": "\"straynew\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "straynew"
+          ]
+        },
+        "mustMatch": "now: .*verdict: FIXED",
+        "max": 1800,
+        "timeoutS": 60,
+        "note": "new arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "everything put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "no errors counted"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPuddleCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpuddle": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "first version: .*verdict: BROKEN": {
+        "match": [
+          "petpuddle strayold (switch on): first version: a stray True, let in False; three puddles indoors, held off False, offered True, two orders at once: plans without a way 6; one more on the lawn: held off False, offered True, plans 3, went there False; let in True: held off False, chose a puddle True, plans without a way 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petpuddle strayold (switch on): first version: the town has all its stray cats; verdict: SETUP"
+        ]
+      },
+      "now: .*verdict: FIXED": {
+        "match": [
+          "petpuddle straynew (switch on): now: a stray True, let in False; three puddles indoors, held off True, offered False, two orders at once: plans without a way 0; one more on the lawn: held off False, offered True, plans 0, went there True; let in True: held off False, chose a puddle True, plans without a way 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petpuddle straynew (switch on): now: a stray True, let in False; three puddles indoors, held off False, offered False, two orders at once: plans without a way 6; one more on the lawn: held off False, offered False, offer not tested, plans 3, went there False; verdict: BROKEN"
+        ]
+      },
+      "errors \\d+=0\\b": {
+        "match": [
+          "petpuddle result (switch on): would 125840=0, done 125841=3, errors 125842=0, rested 2"
+        ],
+        "noMatch": [
+          "petpuddle result (switch on): would 125840=0, done 125841=3, errors 125842=1, rested 2"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petpuddle clean (switch on): cleaned 1 test pets and 0 things, failed 0"
+        ],
+        "noMatch": [
+          "petpuddle clean (switch on): cleaned 1 test pets and 0 things, failed: pet NullReferenceException"
+        ]
+      }
+    }
+  },
+  {
     "id": "petrug-force",
     "bug": "a cat wants to play on the middle of a rug under a table and gives up (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petrug (default on, EA bug fix), docs/12783",
