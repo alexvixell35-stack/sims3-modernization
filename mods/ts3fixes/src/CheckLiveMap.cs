@@ -605,6 +605,7 @@ namespace Ts3Fixes
                 case "littledoggreethh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "littledoggrowl": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "littledoggrowlhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
+                case "lonelywalk": return EpJoin(EpJoin(EpLive(typeof(SlfrAgainHook), 1), EpLive(typeof(SlfrEndHook), 0)), EpLive(typeof(SlfrWaitHook), 0));
                 case "lonerroom": return EpLive(typeof(LrHook), 1);
                 case "lookatcopy": return EpLive(typeof(B12LaHook), 1);
                 case "lostfriendorigin": return EpLive(typeof(LtuHook), 0);
@@ -725,6 +726,7 @@ namespace Ts3Fixes
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "newsstoryagent": return EpJoin(EpJoin(EpLive(typeof(CrbkLawHook), 3), EpLive(typeof(CrbkPressHook), 3)), EpLive(typeof(CrbkTopicHook), 1));
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
+                case "nolatefriend": return EpJoin(EpJoin(EpLive(typeof(SlfrAgainHook), 1), EpLive(typeof(SlfrEndHook), 0)), EpLive(typeof(SlfrWaitHook), 0));
                 case "notraittips": return EpLive(typeof(NttHook), 1);
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcageocculthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
@@ -881,6 +883,7 @@ namespace Ts3Fixes
                 case "putdownplace": return EpLive(typeof(PdHook), 1);
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
+                case "putdowntoddler": return EpJoin(EpJoin(EpLive(typeof(SlfrAgainHook), 1), EpLive(typeof(SlfrEndHook), 0)), EpLive(typeof(SlfrWaitHook), 0));
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "raidback": return EpJoin(EpLive(typeof(CrbkLawHook), 3), EpLive(typeof(CrbkPressHook), 3));
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
