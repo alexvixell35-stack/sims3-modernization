@@ -211,3 +211,13 @@ the shipped XML unless marked "code default".
 - §4: that the player's "bus on a snow day" was the next-morning stale flag.
 - §6: the allergy rate in play (the roll count is the self-check's model).
 - §7: that a second route call can pick an NPC the first one already sent (EA's tests do not exclude it); unchanged.
+
+## Run of 2 January 2027, multi-29n: together with the fixes it clashed with
+
+Sunset Valley, off and on.
+
+| A session asks for 6 Sims, build with #1706 and `audiencehuman` on | Off | On |
+|---|---|---|
+| Sims sent | 8 | 6 |
+
+Four of them were sick. `audiencehuman-force` of #1706 passed in the same game.
