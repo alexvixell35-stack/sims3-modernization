@@ -201,6 +201,7 @@ namespace Ts3Fixes
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "cleanupwasher": return EpLive(typeof(CuwHook), 0);
+                case "clientneeds": return EpJoin(EpLive(typeof(CmnClientHook), 0), EpLive(typeof(CmnFoodHook), 0));
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
@@ -628,6 +629,7 @@ namespace Ts3Fixes
                 case "ltwrecurse": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "ltwretest": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "ltwretesthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
+                case "lunacysleep": return EpJoin(EpLive(typeof(CmnClientHook), 0), EpLive(typeof(CmnFoodHook), 0));
                 case "lunacysocials": return EpLive(typeof(LunacyHook), 0);
                 case "magicideal": return EpLive(typeof(MgiHook), 0);
                 case "magnetroof": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(M4dBoltHook), 0), EpLive(typeof(M4dFightHook), 0)), EpLive(typeof(M4dMirrorHook), 0)), EpLive(typeof(M4dRoutineHook), 0)), EpLive(typeof(M4dSonicHook), 0)), EpLive(typeof(M4dSwagHook), 0, "sM4dSwagSoh", sM4dSwagSoh, null)), EpLive(typeof(M4dWolfHook), 0));
@@ -802,6 +804,7 @@ namespace Ts3Fixes
                 case "petbonushumanhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petdreamtimer": return EpLive(typeof(B12PdHook), 1, "sPdTimer", sPdTimer, typeof(float), "sPdTimer", sPdTimer, null, "sPdFreq", sPdFreq, typeof(float), "sPdFreq", sPdFreq, "static");
                 case "petfireplan": return EpLive(typeof(PetFirePlanHook), 1);
+                case "petfoodfree": return EpJoin(EpLive(typeof(CmnClientHook), 0), EpLive(typeof(CmnFoodHook), 0));
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
                 case "petidletrace": return EpLive(typeof(PtHook), 0);

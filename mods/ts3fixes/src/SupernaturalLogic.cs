@@ -96,6 +96,7 @@ namespace Ts3Fixes
             {
                 sLnAlarms.Remove(sim.ObjectId.Value);
                 if (!ShortcutOn("lunacysocials") || sim.HasBeenDestroyed || sim.BuffManager == null || !sim.BuffManager.HasElement(BuffNames.Lunacy) || sim.LotCurrent == null) return;
+                if (CmnLunacyRest(sim)) { LnSchedule(buff, sim); return; }  // lunacysleep (CalmNight.cs): asleep, or an order of the player
                 buff.mRandomSocialAlarm = AlarmHandle.kInvalidHandle;
                 sLnActor.SetValue(buff, sim);
                 buff.AddRandomSocial();       // EA's social for this Sim; it ends by arming EA's alarm on mActorSim
