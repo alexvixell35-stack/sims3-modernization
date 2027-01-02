@@ -104,6 +104,7 @@ namespace Ts3Fixes
                 case "boobytrapsnitchhh": return EpLive(typeof(BoobyTrapSnitchHook), 1, "sBtsOwner", sBtsOwner, null, "sBtsCast", sBtsCast, null);
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
                 case "botcopyrules": return EpJoin(EpLive(typeof(BcrPickHook), 1), EpLive(typeof(BcrSaunaHook), 1));
+                case "botnausea": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MdwAdoptHook), 1), EpLive(typeof(MdwButlerHook), 1)), EpLive(typeof(MdwDutyHook), 2)), EpLive(typeof(MdwExitHook), 0)), EpLive(typeof(MdwStrayHook), 1));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
@@ -658,6 +659,7 @@ namespace Ts3Fixes
                 case "mermaidhydrophobichh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FtrBotHook), 1), EpLive(typeof(FtrCursedHook), 1)), EpLive(typeof(FtrDeathHook), 1)), EpLive(typeof(FtrGhostHook), 1)), EpLive(typeof(FtrMaidHook), 0, "sFtrMaidRude", sFtrMaidRude, typeof(bool))), EpLive(typeof(FtrTrashHook), 1)), EpLive(typeof(FtrUnicornHook), 1)), EpLive(typeof(XmhHook), 1)), EpLive(typeof(XwgPoolHook), 0));
                 case "mermaidtimer": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "mermaidtimerhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
+                case "mermaidtraits": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MdwAdoptHook), 1), EpLive(typeof(MdwButlerHook), 1)), EpLive(typeof(MdwDutyHook), 2)), EpLive(typeof(MdwExitHook), 0)), EpLive(typeof(MdwMermaidHook), 1)), EpLive(typeof(MdwStrayHook), 1));
                 case "metricskillmissing": return EpLive(typeof(MetricSkillMissingHook), 3);
                 case "midlifetripmerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "midlifeuiending": return EpLive(typeof(BMuHook), 1, "sMuOwner", sMuOwner, null, "sMuLength", sMuLength, typeof(float), "sMuLength", sMuLength, "static", "sMcDate", sMcDate, null);
@@ -942,6 +944,8 @@ namespace Ts3Fixes
                 case "rhtrybaby": return EpLive(typeof(RtbHook), 1);
                 case "ridehomeveh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CprHorseHook), 0), EpLive(typeof(CprSchoolHook), 0)), EpLive(typeof(CprSkipHook), 0)), EpLive(typeof(CprTeenHook), 0, "sCprPickUp", sCprPickUp, null)), EpLive(typeof(CprWorkHook), 0));
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
+                case "robotbutler": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MdwAdoptHook), 1), EpLive(typeof(MdwButlerHook), 1)), EpLive(typeof(MdwDutyHook), 2)), EpLive(typeof(MdwExitHook), 0)), EpLive(typeof(MdwStrayHook), 1));
+                case "robotstylist": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MdwAdoptHook), 1), EpLive(typeof(MdwButlerHook), 1)), EpLive(typeof(MdwDutyHook), 2)), EpLive(typeof(MdwExitHook), 0)), EpLive(typeof(MdwStrayHook), 1));
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
@@ -1122,6 +1126,7 @@ namespace Ts3Fixes
                 case "stereoupgrade": return EpJoin(EpJoin(EpLive(typeof(BSuDanceHook), 1), EpLive(typeof(BSuSpeakerHook), 1)), EpLive(typeof(BSuUpHook), 1));
                 case "straycap": return EpLive(typeof(ScGateHook), 4);
                 case "strayleave": return EpLive(typeof(StrayLeaveHook), 1);
+                case "straytraits": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MdwAdoptHook), 1), EpLive(typeof(MdwButlerHook), 1)), EpLive(typeof(MdwDutyHook), 2)), EpLive(typeof(MdwExitHook), 0)), EpLive(typeof(MdwStrayHook), 1));
                 case "streetparkinglisten": return EpLive(typeof(SplDelHook), 1);
                 case "stuckcheckasync": return EpLive(typeof(StuckCheckBusyHook), 1);
                 case "stuckcheckbusy": return EpLive(typeof(StuckCheckBusyHook), 1);

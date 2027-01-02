@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12747",
+      "kind": "doc",
+      "from": 12747,
+      "to": 12747,
+      "by": "madewithout",
+      "what": "robotstylist, mermaidtraits, straytraits, robotbutler, botnausea",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124680",
+      "kind": "fixes",
+      "from": 124680,
+      "to": 124729,
+      "by": "madewithout",
+      "what": "robotstylist 124680-124682, mermaidtraits 124690-124692, straytraits 124700-124702, robotbutler 124710-124712, botnausea 124720-124722",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -547,6 +547,13 @@ LtwCountHook.FriendsHook,DnpFunctions,HaveNFriendsOrBetterCountFunction,LtwFix.c
 LtwCountHook.ChildrenHook,DnpFunctions,RaiseNChildrenFromBabyToYoungAdultCountFunction,LtwFix.cs,ChildrenOrig,?,not recomputed (no call graph here),LtwFix,"keep, stub remap (SavedStacks.cs)"
 LtwCareersHook.CareersHook,DnpFunctions,ReachLevel5In4CareersMajorDreamCheckFunction,LtwFix.cs,CareersOrig,?,not recomputed (no call graph here),---- 10. ltwcareerhighest,"keep, stub remap (SavedStacks.cs)"
 LtwRetestHook.RetestHook,DreamsAndPromisesManager,RetestVisibleNodes,LtwFix.cs,RetestOrig,?,not recomputed (no call graph here),LtwFix,"keep, stub remap (SavedStacks.cs)"
+MdwDutyHook.StartHook,Styling.StylistRole,StartRole,MadeWithout.cs,StartOrig,yes,Styling+StylistRole::StartRole > SkillManager::AddElement > .. 4 .. > StateMachineClient::RequestState,MadeWithout,"keep, stub remap (SavedStacks.cs)"
+MdwDutyHook.EndHook,Styling.StylistRole,EndRole,MadeWithout.cs,EndOrig,yes,Styling+StylistRole::EndRole > Role::EndRole > .. 5 .. > Simulator::Sleep,MadeWithout,"keep, stub remap (SavedStacks.cs)"
+MdwMermaidHook.NewHook,NPCMermaidManager,RefreshMermaidHousehold,MadeWithout.cs,NewOrig,yes,NPCMermaidManager::RefreshMermaidHousehold > Genetics::MakeSim > .. 2 .. > Simulator::Sleep,MadeWithout,"keep, stub remap (SavedStacks.cs)"
+MdwStrayHook.MakeHook,PetPoolPetCreator,CreatePet,MadeWithout.cs,MakeOrig,yes,PetPoolPetCreator::CreatePet > GeneticsPet::MakePet > .. 2 .. > Simulator::Sleep,MadeWithout,"keep, stub remap (SavedStacks.cs)"
+MdwAdoptHook.AdoptHook,PetAdoption,PetAdoptionEnd,MadeWithout.cs,AdoptOrig,yes,PetAdoption::PetAdoptionEnd > Sim::OnBecameSelectable > .. 4 .. > StateMachineClient::RequestState,The last moment before the stray joins the family. A pet that is taken in another way is left,"keep, stub remap (SavedStacks.cs)"
+MdwButlerHook.PropsHook,Butler,SetServiceNPCProperties,MadeWithout.cs,PropsOrig,no,no path to a yield in 1 overload(s),MadeWithout,keep
+MdwExitHook.OutHook,sMdwEnter,RouteOutOfHauntedHouse,MadeWithout.cs,OutOrig,?,not found in the index: sMdwEnter::RouteOutOfHauntedHouse,MadeWithout,"keep, stub remap (SavedStacks.cs)"
 MthConsignHook.ConsignHook,ConsignmentRegister,OnDailyAlarm,MathScan.cs,ConsignOrig,?,not recomputed (no call graph here),MathScan,"keep, stub remap (SavedStacks.cs)"
 MthConsignHook.PotionHook,PotionShopConsignmentRegister,OnDailyAlarm,MathScan.cs,PotionOrig,?,not recomputed (no call graph here),MathScan,"keep, stub remap (SavedStacks.cs)"
 MthConsignHook.BotHook,BotShopRegister,OnDailyAlarm,MathScan.cs,BotOrig,?,not recomputed (no call graph here),MathScan,"keep, stub remap (SavedStacks.cs)"
