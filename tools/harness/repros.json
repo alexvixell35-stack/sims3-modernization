@@ -330015,11 +330015,31 @@
     "bug": "an unseen horse gallops for hours, because the gallop waits for a need that stands still (docs/12800)",
     "fix": "ts3fixes NeedClockChecks.cs: needclock (default on), docs/12800",
     "save": "any world with pets",
-    "note": "A town with two unseen houses far apart and open land between the lots. A test horse on an unseen field, exercise 25, gets the game's own gallop. Before the order the check asks the game's own search for a way three times; a field that fails is skipped (40 looked at, 8 gallops at most). The game also ends a gallop when it finds no way on or the horse is hungry, thirsty or tired; such a try is listed with exit reason, need and moodlets, and the next field is taken. Source NeedClock.cs. First game run 2 January 2027 (multi-29i), off arm: SETUP, the gallop at a house was over after 1 sim-minute with the need unchanged; the check had not noted why. On arm never run. Fix and check repaired after it, not yet run again.",
+    "note": "A town with two unseen houses far apart and open land between the lots. A test horse on an unseen field, exercise 25, gets the game's own gallop. Before the order the check asks the game's own search for a way three times; a field that fails is skipped (40 looked at, 8 gallops at most). The game also ends a gallop when it finds no way on or the horse is hungry, thirsty or tired; such a try is listed with exit reason, need and moodlets, and the next field is taken. Source NeedClock.cs. First game run 2 January 2027 (multi-29i), off arm: SETUP, the gallop at a house was over after 1 sim-minute with the need unchanged; the check had not noted why. On arm not run. Fix and check repaired after it. Second game run 2 January 2027 (multi-29m): did not start, neither arm. repro.ts refused the entry because the sample answers (regexCases) stood on two steps and not on the entry; moved. Still not proven in game.",
     "expect": "off: she still gallops after 75 sim-minutes, with at least 120 m behind her and 20 m of them in the last 15 minutes, BROKEN. on: the fix ends the gallop after about 36 sim-minutes and the need is full, FIXED. SETUP: on no field a gallop lasted or ended with a full need, or the camera stays on the land between the lots.",
     "switches": [
       "needclock"
     ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, would end 38; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, seen False, over True after 1 sim-min, exercise -50; verdict: SETUP",
+          "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 0; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over True after 37 sim-min and 300 m (0 m in the last 15), exit StageComplete, exercise 100, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 1; tries before it 0; fields 40, looked at 1, skipped 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 0; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN",
+          "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, seen False, over True after 1 sim-min, exercise -50; verdict: SETUP"
+        ]
+      }
+    },
     "steps": [
       {
         "cmd": "make_household",
@@ -330150,17 +330170,6 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "regexCases": {
-          "\\(switch off\\).*verdict: BROKEN": {
-            "match": [
-              "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, would end 38; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN"
-            ],
-            "noMatch": [
-              "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, seen False, over True after 1 sim-min, exercise -50; verdict: SETUP",
-              "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 0; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN"
-            ]
-          }
-        },
         "max": 4000,
         "timeoutS": 60,
         "note": "off arm"
@@ -330320,17 +330329,6 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "regexCases": {
-          "\\(switch on\\).*verdict: FIXED": {
-            "match": [
-              "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over True after 37 sim-min and 300 m (0 m in the last 15), exit StageComplete, exercise 100, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 1; tries before it 0; fields 40, looked at 1, skipped 0; verdict: FIXED"
-            ],
-            "noMatch": [
-              "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 0; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN",
-              "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, seen False, over True after 1 sim-min, exercise -50; verdict: SETUP"
-            ]
-          }
-        },
         "max": 4000,
         "timeoutS": 60,
         "note": "on arm"
@@ -330395,6 +330393,27 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "needclock": true
+        },
+        "note": "default on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedClockCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 300,
+        "waitS": 10,
+        "note": "after a stop: takes the test Sims out of the town; a step still at work does it at its end"
       }
     ]
   },
@@ -330761,6 +330780,27 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petlonghomeall": true
+        },
+        "note": "default on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 300,
+        "waitS": 10,
+        "note": "after a stop: takes the test Sims out of the town; a step still at work does it at its end"
       }
     ]
   },
