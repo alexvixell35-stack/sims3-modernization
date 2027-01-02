@@ -330011,6 +330011,264 @@
     "cleanup": []
   },
   {
+    "id": "halfendings-force",
+    "bug": "three endings stop half way: possessed objects stay possessed after a reset of the ghost hunter, guests react without end to a wedding that is over, a teen with the Study Club first gets no trophies (docs/2322)",
+    "fix": "ts3fixes HalfEndings.cs: ghostjobreset, weddingreactend, studyclubtrophy (default on), docs/2322",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "ghostjobreset",
+      "weddingreactend",
+      "studyclubtrophy"
+    ],
+    "expect": "off: 'verdict: BROKEN' three times. on: 'verdict: FIXED' three times.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjobreset": false,
+          "weddingreactend": false,
+          "studyclubtrophy": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "ghost",
+          "op": "setup"
+        },
+        "max": 700,
+        "waitS": 4,
+        "note": "an object is possessed"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "ghost",
+          "op": "reset"
+        },
+        "max": 700,
+        "waitS": 12,
+        "note": "the hunter is reset"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "ghost",
+          "op": "read"
+        },
+        "max": 700,
+        "waitS": 2,
+        "note": "the object is freed",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "wedding",
+          "op": "setup"
+        },
+        "max": 700,
+        "waitS": 3,
+        "note": "a guest gathers round",
+        "until": {
+          "cmd": "halfending_force",
+          "args": {
+            "case": "wedding",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "wedding",
+          "op": "end"
+        },
+        "max": 700,
+        "waitS": 40,
+        "note": "the wedding is cancelled and over before the guest reacts"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "wedding",
+          "op": "read"
+        },
+        "max": 700,
+        "waitS": 2,
+        "note": "what the guest does",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostjobreset": true,
+          "weddingreactend": true,
+          "studyclubtrophy": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "ghost",
+          "op": "setup"
+        },
+        "max": 700,
+        "waitS": 4,
+        "note": "an object is possessed"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "ghost",
+          "op": "reset"
+        },
+        "max": 700,
+        "waitS": 12,
+        "note": "the hunter is reset"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "ghost",
+          "op": "read"
+        },
+        "max": 700,
+        "waitS": 2,
+        "note": "the object is freed",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "wedding",
+          "op": "setup"
+        },
+        "max": 700,
+        "waitS": 3,
+        "note": "a guest gathers round",
+        "until": {
+          "cmd": "halfending_force",
+          "args": {
+            "case": "wedding",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "wedding",
+          "op": "end"
+        },
+        "max": 700,
+        "waitS": 40,
+        "note": "the wedding is cancelled and over before the guest reacts"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "wedding",
+          "op": "read"
+        },
+        "max": 700,
+        "waitS": 2,
+        "note": "what the guest does",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "club",
+          "op": "setup"
+        },
+        "max": 700,
+        "waitS": 12,
+        "note": "a teen joins the household",
+        "until": {
+          "cmd": "halfending_force",
+          "args": {
+            "case": "club",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studyclubtrophy": false
+        },
+        "waitS": 1,
+        "note": "the trophy switch off"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "club",
+          "op": "read"
+        },
+        "max": 700,
+        "waitS": 2,
+        "note": "a teen with Study Club and Music Club grows up",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studyclubtrophy": true
+        },
+        "waitS": 1,
+        "note": "the trophy switch on"
+      },
+      {
+        "cmd": "halfending_force",
+        "args": {
+          "case": "club",
+          "op": "read"
+        },
+        "max": 700,
+        "waitS": 2,
+        "note": "a teen with Study Club and Music Club grows up",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
