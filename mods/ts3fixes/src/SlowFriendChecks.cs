@@ -20,18 +20,18 @@ namespace Ts3Fixes
 {
     // Harness checks of SlowFriend.cs (docs/12768): "make" makes test Sims on the street near a lot of another family, "force" gives the real order, "look" is asked
     // again and again until it has a verdict, "clean" takes everything away. The trips, walks and ends are the game's own. Two stand-ins: the hour of waiting is not
-    // waited for (the trip is ended, or its time of the last event set back), and the leader of the first check is put on the goal lot. No clock, no setting is touched.
+    // waited for (the trip is ended by the call the alarm makes), and the leader of the first check is put on the goal lot. No clock, no setting is touched.
+    // "fail" stands for "force" in nolatefriend: the first try ends because the leader's own way fails, not because the hour is over.
+    // "makepair" and "pair" stand for "make" and "force" in nolatefriend: the slow companion carries a toddler who is a companion too.
     public static partial class Fixes
     {
         delegate string SlfrStep(string what);
-
-        static readonly FieldInfo sSlfrStamp = typeof(GoHereWithSituation).GetField("mTimeoutTimestamp", kInstAll);
 
         static readonly List<SimDescription> sSlfrMade = new List<SimDescription>();
         static readonly List<Lot> sSlfrLots = new List<Lot>();
         static Household sSlfrFamily;
         static string sSlfrSaid = "", sSlfrAsked = "", sSlfrNote = "", sSlfrErr = "";
-        static bool sSlfrBusy;
+        static bool sSlfrBusy, sSlfrOwnWay, sSlfrPair, sSlfrSeen, sSlfrTot;  // the last two: what the watching task saw
         static int sSlfrStage, sSlfrCar;
         static Lot sSlfrGoal;
         static Vector3 sSlfrNearSpot, sSlfrFarSpot, sSlfrSpot = Vector3.Invalid;  // the last: where the visit's first try leads
@@ -46,7 +46,7 @@ namespace Ts3Fixes
             string head = sw + " " + what + " (switch " + (on ? "on" : "off") + "): ", key = sw + what + on;
             if (sSlfrBusy) return head + "running";
             if (what != "result" && what != "clean" && sSlfrSaid.Length > 0 && sSlfrAsked == key) return head + sSlfrSaid;  // asked again: the same answer
-            if (what == "make" || what == "force")
+            if (SlfrMakes(what) || SlfrForces(what))
             {
                 sSlfrBusy = true;
                 Simulator.AddObject(new LoopTask(delegate
@@ -59,6 +59,10 @@ namespace Ts3Fixes
             return SlfrRun(head, key, what, slot, step);
         }
 
+        static bool SlfrMakes(string what) { return what == "make" || what == "makepair"; }
+
+        static bool SlfrForces(string what) { return what == "force" || what == "fail" || what == "pair"; }
+
         static string SlfrRun(string head, string key, string what, int slot, SlfrStep step)
         {
             string line = head;
@@ -67,11 +71,11 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
                 else if (what == "clean") line += SlfrClean();
-                else if (what != "make" && what != "force" && what != "look") return line + "make, force, look, result or clean";
+                else if (!SlfrMakes(what) && !SlfrForces(what) && what != "look") return line + "make, makepair, force, fail, pair, look, result or clean";
                 else
                 {
-                    if (what == "make") SlfrClean();
-                    if (what == "force") for (int i = 0; i < 10; i++) c[slot + i] = 0;
+                    if (SlfrMakes(what)) SlfrClean();
+                    if (SlfrForces(what)) for (int i = 0; i < 10; i++) c[slot + i] = 0;
                     string r = step(what);
                     if (r.IndexOf("verdict: WAIT", StringComparison.Ordinal) >= 0) return line + r;
                     sSlfrSaid = r; sSlfrAsked = key;
@@ -107,9 +111,9 @@ namespace Ts3Fixes
                 catch (Exception e) { bad += " " + sSlfrMade[i].FirstName + " " + e.GetType().Name; }
             sSlfrMade.Clear(); sSlfrLots.Clear();
             sSlfrFamily = null; sSlfrSaid = ""; sSlfrAsked = ""; sSlfrNote = ""; sSlfrErr = "";
-            sSlfrStage = 0; sSlfrCar = 0; sSlfrGoal = null; sSlfrTrip = null; sSlfrOrders[0] = sSlfrOrders[1] = null;
+            sSlfrStage = 0; sSlfrCar = 0; sSlfrOwnWay = sSlfrPair = sSlfrSeen = sSlfrTot = false; sSlfrGoal = null; sSlfrTrip = null; sSlfrOrders[0] = sSlfrOrders[1] = null;
             sSlfrSpot = Vector3.Invalid;
-            sSlfrFreed.Clear(); sSlfrPutDown.Clear(); sSlfrWent.Clear();
+            sSlfrFreed.Clear(); sSlfrPutDown.Clear(); sSlfrWent.Clear(); sSlfrCalled.Clear();
             return "cleaned " + n + " test Sims" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
         }
 
@@ -202,7 +206,7 @@ namespace Ts3Fixes
             {
                 if (!SlfrVisitable(s, sSlfrLots[i])) continue;
                 tried++;
-                if (!SlfrStreet(s, sSlfrLots[i], 20f, 45f, out sSlfrNearSpot, out sSlfrNearWay) || !SlfrStreet(s, sSlfrLots[i], 90f, 140f, out sSlfrFarSpot, out sSlfrFarWay)) continue;
+                if (!SlfrStreet(s, sSlfrLots[i], 20f, 45f, out sSlfrNearSpot, out sSlfrNearWay) || !SlfrStreet(s, sSlfrLots[i], 85f, 108f, out sSlfrFarSpot, out sSlfrFarWay)) continue;
                 sSlfrGoal = sSlfrLots[i];
                 return true;
             }
@@ -210,22 +214,50 @@ namespace Ts3Fixes
             return false;
         }
 
-        static string SlfrMake(int people, bool toddler)
+        // carrier: which of them holds a toddler, or -1.
+        static string SlfrMake(int people, int carrier)
         {
             Vector3 at = Household.ActiveHousehold != null && Household.ActiveHousehold.LotHome != null ? Household.ActiveHousehold.LotHome.EntryPoint() : Vector3.OutOfWorld;
             string[] names = { "Lea", "Fay", "Una", "Ida" };
             for (int i = 0; i < people; i++) if (SlfrBorn(names[i], CASAgeGenderFlags.YoungAdult, at) == null) return "no test Sim; ready False";
             if (!SlfrPlace(SlfrSim(0))) return "no home with a street near and far, " + sSlfrNote + "; ready False";
             bool held = true;
-            if (toddler)
+            if (carrier >= 0)
             {
                 Sim t = SlfrBorn("Tot", CASAgeGenderFlags.Toddler, sSlfrNearSpot);
                 if (t == null) return "no toddler; ready False";
-                SlfrSim(1).SetPosition(sSlfrNearSpot);
-                ChildUtils.CarryChild(SlfrSim(1), t, true);
-                held = t.Posture.Container == SlfrSim(1);
+                SlfrPut(SlfrSim(carrier), sSlfrNearSpot);
+                held = SlfrCarry(SlfrSim(carrier), t);
             }
-            return "walk to the lot " + (int)sSlfrNearWay + " m and " + (int)sSlfrFarWay + " m" + (toddler ? ", toddler in the arms " + held : "") + "; ready " + held;
+            return "walk to the lot " + (int)sSlfrNearWay + " m and " + (int)sSlfrFarWay + " m" + (carrier >= 0 ? ", toddler in the arms " + held : "") + "; ready " + held;
+        }
+
+        // EA lets only a Sim's own task start her idles, so the toddler is taken up by an order of hers.
+        [DoesntRequireTuning]
+        public class SlfrLift : Interaction<Sim, Sim>
+        {
+            public static readonly InteractionDefinition Singleton = new Definition();
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, SlfrLift>
+            {
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
+            }
+            protected override bool Run()
+            {
+                if (!SlfrHolds(Actor, Target)) ChildUtils.CarryChild(Actor, Target, true);
+                return true;
+            }
+        }
+
+        static bool SlfrHolds(Sim who, Sim child) { return child.Posture != null && child.Posture.Container == who; }
+
+        // Runs in the check's own task, which may wait.
+        static bool SlfrCarry(Sim who, Sim child)
+        {
+            if (SlfrHolds(who, child)) return true;
+            who.InteractionQueue.Add(SlfrLift.Singleton.CreateInstance(child, who, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+            for (int i = 0; i < 60 && !SlfrHolds(who, child); i++) Simulator.Sleep(10);
+            return SlfrHolds(who, child);
         }
 
         static void SlfrPut(Sim s, Vector3 near)
@@ -270,7 +302,7 @@ namespace Ts3Fixes
 
         static string SlfrLonelyStep(string what)
         {
-            if (what == "make") return SlfrMake(4, false);
+            if (what == "make") return SlfrMake(4, -1);
             Sim a = SlfrSim(0), b = SlfrSim(1), d = SlfrSim(2), e = SlfrSim(3);
             if (SlfrGone(a) || SlfrGone(b) || SlfrGone(d) || SlfrGone(e) || sSlfrGoal == null) return "no test Sims; verdict: SETUP";
             if (what == "force")
@@ -286,20 +318,25 @@ namespace Ts3Fixes
             {
                 if (SlfrTripOf(b) == null || SlfrTripOf(e) == null || !SlfrWalks(b) || !SlfrWalks(e))
                     return SlfrMinutes() < 25f ? SlfrLater("companions not both on foot yet") : "companions not on foot after 25 minutes: " + SlfrState(b) + " / " + SlfrState(e) + ", seen in a car " + sSlfrCar + "; verdict: SETUP";
+                sSlfrSpot = SlfrTripOf(b).RouteToFollow.GetDestPoint();
                 sSlfrOrders[0] = SlfrMeetUp(b); sSlfrOrders[1] = SlfrMeetUp(e);
                 SlfrStageTo(2);
                 Simulator.AddObject(new LoopTask(SlfrEndTrips));
                 return SlfrLater("both walk, trips being ended");
             }
             if (sSlfrStage == 2) return sSlfrErr.Length > 0 ? sSlfrErr + "; verdict: SETUP" : SlfrLater("trips being ended");
-            bool alone = SlfrRuns(b, sSlfrOrders[0]), met = SlfrRuns(e, sSlfrOrders[1]), there = d.LotCurrent == sSlfrGoal;
+            // The second companion may arrive meanwhile: what counts is that she walked on after the fix had looked at her, and that it never stopped her.
+            bool alone = SlfrRuns(b, sSlfrOrders[0]), met = sSlfrSeen && !SlfrHelped(sSlfrFreed, 3), there = d.LotCurrent == sSlfrGoal, came = SlfrAt(e, sSlfrGoal, Vector3.Invalid);
             bool gone = a.LotCurrent != sSlfrGoal && !SlfrFollows(b) && !SlfrFollows(e);
-            // Nine: two or three until the order is taken back, and after its walk the order itself waits up to three more.
-            if (SlfrMinutes() < 9f || alone && !b.IsRouting && SlfrMinutes() < 15f) return SlfrLater("trips over");
-            string say = "trips over, leader not at the goal " + gone + ": companion still walking there " + (alone && b.IsRouting) + "; leader at the goal " + there + ": companion still on the way " + met;
+            bool freed = SlfrHelped(sSlfrFreed, 1), selfThere = !freed && SlfrAt(b, sSlfrGoal, sSlfrSpot);
+            // Five: the fix looks two to three minutes after the end, and she walks on for some eighteen or more. Once taken back, or after its walk, the order needs a little longer to end.
+            if (SlfrMinutes() < 5f || alone && !selfThere && (freed || !b.IsRouting) && SlfrMinutes() < 15f) return SlfrLater("trips over");
+            string say = "trips over, leader not at the goal " + gone + ": companion still walking there " + (alone && b.IsRouting) + "; leader at the goal " + there + ": companion walked on " + met + (came ? " and has arrived" : "");
+            if (selfThere && (!alone || !b.IsRouting)) return say + ", the left companion has arrived by herself, too late to tell; verdict: SETUP";
+            if (came && !sSlfrSeen && !SlfrHelped(sSlfrFreed, 3)) return say + ", too early to tell; verdict: SETUP";
             if (!gone || !there || !met) return say + " (" + SlfrState(a) + " / " + SlfrState(b) + " / " + SlfrState(e) + "); verdict: WRONG";
             if (alone) return say + "; verdict: " + (b.IsRouting ? "BROKEN" : "WRONG");
-            return say + "; verdict: " + (SlfrHelped(sSlfrFreed, 1) ? "FIXED" : "NOBUG");
+            return say + "; verdict: " + (freed ? "FIXED" : "NOBUG");
         }
 
         // As EA's alarm does it after an hour without news. Then one leader gives up where she stands, the other is at the goal.
@@ -316,23 +353,31 @@ namespace Ts3Fixes
                 SlfrPut(d, sSlfrGoal.EntryPoint());
                 if (d.LotCurrent != sSlfrGoal) SlfrPut(d, sSlfrGoal.GetCenterPosition());
                 SlfrStageTo(3);
+                // The fix looks two to three minutes after the end.
+                while (sSlfrStage == 3 && !sSlfrSeen && SlfrMinutes() < 9f) { Simulator.Sleep(10); SlfrSeeWalk(SlfrSim(3)); }
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { sSlfrErr = "ending failed: " + ex.GetType().Name + " " + ex.Message; }
+        }
+
+        static void SlfrSeeWalk(Sim e)
+        {
+            if (sSlfrStage == 3 && SlfrMinutes() > 3.5f && SlfrRuns(e, sSlfrOrders[1]) && e.IsRouting) sSlfrSeen = true;
         }
 
         // ---- putdowntoddler ----
 
         static string SlfrPutStep(string what)
         {
-            if (what == "make") return SlfrMake(2, true);
+            if (what == "make") return SlfrMake(2, 1);
             Sim a = SlfrSim(0), b = SlfrSim(1), t = SlfrSim(2);
             if (SlfrGone(a) || SlfrGone(b) || SlfrGone(t) || sSlfrGoal == null) return "no test Sims; verdict: SETUP";
             if (what == "force")
             {
                 SlfrPut(a, sSlfrNearSpot);
                 Route r = SlfrWay(a, sSlfrGoal);
-                if (r == null || t.Posture.Container != b) return "way found " + (r != null) + ", toddler in the arms " + (t.Posture.Container == b) + "; verdict: SETUP";
+                bool inArms = SlfrCarry(b, t);
+                if (r == null || !inArms) return "way found " + (r != null) + ", toddler in the arms " + inArms + "; verdict: SETUP";
                 bool taken = SlfrLead(a, b, r) != null;
                 SlfrStageTo(1);
                 return "orders taken " + taken;
@@ -390,50 +435,83 @@ namespace Ts3Fixes
 
         static string SlfrLateStep(string what)
         {
-            if (what == "make") return SlfrMake(3, false);
+            if (what == "make") return SlfrMake(3, -1);
+            if (what == "makepair") return SlfrMake(3, 2);
             Sim a = SlfrSim(0), b = SlfrSim(1), c = SlfrSim(2);
-            if (SlfrGone(a) || SlfrGone(b) || SlfrGone(c) || sSlfrGoal == null || sSlfrStamp == null) return "no test Sims; verdict: SETUP";
-            if (what == "force")
+            if (SlfrGone(a) || SlfrGone(b) || SlfrGone(c) || sSlfrGoal == null) return "no test Sims; verdict: SETUP";
+            if (SlfrForces(what))
             {
+                sSlfrOwnWay = what == "fail"; sSlfrPair = what == "pair";
                 SlfrPut(a, sSlfrNearSpot); SlfrPut(b, sSlfrNearSpot); SlfrPut(c, sSlfrFarSpot);
+                if (sSlfrPair && (SlfrGone(SlfrSim(3)) || !SlfrCarry(c, SlfrSim(3)))) return "toddler in the arms of the slow one False; verdict: SETUP";
                 VisitLot.Definition kind = new VisitLot.Definition();
                 kind.mShouldTestTimeOfLastVisit = false;
                 kind.mSimFinderActorID = a.SimDescription.SimDescriptionId;  // else nobody may visit at night
                 InteractionInstance visit = kind.CreateInstance(sSlfrGoal, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                visit.SelectedObjects = new List<object>(new object[] { b, c });
+                visit.SelectedObjects = new List<object>(sSlfrPair ? new object[] { b, c, SlfrSim(3) } : new object[] { b, c });
                 bool taken = a.InteractionQueue.Add(visit);
                 sSlfrOrders[0] = visit;
                 SlfrStageTo(1);
+                Simulator.AddObject(new LoopTask(SlfrEndFirst));
                 return "orders taken " + taken;
             }
-            GoHereWithSituation trip = SlfrTripOf(c);
             if (sSlfrStage == 1)
-            {
-                if (trip != null && trip.RouteToFollow != null) sSlfrSpot = trip.RouteToFollow.GetDestPoint();
-                bool there = SlfrThere(a) && SlfrThere(b) && !a.IsRouting && !b.IsRouting, away = !SlfrThere(c);
-                if (trip == null || !trip.Followers.Contains(b) || !there || !away || !SlfrWalks(c))
-                    return SlfrMinutes() < 60f && away ? SlfrLater("on the way") : "not two there and one on foot after " + (int)SlfrMinutes() + " minutes: " + SlfrState(a) + " / " + SlfrState(b) + " / " + SlfrState(c) + ", seen in a car " + sSlfrCar + "; verdict: SETUP";
-                sSlfrTrip = trip;
-                SlfrStageTo(2);
-            }
-            if (sSlfrStage == 2)
-            {
-                if (sSlfrTrip.IsRunning)
-                {
-                    if (SlfrMinutes() > 20f) return "the first try does not end; verdict: SETUP";
-                    sSlfrStamp.SetValue(sSlfrTrip, new DateAndTime(SimClock.CurrentTime().Ticks - SimClock.ConvertToTicks(200f, TimeUnit.Minutes)));  // EA's alarm looks every 5 minutes
-                    return SlfrLater("two are there, one on foot, hour over");
-                }
-                if (SlfrThere(c)) return "the slow one has come too early; verdict: SETUP";
-                SlfrStageTo(3);
-                return SlfrLater("first try failed");
-            }
+                return sSlfrErr.Length == 0 && SlfrMinutes() < 60f && !SlfrThere(c) ? SlfrLater("on the way")
+                    : "not two there and one on foot after " + (int)SlfrMinutes() + " minutes: " + SlfrState(a) + " / " + SlfrState(b) + " / " + SlfrState(c) + ", seen in a car " + sSlfrCar + " " + sSlfrErr + "; verdict: SETUP";
+            if (sSlfrStage == 2) return sSlfrErr.Length > 0 ? sSlfrErr + "; verdict: SETUP" : SlfrLater("first try ending");
             if (SlfrMinutes() < 4f) return SlfrLater("second try");
-            bool again = trip != null && trip != sSlfrTrip && trip.IsRunning && trip.Followers.Contains(c), on = SlfrComes(c), held = SlfrFollows(b);
-            if (!again && (held || a.LotCurrent != sSlfrGoal) && SlfrMinutes() < 15f) return SlfrLater("second try");
-            string say = "first try over with the slow one away, she still comes " + on + ": everybody waits again " + again + ", visit goes on " + (!held && a.LotCurrent == sSlfrGoal);
-            if (held != again || a.LotCurrent != sSlfrGoal) return say + " (" + SlfrState(a) + " / " + SlfrState(b) + " / " + SlfrState(c) + "); verdict: WRONG";
+            bool again = sSlfrSeen || sSlfrTot, on = SlfrComes(c), held = SlfrFollows(b), here = a.LotCurrent == sSlfrGoal;
+            if (!again && (held || !here) && SlfrMinutes() < 15f) return SlfrLater("second try");
+            if (sSlfrOwnWay)
+            {
+                // Her order was being cancelled when the second try began: the fix must not take her for one who walks on.
+                bool ending = SlfrHelped(sSlfrCalled, 0), dropped = SlfrHelped(sSlfrWent, 0);
+                string own = "leader's own way failed with the slow one on foot: her walk was ending when the second try began " + ending + ", left out " + dropped + ", called again " + again;
+                return own + "; verdict: " + (dropped ? "BROKEN" : !again ? "WRONG" : !ending ? "SETUP" : ShortcutOn("nolatefriend") ? "FIXED" : "NOBUG");
+            }
+            string say = (sSlfrPair ? "slow one with a toddler in her arms, called again: she " + sSlfrSeen + ", toddler " + sSlfrTot + "; " : "") + "first try over with the slow one away, she still comes " + on + ": everybody waits again " + again + ", visit goes on " + (!held && here);
+            if (!again && (held || !here)) return say + " (" + SlfrState(a) + " / " + SlfrState(b) + " / " + SlfrState(c) + "); verdict: WRONG";
             return say + "; verdict: " + (again ? "BROKEN" : SlfrHelped(sSlfrWent, 0) ? on ? "FIXED" : "WRONG" : "NOBUG");
+        }
+
+        // Two there, and the slow one still on foot.
+        static bool SlfrTwoThere(Sim a, Sim b, Sim c)
+        {
+            GoHereWithSituation trip = SlfrTripOf(c);
+            if (trip == null || SlfrGone(a) || SlfrGone(b)) return false;
+            if (trip.RouteToFollow != null) sSlfrSpot = trip.RouteToFollow.GetDestPoint();
+            if (!trip.Followers.Contains(b) || !SlfrThere(a) || !SlfrThere(b) || a.IsRouting || b.IsRouting || SlfrThere(c) || !SlfrWalks(c)) return false;
+            if (sSlfrPair && (!SlfrHolds(c, SlfrSim(3)) || !trip.Followers.Contains(SlfrSim(3)))) return false;
+            sSlfrTrip = trip;
+            return true;
+        }
+
+        // Ends the first try as soon as two are there, before the slow one can come, then watches for a second one that waits for her: that may be over again
+        // before the next question.
+        static void SlfrEndFirst()
+        {
+            try
+            {
+                while (sSlfrStage == 1 && !SlfrTwoThere(SlfrSim(0), SlfrSim(1), SlfrSim(2))) Simulator.Sleep(10);
+                if (sSlfrStage != 1) return;  // cleaned
+                SlfrStageTo(2);
+                // A way that failed: EA's leader order ends the trip on this exit reason, and the visit takes it back before its second try.
+                if (sSlfrOwnWay) SlfrSim(0).AddExitReason(ExitReason.RouteFailed);
+                else sSlfrTrip.Exit();  // as EA's alarm does it after an hour without news
+                SlfrStageTo(3);
+                while (sSlfrStage == 3 && !sSlfrSeen && SlfrMinutes() < 15f) { Simulator.Sleep(1); SlfrSeeAgain(SlfrSim(1), SlfrSim(2)); }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { sSlfrErr = "ending failed: " + ex.GetType().Name + " " + ex.Message; }
+        }
+
+        static void SlfrSeeAgain(Sim b, Sim c)
+        {
+            GoHereWithSituation now = SlfrTripOf(c);
+            if (now != null && now != sSlfrTrip && now.IsRunning && now.Followers.Contains(b) && now.Followers.Contains(c)) sSlfrSeen = true;
+            if (!sSlfrPair) return;
+            now = SlfrTripOf(SlfrSim(3));
+            if (now != null && now != sSlfrTrip && now.IsRunning) sSlfrTot = true;
         }
 
         public static object LonelyWalkCheck(string what) { return SlfrCheck("lonelywalk", what, kSlfrLonely, SlfrLonelyStep); }

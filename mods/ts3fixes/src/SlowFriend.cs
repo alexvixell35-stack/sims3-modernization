@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.ActorSystems.Children;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -55,7 +57,7 @@ namespace Ts3Fixes
         static AlarmManager sSlfrBy;   // who gave that handle out; every world has its own
         static bool sSlfrLeaving;      // from the order to leave a world until the next one loads
         // Which of the harness check's own Sims the three switches helped; empty in play.
-        static readonly List<ulong> sSlfrFreed = new List<ulong>(), sSlfrPutDown = new List<ulong>(), sSlfrWent = new List<ulong>();
+        static readonly List<ulong> sSlfrFreed = new List<ulong>(), sSlfrPutDown = new List<ulong>(), sSlfrWent = new List<ulong>(), sSlfrCalled = new List<ulong>();
 
         static void ApplySlowFriend()
         {
@@ -303,6 +305,28 @@ namespace Ts3Fixes
             return null;
         }
 
+        // Still walking to the last meeting point, and will walk on. When the leader's own way failed, EA's RemoveFollower has cancelled that order of everybody.
+        // The next try begins in the same moment, before they have stopped: the order is still their current one, but it ends now, so the next try must call them.
+        // Who is carried or rides has the order too, but only the carrier or the horse walks. So both of a pair get the same answer.
+        static bool SlfrStillComes(Sim s, Sim leader)
+        {
+            Sim walker = SlfrWalker(s);
+            if (SlfrGone(walker)) return false;
+            FollowerMeetUpAtPoint order = walker.CurrentInteraction as FollowerMeetUpAtPoint;
+            if (order == null || !order.Exiting) return false;
+            if (!walker.HasExitReason(ExitReason.CanceledByScript | ExitReason.UserCanceled)) return walker.IsRouting;
+            SlfrMark(sSlfrCalled, leader);
+            return false;
+        }
+
+        // Who really walks. Container alone does not tell: the carrier's posture and the ridden horse's name the other one of the pair there.
+        static Sim SlfrWalker(Sim s)
+        {
+            Posture p = s.Posture;
+            Sim holder = p is BeingCarriedPosture || p is BeingCarriedPetPosture || p is RidingPosture ? p.Container as Sim : null;
+            return holder != null ? holder : s;
+        }
+
         // The companions for this try: the same list, or on a later try with the leader at the goal a copy without those who are not there.
         static List<Sim> SlfrWho(Sim leader, List<Sim> followers)
         {
@@ -316,10 +340,8 @@ namespace Ts3Fixes
                 if (first == null || goal == null || goal.IsWorldLot || !SlfrAt(leader, goal, first.Point))  // there: on the lot, or where the failed try led (the mailbox)
                     return followers;
                 List<Sim> here = new List<Sim>();
-                // Left out is only who still walks to the last meeting point. When the leader's own way failed, EA has taken that order from
-                // everybody: they stand about, and the next try must call them.
                 for (int i = 0; i < followers.Count; i++)
-                    if (followers[i] == null || !(followers[i].CurrentInteraction is FollowerMeetUpAtPoint) || SlfrAt(followers[i], goal, first.Point)) here.Add(followers[i]);
+                    if (followers[i] == null || SlfrAt(followers[i], goal, first.Point) || !SlfrStillComes(followers[i], leader)) here.Add(followers[i]);
                 if (here.Count == followers.Count) return followers;
                 if (!ShortcutOn("nolatefriend")) { PatchCounters()[kSlfrLate]++; return followers; }
                 SlfrMark(sSlfrWent, leader);

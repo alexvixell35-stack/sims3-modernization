@@ -316930,8 +316930,8 @@
     "bug": "a companion walks on alone for hours after the group trip is over (docs/12768)",
     "fix": "ts3fixes SlowFriendChecks.cs: lonelywalk (default on, EA bug fix), docs/12768",
     "save": "any world",
-    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour without news is not waited for, the trips are ended by the call the alarm makes, and one leader is put on the goal lot. Source SlowFriend.cs. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "Two pairs of test Sims set out on foot for another family's home and both trips end on the way. One leader stays behind, the other is on the lot. Nine minutes later, off: both companions still walk there, BROKEN. on: only the one whose leader is there, FIXED.",
+    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour without news is not waited for, the trips are ended by the call the alarm makes, and one leader is put on the goal lot. Source SlowFriend.cs. First run 2 Jan 2027: off arm seen BROKEN; the on arm failed by a fault of the check. The repaired check has not run in game yet.",
+    "expect": "Two pairs of test Sims set out on foot for another family's home and both trips end on the way. One leader stays behind, the other is on the lot. Five minutes later, off: the companion of the one who stayed behind still walks there, BROKEN. on: she was set free, and the other companion walked on or has arrived, FIXED.",
     "switches": [
       "lonelywalk"
     ],
@@ -317096,7 +317096,7 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
             }
           ],
           "everyS": 5,
@@ -317276,7 +317276,7 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
             }
           ],
           "everyS": 5,
@@ -317357,10 +317357,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "lonelywalk look (switch off): trips over, leader not at the goal True: companion still walking there True; leader at the goal True: companion still on the way True; verdict: BROKEN"
+          "lonelywalk look (switch off): trips over, leader not at the goal True: companion still walking there True; leader at the goal True: companion walked on True; verdict: BROKEN"
         ],
         "noMatch": [
-          "lonelywalk look (switch on): trips over, leader not at the goal True: companion still walking there False; leader at the goal True: companion still on the way True; verdict: FIXED"
+          "lonelywalk look (switch on): trips over, leader not at the goal True: companion still walking there False; leader at the goal True: companion walked on True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317373,10 +317373,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "lonelywalk look (switch on): trips over, leader not at the goal True: companion still walking there False; leader at the goal True: companion still on the way True; verdict: FIXED"
+          "lonelywalk look (switch on): trips over, leader not at the goal True: companion still walking there False; leader at the goal True: companion walked on True; verdict: FIXED"
         ],
         "noMatch": [
-          "lonelywalk look (switch on): trips over, leader not at the goal True: companion still walking there False; leader at the goal True: companion still on the way True; verdict: WRONG"
+          "lonelywalk look (switch on): trips over, leader not at the goal True: companion still walking there False; leader at the goal True: companion walked on True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317419,7 +317419,7 @@
     "bug": "a carried toddler keeps its waiting order after the trip (docs/12768)",
     "fix": "ts3fixes SlowFriendChecks.cs: putdowntoddler (default on, EA bug fix), docs/12768",
     "save": "any world",
-    "note": "Sunset Valley, as for all three, any hour. The game's own ending sometimes works; then the check gives the same order once more after the trip and says so. Source SlowFriend.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all three, any hour. The game's own ending sometimes works; then the check gives the same order once more after the trip and says so. Source SlowFriend.cs. First run 2 Jan 2027: the set-up failed, no verdict. The repaired check has not run in game yet.",
     "expect": "A test Sim with a toddler in her arms goes along on a short trip. Six minutes after it, off: the toddler still waits, BROKEN. on: no longer, and is still in the arms, FIXED.",
     "switches": [
       "putdowntoddler"
@@ -317585,7 +317585,7 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
             }
           ],
           "everyS": 5,
@@ -317765,7 +317765,7 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
             }
           ],
           "everyS": 5,
@@ -317908,8 +317908,8 @@
     "bug": "a family that has arrived waits a second hour for one slow companion (docs/12768)",
     "fix": "ts3fixes SlowFriendChecks.cs: nolatefriend (default on, EA bug fix), docs/12768",
     "save": "any world",
-    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour of waiting; the time of the trip's last event is set back and the game's own alarm ends the try. Source SlowFriend.cs. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "Three test Sims visit a home, one starts far away. Two are there when the first try fails. off: the second try waits for the third again, BROKEN. on: the visit goes on and the third keeps walking, FIXED.",
+    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour of waiting; the first try is ended by the call the alarm makes. In the last part the leader gets the exit reason of a failed way, and the game's own order ends the try. Source SlowFriend.cs. First run 2 Jan 2027: no verdict, the slow one came too early. The repaired check has not run in game yet.",
+    "expect": "Three test Sims visit a home, one starts far away. Two are there when the first try fails. off: the second try waits for the third again, BROKEN. on: the visit goes on and the third keeps walking, FIXED. Then the first try ends because the leader's own way fails: the third, whose walk is being cancelled, is called again, FIXED. Last, the slow one carries a toddler who visits too: neither of the two is called again, FIXED.",
     "switches": [
       "nolatefriend"
     ],
@@ -318074,7 +318074,7 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
             }
           ],
           "everyS": 5,
@@ -318254,7 +318254,7 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
             }
           ],
           "everyS": 5,
@@ -318308,6 +318308,320 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, own way fails set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+            "args": [
+              "fail"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"fail\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "fail"
+          ]
+        },
+        "mustMatch": "orders taken True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm, own way fails set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 500,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "left out False, called again True; verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, own way fails"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, own way fails set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+            "args": [
+              "makepair"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"makepair\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "makepair"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, slow one with a toddler set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+            "args": [
+              "pair"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"pair\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "pair"
+          ]
+        },
+        "mustMatch": "orders taken True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm, slow one with a toddler set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG|SETUP|NOBUG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 500,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "called again: she False, toddler False; .*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, slow one with a toddler"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoLateFriendCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, slow one with a toddler set-up"
       }
     ],
     "cleanup": [
@@ -318388,6 +318702,22 @@
         ],
         "noMatch": [
           "nolatefriend clean (switch off): not found"
+        ]
+      },
+      "left out False, called again True; verdict: FIXED": {
+        "match": [
+          "nolatefriend look (switch on): leader's own way failed with the slow one on foot: her walk was ending when the second try began True, left out False, called again True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "nolatefriend look (switch on): leader's own way failed with the slow one on foot: her walk was ending when the second try began True, left out True, called again False; verdict: BROKEN"
+        ]
+      },
+      "called again: she False, toddler False; .*verdict: FIXED": {
+        "match": [
+          "nolatefriend look (switch on): slow one with a toddler in her arms, called again: she False, toddler False; first try over with the slow one away, she still comes True: everybody waits again False, visit goes on True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "nolatefriend look (switch on): slow one with a toddler in her arms, called again: she True, toddler False; first try over with the slow one away, she still comes True: everybody waits again True, visit goes on False; verdict: BROKEN"
         ]
       }
     }

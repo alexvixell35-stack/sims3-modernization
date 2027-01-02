@@ -1,6 +1,6 @@
 # 12768. One slow companion on a group trip (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/SlowFriend.cs` and `SlowFriendChecks.cs`. No tuning file changes, nothing new in a save.
+Status: first game run on 2 Jan 2027: without `lonelywalk` the lonely walk was seen; no switch is proven yet. Repaired since (2 Jan 2027, not yet run in game). Sources `mods/ts3fixes/src/SlowFriend.cs` and `SlowFriendChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -19,7 +19,7 @@ Three bugs of the game. Mutation run: skipped.
 
 - `lonelywalk`: the companions who still have their meet-up order are noted before `CleanUp`. Every sim-minute, from two minutes after the end, one who is walking on that order gets it taken back as `RemoveFollower` does it. Not while the leader is on the goal lot or within 15 m of the goal, is still on the way there or tries again, and not while the companion is in a new trip or a vehicle. When the leader leaves later, the companion is set free then.
 - `putdowntoddler`: the wait ends (`Finished`) at the first sim-minute in which neither the Sim nor the one who holds or is held is a companion of a trip. The same for a grown companion who waits. The waits are noted when they begin and once more when any trip ends, since a wait that was saved goes on after the load without beginning again.
-- `nolatefriend`: on every later try of a visit whose first try failed, with the leader on the lot or within 15 m of where the first try led (the mailbox), `DoRouteWithFollowers` gets a copy of the list without those who are still walking to the last meeting point. Who no longer walks, because the leader's own way had failed, is called again as before. The visit's own list stays, so the late one is still part of the visit. His walk goes on, and `lonelywalk` leaves it alone while the leader is there. When a host asks the visitors in meanwhile, the game gives him the order to go in as well, and that replaces the walk.
+- `nolatefriend`: on every later try of a visit whose first try failed, with the leader on the lot or within 15 m of where the first try led (the mailbox), `DoRouteWithFollowers` gets a copy of the list without those who are still walking to the last meeting point and will walk on. For a carried or riding companion the carrier or the horse counts, so the two of a pair are left out or called together. Everybody else is called again as before. The visit's own list stays, so the late one is still part of the visit. His walk goes on, and `lonelywalk` leaves it alone while the leader is there. When a host asks the visitors in meanwhile, the game gives him the order to go in as well, and that replaces the walk.
 
 **Orders of the player.** A visit the player ordered keeps everybody in both tries, as before. After a trip she ordered, `lonelywalk` leaves her own Sims walking, since she can stop them herself; only companions she cannot order are set free.
 
@@ -27,8 +27,10 @@ Trips that end with a teleport or out of the world (moving, travel) are not touc
 
 **Other trip fixes.** `grouprideleave` and `groupcarsecond` act before and during a ride. `groupfollowback` gives a lost rider a visit of his own, which is another order. `followveh` and `outwithouthorse` swap the same `DoRouteWithFollowers`; each hands on its list, so the order does not matter. `farwalk`, `goherepause` and `followerlasttry` change how a companion walks, not when the trip ends. The same methods are unchanged in simler90's core.
 
+**Repair of `nolatefriend`** (2 Jan 2027, not yet run in game). When the leader's own way fails, `RemoveFollower` cancels the walk of every companion, but a running order stops only later, and the second try begins at once. Such a companion still had the order and was left out, though nobody would bring her. Now one whose order has been cancelled, or who stands still on it, is called again.
+
 Not covered: a companion who stands still on his order without a way, and companions or toddlers left over from a trip that was already over when a save is loaded.
 
 ## Test
 
-`lonelywalk-force`, `putdowntoddler-force` and `nolatefriend-force` make test Sims near the home of another family and run the game's own trips.
+`lonelywalk-force`, `putdowntoddler-force` and `nolatefriend-force` make test Sims near the home of another family and run the game's own trips. `nolatefriend-force` also lets the leader's own way fail and looks whether the slow one is called again, and has the slow one carry a toddler.
