@@ -301,7 +301,7 @@ namespace Ts3Fixes
             return l;
         }
 
-        // Is "want" one of the answers this arm gives? The engine may have two equal spots, so the same question is put up to six times more.
+        // Is "want" one of the answers this arm gives? The engine may have two equal spots, one of them rarely, so the same question is put up to 40 times more.
         // 0 yes, its first answer; 1 yes, a later one; 2 never. foundOnly: found or not is enough.
         static int FgoSeen(int arm, IGameObject o, Vector3 at, FgoSpec q, FgoAnswer first, FgoAnswer want, bool foundOnly, ref uint spent)
         {
@@ -309,7 +309,7 @@ namespace Ts3Fixes
             for (int i = 0; ; i++)
             {
                 if (foundOnly ? a.Found == want.Found : FgoNear(a, want)) return i == 0 ? 0 : 1;
-                if (i == 6) return 2;
+                if (i == 40) return 2;
                 a = FgoAsk(arm, o, at, q.S, q.B);
                 spent += a.Us;
             }
