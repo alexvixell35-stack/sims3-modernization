@@ -330011,6 +330011,598 @@
     "cleanup": []
   },
   {
+    "id": "modrain-force",
+    "bug": "NRaas Hybrid: a PlantSim gets no water in light and heavy rain and one drop in moderate rain, and a shower after it fills nothing. NRaas Traveler: no enrolment at university after a vacation, and every professor loses the post at the end of a term (docs/2330)",
+    "expect": "off: 'verdict: BROKEN' six times. on: 'verdict: FIXED' six times.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "all",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 12,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "all",
+          "op": "plant"
+        },
+        "max": 900,
+        "waitS": 8
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantrain": false,
+          "enrolaftertrip": false,
+          "professorterm": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "term",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the end of a university term",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "enrol",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "enrol after a vacation",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "light",
+          "op": "rain"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "light",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "light",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "light",
+            "op": "stay"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "light",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "light rain",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "heavy",
+          "op": "rain"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "heavy",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "heavy",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "heavy",
+            "op": "stay"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "heavy",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "heavy rain",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "moderate",
+          "op": "rain"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "moderate",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "moderate",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "moderate",
+            "op": "stay"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "moderate",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "moderate rain",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "shower",
+          "op": "place"
+        },
+        "max": 900,
+        "waitS": 1,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "shower",
+            "op": "held"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "shower",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "shower",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "shower",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a shower right after the rain",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantrain": true,
+          "enrolaftertrip": true,
+          "professorterm": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "term",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the end of a university term",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "enrol",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "enrol after a vacation",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "light",
+          "op": "rain"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "light",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "light",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "light",
+            "op": "stay"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "light",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "light rain",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "heavy",
+          "op": "rain"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "heavy",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "heavy",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "heavy",
+            "op": "stay"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "heavy",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "heavy rain",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "moderate",
+          "op": "rain"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "moderate",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "moderate",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "moderate",
+            "op": "stay"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "moderate",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "moderate rain",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "shower",
+          "op": "place"
+        },
+        "max": 900,
+        "waitS": 1,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "shower",
+            "op": "held"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "shower",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "modrain_force",
+          "args": {
+            "case": "shower",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "modrain_force",
+        "args": {
+          "case": "shower",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a shower right after the rain",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
