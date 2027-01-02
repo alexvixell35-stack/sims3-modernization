@@ -31,6 +31,8 @@ namespace Ts3Fixes
         static bool sPnwBusy;
         static PnwStep sPnwNow;
         static int sPnwWho;  // whose order is waited for
+        static int sPnwSince;  // since when the lying down of "petgetup force" goes on
+        const int kPnwLieSeconds = 240;  // it must be over before the harness stops asking (400 s)
         static string sPnwSaid = "", sPnwSaidTo = "", sPnwText = "";
         static InteractionInstance sPnwOrder;
         static readonly FieldInfo sPnwSleeps = typeof(Sim).GetField("mIsSleeping", kInstAll), sPnwResult = typeof(SocialInteraction).GetField("mResultCode", kInstAll);
@@ -221,6 +223,37 @@ namespace Ts3Fixes
 
         static void PnwRelease(Sim s) { s.InteractionQueue.CancelAllInteractions(); s.AddExitReason(ExitReason.CanceledByScript); }
 
+        // The order the test itself gave ends: without the wait it would be named as something from outside.
+        static void PnwIdle(Sim s) { for (int i = 0; i < 300 && s.InteractionQueue.Count > 0; i++) Simulator.Sleep(1u); }
+
+        // What a Sim has to do right now, with whom and who wanted it.
+        static string PnwDoes(Sim s)
+        {
+            string r = s.IsSleeping ? "sleeps" : "";
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                string what = i.GetType().FullName;
+                GameObject to = i.Target as GameObject;
+                r += (r.Length == 0 ? "" : ", ") + what.Substring(what.LastIndexOf('.') + 1) + " with " + (to is Sim ? ((Sim)to).FullName : to == null ? "nothing" : to.GetType().Name)
+                    + " " + i.GetPriority().Level + (i.Autonomous ? " by free will" : "");
+            }
+            return r;
+        }
+
+        // The test Sims share the yard with a whole family and with Sims of earlier checks: what somebody gave this one to do is named in "had", taken back and waited for.
+        static bool PnwQuiet(Sim s, int seconds, ref string had)
+        {
+            for (int start = System.Environment.TickCount; ; Simulator.Sleep(10u))
+            {
+                string does = PnwDoes(s);
+                if (does.Length == 0) return true;
+                does = s.FirstName + ": " + does;
+                if (had.IndexOf(does, StringComparison.Ordinal) < 0 && had.Length < 300) had += (had.Length == 0 ? "" : "; ") + does;
+                if (System.Environment.TickCount - start > seconds * 1000) return false;
+                s.InteractionQueue.CancelAllInteractions();
+            }
+        }
+
         // Our speed fix desireslope keeps the worth of a need for one tick of the game clock: without the wait the next score would be that of the old need.
         static void PnwSet(Sim s, CommodityKind k, float v)
         {
@@ -234,12 +267,32 @@ namespace Ts3Fixes
             return Sim.BottleFeedFoal.SimActor_Singleton.CreateInstance(foal, person, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Test();
         }
 
+        // Measured again, three times at most, when one of the two women was given something to do meanwhile: such numbers say nothing.
         static string PnwFoalForce(Sim sleeper, Sim busy, Sim free, Sim foal)
         {
+            string had = "";
+            for (int i = 0; i < 3; i++)
+            {
+                PnwSet(foal, CommodityKind.Hunger, -60f);
+                if (!PnwQuiet(free, 30, ref had) || !PnwQuiet(busy, 30, ref had)) return "a woman does not get free (" + had + "); verdict: SETUP";
+                if (!PnwOccupy(busy, free))
+                {
+                    had += (had.Length == 0 ? "" : "; ") + "order of the busy one not first: " + PnwDoes(busy);
+                    PnwRelease(busy);
+                    PnwIdle(busy);
+                    continue;
+                }
+                string r = PnwFoalScores(sleeper, busy, free, foal), now = PnwDoes(free);
+                if (now.Length == 0) return (had.Length == 0 ? "" : "(taken back first: " + had + ") ") + r;
+                had += (had.Length == 0 ? "" : "; ") + "while measuring the free one: " + now;
+                PnwIdle(busy);
+            }
+            return "one of the two women was given something to do each time (" + had + "); verdict: SETUP";
+        }
+
+        static string PnwFoalScores(Sim sleeper, Sim busy, Sim free, Sim foal)
+        {
             InteractionDefinition bottle = Sim.BottleFeedFoal.FoalActor_Singleton;
-            PnwSet(foal, CommodityKind.Hunger, -60f);
-            if (free.InteractionQueue.Count > 0 || free.IsSleeping) return "the free woman is not free; verdict: SETUP";
-            if (!PnwOccupy(busy, free)) return "the busy woman did not take her order; verdict: SETUP";
             bool asleep, onOrder, full, told;
             float times, evening, noon, rawSleeper, rawBusy;
             try
@@ -280,13 +333,14 @@ namespace Ts3Fixes
         // Evidence, both arms alike: how the real order ends. It proves or refutes that the orders that end at once are those towards people who cannot answer.
         static string PnwOrders(Sim sleeper, Sim busy, Sim free, Sim foal)
         {
-            string a, b, c;
-            for (int i = 0; i < 300 && busy.InteractionQueue.Count > 0; i++) Simulator.Sleep(1u);  // the order of "force" ends
+            string a, b, c, had = "";
+            PnwIdle(busy);  // the order of "force" ends
             try { sPnwSleeps.SetValue(sleeper, true); a = PnwOneOrder(foal, sleeper, 40); }
             finally { sPnwSleeps.SetValue(sleeper, false); }
             try { b = PnwOccupy(busy, free) ? PnwOneOrder(foal, busy, 60) : "she did not take her order"; }
             finally { PnwRelease(busy); }
-            c = PnwOneOrder(foal, free, 150);
+            PnwQuiet(free, 30, ref had);
+            c = (had.Length == 0 ? "" : "(taken back first: " + had + ") ") + PnwOneOrder(foal, free, 150);
             return "the foal's real order to a sleeping woman: " + a + "; to a busy one: " + b + "; to a free one: " + c + "; fed by the free one " + (foal.Motives.GetValue(CommodityKind.Hunger) > 50f);
         }
 
@@ -314,47 +368,87 @@ namespace Ts3Fixes
         }
 
         // By its own choice, as free will gives it: on the animal itself.
-        static bool PnwLie(int i)
+        static bool PnwLie(int i, ref string orders)
         {
             sPnwOrder = PetSurfacePosture.LayDownHere.Singleton.CreateInstance(PnwSim(i), PnwSim(i), new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
-            return PnwLies(i);
+            return PnwLies(i, "by itself", ref orders);
         }
 
-        // By the player: a click on the ground beside it. Refused on the animal itself (LayDownHere.Definition.Test).
-        static bool PnwLieSent(int i)
+        // By the player: a click on the ground beside it. Refused on the animal itself (LayDownHere.Definition.Test). "said": what became of every spot.
+        static bool PnwLieSent(int i, ref string said, ref string orders)
         {
-            for (int spot = 0, tries = 0; spot < 16 && tries < 3; spot++)
+            Dictionary<string, int> no = new Dictionary<string, int>();
+            string first = "";
+            bool lies = false;
+            for (int spot = 0, tries = 0; spot < 24 && tries < 3 && !lies && PnwSim(i) != null && PnwLeft() > 0; spot++)
             {
-                if (!PnwClick(PnwSim(i), spot)) continue;
+                string heights, why = PnwClick(PnwSim(i), spot, out heights);
+                if (why != null)
+                {
+                    int n;
+                    no.TryGetValue(why, out n);
+                    no[why] = n + 1;
+                    if (first.Length == 0) first = ", the first one " + heights;
+                    continue;
+                }
                 tries++;
-                if (PnwLies(i)) return true;
-                if (PnwSim(i) == null) return false;
+                lies = PnwLies(i, "by click " + tries + " at " + heights, ref orders);
             }
-            return false;
+            said = "";
+            foreach (KeyValuePair<string, int> k in no) said += (said.Length == 0 ? "" : ", ") + k.Key + " x" + k.Value;
+            said = "spots refused: " + (said.Length == 0 ? "none" : said + first);
+            return lies;
         }
 
-        // The order of a click on the ground at one of 16 spots, 1.5 and 3 m around; false where the game refuses it.
-        static bool PnwClick(Sim s, int spot)
+        // The order of a click on the ground at one of 24 spots, 1.5, 3 and 5 m around; null = given, else why not. A click hits the floor one sees, and on a lot
+        // that can lie above the bare terrain: the height is that of the floor the animal stands on.
+        static string PnwClick(Sim s, int spot, out string heights)
         {
             double turn = spot * Math.PI / 4;
-            float far = spot < 8 ? 1.5f : 3f;
+            float far = spot < 8 ? 1.5f : spot < 16 ? 3f : 5f;
             Vector3 p = s.Position;
             p.x += far * (float)Math.Cos(turn);
             p.z += far * (float)Math.Sin(turn);
-            p.y = World.GetTerrainHeight(p.x, p.z);
+            float bare = World.GetTerrainHeight(p.x, p.z);
+            p.y = s.Level > 0 ? World.GetLevelHeight(p.x, p.z, s.Level) : bare;
+            heights = "floor " + PnwN(p.y) + ", bare terrain " + PnwN(bare) + ", dog " + PnwN(s.Position.y) + " on level " + s.Level;
             LotLocation at = LotLocation.Invalid;
-            if (World.GetLotLocation(p, ref at) != s.LotHome.LotId || at.mRoom != 0) return false;
+            if (World.GetLotLocationAtFloor(p, ref at) != s.LotHome.LotId) return "not on the home lot";
+            if (at.mRoom != 0) return "in a room";
             GameObjectHit hit = new GameObjectHit(GameObjectHitType.LotTerrain);
             hit.mPoint = p;
             InteractionInstanceParameters click = new InteractionInstanceParameters(new InteractionObjectPair(PetSurfacePosture.LayDownHere.Singleton, Terrain.Singleton), s,
                 new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true, hit);
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult test = PetSurfacePosture.LayDownHere.Singleton.Test(ref click, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(test)) return "by the game's test " + test;
             sPnwOrder = PetSurfacePosture.LayDownHere.Singleton.CreateInstanceFromParameters(ref click);
-            return sPnwOrder != null && sPnwOrder.Test();
+            return sPnwOrder == null ? "no order made" : null;
         }
 
-        static bool PnwLies(int i)
+        static int PnwLeft() { return kPnwLieSeconds - (System.Environment.TickCount - sPnwSince) / 1000; }
+
+        // Gives the order and waits for its end. One that does not end is taken back, or the next would wait behind it. "orders": how it went.
+        static bool PnwLies(int i, string how, ref string orders)
         {
-            return PnwSim(i).InteractionQueue.Add(sPnwOrder) && PnwWait(i, 60) && PnwSim(i) != null && PnwSim(i).Posture is PetSurfacePosture;
+            Sim s = PnwSim(i);
+            int left = PnwLeft();
+            if (s == null || left <= 0) return false;
+            string name = s.FirstName;
+            Vector3 from = s.Position;
+            bool taken = s.InteractionQueue.Add(sPnwOrder), over = taken && PnwWait(i, Math.Min(60, left));
+            s = PnwSim(i);
+            string end = "is gone";
+            if (s != null) end = (taken ? over ? "over" : "not over in time" : "not taken") + ", walked " + PnwN((s.Position - from).Length()) + " m, exit reason " + s.ExitReason + ", does " + PnwDoes(s);
+            if (s != null && taken && !over)
+            {
+                s.InteractionQueue.CancelAllInteractions();
+                end += PnwWait(i, 10) ? ", taken back" : ", could not be taken back";
+                s = PnwSim(i);
+            }
+            bool lies = s != null && PnwDown(s);
+            orders += "; " + name + " " + how + ": " + end + ", lies " + lies;
+            return lies;
         }
 
         static void PnwNeeds(Sim s, float hunger, float bladder)
@@ -371,7 +465,9 @@ namespace Ts3Fixes
             return PnwScore(s, PetBowl.EatFood.Singleton, sPnwThings[0], false) > 0f;
         }
 
-        static bool PnwHeld(Sim s) { return (DateAndTime)sPnwStamp.GetValue(s.Posture) != DateAndTime.Invalid; }
+        // Both do without an animal that got up: PnwUpForce looks at that after the measurement.
+        static bool PnwHeld(Sim s) { PetSurfacePosture lies = s.Posture as PetSurfacePosture; return lies != null && (DateAndTime)sPnwStamp.GetValue(lies) != DateAndTime.Invalid; }
+        static void PnwHourFromNow(Sim s) { PetSurfacePosture lies = s.Posture as PetSurfacePosture; if (lies != null) lies.SetPreferSurfacePostureTimeStamp(); }
 
         static string PnwUpForce(Sim dog, Sim cat, Sim sent)
         {
@@ -379,23 +475,37 @@ namespace Ts3Fixes
             bool dogUp = PnwWants(dog, -45f, 90f), catUp = PnwWants(cat, -20f, -40f), catIdle = PnwWants(cat, -20f, 90f);
             if (!dogUp || !catUp || !catIdle) return "standing, the dog wants the bowl at hunger -45 " + dogUp + ", the cat at -20 with bladder -40 " + catUp + ", with bladder 90 " + catIdle + "; verdict: SETUP";
             PnwNeeds(dog, 50f, 90f); PnwNeeds(cat, 50f, 90f); PnwNeeds(sent, 50f, 90f);
-            bool p = PnwLieSent(2), d = PnwLie(0), c = PnwLie(1);
-            if (!d || !c || !p) return "lies down: dog " + d + ", cat " + c + ", dog sent by the player " + p + "; verdict: SETUP";
-            return PnwUpLook(dog, cat, sent);
+            // One that walks to its place can push another one up again: whoever stands is told again, three rounds and kPnwLieSeconds at most.
+            string said = "not clicked", orders = "";
+            sPnwSince = System.Environment.TickCount;
+            for (int i = 0; i < 3 && PnwLeft() > 0 && !PnwAllLie(dog, cat, sent); i++)
+            {
+                orders = "; round " + (i + 1);  // the last round is told
+                if (!PnwDown(sent) && !PnwLieSent(2, ref said, ref orders)) break;
+                if (!PnwDown(dog)) PnwLie(0, ref orders);
+                if (!PnwDown(cat)) PnwLie(1, ref orders);
+            }
+            if (!PnwAllLie(dog, cat, sent)) return PnwWhoLies(dog, cat, sent) + (PnwLeft() > 0 ? "" : "; stopped after " + kPnwLieSeconds + " s") + "; verdict: SETUP; clicks for that dog: " + said + orders;
+            string r = PnwUpLook(dog, cat, sent);
+            return PnwAllLie(dog, cat, sent) ? r : "one got up while it was measured: " + PnwWhoLies(dog, cat, sent) + "; verdict: SETUP";
         }
+
+        static bool PnwDown(Sim s) { return !s.HasBeenDestroyed && s.Posture is PetSurfacePosture; }
+        static bool PnwAllLie(Sim dog, Sim cat, Sim sent) { return PnwDown(dog) && PnwDown(cat) && PnwDown(sent); }
+        static string PnwWhoLies(Sim dog, Sim cat, Sim sent) { return "lies: dog " + PnwDown(dog) + ", cat " + PnwDown(cat) + ", dog sent by the player " + PnwDown(sent); }
 
         static string PnwUpLook(Sim dog, Sim cat, Sim sent)
         {
             bool d = PnwHeld(dog), c = PnwHeld(cat), p = PnwHeld(sent);
             if (!d || !c || p) return "the game's hour runs: dog " + d + ", cat " + c + ", dog sent by the player " + p + "; verdict: SETUP";
-            ((PetSurfacePosture)dog.Posture).SetPreferSurfacePostureTimeStamp();  // the game gave both their hour; it counts from now, as lying down took a while
-            ((PetSurfacePosture)cat.Posture).SetPreferSurfacePostureTimeStamp();
+            PnwHourFromNow(dog);  // the game gave both their hour; it counts from now, as lying down took a while
+            PnwHourFromNow(cat);
             PnwWants(dog, 0f, 90f);
             bool dogStays = PnwHeld(dog), catIdle = PnwWants(cat, -20f, 90f), catStays = PnwHeld(cat);  // no need: the hour must go on
             bool hungry = PnwWants(dog, -45f, 90f), ended = !PnwHeld(dog);
             bool must = PnwWants(cat, -20f, -40f), catEnded = !PnwHeld(cat);
             bool told = PnwWants(sent, -45f, 90f);
-            ((PetSurfacePosture)dog.Posture).SetPreferSurfacePostureTimeStamp();  // it found nothing and lay down again
+            PnwHourFromNow(dog);  // it found nothing and lay down again
             bool again = PnwWants(dog, -45f, 90f);
             bool same = dogStays && catStays && !catIdle && !again && told;
             return "lying down by themselves and without need, the hour goes on: dog at hunger 0 " + dogStays + ", cat at hunger -20 " + catStays + " (wants the full bowl " + catIdle

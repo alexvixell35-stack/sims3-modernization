@@ -1,6 +1,6 @@
 # 12787. Animals that choose by their needs (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetNeedsWise.cs`, checks in `PetNeedsWiseChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29d): `pettired` passed, `foalsupper` is half shown, `petgetup` gave no result. Both checks were repaired and have not been run again. Source `mods/ts3fixes/src/PetNeedsWise.cs`, checks in `PetNeedsWiseChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -13,7 +13,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetNeedsWise
 - **The foal's bottle** (`Sim.BottleFeedFoal`, the foal's own order): it offers hunger 7, a very small number, and its test asks only for a human who is a child or older. In 64 family days of long runs 367 of 443 such orders were over at once and 42 fed the foal. Read in the code to the end, there are two different failures:
   - Asleep or in a car: `BeginSocialInteraction` returns false in the same moment, with the result `SocialNotAvailableOnTarget` and no exit reason. Nothing is remembered and the foal asks again. The same happens when the person's half is refused by the common tests (labour, zombie, fire, a show), with `FailedToPushSocialB`.
   - On an order of the player: the person's half waits in the queue and the foal stands beside for up to 15 minutes (`kNumMinToWaitOnPreSync`). That is a wait, NOT one of the quick ends.
-  - So the quick ends fit sleeping people best. That is still an inference for the long runs, as no log names the person. The step `orders` of the test prints how the real order ends towards a sleeping, a busy and a free woman.
+  - So the quick ends fit sleeping people best. That is still an inference for the long runs, as no log names the person. The game run of 2 January 2027 fits it (switch off): the real order to a sleeping woman was over after 0.03 minutes with `SocialNotAvailableOnTarget`, the one to a busy woman after 37 minutes without a meal, and the free woman fed the foal (hunger 93 after 44 minutes). The sleep is the game's mark on a standing Sim.
 - **Lying down** (`PetSurfacePosture.GetAutonomyScoreMultiplierForInteraction`): a dog or cat that lay down on the floor by itself scores 0 for 60 minutes on everything it cannot do lying, also on its bowl and the way out. Only a lie-down by free will has that hour (`LayDownHere.Run`). One ordered by the player has none, neither has a place on furniture, in a pet bed or in a pet house.
 - **Running about** (`Sim.RunAround`, `Sim.GallopAround`): these only burn energy. The game offers them at every hour; its test stops a dog or cat only at the tired moodlet.
 
@@ -34,3 +34,19 @@ Works with and without `foallabour` (docs/12741), which takes some of the same p
 ## Test
 
 `foalsupper-force`, `petgetup-force` and `pettired-force`, Sunset Valley. Each makes its own animals and people in the played family on the home lot and asks the game's own scoring.
+
+First game run on 2 January 2027 (run multi-29d, together with the tests of other fixes, one start of the game, one home):
+
+| Test | Switch off | Switch on |
+|---|---|---|
+| `pettired-force` | BROKEN, as wanted | FIXED, passed |
+| `foalsupper-force` | BROKEN, as wanted; real orders as above | no result: "the free woman is not free" |
+| `petgetup-force` | no result: the dog sent by the player did not lie down | not reached |
+
+Both failures are of the set-up. They say nothing for or against the two fixes.
+
+- `foalsupper-force`: the third woman had something in her queue or slept when the check looked. What it was is not known, the check did not print it. A talk begun by somebody of the family is only a guess. Now the check names what she has to do, takes it back, waits until she is free (30 seconds at most) and measures again when she, or the woman who is to be busy, was given something meanwhile, three times at most.
+- `petgetup-force`: the log has no walk of that dog for its order, and every walk on an order of the player writes a line there. So it never set out. That the game refused the spots is likely but not proven. One possible reason: the check clicked at the height of the bare terrain, which can lie under the floor of the yard. Now it clicks at the height of the floor the dog stands on, tries 24 spots in place of 16, and prints why each spot was refused, both heights, and how each order ended. An order that does not end in 60 seconds is taken back, so that the next does not wait behind it, and the whole lying down stops after 240 seconds: the harness asks for 400 seconds only, and the reasons must reach it.
+- `petgetup-force` also lets an animal lie down again that was pushed up by another one walking past, and gives no result when one stands up while it is measured. In the log that dog was pushed aside by the cat.
+
+What counts as passed was not changed. `foalsupper-force` and `petgetup-force` have not been run again since.
