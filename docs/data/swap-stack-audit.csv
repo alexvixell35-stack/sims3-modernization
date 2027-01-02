@@ -768,6 +768,7 @@ SnOneHook.WriteHook,one,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL:
 SnManyHook.WriteHook,many,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnOneHook.PrecreateHook,one,Precreate,SaveNames.cs,PrecreateOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnManyHook.PrecreateHook,many,Precreate,SaveNames.cs,PrecreateOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
+FgoSearchHook.SearchHook,World,FindGoodLocation,SearchOnce.cs,SearchOrig,no,no path to a yield in 3 overload(s),Every search for a place on a lot goes through here. Outside of FindGoodLocationNearby only a number is,keep
 SfxLoveHook.HighHook,sSfxUseWith,IsOccultWithHighChemistry,SeasonFix1214.cs,HighOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxLoveHook.LowHook,sSfxUseWith,IsOccultWithLowChemistry,SeasonFix1214.cs,LowOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxGiftHook.GiftHook,GiftPile,CreateGift,SeasonFix1214.cs,GiftOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"

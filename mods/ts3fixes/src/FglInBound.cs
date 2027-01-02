@@ -42,7 +42,8 @@ namespace Ts3Fixes
 
         static void ApplyFglInBound()
         {
-            sFibNearbyReady = Patch(typeof(GlobalFunctions), "FindGoodLocationNearby", sFibNearbyArgs, typeof(FibNearbyHook), "NearbyHook", "NearbyOrig");
+            Patch(typeof(GlobalFunctions), "FindGoodLocationNearby", sFibNearbyArgs, typeof(FibNearbyHook), "NearbyHook", "NearbyOrig");
+            sFibNearbyReady = EpSwapCount(typeof(FibNearbyHook)) > 0;
         }
 
         // the Sim whose task is running (an interaction's placement search runs on its Sim's task); null = unknown
@@ -59,6 +60,8 @@ namespace Ts3Fixes
 
         public class FibNearbyHook
         {
+            internal static bool PassOutOnce() { return ShortcutOn("passoutonce"); }  // asked by FgqSkip (SearchOnce.cs, docs/12762), which runs inside this hook
+
             public static bool NearbyHook(IGameObject obj, ObjectGuid[] objIdsToIgnore, ref Vector3 position, ref Vector3 forward, float offset,
                 GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans fglBools)
             {

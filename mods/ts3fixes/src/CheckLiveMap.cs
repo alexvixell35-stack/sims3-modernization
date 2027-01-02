@@ -363,7 +363,8 @@ namespace Ts3Fixes
                 case "felicityloadalarm": return EpLive(typeof(GrcHook), 0);
                 case "fertilitybuff": return EpLive(typeof(ShFbHook), 0);
                 case "fglcensus": return EpJoin(EpLive(typeof(FgpPoolHook), 1), EpLive(typeof(SpkPlaceHook), 2));
-                case "fglinbound": return EpLive(typeof(FibNearbyHook), 0);
+                case "fglinbound": return EpLive(typeof(FibNearbyHook), 1);
+                case "fglnonce": return EpLive(typeof(FgoSearchHook), 1);
                 case "fglropfloor": return EpLive(typeof(FgpPoolHook), 1);
                 case "fglropfloorhh": return EpLive(typeof(FgpPoolHook), 1);
                 case "fieldtripadult": return EpLive(typeof(FtaHook), 2, "sFtaSchoolLot", sFtaSchoolLot, null, "sFtaFailed", sFtaFailed, null, "sFtaCarpool", sFtaCarpool, typeof(bool), "sFtaCarpool", sFtaCarpool, null);
@@ -786,6 +787,7 @@ namespace Ts3Fixes
                 case "partymotive": return EpLive(typeof(PfRemoveHook), 1, "sPfMotives", sPfMotives, null);
                 case "partyoutcome": return EpLive(typeof(PfOutcomeHook), 2);
                 case "partyswitchlot": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
+                case "passoutonce": return EpLive(typeof(FibNearbyHook), 1);
                 case "penwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "penwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "perfjobmissedlistener": return EpLive(typeof(PjmHook), 1);

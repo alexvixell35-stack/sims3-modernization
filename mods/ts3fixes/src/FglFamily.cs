@@ -86,8 +86,8 @@ namespace Ts3Fixes
         // world load: lot ids and the clock belong to the world just left
         public static void FglFamilyWorldLoad() { sFgfMemo.Clear(); }
 
-        // Called by FibNearbyHook.NearbyHook. Returns EA's (or the chain's) answer.
-        internal static bool FgfNearby(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
+        // Called by FgfNearby (SearchOnce.cs), which FibNearbyHook.NearbyHook calls. Returns EA's (or the chain's) answer.
+        static bool FgfNearbyIn(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
             GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools)
         {
             bool census = ShortcutOn("fglcensus");
@@ -248,6 +248,8 @@ namespace Ts3Fixes
             catch (Exception) { c[kFgfErrors]++; }
             c[kFgfSaneEa]++;
             position = p0; forward = f0;
+            int last = FgoLast(obj, ids, p0, s, bools, ref position, ref forward);  // SearchOnce.cs (docs/12762): EA's last stage alone
+            if (last >= 0) return last == 1;
             return FgfAdj(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)FglFamilyCore.AnywhereFallback(s), bools, ref how);
         }
 
