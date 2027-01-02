@@ -281,7 +281,7 @@ namespace Ts3Fixes
         static void AfcPlan(Sim sim, bool ok, RoutePlanResultType t)
         {
             if (ok) { if (sAfcPlanFail.Count > 0) sAfcPlanFail.Remove(sim); return; }
-            if (t == RoutePlanResultType.FailedBecauseDestinationPortalLocked)
+            if (t == RoutePlanResultType.FailedBecauseDestinationPortalLocked && !PflForGood(sim))  // steps an animal may not use never open (petstepsknow): counted like any failure
             {
                 if (sAfcLock.Count >= kAfcSims) sAfcLock.Clear();
                 sAfcLock[sim.ObjectId.Value] = SimClock.CurrentTicks;  // kept past later plans: EA's fallback plans after a locked door fail other ways
