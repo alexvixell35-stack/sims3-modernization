@@ -164,14 +164,16 @@ namespace Ts3Fixes
             return null;
         }
 
-        // The need is set just below EA's trigger (94 to 100) and then into it, while the order runs. -1: no moodlet.
+        // The need is set just below EA's trigger (94 to 100) and then into it, while the order runs. -1: no moodlet, -3: awake.
         static int RgxRestOf(Sim s)
         {
             s.BuffManager.RemoveElement(BuffNames.WellRested);
             s.Motives.SetValue(CommodityKind.Energy, 90f);
             if (s.BuffManager.HasElement(BuffNames.WellRested)) return -2;  // not yet rested: nothing may come
             s.Motives.SetValue(CommodityKind.Energy, 94.5f);
-            RgxWait(6, delegate { return s.BuffManager.HasElement(BuffNames.WellRested); });
+            if (!s.IsSleeping) return -3;
+            // EA's own step from the need to the moodlet, asked at once: for a Sim far from the camera the game fills the needs in another way and never takes it
+            s.Motives.GetMotive(CommodityKind.Energy).UpdateMotiveBuffs(s, CommodityKind.Energy, 94);
             BuffInstance b = s.BuffManager.GetElement(BuffNames.WellRested);
             return b == null ? -1 : b.mEffectValue;
         }
