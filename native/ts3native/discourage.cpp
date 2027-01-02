@@ -145,6 +145,45 @@ struct PfaProbe { DWORD idLo, idHi, lotLo, lotHi, t; void* obj; };
 static PfaProbe g_pfaProbe[kPfaProbes];
 static int g_pfaProbeN;  // owner thread only
 static const DWORD* g_pfaWm = (const DWORD*)(uintptr_t)TS3A(0x011ECBC4);  // the world manager slot 0x831BA0 tests under its lock
+
+// docs/12773: what the sim thread still waits at the two private-footprint calls, and the early answer to an add that does nothing
+// ([Discourage] PrivateFpNoLot). Exported block ts3native_pfwait, +0x00 mode is the runtime switch (native_set pfnolot):
+// 0 = every such add waits as the game does, 1 = answered at once, 2 = check (looked up, then the game is asked all the same)
+struct PfwTime {
+    volatile LONG n;       // calls that went to the game while a job ran
+    volatile LONG waited;  // of those, 1 ms or more
+    volatile LONG us;      // their time, the flush of the object's records included
+    LONG maxUs;
+};
+struct PfWaitCounters {
+    volatile LONG pwMode;      // +0x00
+    volatile LONG pwReady;     // +0x04
+    volatile LONG pwAdds;      // +0x08 sim-thread adds while a job ran
+    volatile LONG pwFlag0;     // +0x0C of those, flag 0 (every horse, deer and grown large dog)
+    volatile LONG pwNoLot;     // +0x10 flag 0, looked up: the object stands on no lot, so the add does nothing
+    volatile LONG pwWorldLot;  // +0x14 flag 0, looked up: on the world lot, the same
+    volatile LONG pwOnLot;     // +0x18 flag 0, looked up: on a real lot, the game is asked and waits
+    volatile LONG pwUnsure;    // +0x1C flag 0, not looked up (PfwLook, PfwAsk): the game is asked and waits
+    volatile LONG pwAnswered;  // +0x20 mode 1: answered 0 at once
+    volatile LONG pwChecked;   // +0x24 mode 2: "does nothing" compared with the game's answer
+    volatile LONG pwWrong;     // +0x28 of those, the game answered yes (expect 0)
+    volatile LONG pwRemoves;   // +0x2C sim-thread removes while a job ran
+    PfwTime pwAdd;             // +0x30
+    PfwTime pwRemove;          // +0x40
+};
+extern "C" __declspec(dllexport) PfWaitCounters ts3native_pfwait = {};
+static_assert(sizeof(PfWaitCounters) == 0x50, "ts3native_pfwait layout (docs/registry.md)");
+// what 0xB03750(obj, 0, out) asks for the lot of an add [verified 0xB0376C..0xB037C0]: the transform component, its position, the
+// lot at that x, z; then the world lot [[0x11ECBC4]+0xB0]
+typedef const u8*(__fastcall* PfwCompFn)(const void* obj, void* edx, DWORD key);          // 0x935770, ret 4
+typedef void(__fastcall* PfwPosFn)(const void* comp, void* edx, float* out4);             // 0x959000, ret 4 (movaps: 16-byte aligned)
+typedef const u8*(__fastcall* PfwLotAtFn)(const void* wm, void* edx, float x, float z);   // 0xC68990, ret 8
+typedef const u8*(__cdecl* PfwWorldLotFn)();                                              // 0xC88FD0
+static PfwCompFn g_pfwComp = (PfwCompFn)(uintptr_t)TS3A(0x00935770);
+static PfwPosFn g_pfwPos = (PfwPosFn)(uintptr_t)TS3A(0x00959000);
+static PfwLotAtFn g_pfwLotAt = (PfwLotAtFn)(uintptr_t)TS3A(0x00C68990);
+static PfwWorldLotFn g_pfwWorldLot = (PfwWorldLotFn)(uintptr_t)TS3A(0x00C88FD0);
+static const DWORD* g_pfwKey = (const DWORD*)(uintptr_t)TS3A(0x011E9158);  // the transform component's key
 static const int kDiscCap = 256;
 static const DWORD kDiscMaxAgeMs = 250;  // older records are applied even if that means waiting for the running job
 static DiscRec g_disc[kDiscCap];
@@ -851,13 +890,28 @@ static int PfRemoveDefer(u8* world, u8* obj, DWORD flag) {
     return 1;
 }
 
+// docs/12773: a sim-thread call on an object while a job runs, the only case that waits
+static bool PfwInJob(const u8* obj) { return obj && !t_snapRun && GetCurrentThreadId() == g_async.owner && g_async.state == A_RUNNING; }
+static void PfwNote(PfwTime& t, LONG us) {
+    InterlockedIncrement(&t.n);
+    if (us >= 1000) InterlockedIncrement(&t.waited);
+    InterlockedExchangeAdd(&t.us, us);
+    Max(&t.maxUs, us);
+}
+
 static u8 __fastcall PfRemoveSite(void* world, void*, u8* obj, DWORD flag) {
+    const bool inJob = PfwInJob(obj);
+    if (inJob) InterlockedIncrement(&ts3native_pfwait.pwRemoves);
     if (ts3native_counters.pfReady) {
         const int r = PfRemoveDefer((u8*)world, obj, flag);
         if (r >= 0) return (u8)r;
     }
+    LARGE_INTEGER t0 = {};
+    if (inJob) QueryPerformanceCounter(&t0);
     Fp2FlushFor(obj);  // not deferred: the object's older records first (a deferred FromTool could re-insert after this remove)
-    return g_pfRemove(world, NULL, obj, flag);
+    const u8 res = g_pfRemove(world, NULL, obj, flag);
+    if (inJob) PfwNote(ts3native_pfwait.pwRemove, UsSince(t0));
+    return res;
 }
 // docs/670 §16 ([Discourage] DeferPrivateFpAdd=1, switch pfadd): the IC's 0x831BA0 call (0x75DE1A) on the sim thread while a job
 // runs becomes a record in D's FIFO with a copy of the caller's points, answered 1. 0x831BA0 [audit: decompile + disassembly,
@@ -938,11 +992,56 @@ static void PfaProbeCheck() {
     g_pfaProbeN = 0;
 }
 
+// docs/12773 ([Discourage] PrivateFpNoLot, switch pfnolot). 0x831BA0 takes +0x918 and then, for flag 0 and an object on no lot or on
+// the world lot, lets go of it and returns 0: nothing read from the points, no older footprint removed, nothing written [verified
+// 0x831BF4..0x831C6E]. The same question is asked here without the lock, so without the wait. None of what it reads belongs to
+// +0x918: the object and its transform are the sim thread's own (the IC holds a reference), and the lot index is only searched
+// while it is clean (+0x1CC, cleared as the last step of the rebuild 0xC68680 [verified 0xC6888F]; no job starts on a dirty one, RtWorldState).
+// A dirty index or a position that hangs on a parent object: not looked up, the game is asked as before.
+enum { PFW_UNSURE, PFW_ONLOT, PFW_NOLOT, PFW_WORLDLOT };
+static int PfwLook(const u8* obj) {
+    const u8* wm = (const u8*)(uintptr_t)*g_pfaWm;
+    if (!wm || wm[0x1CC]) return PFW_UNSURE;
+    const u8* comp = g_pfwComp(obj, NULL, *g_pfwKey);
+    if (!comp) return PFW_NOLOT;  // as 0xB0377B
+    if (*(const DWORD*)(comp + 0x30)) return PFW_UNSURE;  // a parent: 0x958EE0 would work the position out from it
+    __declspec(align(16)) float pos[4] = {};
+    g_pfwPos(comp, NULL, pos);
+    const u8* lot = g_pfwLotAt(wm, NULL, pos[0], pos[2]);
+    if (!lot) return PFW_NOLOT;
+    const DWORD lo = *(const DWORD*)(lot + 0x48), hi = *(const DWORD*)(lot + 0x4C);
+    if (!(lo | hi)) return PFW_NOLOT;
+    const u8* worldLot = g_pfwWorldLot();
+    if (!worldLot) return PFW_UNSURE;
+    return lo == *(const DWORD*)(worldLot + 0x48) && hi == *(const DWORD*)(worldLot + 0x4C) ? PFW_WORLDLOT : PFW_ONLOT;
+}
+static int PfwAsk(const u8* world, const u8* obj) {
+    const Ts3nCounters& k = ts3native_counters;
+    PfWaitCounters& w = ts3native_pfwait;
+    const bool nested = k.rgOwnerTid == (LONG)GetCurrentThreadId() || g_inInvoke || g_discDraining || k.rtClosing;
+    const int r = nested || !DiscWorldOk((void*)world) || (const void*)(world + 0x918) != g_rgLock ? PFW_UNSURE : PfwLook(obj);
+    InterlockedIncrement(r == PFW_NOLOT ? &w.pwNoLot : r == PFW_WORLDLOT ? &w.pwWorldLot : r == PFW_ONLOT ? &w.pwOnLot : &w.pwUnsure);
+    return r;
+}
+
 static u8 __fastcall PfAddSite(void* world, void*, u8* obj, void* points, DWORD flag) {
     PfAddCounters& a = ts3native_pfadd;
+    PfWaitCounters& w = ts3native_pfwait;
+    const bool inJob = PfwInJob(obj);
+    if (inJob) InterlockedIncrement(&w.pwAdds);
     if (a.paReady) {
         const int r = PfAddDefer((u8*)world, obj, (const DWORD*)points, flag);
         if (r >= 0) return (u8)r;
+    }
+    bool nothing = false;  // flag 0, and the add would do nothing where the object stands
+    if (inJob && !(flag & 0xFF)) {
+        InterlockedIncrement(&w.pwFlag0);
+        const LONG mode = w.pwReady ? w.pwMode : 0;
+        nothing = mode && PfwAsk((const u8*)world, obj) >= PFW_NOLOT;
+        if (nothing && mode == 1) {  // the object's queued records stay in the queue: an add that does nothing has no order to keep
+            InterlockedIncrement(&w.pwAnswered);
+            return 0;
+        }
     }
     // not deferred: a queued record of the object is flushed first, so the add waits as today
     LARGE_INTEGER t0 = {};
@@ -951,6 +1050,11 @@ static u8 __fastcall PfAddSite(void* world, void*, u8* obj, void* points, DWORD 
     if (flushed && ts3native_counters.pfReady) InterlockedIncrement(&ts3native_counters.pfAddFlush);
     if (flushed && a.paReady) InterlockedExchangeAdd(&a.paWaitUs, UsSince(t0));
     const u8 res = g_pfAdd(world, NULL, obj, points, flag);
+    if (inJob) PfwNote(w.pwAdd, UsSince(t0));
+    if (nothing) {  // mode 2
+        InterlockedIncrement(&w.pwChecked);
+        if (res) InterlockedIncrement(&w.pwWrong);
+    }
     if (a.paMode == 2 && res && obj && GetCurrentThreadId() == g_async.owner) PfaProbeNote(obj);
     return res;
 }
@@ -989,6 +1093,57 @@ static void InstallPrivateFpDefer(const wchar_t* ini) {
     a.paReady = 1;
     Log("OK   private footprint add deferral (IC AddPrivateFootprint 0x75DE1A -> 0x831BA0; docs/670 §16; mode %ld: %s)", mode,
         mode == 1 ? "defer while a job runs" : "probe only");
+}
+
+// docs/12773: the host's code asks the questions PfwLook asks, with the functions and globals PfwLook uses. -1 = any byte (the
+// operands, compared on their own below). add = 0x831BA0; lotOf = 0xB03750, found through the call in it.
+static bool PfwCodeIs(const u8* p, const short* want, int n) {
+    if (!Readable(p, (size_t)n)) return false;
+    for (int i = 0; i < n; i++)
+        if (want[i] >= 0 && p[i] != want[i]) return false;
+    return true;
+}
+static DWORD PfwCallTo(const u8* call) { return (DWORD)(uintptr_t)call + 5 + *(const DWORD*)(call + 1); }
+static bool PfwCodeOk(const u8* add) {
+    static const short kAdd[] = {  // 0x831C38..0x831C71
+        0xE8, -1, -1, -1, -1, 0x8B, 0xF2, 0x83, 0xC4, 0x0C, 0x8B, 0xF8, 0x0B, 0xC6, 0x74, 0x0F,  // lot id; 0: to the flag test
+        0xE8, -1, -1, -1, -1, 0x3B, 0x78, 0x48, 0x75, 0x1F, 0x3B, 0x70, 0x4C, 0x75, 0x1A,        // not the world lot: go on
+        0x80, 0x7D, 0x10, 0x00, 0x75, 0x14,                                                      // flag set: go on
+        0x8B, 0x4C, 0x24, 0x2C, 0xE8, -1, -1, -1, -1, 0x32, 0xC0, 0x5F, 0x5E, 0x5B, 0x8B, 0xE5, 0x5D, 0xC2, 0x0C, 0x00};  // release, return 0
+    static const short kLot[] = {  // 0xB0376C..0xB0379A
+        0xA1, -1, -1, -1, -1, 0x50, 0x8B, 0xCF, 0xE8, -1, -1, -1, -1, 0x85, 0xC0, 0x74, 0xE5,  // transform component; none: 0
+        0x8D, 0x4C, 0x24, 0x10, 0x51, 0x8B, 0xC8, 0xE8, -1, -1, -1, -1,                        // its position
+        0x8B, 0x75, 0x0C, 0x85, 0xF6, 0x75, 0x34, 0x8B, 0x0D, -1, -1, -1, -1, 0x85, 0xC9, 0x74, 0xC8};  // the world manager; none: 0
+    static const short kLot2[] = {0xE8, -1, -1, -1, -1, 0x8B, 0xF0, 0xEB, 0x30};  // 0xB037BB: the lot at x, z
+    const u8* at = add + 0x98;
+    if (!PfwCodeIs(at, kAdd, _countof(kAdd)) || PfwCallTo(at + 0x10) != (DWORD)(uintptr_t)g_pfwWorldLot) return false;
+    const u8* lotOf = (const u8*)(uintptr_t)PfwCallTo(at);
+    return PfwCodeIs(lotOf + 0x1C, kLot, _countof(kLot)) && PfwCodeIs(lotOf + 0x6B, kLot2, _countof(kLot2)) &&
+           *(const DWORD*)(lotOf + 0x1D) == (DWORD)(uintptr_t)g_pfwKey && PfwCallTo(lotOf + 0x24) == (DWORD)(uintptr_t)g_pfwComp &&
+           PfwCallTo(lotOf + 0x34) == (DWORD)(uintptr_t)g_pfwPos && *(const DWORD*)(lotOf + 0x42) == (DWORD)(uintptr_t)g_pfaWm &&
+           PfwCallTo(lotOf + 0x6B) == (DWORD)(uintptr_t)g_pfwLotAt;
+}
+
+// independent of DeferPrivateFp: it only needs the call sites phase 2 patches. Off when the key is missing, like its neighbours
+static void InstallPrivateFpNoLot(const wchar_t* ini) {
+    PfWaitCounters& w = ts3native_pfwait;
+    const LONG mode = Clamp(GetPrivateProfileIntW(L"Discourage", L"PrivateFpNoLot", 0, ini), 0, 2);
+    if (!ts3native_counters.fp2Ready) { Log("SKIP private footprint early answer: needs [Discourage] DeferFootprint2=1 or 2"); return; }
+    if (!PfwCodeOk((const u8*)(uintptr_t)PFA_FN)) { Log("SKIP private footprint early answer: 0x%08X is not the code it was read from", PFA_FN); return; }
+    w.pwMode = mode;
+    w.pwReady = 1;
+    Log("OK   private footprint early answer: PrivateFpNoLot=%ld (0 off, 1 an add that does nothing is answered without the wait, 2 check only; docs/12773)", mode);
+}
+
+static void PfwLogCounters() {
+    const PfWaitCounters& w = ts3native_pfwait;
+    if (!w.pwReady && !w.pwAdds && !w.pwRemoves) return;
+    Log("private footprint waits: adds in a job %ld, asked the game %ld, waited %ld, %ld ms, longest %ld ms; removes in a job %ld, asked the game "
+        "%ld, waited %ld, %ld ms, longest %ld ms; flag 0: %ld, early answer mode %ld answered %ld (no lot %ld, world lot %ld, on a lot %ld, "
+        "not looked up %ld), checked %ld wrong %ld",
+        w.pwAdds, w.pwAdd.n, w.pwAdd.waited, w.pwAdd.us / 1000, w.pwAdd.maxUs / 1000, w.pwRemoves, w.pwRemove.n, w.pwRemove.waited,
+        w.pwRemove.us / 1000, w.pwRemove.maxUs / 1000, w.pwFlag0, w.pwMode, w.pwAnswered, w.pwNoLot, w.pwWorldLot, w.pwOnLot, w.pwUnsure,
+        w.pwChecked, w.pwWrong);
 }
 
 // the 60 s counter line (ts3native.cpp MaybeLogCounters)
@@ -1308,6 +1463,7 @@ static void InstallDiscourage(const wchar_t* ini) {
     InstallFootprintDefer(ini);
     InstallFootprintDefer2(ini);
     InstallPrivateFpDefer(ini);
+    InstallPrivateFpNoLot(ini);
     g_rfMode = Clamp(GetPrivateProfileIntW(L"Discourage", L"RemovalFirst", 1, ini), 0, 1);
     Log("footprint removal first: RemovalFirst=%d (docs/89 §18)", g_rfMode);
     ts3native_counters.fpgMode = Clamp(GetPrivateProfileIntW(L"Discourage", L"GhostSweep", 1, ini), 0, 2);

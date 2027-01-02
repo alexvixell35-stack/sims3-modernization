@@ -6143,6 +6143,28 @@ static unsigned __int64 __cdecl FakePfKey(int kind, int type, DWORD idLo, DWORD 
     return ((unsigned __int64)idHi << 32 | idLo) + 0x7700;
 }
 
+// docs/12773: the lot lookup of a private footprint add, one answer per object of g_xObj (the fake "component" is the object)
+static u8 g_wWm[0x200], g_wWorldLot[0x50], g_wLots[3][0x50], g_wComp[3][0x40];
+static int g_wNoComp = -1, g_wLooks;
+static const u8* g_wLot[3];
+static const DWORD g_wKey = 0x40, g_wWmSlot = (DWORD)(uintptr_t)g_wWm;
+static const u8* __fastcall WComp(const void* obj, void*, DWORD key) {
+    assert(key == 0x40);
+    const int i = XIdx((void*)obj);
+    return i == g_wNoComp ? NULL : g_wComp[i];
+}
+static void __fastcall WPos(const void* comp, void*, float* out) {
+    assert(!((uintptr_t)out & 15));
+    out[0] = (float)(((const u8*)comp - g_wComp[0]) / 0x40);
+    out[2] = 7;
+}
+static const u8* __fastcall WLotAt(const void* wm, void*, float x, float z) {
+    assert(wm == g_wWm && z == 7);
+    g_wLooks++;
+    return g_wLot[(int)x];
+}
+static const u8* __cdecl WWorldLot() { return g_wWorldLot; }
+
 static void TestPrivateFpDefer() {
     static_assert(offsetof(Ts3nCounters, pfReady) == 0x473C && offsetof(Ts3nCounters, pfMode) == 0x4740 &&
                   offsetof(Ts3nCounters, pfApplyInJob) == 0x476C && sizeof(Ts3nCounters) == 6902 * 4,
@@ -6320,6 +6342,62 @@ static void TestPrivateFpDefer() {
     g_async.state = A_IDLE;
     DiscPoll();
     assert(settled());
+    // 10. docs/12773: a flag 0 add during a job of an object on no lot (A) or on the world lot (B) is answered 0 without the game and
+    // without a flush; on a real lot (C), with a dirty lot index, a parent, a nested call or no job the game is asked
+    {
+        PfWaitCounters& w = ts3native_pfwait;
+        const DWORD* const wmSlot = g_pfaWm, * const key = g_pfwKey;
+        const PfwCompFn comp = g_pfwComp;
+        const PfwPosFn pos = g_pfwPos;
+        const PfwLotAtFn lotAt = g_pfwLotAt;
+        const PfwWorldLotFn worldLot = g_pfwWorldLot;
+        g_pfaWm = &g_wWmSlot, g_pfwKey = &g_wKey, g_pfwComp = WComp, g_pfwPos = WPos, g_pfwLotAt = WLotAt, g_pfwWorldLot = WWorldLot;
+        *(DWORD*)(g_wWorldLot + 0x48) = *(DWORD*)(g_wLots[1] + 0x48) = 0x11;
+        *(DWORD*)(g_wWorldLot + 0x4C) = *(DWORD*)(g_wLots[1] + 0x4C) = *(DWORD*)(g_wLots[2] + 0x4C) = 0x22;  // C: only the low half differs
+        *(DWORD*)(g_wLots[2] + 0x48) = 0x12;
+        g_wLot[0] = NULL, g_wLot[1] = g_wLots[1], g_wLot[2] = g_wLots[2];
+        memset((void*)&w, 0, sizeof(w));
+        w.pwReady = w.pwMode = 1;
+        g_xLogN = 0;
+        g_async.state = A_RUNNING;
+        PfRemoveSite(world, NULL, A, 1);  // queued, and it stays queued behind the answer
+        assert(PfAddSite(world, NULL, A, vec, 0) == 0 && PfAddSite(world, NULL, B, vec, 0xABCD00) == 0);
+        assert(g_xLogN == 0 && g_discCount == 1 && g_async.state == A_RUNNING && w.pwAnswered == 2 && w.pwNoLot == 1 && w.pwWorldLot == 1);
+        assert(PfAddSite(world, NULL, C, vec, 0) == 1 && log("W") && w.pwOnLot == 1 && w.pwAdd.n == 1);
+        g_wNoComp = 2;  // no transform: no lot
+        assert(PfAddSite(world, NULL, C, vec, 0) == 0 && log("W") && w.pwNoLot == 2);
+        g_wNoComp = -1;
+        g_wLooks = 0;
+        g_wWm[0x1CC] = 1;
+        PfAddSite(world, NULL, B, vec, 0);
+        g_wWm[0x1CC] = 0;
+        *(DWORD*)(g_wComp[1] + 0x30) = 1;
+        PfAddSite(world, NULL, B, vec, 0);
+        *(DWORD*)(g_wComp[1] + 0x30) = 0;
+        g_inInvoke = 1;
+        PfAddSite(world, NULL, B, vec, 0);
+        g_inInvoke = 0;
+        PfAddSite(world2, NULL, B, vec, 0);
+        assert(log("WVVVV") && w.pwUnsure == 4 && g_wLooks == 0 && w.pwAnswered == 3);
+        w.pwMode = 2;  // check: looked up and asked; the fake game says yes, so it counts as wrong
+        PfAddSite(world, NULL, B, vec, 0);
+        assert(log("WVVVVV") && w.pwChecked == 1 && w.pwWrong == 1 && w.pwAnswered == 3);
+        w.pwMode = 0;
+        PfAddSite(world, NULL, B, vec, 0);
+        assert(log("WVVVVVV") && g_wLooks == 1 && w.pwWorldLot == 2);
+        w.pwMode = 1;
+        assert(w.pwAdds == 10 && w.pwFlag0 == 10 && w.pwAdd.n == 7 && w.pwRemoves == 1 && w.pwRemove.n == 0);
+        g_async.state = A_IDLE;
+        PfAddSite(world, NULL, B, vec, 0);  // no job: the game's call, nothing counted
+        assert(log("WVVVVVVV") && w.pwAdds == 10);
+        DiscPoll();
+        assert(settled());
+        // the host check: other bytes at the add = off
+        static u8 notIt[0x100];
+        assert(!PfwCodeOk(notIt));
+        memset((void*)&w, 0, sizeof(w));
+        g_pfaWm = wmSlot, g_pfwKey = key, g_pfwComp = comp, g_pfwPos = pos, g_pfwLotAt = lotAt, g_pfwWorldLot = worldLot;
+    }
     // tripwires
     assert(k.pfApplyInJob == 0 && k.usfApplyInJob == 0 && k.fp2ApplyInJob == 0);
 

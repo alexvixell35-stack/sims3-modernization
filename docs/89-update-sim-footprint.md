@@ -288,6 +288,8 @@ Same skeleton as §10.1; differences only:
 
 ## 14. DeferPrivateFp: the private footprint remove (2026-10-24, built 0.36.42 as `out-privfp`, offline; no game run)
 
+**2027-01-02:** on by default, from the counters of 568 game runs (docs/12773 §2; all of them with `DeferPrivateFpAdd` on as well).
+
 **Why.** SV cause run 2026-10-24 (`docs/data/results/2026-10-24-sv-cause-run-analysis.md`, cause #3, release defaults with `DeferFootprint=1`, `DeferFootprint2=0`): sim-thread waits on `+0x918` behind our async route jobs at two footprint keys, 4 frames >= 300 ms, 1,297 ms. Over the whole 45-min HitchAttr record (`probe-out/profile/sv-cause-run-2026-10-24-sv-cause-run-2700-hitches.jsonl`, longest wait per frame) [measured]: `0x82A0F6` 62 frames, 4.1 s, max 257 ms, 3 frames >= 300 ms; `0x8334CC` (§12, phase 2 FromTool) 139 frames, 5.5 s, max 314 ms; `0x831BF4` (AddPrivateFootprint) 14 frames, 0.5 s, max 168 ms. The analysis's "RemovePrivateFootprint" is the hitch-attr-report name of key `0x82A0F6`.
 
 ### 14.1 Functions [verified disassembly unless marked]

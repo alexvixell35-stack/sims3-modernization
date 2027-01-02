@@ -2257,7 +2257,7 @@ struct Ts3nCounters {
     LONG p6jPlans[2];                 // +0x4720, Route_PlanLocked entries (planner calls per job)
     LONG p6jOut[4];                   // +0x4728, outcomes: 0 taken, 1 stale-refused, 2 verify M2 / M3, 3 other fallback
     LONG p6jLines;                    // +0x4738, "P6 job" log lines written (P6LogMs)
-    // v113 (0.36.42, docs/89 §14): [Discourage] DeferPrivateFp, off by default. IC RouteManager_RemovePrivateFootprint's call
+    // v113 (0.36.42, docs/89 §14): [Discourage] DeferPrivateFp, on in the shipped ini since 2027-01-02 (docs/12773), off without the key. IC RouteManager_RemovePrivateFootprint's call
     // 0x75465E -> RemoveFootprintLocked 0x82A0C0 (key 0x82A0F6) deferred into design D/U's FIFO while a job runs
     LONG pfReady;                     // +0x473C, 1 = the IC call sites are patched and DeferPrivateFp=1
     volatile LONG pfMode;             // +0x4740, switch (--ab deferprivatefp): 1 = defer while a job runs (order rule in any mode)
@@ -3707,6 +3707,7 @@ static void CnLogCounters();   // connro.cpp (docs/670 §15)
 static void GvhLogCounters();   // gvhits.cpp (docs/670 §11)
 static void DsLogCounters();   // doorshare.cpp (docs/674)
 static void PfaLogCounters();  // discourage.cpp (docs/670 §16)
+static void PfwLogCounters();  // discourage.cpp, docs/12773
 static void ScLogCounters();   // smoothcut.cpp (docs/676 §15)
 static void UbLogCounters();   // unseenband.cpp (docs/322)
 static void PccLogCounters();  // plancand.cpp (docs/644)
@@ -3775,6 +3776,7 @@ static void MaybeLogCounters(ULONGLONG now) {
     if (c.ufcReady) UfcLogCounters();  // docs/202 §3.4
     DsLogCounters();   // docs/674 (nothing until [RouteSnap] DoorShare is installed)
     PfaLogCounters();  // docs/670 §16 (nothing until DeferPrivateFpAdd is installed)
+    PfwLogCounters();  // docs/12773
     ScLogCounters();   // docs/676 §15 (nothing until [WorldPrecompute] SmoothCut is installed)
     UbLogCounters();   // docs/322 (nothing until [UnseenProbe] Bands is set)
     if (c.asyncReady)  // docs/183: n / ms / yieldable per site

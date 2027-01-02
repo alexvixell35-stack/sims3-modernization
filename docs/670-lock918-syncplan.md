@@ -812,6 +812,9 @@ directly; the one-line hook in `RgEnter` is read, not run).
 
 ## 16. `[Discourage] DeferPrivateFpAdd`: the private-footprint add as a record (ts3native, default off, NOT RUN)
 
+**2027-01-02:** still off (the lot had changed in 2.4 % of the queued adds). The flag 0 adds (horses, deer, grown large dogs)
+that do nothing can be answered without the wait: `PrivateFpNoLot`, default off, not run (docs/12773 §3); the "active lot" below is the world lot `[[0x11ECBC4]+0xB0]`.
+
 ### 16.1 The wait and the audit of `0x831BA0`
 
 `route jobs: sim waited N ms for a job at disc (..., drain point fp2 reader)`: 235 waits / 15,655 ms in the seven arms.

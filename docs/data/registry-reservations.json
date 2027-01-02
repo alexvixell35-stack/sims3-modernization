@@ -17513,6 +17513,16 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12773",
+      "kind": "doc",
+      "from": 12773,
+      "to": 12773,
+      "by": "footwait",
+      "what": "DeferPrivateFp on, PrivateFpNoLot",
+      "at": "2027-01-02T00:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
