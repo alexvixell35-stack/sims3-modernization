@@ -63,6 +63,7 @@ namespace Ts3Agent
                     Sim s = sMjfSims[1].CreatedSim;
                     r["line"] = "suspended " + ((Daycare)s.Occupation).IsSuspended() + ", " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name);
                     r["ready"] = !((Daycare)s.Occupation).IsSuspended() && (s.CurrentInteraction == null || s.CurrentInteraction.GetType().Name != "AttendDaycarePenaltyClass");
+                    if (((Daycare)s.Occupation).IsSuspended() && s.InteractionQueue.Count == 0) MjfClass(s);   // the trip got lost, as at night: go again
                     break;
                 }
                 case "daycare read":
@@ -275,6 +276,7 @@ namespace Ts3Agent
             MjfCall(job, "OnHomeworkCheck");
             float p = job.Performance;
             bool fresh = school.OwnersHomework != done;
+            SimClock.AddOneHour();   // schooldayonce (docs/2324) leaves out a second end of the same school day within minutes
             FieldInfo daysA = MjfField(typeof(School), "mConsecutiveDaysWithA");   // the same day for a pupil with an A
             school.OwnersHomework.PercentComplete = 100f;
             MjfField(typeof(Career), "mPerformance").SetValue(job, 100f);
@@ -301,16 +303,19 @@ namespace Ts3Agent
             job.ResetSuspensionStatus();   // the half before this one ends with a suspension
             int n = 0;
             while (!job.IsSuspended() && n < 20) { job.OnMissedAppointment(); n++; }
-            Sim s = d.CreatedSim;
+            if (n == 0) throw new McpException("the daycare was suspended before the test");
+            d.CreatedSim.InteractionQueue.CancelAllInteractions();
+            return n + " missed children suspended the daycare; the Sim goes to the penalty class: " + MjfClass(d.CreatedSim);
+        }
+
+        static bool MjfClass(Sim s)
+        {
             CityHall hall = null;
             foreach (CityHall c in Sims3.Gameplay.Queries.GetObjects<CityHall>()) { hall = c; break; }
             if (hall == null) throw new McpException("no city hall");
             Type cls = typeof(CityHall).GetNestedType("AttendDaycarePenaltyClass", kMjf);
             InteractionDefinition def = (InteractionDefinition)cls.GetField("Singleton", kMjf).GetValue(null);
-            if (n == 0) throw new McpException("the daycare was suspended before the test");
-            s.InteractionQueue.CancelAllInteractions();
-            bool added = s.InteractionQueue.AddNext(def.CreateInstance(hall, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
-            return n + " missed children suspended the daycare; the Sim goes to the penalty class: " + added;
+            return s.InteractionQueue.AddNext(def.CreateInstance(hall, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
         }
     }
 }
