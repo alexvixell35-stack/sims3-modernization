@@ -1,6 +1,6 @@
 # 12796. Pets may eat, rest and keep company during a fire (2027-01-02)
 
-Status: built from code, not yet run in game. Source `mods/ts3fixes/src/PetFireFree.cs`, check `PetFireFreeChecks.cs`. No tuning file changes, nothing new in a save. Builds on docs/12748 (`petfirecalm`), which goes first. Mutation run: skipped.
+Status: one game run on 2027-01-02 (multi-29i) ended WRONG with the switch off, because of faults in the check; the switch on did not run. The check is repaired, not yet run again. So the fix itself is not proven in game. Source `mods/ts3fixes/src/PetFireFree.cs`, check `PetFireFreeChecks.cs`. No tuning file changes, nothing new in a save. Builds on docs/12748 (`petfirecalm`), which goes first. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -45,16 +45,44 @@ A fire calls every person again every 3 minutes, and for people there is no memo
 
 - Pets indoors, also in a part of the house far from the fire, and anything a pet needs that stands indoors.
 - Orders between a pet and a person.
+- Orders of the player on the ground ("relieve yourself here", "lie down here", graze here): the target is the ground, so they stay refused.
 - Drinking from a pond or a puddle: the order says nothing about where it leads, so it stays refused.
 - The way is planned to a point near the target. The order itself may plan to another side of it.
 - Where a pet grazes, lies down or relieves itself is chosen by the game close to where it stands; that spot is not tested beforehand.
 - GUESS: leaving the bed out of the plan is enough to find a way out of a pet house. The test covers a place on the ground, not a pet house.
 - Without `petfirecalm` the fire still calls the pet every 3 minutes and breaks off its meal.
 
+## Which orders a pet uses to relieve itself
+
+Read from the code and the game's tuning files (`GameplayData.package`):
+
+| Order | Who uses it | Chosen by free will? | Bladder |
+|---|---|---|---|
+| `Sim.DogPee.PeeOutdoorSingleton`, `Sim.CatPee.PeeOutdoorSingleton` | the pet by itself, and as the follow-up of the next row | yes | -40 or lower |
+| `Sim.DogPeeStart`, `Sim.CatPeeStart` | the player, and a pet in distress (`Motive.MotiveDistress`, priority High) | no (`DisallowAutonomous`) | -40 or lower |
+| `Sim.HorsePee` | the horse by itself, the player, distress | yes | -40 or lower |
+| `PeeIndoorSingleton` | the pet by itself | yes; outdoors a dog only with the trait Piggy | -40 or lower |
+
+The tuning is looked at before the fire. All of these then reach `CommonTests` and its answer `Common_OnFire`, which is the one this fix looks at, and the rules above allow all but the place indoors. Eating from the bowl (`PetBowl.EatFood`), the nap and the sleep (`LayDownHere`), the nap of a horse, grazing by choice and company (`SocializeWith`) are open to free will too and fill a need the rules know. So the fix reaches a pet in real play: proven in the code and the tuning, not yet in game.
+
 ## Test
 
-`petfirefree-force`: two test dogs and a quiet test flame on a lot where nobody is. The flame is put out at the start and the end of each arm. The game's own test is asked at 5 m and at 16 m: relieve itself, company with the other dog, a place indoors, and the priority of a follow-up order. Then a dog with a full bladder at 16 m gets the order it would give itself.
+`petfirefree-force`: two test dogs and a quiet test flame on a lot where nobody is. The flame is put out at the start and the end of each arm. With a full bladder the game's own test is asked at 5 m and at 16 m: relieve itself by choice, the same when told to, company with the other dog, a place indoors, and the priority of a follow-up order. Then the dog at 16 m really gets the order it would choose by itself, and after that the one the game gives a dog in distress.
 
-Then the dogs stand 12 m apart, both 16 m from the flame: may one go to the other, from standing and from lying? The second dog is put on the far side of the flame, where the way leads past it. And the dog lies down while its favourite spot is beside the flame.
+Then the dogs stand 12 m apart, both 16 m from the flame: may one go to the other, from standing and from lying? The second dog is put where the planned way leads past the flame (8 m or nearer, measured by the check itself). And the dog lies down while its favourite spot is beside the flame.
 
-Off: refused everywhere, the bladder does not change, the dog does not lie down (BROKEN). On: refused at 5 m, for the place indoors and past the flame; allowed at 16 m from standing and from lying, with no bad way counted; the dog relieves itself and lies down where it stands (FIXED). Not tested by it: a bowl, a pet house, a horse and its nap, a favourite spot in a room, a way through a room, the worker.
+Before that, while the dog still stands at 16 m in both arms, its own search is asked what it would do about a full bladder. That is the game's real branch for free will; it gives no order. The answer is only reported. So FIXED proves the tests and the orders carried out, **not** that a dog picks the order by itself. Once a run shows that the search finds `DogPeeOutdoorDefinition` with the switch on and not with it off, it can be made to count.
+
+Off: refused everywhere, the bladder does not change, the dog does not lie down (BROKEN). On: refused at 5 m, for the place indoors and past the flame; allowed at 16 m from standing and from lying, with no bad way counted; the dog relieves itself both ways and lies down where it stands (FIXED). Not tested by it: a bowl, a pet house, a horse and its nap, a favourite spot in a room, a way through a room, the worker.
+
+## First game run, 2027-01-02 (multi-29i, Sunset Valley)
+
+Off arm, verdict WRONG. What the run did show: at 16 m company was refused because of the fire each time it was asked (the dog stood each time, it never got to lie down); a follow-up order got the highest priority; the dog did not lie down. Three things in the check were wrong:
+
+1. It asked for `DogPeeStart` as free will. The tuning forbids that always, so the answer was `Tuning_DisallowAutonomous` with or without a fire. With the switch on the dog would not have relieved itself either.
+2. It asked for the place indoors before the bladder was full, so the answer was `Tuning_MotiveTooHigh`.
+3. The way that should lead past the flame was called safe (way 0). The check took a straight line for granted. GUESS: the planned way went around the house on that lot and stayed 10 m from the flame. Now the way is planned and measured first, and a lot without such a way is passed over; the answer shows its length and its distance from the flame.
+
+Each of the three alone gives WRONG. What counts as passed was not loosened. Nothing in the fix was changed.
+
+A review of the repair led to four more changes in the check: the answer shows the counters the verdict looks at, the dog's own search is asked before the dog lies down, the measured way leaves out the dog and its bed as the fix does, and the search for a lot gives up after 300 seconds and says why.

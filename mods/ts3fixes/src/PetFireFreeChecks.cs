@@ -8,6 +8,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI;
@@ -17,11 +18,17 @@ namespace Ts3Fixes
     // Harness check of PetFireFree.cs (docs/12796), on the frame of PetsAndFireChecks.cs: own dogs and a quiet test flame on a lot where nobody is, put out at the start of "make" and in "clean".
     public static partial class Fixes
     {
-        // The game's own test of an order the dog would take by itself: "yes", "fire" or the other reason.
-        static string PffAsk(InteractionDefinition d, Sim dog, IGameObject target)
+        // What a dog chooses by itself to relieve itself outdoors. Sim.DogPeeStart is the other way in: the order of the player and of a dog in distress, which the game's tuning
+        // never lets a dog choose by itself. Both, and the place indoors, exist only with the bladder at -40 or lower.
+        static InteractionDefinition PffPee() { return Sim.DogPee.PeeOutdoorSingleton; }
+
+        // The game's own test of an order: "yes", "fire" or the other reason. byItself: the dog chooses it; else it is told to, like a dog in distress.
+        static string PffAsk(InteractionDefinition d, Sim dog, IGameObject target, bool byItself)
         {
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, target), dog, new InteractionPriority(InteractionPriorityLevel.Autonomous),
-                AutonomySearchType.Generic, InteractionFlags.Autonomous, new GameObjectHit(GameObjectHitType.Object), null, false);
+            InteractionObjectPair pair = new InteractionObjectPair(d, target);
+            InteractionInstanceParameters p = byItself ? new InteractionInstanceParameters(pair, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous),
+                AutonomySearchType.Generic, InteractionFlags.Autonomous, new GameObjectHit(GameObjectHitType.Object), null, false)
+                : new InteractionInstanceParameters(pair, dog, new InteractionPriority(InteractionPriorityLevel.High), false, false);
             GreyedOutTooltipCallback cb = null;
             InteractionTestResult r = d.Test(ref p, ref cb);
             return r == InteractionTestResult.Common_OnFire ? "fire" : r == InteractionTestResult.Pass || r == InteractionTestResult.PassWithoutCustomTest ? "yes" : r.ToString();
@@ -30,12 +37,82 @@ namespace Ts3Fixes
         // The priority the game gives to a follow-up order that must run.
         static InteractionPriorityLevel PffNext(Sim dog)
         {
-            InteractionInstance i = Sim.DogPeeStart.Singleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            InteractionInstance i = PffPee().CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             i.SetAsContinuation(null, null, true, false);
             return i.GetPriority().Level;
         }
 
-        static Vector3 sPffOther;  // a place for the second dog on the far side of the flame
+        // Relieve itself by choice and when told to, company, a place indoors. Asked with a full bladder and without a pause, so the answer is about the fire.
+        static string[] PffAskAll(Sim dog, Sim mate)
+        {
+            dog.Motives.SetValue(CommodityKind.Bladder, -60f);
+            return new string[] { PffAsk(PffPee(), dog, dog, true), PffAsk((InteractionDefinition)Sim.DogPeeStart.Singleton, dog, dog, false),
+                PffAsk(Sim.SocializeWith.Singleton, dog, mate, true), PffAsk(Sim.DogPee.PeeIndoorSingleton, dog, dog, true) };
+        }
+
+        static void PffIdle(Sim dog)
+        {
+            dog.InteractionQueue.CancelAllInteractions();
+            for (int i = 0; i < 60 && !sPafStop && dog.InteractionQueue.Count > 0; i++) Simulator.Sleep(10);
+        }
+
+        // A full bladder and a real order; the bladder afterwards.
+        static float PffDo(Sim dog, InteractionInstance order)
+        {
+            dog.Motives.SetValue(CommodityKind.Bladder, -60f);
+            dog.InteractionQueue.AddNext(order);
+            float now = -60f;
+            for (int i = 0; i < 120 && !sPafStop && now < 0f; i++) { Simulator.Sleep(10); now = dog.Motives.GetValue(CommodityKind.Bladder); }
+            PffIdle(dog);
+            return now;
+        }
+
+        // What the dog's own search finds for a full bladder on this lot, through the game's real branch for free will. For the report only. It pushes no order.
+        static string PffChoice(Sim dog)
+        {
+            try
+            {
+                dog.Motives.SetValue(CommodityKind.Bladder, -60f);
+                long tick = SimClock.CurrentTicks;
+                for (int i = 0; i < 30 && !sPafStop && SimClock.CurrentTicks == tick; i++) Simulator.Sleep(5);  // needs are kept for one tick of the game clock
+                InteractionInstance i2 = dog.Autonomy.FindBestActionForCommodityOnLot(CommodityKind.Bladder, dog.LotCurrent, AutonomySearchType.Generic);
+                return i2 == null ? "nothing" : i2.InteractionDefinition.GetType().Name;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { return "failed " + e.GetType().Name; }
+            finally { dog.Motives.SetValue(CommodityKind.Bladder, 100f); }  // or the distress of a full bladder could disturb what comes after
+        }
+
+        static Vector3 sPffOther;  // a place for the second dog, where the planned way leads past the flame
+        static string sPffPast = "";  // the last such way looked at
+
+        // How close to the flame does the planned way from one dog to the other come? Measured here, not by the fix; like there, the dog and its bed are no obstacle. -1 = no way, or it does not end there.
+        static float PffNearest(Sim a, Sim b)
+        {
+            Route r = a.CreateRoute();
+            try
+            {
+                IGameObject bed = PffBed(a);
+                r.AddObjectToIgnoreForRoute(a.ObjectId);
+                if (bed != null) r.AddObjectToIgnoreForRoute(bed.ObjectId);
+                float len = 0f, best = float.MaxValue;
+                Vector3 p = a.Position, dir = Vector3.Zero;
+                int node = 0;
+                if (r.PlanToPointRadius(b.Position, 2f).Succeeded())
+                {
+                    len = r.GetRouteLength();
+                    for (float d = 0f; d < len && d < 150f; d += 1f)
+                    {
+                        p = r.GetPointAtDistanceOnRoute(d, ref dir, ref node);
+                        best = Math.Min(best, PafFlat(p, sPafFlame.Position));
+                    }
+                }
+                if (len <= 0f || PafFlat(p, b.Position) > 5f) best = -1f;
+                sPffPast = "way " + len.ToString("0") + " m for " + PafFlat(a.Position, b.Position).ToString("0") + " m, " + best.ToString("0.0") + " m from the flame";
+                return best;
+            }
+            finally { r.Dispose(); }
+        }
 
         static bool PffHere(Vector3 p)
         {
@@ -60,18 +137,32 @@ namespace Ts3Fixes
             return null;
         }
 
-        // Both 16 m from the flame and about 12 m from each other, with a free way between them, and a place for the second one from where its way leads past the flame.
+        // Both 16 m from the flame and about 12 m from each other, with a free way between them, and a place for the second one from where the way leads past the flame.
+        // A house beside the flame can turn the way around it (first game run), so the way is planned and measured, not taken for a straight line.
         static string PffApart(Sim a, Sim b)
         {
             for (int n = 0; n < 16 && !sPafStop; n++)
             {
                 int k = n / 2, side = n % 2 == 0 ? 1 : -1;
                 Vector3 f = sPafFlame.Position, p = PafAround(f, 16f, k), q = PafAround(f, 16f, k + side);
-                sPffOther = PafAround(f, 16f, k + 3 * side);
-                if (!PffHere(p) || !PffHere(q) || !PffHere(sPffOther) || !PafPut(a, p, 1.5f) || !PafPut(b, q, 1.5f)) continue;
+                if (!PffHere(p) || !PffHere(q) || !PafPut(a, p, 1.5f) || !PafPut(b, q, 1.5f)) continue;
                 Simulator.Sleep(10);
                 sPffFlames.Clear(); sPffWays.Clear();
-                if (PffStands(a, 16f) && PffStands(b, 16f) && a.GetDistanceToObject(b) > 8f && PffWalk(a, b) == kPffSafe) return a.GetDistanceToObject(b).ToString("0");
+                if (!PffStands(a, 16f) || !PffStands(b, 16f) || a.GetDistanceToObject(b) <= 8f || PffWalk(a, b) != kPffSafe) continue;
+                for (int m = 3; m < 6 && !sPafStop; m++)
+                {
+                    Vector3 o = PafAround(f, 16f, k + m * side);
+                    if (!PffHere(o) || !PafPut(b, o, 1.5f)) continue;
+                    Simulator.Sleep(10);
+                    float near = PffNearest(a, b);
+                    if (!PffStands(b, 16f) || near < 0f || near > 8f) continue;
+                    sPffOther = b.Position;
+                    if (!PafPut(b, q, 1.5f)) break;
+                    Simulator.Sleep(10);
+                    sPffFlames.Clear(); sPffWays.Clear();
+                    if (PffStands(b, 16f) && PffWalk(a, b) == kPffSafe) return a.GetDistanceToObject(b).ToString("0");
+                    break;
+                }
             }
             return null;
         }
@@ -109,7 +200,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             InteractionDefinition company = Sim.SocializeWith.Singleton;
             int way0 = c[kPff + 3], none0 = c[kPff + 7], rest0 = c[kPff + 6];
-            string stand = PffAsk(company, dog, mate);
+            string stand = PffAsk(company, dog, mate, true);
             Vector3 was = dog.Position;
             PetManager pm = dog.SimDescription.PetManager;
             object lot = home.GetValue(sPafFamily);
@@ -125,16 +216,17 @@ namespace Ts3Fixes
             finally { home.SetValue(sPafFamily, lot); pm.FavoriteSleepingSpotPosition = Vector3.Invalid; }
             float moved = (dog.Position - was).Length();
             sPffWays.Clear();
-            string lying = PffAsk(company, dog, mate);
+            string lying = PffAsk(company, dog, mate, true);
             int way = c[kPff + 3] - way0, none = c[kPff + 7] - none0, rest = c[kPff + 6] - rest0;
             if (!atHome || !PafPut(mate, sPffOther, 1.5f)) return "";
             Simulator.Sleep(10);
             sPffWays.Clear();
+            PffNearest(dog, mate);
             int past = PffWalk(dog, mate);
-            string over = PffAsk(company, dog, mate);
+            string over = PffAsk(company, dog, mate, true);
             slept = stand == "yes" && lying != "fire" && put && moved < 4f && rest == 1 && way == 0 && none == 0 && past == kPffDanger && over == "fire";
             refused = stand == "fire" && lying == "fire" && !put && past == kPffDanger && over == "fire";
-            return "; company " + apart + " m away: standing " + stand + ", lying " + lying + ", bad ways " + way + "+" + none + ", past the flame " + over + " (way " + past + "); favourite spot beside the flame: lay down " + put
+            return "; company " + apart + " m away: standing " + stand + ", lying " + lying + ", bad ways " + way + "+" + none + ", past the flame " + over + " (way " + past + ", " + sPffPast + "); favourite spot beside the flame: lay down " + put
                 + ", moved " + moved.ToString("0") + " m";
         }
 
@@ -142,43 +234,50 @@ namespace Ts3Fixes
         {
             if (what == "make")
             {
+                DateTime from = DateTime.Now;
+                int tried = 0;
                 foreach (Lot l in PafLots(false))
                 {
                     if (sPafStop) return "stopped, ready False";
+                    if ((DateTime.Now - from).TotalSeconds > 300) break;  // the repro waits 420 s: the reason below must reach it
                     if (!PafEmpty(l)) continue;
+                    tried++;
                     while (sPafMade.Count < 2) if (PafBorn(CASAgeGenderFlags.Dog, l.GetCenterPosition()) == null) return "no test dog, ready False";
                     string at = PffMakeFire(l);
                     if (at != null) return "ready True, two dogs " + at + " m apart on " + l.Name;
                 }
-                return "no free ground for a fire with two dogs 5 and 16 m beside it on the same lot, ready False";
+                return "no free ground for a fire with two dogs 5 and 16 m beside it on the same lot and a way past it (lots tried " + tried + ", last: " + sPffPast + "), ready False";
             }
             Sim dog = PafSim(0), mate = PafSim(1);
             if (dog == null || mate == null || sPafFlame == null || sPafFlame.HasBeenDestroyed) return "dogs or fire gone; verdict: SETUP";
             string near = PffPlace(dog, mate, 5f);
             if (near == null) return "the dogs could not be put beside the fire; verdict: SETUP";
-            string pee0 = PffAsk((InteractionDefinition)Sim.DogPeeStart.Singleton, dog, dog), company0 = PffAsk(Sim.SocializeWith.Singleton, dog, mate);
+            string[] by = PffAskAll(dog, mate);
             InteractionPriorityLevel next0 = PffNext(dog);
             string far = PffPlace(dog, mate, 16f);
             if (far == null) return "the dogs could not be put 16 m away; verdict: SETUP";
-            string pee = PffAsk((InteractionDefinition)Sim.DogPeeStart.Singleton, dog, dog), company = PffAsk(Sim.SocializeWith.Singleton, dog, mate), indoors = PffAsk(Sim.DogPee.PeeIndoorSingleton, dog, dog);
+            string[] yard = PffAskAll(dog, mate);
             bool seen = dog.Autonomy.IsFireOnLot;  // the game itself sees the fire from here
             InteractionPriorityLevel next = PffNext(dog);
-            // and now for real: a full bladder and the order the dog would give itself
-            dog.Motives.SetValue(CommodityKind.Bladder, -60f);
-            Sim.DogPeeStart go = (Sim.DogPeeStart)Sim.DogPeeStart.Singleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            go.DoNotRoute = true;  // a dog outside stays outside; else the game sends it in at a chance of 5 percent
-            dog.InteractionQueue.AddNext(go);
-            float now = -60f;
-            for (int i = 0; i < 120 && !sPafStop && now < 0f; i++) { Simulator.Sleep(10); now = dog.Motives.GetValue(CommodityKind.Bladder); }
-            bool did = now >= 0f, outside = dog.IsOutside;
-            dog.InteractionQueue.CancelAllInteractions();
+            // and now for real: what the dog chooses by itself, then what the game gives a dog in distress (Motive.MotiveDistress), which hands on to the first one as a follow-up
+            float own = PffDo(dog, PffPee().CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true));
+            bool outside = dog.IsOutside;
+            Sim.DogPeeStart go = (Sim.DogPeeStart)Sim.DogPeeStart.Singleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.High), false, false);
+            go.DoNotRoute = true;  // as the game does: a dog outside stays outside
+            float told = PffDo(dog, go);
+            outside &= dog.IsOutside;
+            string choice = PffChoice(dog);  // while it stands in both arms; later it lies in one of them
             bool slept, refused;
             string bed = PffBedStep(dog, mate, out slept, out refused);
-            string line = "16 m away: relieve itself " + pee + ", company " + company + ", a place indoors " + indoors + ", follow-up " + next + "; beside the fire: " + pee0 + " " + company0 + " " + next0
-                + "; order given: bladder -60 to " + now.ToString("0") + ", outside " + outside + "; distances " + far + " m, " + near + " m" + bed;
-            bool frame = pee0 == "fire" && company0 == "fire" && indoors == "fire" && next0 == InteractionPriorityLevel.MaxDeath && outside && seen && bed.Length > 0;
-            return line + PafVerdict("petfirefree", kPff, frame && pee == "fire" && company == "fire" && next == InteractionPriorityLevel.MaxDeath && !did && refused,
-                frame && pee == "yes" && company == "yes" && next == InteractionPriorityLevel.Autonomous && did && slept);
+            PffIdle(dog);
+            int[] c = PatchCounters();  // the verdict looks at these three too
+            string line = "16 m away: relieve itself " + yard[0] + ", told to " + yard[1] + ", company " + yard[2] + ", a place indoors " + yard[3] + ", follow-up " + next
+                + "; beside the fire: " + by[0] + " " + by[1] + " " + by[2] + " " + by[3] + " " + next0 + "; fire seen " + seen
+                + "; order given: bladder -60 to " + own.ToString("0") + ", in distress -60 to " + told.ToString("0") + ", outside " + outside + "; distances " + far + " m, " + near + " m" + bed
+                + "; its own search finds " + choice + "; counters would " + c[kPff] + ", done " + c[kPff + 1] + ", errors " + c[kPff + 2];
+            bool frame = by[0] == "fire" && by[1] == "fire" && by[2] == "fire" && by[3] == "fire" && yard[3] == "fire" && next0 == InteractionPriorityLevel.MaxDeath && outside && seen && bed.Length > 0;
+            return line + PafVerdict("petfirefree", kPff, frame && yard[0] == "fire" && yard[1] == "fire" && yard[2] == "fire" && next == InteractionPriorityLevel.MaxDeath && own < 0f && told < 0f && refused,
+                frame && yard[0] == "yes" && yard[1] == "yes" && yard[2] == "yes" && next == InteractionPriorityLevel.Autonomous && own >= 0f && told >= 0f && slept);
         }
 
         public static object PetFireFreeCheck(string what) { return PafCheck("petfirefree", what, kPff, PffStep); }
