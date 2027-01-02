@@ -297,7 +297,7 @@ namespace Ts3Fixes
             bool gone = t.Pet == null || t.Pet.HasBeenDestroyed || t.Pet.SimDescription == null || t.Person == null || t.Person.HasBeenDestroyed || t.Person.InteractionQueue == null, late = false;
             if (!gone && t.Person.InteractionQueue.HasInteraction(t.Order))
             {
-                if (LptMinutes(t.At) < (sPwnNow ? kPwnWaitMinutes : kLptWaitMinutes) || t.Person.InteractionQueue.IsRunning(t.Order, true)) return t;
+                if (LptMinutes(t.At) < (sPwnNow ? kPwnWaitMinutes : LpaWait()) || t.Person.InteractionQueue.IsRunning(t.Order, true)) return t;
                 t.Person.InteractionQueue.CancelInteraction(t.Order, false);  // he is still busy with his own things: somebody else next time
                 late = true;
             }
@@ -307,6 +307,7 @@ namespace Ts3Fixes
             {
                 DiagLine("petlonely: " + t.Person.FirstName + " was sent to " + t.Pet.FirstName + " and its Social did not rise (" + (int)t.Social + " to " + (int)social + " in " + (int)LptMinutes(t.At) + " minutes, "
                     + (late ? "he never began" : "the talk ended or was given up") + ")");
+                LpaSooner(t, late);  // PetCareAgain.cs
                 return null;
             }
             PatchCounters()[kLptLonely + 4]++;
