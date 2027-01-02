@@ -36,9 +36,19 @@ namespace Ts3Fixes
         }
 
         // The number of times dislikeschildrenvisit kept EA's zero, for its own forced repro.
+        // The rule's own count. It is a static field here and a counter slot (would / fixed / errors) once SocialRel.cs counts like the newer fixes.
+        static int FrtDislikes()
+        {
+            const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            System.Reflection.FieldInfo f = typeof(Fixes).GetField("sSreDislikes", all);
+            if (f != null) return (int)f.GetValue(null);
+            f = typeof(Fixes).GetField("kSreDislikes", all);
+            return f == null ? -1 : PatchCounters()[(int)f.GetValue(null) + 1];
+        }
+
         public static object DislikesChildrenCheck(string what)
         {
-            return FrtReport("dislikeschildrenvisit", what, sSreScSim != null && EpSwapCount(typeof(SreMultHook)) == 1, "fixed " + sSreDislikes + ", errors " + sSreErrors);
+            return FrtReport("dislikeschildrenvisit", what, sSreScSim != null && EpSwapCount(typeof(SreMultHook)) == 1, "fixed " + FrtDislikes() + ", errors " + sSreErrors);
         }
     }
 }
