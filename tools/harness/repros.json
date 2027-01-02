@@ -316927,11 +316927,11 @@
   },
   {
     "id": "scratchagain-force",
-    "bug": "a cat may not scratch what is scratched already, and a cat with the trait NonDestructivePet finds nothing at all once the post is used up (docs/12798)",
+    "bug": "a cat may not scratch what is scratched already, and a cat with the trait NonDestructivePet, once the post is used up, is refused all furniture until the need is down to about -76, and then ruins a whole piece (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: scratchagain (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
-    "expect": "The game's own test and score, then the order itself. off: the scratched chair is refused to both cats, BROKEN. on: it is preferred to the whole one, the cat with the trait gets only the scratched one and only at -60 or lower, much less of it shortly after a failed way, a cat without a need gets hardly more than before, her order runs its full time, the need rises and no break is counted; the click stays refused, FIXED.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off BROKEN as wanted; on: WRONG, for two reasons. The check asked that the whole chair is refused to the cat with the trait at -95, but the game offers it (39.2); and her own order ended at once, need -95.4, cause not known. Since then the whole chair has to be refused at -65 and -70, the wish has to grow with the need (the fix was corrected for that), the chairs stand on open ground, an order that ends on the way is given again (five at most), the answer says how far she went, how long she scratched and why she stopped, and a cat on the whole chair is the control. The numbers at -65, -70 and -80 in the examples are calculated, not measured. Not yet run again.",
+    "expect": "The game's own test and score, then the order itself. off: the scratched chair is refused to both cats, BROKEN. on: it is preferred to the whole one, the cat with the trait gets only the scratched one at -65 and -70, more the worse the need is, and nothing at -40, much less of it shortly after a failed way, a cat without a need gets hardly more than before, her order runs its full time, the need rises from -95 to above -20 (150 an hour for 45 to 60 sim-minutes) and no break is counted; the click stays refused, FIXED. If she never gets to the chair: WRONG when a cat gets to the whole one, SETUP when none does.",
     "switches": [
       "scratchagain"
     ],
@@ -317315,10 +317315,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "scratchagain force (switch off): cat at -80: scratched 0, whole 54.2; cat with the trait at -95: scratched 0, whole -98.1, at -40 scratched 0; the player may click the scratched one False; her own scratch on it: refused; verdict: BROKEN"
+          "scratchagain force (switch off): cat at -80: scratched 0, whole 58.5; cat with the trait at -95: scratched 0, whole 39.2, after a failed way 0, at -65 0 and -22.1, at -70 0 and -11.6, at -80 0 and 8.8, at -40 scratched 0; cat at 50: scratched 0, whole 0; the player may click the scratched one False; her own scratch on it: refused; verdict: BROKEN"
         ],
         "noMatch": [
-          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: FIXED"
+          "scratchagain force (switch on): cat at -80: scratched 73.3, whole 58.5; cat with the trait at -95: scratched 89.4, whole 39.2, after a failed way 35.8, at -65 29.4 and -22.1, at -70 39.4 and -11.6, at -80 59.4 and 8.8, at -40 scratched -38.5; cat at 50: scratched 0.1, whole 0; the player may click the scratched one False; her own scratch on it: scratched 50.2 min (reason Finished), need 18.4, breaks +0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317331,10 +317331,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: FIXED"
+          "scratchagain force (switch on): cat at -80: scratched 73.3, whole 58.5; cat with the trait at -95: scratched 89.4, whole 39.2, after a failed way 35.8, at -65 29.4 and -22.1, at -70 39.4 and -11.6, at -80 59.4 and 8.8, at -40 scratched -38.5; cat at 50: scratched 0.1, whole 0; the player may click the scratched one False; her own scratch on it: scratched 50.2 min (reason Finished), need 18.4, breaks +0; verdict: FIXED"
         ],
         "noMatch": [
-          "scratchagain force (switch on): cat at -80: scratched 67.8, whole 54.2; cat with the trait at -95: scratched 88.1, whole -98.1, at -40 scratched -190; the player may click the scratched one False; her own scratch on it: over, need 20.5, breaks +0; verdict: WRONG"
+          "scratchagain force (switch on): cat at -80: scratched 73.3, whole 58.5; cat with the trait at -95: scratched 89.4, whole 39.2, after a failed way 35.8, at -65 29.4 and -22.1, at -70 39.4 and -11.6, at -80 59.4 and 8.8, at -40 scratched -38.5; cat at 50: scratched 0.1, whole 0; the player may click the scratched one False; her own scratch on it: scratched 50.2 min (reason Finished), need 18.4, breaks +0; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317369,7 +317369,7 @@
     "bug": "a dog in need is sent to the sofa or nowhere, because the search for a cure never asks for digging (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: dogdigsearch (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off answered SETUP, no spot to dig; the animals stood on a raised porch. Since then they are put on open ground, up to twelve more places are tried before her free will is switched on, and only a digging that was seen counts. Not yet run again.",
     "expect": "The game's own search for a cure for a dog at -95. off: furniture or nothing, BROKEN. on: digging at home, and the need rises by it; with the note of a failed dig the search leaves digging alone, FIXED. A lot with no spot to dig gives SETUP.",
     "switches": [
       "dogdigsearch"
@@ -317754,10 +317754,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "dogdigsearch force (switch off): for a dog at -95 at home the search finds furniture; verdict: BROKEN"
+          "dogdigsearch force (switch off): for a dog at -95 at home the search finds furniture; after a failed dig it finds digging False; verdict: BROKEN"
         ],
         "noMatch": [
-          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: FIXED"
+          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, she dug True, need after digging 3.1; after a failed dig it finds digging False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317770,10 +317770,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: FIXED"
+          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, she dug True, need after digging 3.1; after a failed dig it finds digging False; verdict: FIXED"
         ],
         "noMatch": [
-          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, need after digging -28.3; verdict: WRONG"
+          "dogdigsearch force (switch on): for a dog at -95 at home the search finds digging, she dug True, need after digging 3.1; after a failed dig it finds digging False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317808,7 +317808,7 @@
     "bug": "a dog goes to bed with a need that runs out in the night, because it has no wish to dig before (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: dogeveningdig (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): PASS, off BROKEN, on FIXED (at need 20 and 21 h digging 60, chew toy 65). The place of the animals was changed afterwards, not the questions.",
     "expect": "The game's own score of digging and of a chew toy, the hour handed in. off: the same at 21 h as at noon, BROKEN. on: 60 for digging and 65 for the toy at 21 h at need 20, nothing more at noon, and no more digging after a failed dig, when hungry or when the need is full, FIXED.",
     "switches": [
       "dogeveningdig"
@@ -318247,7 +318247,7 @@
     "bug": "a dog that is attacked gets nothing for its need to destroy things, although the game's table gives it to both (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: petfightboth (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two dogs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off BROKEN as wanted (attacker 8.9, attacked dog -56.6); on: no fight in three tries, SETUP. Since then the dogs stand two metres apart on open ground without chairs, up to ten tries in four minutes. Not yet run again.",
     "expect": "A real fight of two dogs, both at -50. off: only the attacker rises, BROKEN. on: both rise, FIXED.",
     "switches": [
       "petfightboth"
@@ -318632,10 +318632,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "petfightboth force (switch off): after the fight the attacker is at -28.4, the attacked dog at -52.1 (both began at -50); verdict: BROKEN"
+          "petfightboth force (switch off): after the fight the attacker is at -28.4, the attacked dog at -52.1 (both began at -50), try 1; verdict: BROKEN"
         ],
         "noMatch": [
-          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: FIXED"
+          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50), try 1; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318648,10 +318648,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: FIXED"
+          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50), try 1; verdict: FIXED"
         ],
         "noMatch": [
-          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50); verdict: WRONG"
+          "petfightboth force (switch on): after the fight the attacker is at -28.4, the attacked dog at -28.9 (both began at -50), try 1; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318665,7 +318665,7 @@
       },
       "ready True": {
         "match": [
-          "petfightboth make (switch off): two animals, one scratched and one whole ChairDining ready True"
+          "petfightboth make (switch off): two dogs ready True"
         ],
         "noMatch": [
           "petfightboth make (switch off): not found"

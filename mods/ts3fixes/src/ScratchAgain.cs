@@ -27,7 +27,7 @@ namespace Ts3Fixes
     // (126226); 126228 errors of all four; 126229 offers let through for a cat with NonDestructivePet.
     //
     // scratchagain  [decompiled] ScratchObject refuses a thing that is scratched, and its loop ends at the first damage check when the thing is scratched. Now an animal's own idea may use it again: full time, no damage
-    //               check, no break counted. A cat with NonDestructivePet (-200 on the order) gets such a thing at home at need -60 and below when the lot has no usable post and no condo. The player's click stays as it is.
+    //               check, no break counted. A cat with NonDestructivePet, whom the game refuses all furniture until the need is down to about -76 (measured: her offer is 50 lower), gets such a thing at home from need -60 on when the lot has no usable post and no condo. The player's click stays as it is.
     // dogdigsearch  [decompiled] The search for a cure of a moodlet never scores solo orders, so a dog in need is sent to the sofa or nowhere. Digging at home is scored too, by the game's own test and score, and taken when there is a spot and a way to it.
     // dogeveningdig [decompiled] The wish is zero while the need is above 0, and the need falls 15 per hour in the night as well. From 20 to 23 h a dog below 60 may still want to dig or chew a toy.
     // Both dig switches leave a dog alone that is tired (PetSkillFatigue refuses DogDig, but not DogDigAutonomy) or could not dig on this lot in the last two hours: no spot, or no way to it (a locked door).
@@ -155,12 +155,13 @@ namespace Ts3Fixes
                 if (a == null || !ScaScratched(o) || !ShortcutOn("scratchagain")) return score;
                 CommodityKind kind = a.IsCat ? CommodityKind.CatScratch : CommodityKind.DogDestruction;
                 float need = a.Motives != null && a.Motives.HasMotive(kind) ? a.Motives.GetValue(kind) : 100f;
-                if (score > 0f) return score + (need < 0f ? Math.Max(10f * ScaPart(a, o), score / 4f) : score / 4f);   // rather than a whole one; without a need only the small wish for fun is left
+                if (score > 0f) score += need < 0f ? Math.Max(10f * ScaPart(a, o), score / 4f) : score / 4f;   // rather than a whole one; without a need only the small wish for fun is left
                 if (!a.IsCat || need > kScaMildNeed || a.LotHome == null || a.LotHome != o.LotCurrent || !a.TraitManager.HasElement(TraitNames.NonDestructivePet) || ScaHasPost(o.LotCurrent)) return score;
                 float part = ScaPart(a, o);
-                if (part <= 0f) return score;
+                float mild = part * (20f + (kScaMildNeed - need) * 2f - Math.Min(10f, a.GetDistanceToObject(o) / 5f));   // 20 at -60, 100 at -100, as the game wants it without the trait
+                if (part <= 0f || mild <= score) return score;   // the larger of the two: a worse need never makes the wish smaller
                 PatchCounters()[kScaMild]++;
-                return part * (20f + (kScaMildNeed - need) * 2f - Math.Min(10f, a.GetDistanceToObject(o) / 5f));   // 20 at -60, 100 at -100, as the game wants it without the trait
+                return mild;
             }
             catch (ResetException) { throw; }
             catch (Exception e) { ScaError("scratchagain", e); return score; }

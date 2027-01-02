@@ -79,7 +79,7 @@ namespace Ts3Fixes
                         PatchCounters()[slot] = PatchCounters()[slot + 1] = PatchCounters()[kScaErr] = 0;
                         sScaLots.Clear();
                         sScaNoDig.Clear();
-                        if (SccSim(0) == null || SccSim(1) == null || sSccThings.Count < 2) sSccText = "the test animals or chairs are gone; verdict: SETUP";
+                        if (SccSim(0) == null || SccSim(1) == null || sw != "petfightboth" && sSccThings.Count < 2) sSccText = "the test animals or chairs are gone; verdict: SETUP";
                         else if (sw == "scratchagain") sSccText = SccScratch(SccSim(0), SccSim(1));
                         else if (sw == "dogdigsearch") sSccText = SccDigSearch(SccSim(0));
                         else if (sw == "dogeveningdig") sSccText = SccEvening(SccSim(0));
@@ -125,9 +125,31 @@ namespace Ts3Fixes
             return "cleaned " + n + " test animals" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
         }
 
-        static bool SccYard(GameObject o, Lot home)
+        // Free grass, dirt or sand on the ground of the lot: the entry point can be on a raised porch, where no dog may dig. Without such a place the entry point is taken.
+        static Vector3 SccGround(Lot home)
         {
-            Vector3 pos = home.EntryPoint(), fwd = Vector3.UnitZ;
+            GameObject hole = GlobalFunctions.CreateObjectOutOfWorld("dogDigHole", ProductVersion.EP5) as GameObject;
+            if (hole == null) return home.EntryPoint();
+            try
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    sbyte[] ground = new sbyte[1];
+                    Vector3 pos = home.GetRandomPosition(false, true, TerrainType.LotTerrain, ground), fwd = Vector3.UnitZ;
+                    if (pos == Vector3.Invalid || pos == Vector3.Zero) continue;
+                    if (!GlobalFunctions.FindGoodLocationNearby(hole, ref pos, ref fwd, 0f, GlobalFunctions.FindGoodLocationStrategies.All,
+                        FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.LocatorMustBeOnGrassDirtOrSand)) continue;
+                    LotLocation at = LotLocation.Invalid;
+                    if (World.GetLotLocation(pos, ref at) == home.LotId && at.mLevel == 0 && !World.IsOnPlatform(pos)) return pos;
+                }
+            }
+            finally { hole.Destroy(); }
+            return home.EntryPoint();
+        }
+
+        static bool SccPut(GameObject o, Vector3 pos)
+        {
+            Vector3 fwd = Vector3.UnitZ;
             if (!GlobalFunctions.FindGoodLocationNearby(o, ref pos, ref fwd)) return false;
             o.SetPosition(pos);
             o.SetForward(fwd);
@@ -148,14 +170,16 @@ namespace Ts3Fixes
 
         static string SccMake(string sw, Sim me, Lot home)
         {
+            bool chairs = sw != "petfightboth";   // two dogs that fight need free ground and no fresh damage to look at
+            Vector3 spot = SccGround(home);
             GameObject like = SccLike();
-            if (like == null) return "no chair in this world that can be scratched; verdict: SETUP";
-            for (int i = 0; i < 2; i++)
+            if (chairs && like == null) return "no chair in this world that can be scratched; verdict: SETUP";
+            for (int i = 0; chairs && i < 2; i++)
             {
                 GameObject o = GlobalFunctions.CreateObject(like.GetResourceKeyForClone(false), home.EntryPoint(), 0, Vector3.UnitZ) as GameObject;
                 if (o == null) return "no chair made; verdict: SETUP";
                 sSccThings.Add(o);
-                if (!SccYard(o, home)) return "no free ground for a chair; verdict: SETUP";
+                if (!SccPut(o, spot + Vector3.UnitX * (4f * i))) return "no free ground for a chair; verdict: SETUP";
             }
             for (int i = 0; i < 2; i++)
             {
@@ -170,9 +194,10 @@ namespace Ts3Fixes
                 s.TraitManager.RemoveAllElements();
                 if (sw == "scratchagain" && i == 1) s.TraitManager.AddElement(TraitNames.NonDestructivePet);
                 s.Motives.MaxEverything();
-                if (!SccYard(s, home)) return "no free ground for an animal; verdict: SETUP";
+                if (!SccPut(s, spot + Vector3.UnitZ * 2f)) return "no free ground for an animal; verdict: SETUP";
             }
             Simulator.Sleep(10u);
+            if (!chairs) return "two dogs ready " + (SccSim(0) != null && SccSim(1) != null);
             sSccThings[0].Repairable.BreakObject(SccSim(0), false);
             return "two animals, one scratched and one whole " + like.GetType().Name + " ready " + (ScaScratched(sSccThings[0]) && !sSccThings[1].Repairable.Broken);
         }
@@ -206,32 +231,100 @@ namespace Ts3Fixes
             float early = SccScore(mild, d, old);
             SccNeed(mild, CommodityKind.CatScratch, -95f);
             float mildOld = SccScore(mild, d, old), mildWhole = SccScore(mild, d, whole);
+            // The game takes 50 off the offer for the trait (measured): a whole chair is refused until the need is down to about -76.
+            float[] needs = new float[] { -65f, -70f, -80f };
+            float last = 0f;
+            bool offOld = true, offWhole = true, rising = true;
+            string between = "";
             // A route to it failed six sim-minutes ago: the offer has to be much smaller for a while.
             object blocked = sSccBlocked.GetValue(old);
             sSccBlocked.SetValue(old, SimClock.CurrentTicks - SimClock.ConvertToTicks(6f, TimeUnit.Minutes));
             float mildBlocked = SccScore(mild, d, old);
             sSccBlocked.SetValue(old, blocked);
+            foreach (float n in needs)
+            {
+                SccNeed(mild, CommodityKind.CatScratch, n);
+                float o = SccScore(mild, d, old), w = SccScore(mild, d, whole);
+                between += ", at " + SccN(n) + " " + SccN(o) + " and " + SccN(w);
+                offOld &= o <= 0f;
+                offWhole &= w <= 0f || n < -75f;
+                rising &= o > last;
+                last = o;
+            }
+            rising &= mildOld > last;
             SccNeed(cat, CommodityKind.CatScratch, 50f);
             float fullOld = SccScore(cat, d, old), fullWhole = SccScore(cat, d, whole);
-            string scores = "cat at -80: scratched " + SccN(catOld) + ", whole " + SccN(catWhole) + "; cat with the trait at -95: scratched " + SccN(mildOld) + ", whole " + SccN(mildWhole) + ", after a failed way " + SccN(mildBlocked) + ", at -40 " + SccN(early) + "; cat at 50: scratched " + SccN(fullOld) + ", whole " + SccN(fullWhole)
+            string scores = "cat at -80: scratched " + SccN(catOld) + ", whole " + SccN(catWhole) + "; cat with the trait at -95: scratched " + SccN(mildOld) + ", whole " + SccN(mildWhole) + ", after a failed way " + SccN(mildBlocked) + between + ", at -40 scratched " + SccN(early) + "; cat at 50: scratched " + SccN(fullOld) + ", whole " + SccN(fullWhole)
                 + "; the player may click the scratched one " + click;
             if (catWhole <= 0f) return scores + "; verdict: SETUP";
 
-            // The order itself, by the animal's own idea.
+            // The order itself, by the animal's own idea. An order that ends on the way is given again; one that reached the scratching is judged as it is.
+            // The tables give 150 an hour and 45 to 60 sim-minutes: from -95 the need gets above -20 after 30 minutes of scratching.
             int breaks = SccBreaks(old);
-            InteractionInstance order = d.CreateInstance(old, mild, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            bool taken = order.Test() && mild.InteractionQueue.Add(order);
-            string run = "refused";
+            bool taken, began = false;
+            string run = "";
             float need = -95f;
-            if (taken)
+            int start = System.Environment.TickCount;
+            for (int i = 1; ; i++)
             {
-                bool over = SccWait(mild, order, 300);
+                SccPut(mild, old.Position + Vector3.UnitZ * 1.5f);
+                SccNeed(mild, CommodityKind.CatScratch, -95f);
+                taken = SccOwnScratch(mild, old, out began, ref run);
                 need = mild.Motives.GetValue(CommodityKind.CatScratch);
-                if (!over) { mild.InteractionQueue.CancelAllInteractions(); mild.AddExitReason(ExitReason.CanceledByScript); }
-                run = (over ? "over" : "not over") + ", need " + SccN(need) + ", breaks +" + (SccBreaks(old) - breaks);
+                if (!taken || began || i == 5 || System.Environment.TickCount - start > 80000) break;
             }
-            return scores + "; her own scratch on it: " + run + SccVerdict(catOld <= 0f && mildOld <= 0f && !taken,
-                catOld > catWhole && mildOld > 0f && mildWhole <= 0f && mildBlocked < mildOld / 2f && early <= 0f && fullOld < Math.Max(0f, fullWhole) + 5f && !click && taken && need > -20f && SccBreaks(old) == breaks);
+            run = run.TrimStart() + (taken ? ", need " + SccN(need) + ", breaks +" + (SccBreaks(old) - breaks) : "");
+            bool broken = catOld <= 0f && mildOld <= 0f && offOld && !taken;
+            if (taken && !began)
+            {
+                // Did the place keep her away, or the fix? A cat without the trait on the whole chair shows it: that is the game's own way.
+                bool whole1;
+                string control = "";
+                SccPut(cat, whole.Position + Vector3.UnitZ * 1.5f);
+                SccNeed(cat, CommodityKind.CatScratch, -80f);
+                SccOwnScratch(cat, whole, out whole1, ref control);
+                run += "; a cat on the whole chair:" + control;
+                if (!whole1) return scores + "; her own scratch on it: " + run + "; no cat gets to a chair here; verdict: SETUP";
+            }
+            return scores + "; her own scratch on it: " + run + SccVerdict(broken,
+                catOld > catWhole && mildOld > mildWhole && offWhole && rising && mildBlocked < mildOld / 2f && early <= 0f && fullOld < Math.Max(0f, fullWhole) + 5f && !click && taken && began && need > -20f && SccBreaks(old) == breaks);
+        }
+
+        // One order of free will. began: the cat stood at the thing and its scratching had started. said gets how it went: minutes of scratching and the last reason to stop.
+        static bool SccOwnScratch(Sim cat, GameObject o, out bool began, ref string said)
+        {
+            began = false;
+            ScratchObject order = ScratchObject.Singleton.CreateInstance(o, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true) as ScratchObject;
+            if (order == null || !order.Test() || !cat.InteractionQueue.Add(order)) { said += " refused"; return false; }
+            long from = 0, last = 0;
+            ExitReason why = ExitReason.None;
+            bool over = true;
+            Vector3 at = cat.Position;
+            for (int start = System.Environment.TickCount; cat.InteractionQueue.HasInteraction(order) || cat.InteractionQueue.IsRunning(order, true); Simulator.Sleep(1u))
+            {
+                if (order.mCurrentStateMachine != null)
+                {
+                    if (!began) from = SimClock.CurrentTicks;
+                    began = true;
+                    last = SimClock.CurrentTicks;
+                }
+                if (cat.ExitReason != ExitReason.None) why = cat.ExitReason;
+                if (System.Environment.TickCount - start > 120000) { over = false; break; }
+            }
+            if (cat.ExitReason != ExitReason.None) why = cat.ExitReason;   // the game clears it only when the next order starts
+            if (!over) { cat.InteractionQueue.CancelAllInteractions(); cat.AddExitReason(ExitReason.CanceledByScript); SccWait(cat, order, 20); }
+            // On the way: no step = no way or refused at the start; near the thing = the turn failed.
+            string way = " ended on the way, went " + SccN((cat.Position - at).Length()) + " m, " + SccN(cat.GetDistanceToObject(o)) + " m off, allowed now " + ScratchObject.Singleton.CreateInstance(o, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true).Test();
+            said += (began ? " scratched " + SccN(SimClock.ConvertFromTicks(last - from, TimeUnit.Minutes)) + " min" : way) + (over ? "" : ", not over") + " (reason " + why + ")";
+            return true;
+        }
+
+        // Nothing left over from before.
+        static void SccIdle(Sim s)
+        {
+            s.InteractionQueue.CancelAllInteractions();
+            s.AddExitReason(ExitReason.CanceledByScript);
+            for (int i = 0; i < 100 && s.InteractionQueue.Count > 0; i++) Simulator.Sleep(5u);
         }
 
         static int SccBreaks(GameObject o) { return (int)sSccBreaks.GetValue(o.Repairable); }
@@ -245,6 +338,15 @@ namespace Ts3Fixes
 
         static string SccDigSearch(Sim dog)
         {
+            // The place first, while her free will is still off: no order of her own may come before the digging.
+            bool spot = ScaSpot(dog);
+            for (int i = 0; !spot && i < 12; i++)   // another place on the lot
+            {
+                if (!SccPut(dog, SccGround(dog.LotHome))) continue;
+                Simulator.Sleep(10u);
+                spot = ScaSpot(dog);
+            }
+            if (!spot) return "no spot to dig on this lot, or no way to it; verdict: SETUP";
             SccNeed(dog, CommodityKind.DogDestruction, -95f);
             dog.Autonomy.DecrementAutonomyDisabled();
             InteractionInstance got;
@@ -253,7 +355,6 @@ namespace Ts3Fixes
             {
                 if (!AutonomyRestrictions.IsAutoSolveEnabled(dog, true)) return "free will is off for this dog; verdict: SETUP";
                 if (SccScore(dog, (InteractionDefinition)Sim.DogDigAutonomy.Singleton, dog) <= 0f) return "the dog may not dig by itself here; verdict: SETUP";
-                if (!ScaSpot(dog)) return "no spot to dig on this lot, or no way to it; verdict: SETUP";
                 ScaCureFn cureOf = (ScaCureFn)Bind(typeof(ScaCureFn), null, typeof(BuffManager).GetMethod("CreateInteractionForAutoSolveBuff", kInstAll));  // bind-ok: EA's private method (hooked)
                 ScaNoteNoDig(dog);   // as after a dig that failed: the search must leave digging alone
                 again = cureOf(dog.BuffManager, CommodityKind.DogDestruction, true) is Sim.DogDigAutonomy;
@@ -266,14 +367,21 @@ namespace Ts3Fixes
             // and the order itself
             string run = "";
             float need = -95f;
+            bool dug = false;
             if (got is Sim.DogDigAutonomy)
             {
+                SccIdle(dog);
+                SccNeed(dog, CommodityKind.DogDestruction, -95f);
                 if (!dog.InteractionQueue.Add(got)) return "the order was not taken; verdict: WRONG";
-                for (int start = System.Environment.TickCount; dog.InteractionQueue.Count > 0 && System.Environment.TickCount - start < 200000; ) Simulator.Sleep(5u);
+                for (int start = System.Environment.TickCount; dog.InteractionQueue.Count > 0 && System.Environment.TickCount - start < 200000; Simulator.Sleep(5u))
+                {
+                    Sim.DogDig dig = dog.CurrentInteraction as Sim.DogDig;
+                    dug |= dig != null && dig.mCurrentStateMachine != null;   // she stands at the spot and digs
+                }
                 need = dog.Motives.GetValue(CommodityKind.DogDestruction);
-                run = ", need after digging " + SccN(need);
+                run = ", she dug " + dug + ", need after digging " + SccN(need);
             }
-            return "for a dog at -95 at home the search finds " + cure + run + "; after a failed dig it finds digging " + again + SccVerdict(!(got is Sim.DogDigAutonomy), need > -70f && !again);
+            return "for a dog at -95 at home the search finds " + cure + run + "; after a failed dig it finds digging " + again + SccVerdict(!(got is Sim.DogDigAutonomy), dug && need > -70f && !again);
         }
 
         static InteractionDefinition SccChew() { return (InteractionDefinition)sScaChew.DeclaringType.GetField("Singleton", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).GetValue(null); }
@@ -285,7 +393,7 @@ namespace Ts3Fixes
             if (toy == null) return "no chew toy made; verdict: SETUP";
             sSccThings.Add(toy);
             toy.AddToWorld();
-            if (!SccYard(toy, dog.LotHome)) return "no free ground for the toy; verdict: SETUP";
+            if (!SccPut(toy, dog.Position)) return "no free ground for the toy; verdict: SETUP";
             Simulator.Sleep(10u);
             SccNeed(dog, CommodityKind.DogDestruction, 20f);
             sScaHour = 21f;
@@ -313,18 +421,32 @@ namespace Ts3Fixes
         static string SccFight(Sim one, Sim two)
         {
             InteractionDefinition d = new Sim.FightPet.FightPetDefinition();
-            for (int i = 0; i < 3; i++)
+            int[] c = PatchCounters();
+            int tries = 0, fights = 0;
+            string why = "";
+            for (int start = System.Environment.TickCount; tries < 10 && System.Environment.TickCount - start < 240000; )
             {
+                tries++;
+                // Both free, close together on open ground, and nothing left over from the last try.
+                SccIdle(one);
+                SccIdle(two);
+                Vector3 spot = SccGround(one.LotHome);
+                if (!SccPut(one, spot) || !SccPut(two, spot + Vector3.UnitX * 2f)) { why = "no free ground"; continue; }
+                Simulator.Sleep(30u);
                 SccNeed(one, CommodityKind.DogDestruction, -50f);
                 SccNeed(two, CommodityKind.DogDestruction, -50f);
+                int before = c[kSca + 6] + c[kSca + 7];
                 InteractionInstance order = d.CreateInstance(two, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                if (!one.InteractionQueue.Add(order)) return "the fight was not taken; verdict: SETUP";
-                bool over = SccWait(one, order, 120);
+                if (!one.InteractionQueue.Add(order)) { why = "order refused"; continue; }
+                bool over = SccWait(one, order, 90);
                 float a = one.Motives.GetValue(CommodityKind.DogDestruction), b = two.Motives.GetValue(CommodityKind.DogDestruction);
                 if (!over) { one.InteractionQueue.CancelAllInteractions(); one.AddExitReason(ExitReason.CanceledByScript); SccWait(one, order, 20); }
-                if (a > -45f) return "after the fight the attacker is at " + SccN(a) + ", the attacked dog at " + SccN(b) + " (both began at -50)" + SccVerdict(b <= -50f, b > -45f);
+                bool fought = c[kSca + 6] + c[kSca + 7] > before;   // the two dogs were at it: counted in both arms
+                if (fought) fights++;
+                why = (over ? "over" : "not over") + ", fight begun " + fought + ", attacker at " + SccN(a) + ", attacked at " + SccN(b) + ", reasons " + one.ExitReason + " / " + two.ExitReason;
+                if (a > -45f) return "after the fight the attacker is at " + SccN(a) + ", the attacked dog at " + SccN(b) + " (both began at -50), try " + tries + SccVerdict(b <= -50f, b > -45f);
             }
-            return "no fight took place in three tries; verdict: SETUP";
+            return "no whole fight in " + tries + " tries (" + fights + " begun; the last: " + why + "); verdict: SETUP";
         }
     }
 }
