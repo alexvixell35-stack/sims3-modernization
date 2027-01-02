@@ -316930,7 +316930,7 @@
     "bug": "a pet's reaction runs after its target through the whole town (docs/12764)",
     "fix": "ts3fixes ReactChase.cs: petreactstay (default on, EA bug fix), docs/12764",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. On the home lot of the played family, which the test dog joins (the game allows this reaction of a pet only there); needs a free garden. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. On the home lot of the played family, which the test dog joins (the game allows this reaction of a pet only there); needs a free garden. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-25a and multi-25d).",
     "expect": "A test dog reacts to a test Sim. In both arms she is reached when she stays. Then she leaves the lot and keeps ahead. off: the dog still follows 35 minutes after that, BROKEN. on: it stops and the reaction ends, FIXED.",
     "switches": [
       "petreactstay"
@@ -317315,7 +317315,7 @@
     "bug": "a Sim who only reacts to somebody follows them through the whole town (docs/12764)",
     "fix": "ts3fixes ReactChase.cs: followlimit (default on, EA bug fix), docs/12764",
     "save": "any world",
-    "note": "Base game. The order tried is Ask to Behave, one of 27. Sunset Valley. Needs two ordinary community lots less than 300 m apart. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Base game. The order tried is Ask to Behave, one of 27. Sunset Valley. Needs two ordinary community lots less than 300 m apart. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-25a and multi-25d).",
     "expect": "A test Sim is sent to ask another to behave. In both arms she is reached when she stays, and the same order from the player keeps following. Then she leaves the lot and keeps ahead. off: he still follows 35 minutes after that, BROKEN. on: he stops, FIXED.",
     "switches": [
       "followlimit"

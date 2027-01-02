@@ -1,6 +1,6 @@
 # 12764. Reactions that stay near (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ReactChase.cs`, check `ReactChaseChecks.cs`. No tuning file changes, nothing new in a save, nobody is moved. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-25a and multi-25d). Source `mods/ts3fixes/src/ReactChase.cs`, check `ReactChaseChecks.cs`. No tuning file changes, nothing new in a save, nobody is moved. Mutation run: skipped.
 A fault of the game.
 
 | Switch | Default | Counters |
@@ -47,3 +47,14 @@ Not covered: a pet or Sim that is ridden or carried follows as before. The polic
 ## Test
 
 `petreactstay-force` and `followlimit-force`. Simulated: the target does not walk, it is set some metres further on towards another lot whenever the follower comes near. The order, the walk and what follows are the game's. First the target stays and must be reached. `followlimit` also checks that the same order from the player keeps following. Only the walks of the two test Sims count for the verdict. The time rule is checked with made-up numbers, because no walk in the test is long enough: a target 200 m away can be reached, a chase without end is over after the limit, and a way round is no reason to stop.
+
+## Result (2027-01-02, run multi-25a and multi-25d)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petreactstay` | A dog reacts to a Sim on its home lot. She leaves, and 35 minutes later it still follows, 90 m from where it began | It stops 4 minutes after she has left the lot, after 17 m. When she stays it reaches her as before |
+| `followlimit` | A Sim who is to ask another to behave still follows her 35 minutes after she has left the lot | He stops at once when she has left the lot. The same order from the player still follows |
+
+Forced: the target did not walk, she was set further on whenever the follower came near. The limits for time and distance were checked with made-up numbers; in the game both stopped because she left the lot. `petreactstay` was not reached in the first run, because the game allows this reaction of a pet on its home lot only; the check was corrected, the fix was not changed.
