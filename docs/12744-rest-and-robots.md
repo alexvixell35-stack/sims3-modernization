@@ -1,6 +1,6 @@
 # 12744. Sleep without Well Rested, and four slips with robots and machines (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RestGear.cs`, check `RestGearChecks.cs`. No tuning file changes, nothing new in a save. Five bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-17a, multi-17c, multi-17e). Source `mods/ts3fixes/src/RestGear.cs`, check `RestGearChecks.cs`. No tuning file changes, nothing new in a save. Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -43,3 +43,17 @@ Not covered: the widget of a save that is already broken heals at the next load 
 - `widgetstart`: the wait is lost in a nested call, as in a load. Each arm needs a file this game has not loaded yet; it tries eight and says so when all are there. The off arm asks once and does not run into the overflow. The load of a save with such a widget is not run.
 - `robotfire`: the service makes a human and a robot with its own code. The town counts as Oasis Landing while the robot is made. A fire in Oasis Landing is not run.
 - `footballbot`: the draw 200 times among test Sims, and a stored rival. The match is not run.
+
+## Result (2027-01-01, run multi-17a, multi-17c and multi-17e)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `cribrest` | A toddler gets no Well Rested from a crib, nor from a resort tower of any room quality | The crib gives its own 10, the tower 10, 20 or 30 by room quality. The floor still gives nothing |
+| `plumbotnight` | A charging Plumbot keeps the night at speed 1 | Speed 3 while it charges, speed 1 when it ends or the Plumbot is up. A speed 2 chosen by the player stays |
+| `widgetstart` | A state machine file that could not wait for its load gives no machine | The machine is there at the next try, for both answers the game can give. 20 loaded files: 20 of 20 as before, none asked twice |
+| `robotfire` | A new robot firefighter and one already in the pool lack the immunity to fire that the human has | Both have it. With it a flame takes a tenth of the time |
+| `footballbot` | A hovering Plumbot is drawn and kept as the ranked football rival | It is left out, and a stored one is replaced |
+
+Forced: the tower stands on an ordinary community lot, and the energy need is set by hand. The adult's tower order was only asked for its strength. Not shown: a save loaded with an always-on widget, a real fire, a ranked match played to the end.

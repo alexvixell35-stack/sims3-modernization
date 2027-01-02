@@ -316930,7 +316930,7 @@
     "bug": "a full night in a crib or a resort tower never gives Well Rested (docs/12744)",
     "fix": "ts3fixes RestGearChecks.cs: cribrest (default on, EA bug fix), docs/12744",
     "save": "any world",
-    "note": "Sunset Valley, as for all five. Island Paradise installed for the tower, which the check makes in code, unseen. The adult's tower order is not run. Source RestGear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all five. Island Paradise installed for the tower, which the check makes in code, unseen. The adult's tower order is not run. Source RestGear.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-17a, multi-17c, multi-17e).",
     "expect": "A test toddler sleeps in a crib, on the floor and in a tower of each room quality while the energy need reaches the range that asks for Well Rested. off: no moodlet anywhere, BROKEN. on: the crib gives its own number, the floor nothing, the tower 10, 20 and 30, FIXED.",
     "switches": [
       "cribrest"
@@ -317352,7 +317352,7 @@
     "bug": "the night does not speed up while the Plumbot of the family charges (docs/12744)",
     "fix": "ts3fixes RestGearChecks.cs: plumbotnight (default on, EA bug fix), docs/12744",
     "save": "any world",
-    "note": "Into the Future installed. Sunset Valley, as for all five. The speed can be changed (no window holds the clock). For a few calls in one step the test family is the selected one. Source RestGear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future installed. Sunset Valley, as for all five. The speed can be changed (no window holds the clock). For a few calls in one step the test family is the selected one. Source RestGear.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-17a, multi-17c, multi-17e).",
     "expect": "A test Plumbot charges while the other Sim of its family counts as asleep. Both arms prove first: speed 3 with both asleep, speed 1 with the Plumbot up, speed 2 of the player stays, and cancelling a waiting order changes nothing. off: speed 1 goes on, BROKEN. on: speed 3 from the start of the charge to its end, FIXED.",
     "switches": [
       "plumbotnight"
@@ -317774,7 +317774,7 @@
     "bug": "a widget that was always on stands still after a load (docs/12744)",
     "fix": "ts3fixes RestGearChecks.cs: widgetstart (default on, EA bug fix), docs/12744",
     "save": "any world",
-    "note": "Sunset Valley, as for all five. SIMULATED: no save is loaded, the wait is lost in a nested call. Each arm needs one of eight state machine files that this game has not loaded yet and answers SETUP when all are there; a second run in the same game can use them up. Source RestGear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all five. SIMULATED: no save is loaded, the wait is lost in a nested call. Each arm needs one of eight state machine files that this game has not loaded yet and answers SETUP when all are there; a second run in the same game can use them up. Source RestGear.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-17a, multi-17c, multi-17e).",
     "expect": "A state machine file nobody has used is asked for in a nested call. off: no result, which the game asks for again without end, BROKEN. on: the machine is there, FIXED. Both arms: a loaded file is asked for once.",
     "switches": [
       "widgetstart"
@@ -318181,7 +318181,7 @@
     "bug": "robot firefighters need ten times as long per flame as human ones (docs/12744)",
     "fix": "ts3fixes RestGearChecks.cs: robotfire (default on, EA bug fix), docs/12744",
     "save": "any world",
-    "note": "Into the Future installed. Sunset Valley, as for all five; no trip: the town counts as Oasis Landing only while the robot is made. No fire is lit. Source RestGear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future installed. Sunset Valley, as for all five; no trip: the town counts as Oasis Landing only while the robot is made. No fire is lit. Source RestGear.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-17a, multi-17c, multi-17e).",
     "expect": "The fire service makes a human and a robot with the game's own code, then the robot loses the trait and the load step of the pool runs. off: only the human is immune to fire, BROKEN. on: the robot too, both times, FIXED.",
     "switches": [
       "robotfire"
@@ -318588,7 +318588,7 @@
     "bug": "a hovering Plumbot becomes the ranked football rival and the ranking is stuck (docs/12744)",
     "fix": "ts3fixes RestGearChecks.cs: footballbot (default on, EA bug fix), docs/12744",
     "save": "any world",
-    "note": "Into the Future installed. Sunset Valley, as for all five. Only test Sims are drawn. No match is played. Source RestGear.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future installed. Sunset Valley, as for all five. Only test Sims are drawn. No match is played. Source RestGear.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-17a, multi-17c, multi-17e).",
     "expect": "The football draw runs 200 times among a test Sim and a hovering Plumbot, then the Plumbot is the stored rival. off: it is drawn and stays, BROKEN. on: never drawn, and replaced, FIXED. Both arms: it can be drawn for chess.",
     "switches": [
       "footballbot"
