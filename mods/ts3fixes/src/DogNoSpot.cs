@@ -131,7 +131,7 @@ namespace Ts3Fixes
         }
 
         // AutonomyFailCooldownHook.ScoreHook: true = answer 0 (DogDig not offered)
-        static bool DnsRefuse(InteractionObjectPair p, AutonomyT a, InteractionFlags flags)
+        static bool DnsRefuse(InteractionObjectPair p, AutonomyT a, AutonomySearchType search, InteractionFlags flags)
         {
             try
             {
@@ -139,6 +139,7 @@ namespace Ts3Fixes
                 if (now >= sDnsUntilMax) { sDns.Clear(); sDnsUntilMax = 0; return false; }
                 InteractionDefinition d = p.InteractionDefinition;
                 if (d == null) return false;
+                if (search != AutonomySearchType.Autonomy) return false;  // a click on a need moodlet asks with the Autonomous flag too, but with another type
                 if (!DnsIsDig(d.GetType())) return false;
                 if (a.OverrideInteractionParameters.HasValue) flags |= a.OverrideInteractionParameters.Value.Flags;  // as EA's body does
                 if (!AfcRow.AutonomousOffer((flags & InteractionFlags.Autonomous) != 0, (flags & InteractionFlags.UserDirected) != 0)) return false;
@@ -220,22 +221,23 @@ namespace Ts3Fixes
             if (npc == null || hhDog == null) return "dognospot force: no " + (npc == null ? "NPC" : "household") + " dog on a lot (setup failed)";
             int w0 = c[kDns + 2], f0 = c[kDns], r0 = c[kDns + 1], e0 = c[kDns + 3];
             long keepMax = sDnsUntilMax;
-            bool npcRefused = false, hhRefused = false;
+            bool npcRefused = false, hhRefused = false, clickFree = false;
             try
             {
                 sDns.Remove(npc.ObjectId.Value); sDns.Remove(hhDog.ObjectId.Value);
                 DnsNoSpotAt(npc, true, true);
                 DnsNoSpotAt(hhDog, true, true);
-                npcRefused = DnsRefuse(new InteractionObjectPair((InteractionDefinition)(object)Sim.DogDigAutonomy.Singleton, npc), npc.Autonomy, InteractionFlags.Autonomous);
-                hhRefused = DnsRefuse(new InteractionObjectPair((InteractionDefinition)(object)Sim.DogDigAutonomy.Singleton, hhDog), hhDog.Autonomy, InteractionFlags.Autonomous);
+                npcRefused = DnsRefuse(new InteractionObjectPair((InteractionDefinition)(object)Sim.DogDigAutonomy.Singleton, npc), npc.Autonomy, AutonomySearchType.Autonomy, InteractionFlags.Autonomous);
+                hhRefused = DnsRefuse(new InteractionObjectPair((InteractionDefinition)(object)Sim.DogDigAutonomy.Singleton, hhDog), hhDog.Autonomy, AutonomySearchType.Autonomy, InteractionFlags.Autonomous);
+                clickFree = !DnsRefuse(new InteractionObjectPair((InteractionDefinition)(object)Sim.DogDigAutonomy.Singleton, hhDog), hhDog.Autonomy, AutonomySearchType.BuffAutoSolve, InteractionFlags.Autonomous);
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kDns + 3]++; }
             finally { sDns.Remove(npc.ObjectId.Value); sDns.Remove(hhDog.ObjectId.Value); if (sDns.Count == 0) sDnsUntilMax = keepMax; }
             int w = c[kDns + 2] - w0, f = c[kDns] - f0;
-            string v = npcRefused && hhRefused && f >= 2 ? "FIXED" : !npcRefused && !hhRefused && w >= 2 ? "BROKEN" : "NOBUG";
+            string v = npcRefused && hhRefused && f >= 2 ? (clickFree ? "FIXED" : "WRONG") : !npcRefused && !hhRefused && w >= 2 ? "BROKEN" : "NOBUG";
             return "dognospot force (switch " + DnsSwitch() + "): NPC dog " + (npcRefused ? "refused" : "offered DogDig again") + ", household dog "
-                + (hhRefused ? "refused" : "offered DogDig again") + "; would +" + w + ", fixed +" + f + " (refused +" + (c[kDns + 1] - r0) + "), errors +" + (c[kDns + 3] - e0) + "; verdict: " + v;
+                + (hhRefused ? "refused" : "offered DogDig again") + "; would +" + w + ", fixed +" + f + " (refused +" + (c[kDns + 1] - r0) + "), errors +" + (c[kDns + 3] - e0) + ", a click on a moodlet let through " + clickFree + "; verdict: " + v;
         }
     }
 }
