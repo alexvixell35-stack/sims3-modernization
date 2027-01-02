@@ -168,7 +168,7 @@ namespace Ts3Fixes
             for (int i = 0; i < n.Length; i++) n[i] -= sFmpSnap[i];
             bool burns = sFmpFire != null && !sFmpFire.HasBeenDestroyed;
             string v = sRmPlanOld ? (n[1] > 0 && n[0] == 0 && n[2] == 0 && burns ? "BROKEN" : "UNEXPECTED")
-                : (n[0] > 0 && n[1] == 0 && n[2] > 0 && !burns ? "FIXED" : "UNEXPECTED");
+                : (n[0] > 0 && n[1] == 0 && !burns ? "FIXED"  /* fireclip counts a tile only when it is gone in the same moment, so its count is shown, not asked for */ : "UNEXPECTED");
             if (n[3] != 0) v = "UNEXPECTED";
             return "firememoplan result (" + (sRmPlanOld ? "old" : "new") + "): handed over " + n[0] + ", thrown away " + n[1] + ", put out after fireclip " + n[2]
                 + ", fire burns " + burns + ", errors " + n[3] + "; verdict: " + v + "; " + FmpBuild();

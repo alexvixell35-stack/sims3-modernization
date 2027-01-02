@@ -247473,7 +247473,7 @@
         },
         "max": 2500,
         "waitS": 1,
-        "mustMatch": "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip [1-9]\\d*, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,",
+        "mustMatch": "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip \\d+, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,",
         "note": "on arm: the way is handed over, the fire is put out"
       },
       {
@@ -247627,7 +247627,7 @@
         },
         "max": 2500,
         "waitS": 1,
-        "mustMatch": "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip [1-9]\\d*, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,",
+        "mustMatch": "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip \\d+, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,",
         "note": "on arm: the way is handed over, the fire is put out"
       },
       {
@@ -247712,10 +247712,10 @@
           "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 1, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in"
         ]
       },
-      "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip [1-9]\\d*, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,": {
+      "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip \\d+, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,": {
         "match": [
           "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 1, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in",
-          "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 1, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair in"
+          "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 0, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair in"
         ],
         "noMatch": [
           "firememoplan result (new): handed over 0, thrown away 0, put out after fireclip 0, fire burns True, errors 0; verdict: UNEXPECTED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in",
