@@ -1,6 +1,6 @@
 # 12789. The legs of a gallop on the worker thread (2027-01-02)
 
-Status: built from code, NOT RUN in game. OFF by default until a run has shown clean counters. Source `mods/ts3fixes/src/PetLegs.cs`, check in `PetLegsChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-29d). OFF by default until a run has shown clean counters. Source `mods/ts3fixes/src/PetLegs.cs`, check in `PetLegsChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -67,3 +67,13 @@ Not covered: riders, foals, dogs, cats, boats and birds. Joining and smoothing t
 Not tested: a gate that is locked while the legs are planned. The walk itself asks the gate again, as for every plan of the worker.
 
 Before the switch goes on by default: a long run with many horses, with 126075 and 126072 at 0, and fewer than 8 stalls of 80 ms with `GallopAround` on the stack in half an hour.
+
+## Result (2027-01-02, run multi-29d)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petlegs` | 7 gallops: all 42 pieces planned while the game waits, each 3 ms or longer, the longest 52.8 ms | 7 gallops: all 41 pieces planned in the background, none while the game waits, no different answer, no error |
+
+Forced: the game's own gallop, ordered by the test with one grown horse in a big park. With the switch on, a horse told to stop or put elsewhere during the planning dropped that gallop. A gate that is locked during the planning is not part of the test. The switch stays **off by default** until a long run with a full town has clean counters too.

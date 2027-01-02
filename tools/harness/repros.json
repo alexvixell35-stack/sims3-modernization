@@ -316930,7 +316930,7 @@
     "bug": "the game stops while each piece of a gallop is planned (docs/12789)",
     "fix": "ts3fixes PetLegsChecks.cs: petlegs (default off), docs/12789",
     "save": "any world",
-    "note": "Default OFF. Pets installed. Sunset Valley. Needs ts3native with [RouteAsync] Kinds=2 (released settings). Own horse without a home on a community lot, taken away again. Her needs are filled and she is put back to the start between the gallops. Check in PetLegsChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Default OFF. Pets installed. Sunset Valley. Needs ts3native with [RouteAsync] Kinds=2 (released settings). Own horse without a home on a community lot, taken away again. Her needs are filled and she is put back to the start between the gallops. Check in PetLegsChecks.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-29d).",
     "expect": "The game's own order GallopAround in directions with a whole gallop, until 40 legs were planned. off: all of them on the game's thread, at least half took 3 ms or more, BROKEN. on: at least 90 % answered by the worker (in less than 3 ms; shut legs planned twice on purpose stay with the worker and are printed by themselves), no different answer, no error, a gallop ended during the planning ends, and a horse put aside during the planning does not go back to the old place, FIXED.",
     "switches": [
       "petlegs"
