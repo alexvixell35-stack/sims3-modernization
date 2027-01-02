@@ -1457,6 +1457,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kFoalSupper = true;  // ON by default (a hungry foal goes for its bottle to somebody awake and free); foalsupper (docs/12787): a hungry foal asks people who are free, and sooner
+        [Tunable] public static bool kPetGetUp = true;  // ON by default (a resting dog or cat in need does not lie out the hour); petgetup (docs/12787): a resting dog or cat in need gets up
+        [Tunable] public static bool kPetTired = true;  // ON by default (tired pets and horses run about less, and less at night); pettired (docs/12787): tired pets and horses run about less, and less at night
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
