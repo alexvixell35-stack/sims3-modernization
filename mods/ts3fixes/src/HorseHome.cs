@@ -11,8 +11,9 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // horsehomespot (ON, docs/12785). Our own petlonghome and petlongvisit (PetLongHome.cs) start the search for a landing place at Lot.EntryPoint, the slot in front
-    // of the front door. On a house with steps that is the porch. Stairs.IsAllowedThrough refuses horses, puppies and kittens (and wild animals, which these two
-    // switches never place, wild horses apart), so from a place on the porch Sim.IsPointInLotSafelyRoutable always says no, all fresh tries give the same place, and the animal walks across the town. Now such an animal's search
+    // of the front door. On a house with steps that is the porch. The game's stair portals have no flag for horses, puppies and kittens (nor for wild
+    // animals, which these two switches never place, wild horses apart; docs/987 §2). So for a horse Sim.IsPointInLotSafelyRoutable says no to every place on the porch, all fresh tries give the same place, and it
+    // walks across the town. A kitten or puppy is tested with a grown animal's route, which may use stairs, so it would be set down on a porch it cannot leave. Now such an animal's search
     // starts at the mailbox, then at a lot entry point, then in the yard, and at the front door last. Every start and the place found have to be unseen. A lot where
     // all of them fail is left alone for an hour.
     // Counters: [125920] refused, switch off / [125921] places found from another start / [125922] errors / [125923] searches from another start / [125924] lots left alone.

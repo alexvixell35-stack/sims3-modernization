@@ -316939,7 +316939,7 @@
     "bug": "an animal that comes home first and finds no way in leaves everyone's way home at the mailbox (docs/12785)",
     "fix": "ts3fixes EaBugs500.cs: lotentrypet (default on, EA bug fix), docs/12785",
     "save": "any world",
-    "note": "SIMULATED: the lot's note about its way in is emptied as after Build/Buy, and put back; the routes are planned, not walked. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "SIMULATED: the lot's note about its way in is emptied as after Build/Buy, and put back; the routes are planned, not walked. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Only their routes are told that they live there: the game shuts every door of a home to a stranger not yet greeted, also to the woman. 'front door alone' names why a plan through the door failed. Source HorseHomeChecks.cs. First game run 2027-01-02 (multi-29c): SETUP, the woman was planned as a stranger; repaired, not yet run again.",
     "expect": "A house on a raised floor. The woman alone finds the way in; then the note is emptied, the kitten plans first and the woman after her. off: the woman ends outside at the mailbox, BROKEN. on: inside, FIXED.",
     "switches": [
       "lotentrypet"
@@ -317340,10 +317340,11 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "lotentrypet force (switch off): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: outside, 0.6 m from the mailbox; verdict: BROKEN"
+          "lotentrypet force (switch off): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: outside, 0.6 m from the mailbox; front door alone: woman as a stranger FailedBecauseDestinationPortalLocked, as family Succeeded, kitten as family FailedBecauseDestinationPortalLocked; verdict: BROKEN"
         ],
         "noMatch": [
-          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; verdict: FIXED"
+          "lotentrypet force (switch off): no house that lets a woman in and keeps a kitten out, tried 25 (woman kept out 25, kitten got in 0), passed over: no front door or mailbox 3, ground floor 9, door locked 0, no place at the mailbox 1; last: Sample House, floor 1: woman first: outside, 1.0 m from the mailbox; kitten first: ; woman after the kitten: ; front door alone: woman as a stranger FailedBecauseDestinationPortalLocked, as family FailedBecauseNoPathToDestination, kitten as family FailedBecauseDestinationPortalLocked; verdict: SETUP",
+          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; front door alone: woman as a stranger FailedBecauseDestinationPortalLocked, as family Succeeded, kitten as family FailedBecauseDestinationPortalLocked; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317356,10 +317357,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; verdict: FIXED"
+          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; front door alone: woman as a stranger FailedBecauseDestinationPortalLocked, as family Succeeded, kitten as family FailedBecauseDestinationPortalLocked; verdict: FIXED"
         ],
         "noMatch": [
-          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; verdict: WRONG"
+          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; front door alone: woman as a stranger FailedBecauseDestinationPortalLocked, as family Succeeded, kitten as family FailedBecauseDestinationPortalLocked; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317394,7 +317395,7 @@
     "bug": "each horse first plans a way to a front door that refuses it (docs/12785)",
     "fix": "ts3fixes PetArrivePoint.cs: petarrivepoint (default on, EA bug fix), docs/12785",
     "save": "any world",
-    "note": "SIMULATED: a mark in the yard is noted as the lot's way in, and put back, because a plan that fails leaves no trace; before that the real place behind the door is asked and must be refused. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "SIMULATED: a mark in the yard is noted as the lot's way in, and put back, because a plan that fails leaves no trace; before that the real place behind the door is asked and must be refused. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Passed 2027-01-02 in Sunset Valley (multi-29c), off and on.",
     "expect": "A house where the horse cannot get into the room behind the front door; one with a pool or a closed room (a stable) it may enter is tried first. The answer names the kind of each other room; a fenced yard or none there shows the plain case only. off: the horse's first plan goes to the noted place, BROKEN. on: straight to the mailbox, where it also ends with the real note, FIXED.",
     "switches": [
       "petarrivepoint"
@@ -317849,7 +317850,7 @@
     "bug": "a horse on a long trip is never set down on lots whose front door stands on a porch (docs/12785)",
     "fix": "ts3fixes HorseHome.cs: horsehomespot (default on, EA bug fix), docs/12785",
     "save": "any world",
-    "note": "The camera must be at the home lot. The check prints for each lot the height of the place over the ground and the answer from each start. The horse is set down on a far unseen lot first. If no community lot refuses it, the search alone is asked at a home. The lots of the logs (The Painted Lady, Park Vista, Turnkey Trot, Playa Vista) are asked first where the town has them; they are in Appaloosa Plains, so the cause at those lots needs one run there. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "The camera must be at the home lot. The check prints for each lot the height of the place over the ground and the answer from each start. The horse is set down on a far unseen lot first. If no community lot refuses it, the search alone is asked at a home. The lots of the logs (The Painted Lady, Park Vista, Turnkey Trot, Playa Vista) are asked first where the town has them; they are in Appaloosa Plains, so the cause at those lots needs one run there. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Passed 2027-01-02 in Sunset Valley (multi-29c), off and on.",
     "expect": "A lot where the usual start is refused and another start is good. off: the visiting horse is not set down there, BROKEN. on: it is, FIXED. NOBUG in the off arm: no lot was refused, or none where another start helps.",
     "switches": [
       "horsehomespot"

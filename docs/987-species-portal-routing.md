@@ -40,7 +40,7 @@ refuses a Sim by age, species or posture (36 hits in Sims3GameplaySystems / Obje
 | `StaircaseSpiral` | `IsAllowedThrough`: ToddlerOrBelow, horse, wild animal; `OnPortalStart`: Toddler (frees the lane, returns false); `Use.Test`: ToddlerOrBelow | script `Route.AddPortal`, human portal flags `HumanAgeMask` (toddler and baby bits set); pet variation cats/dogs adult+elder only | no | **bug, fixed** (§3) |
 | `SlidingBookcase` (secret passage) | `OnPortalStart`: from the front side, a Sim that cannot open it (`CanOpenBookcase`: not of the lot's household and has not inspected it) gets `PlayRouteFailure` and false | script portal | no | **bug, fixed** (§3) |
 | `TubeElevator` | toddler | script portal, `HumanAgeMask` | no | same bug shape, **lead** (elevator family, PR #914's area) |
-| `Stairs` | puppy, kitten, horse, wild, hidden; `OnPortalStart`: Toddler, puppy, kitten | native `AddStairPortals` (helper-slot portals, AGS flags from object data) | no | lead: flags not read yet (Ghidra `0x82D2E0`); toddlers not climbing stairs is EA design and no route-fail evidence |
+| `Stairs` | puppy, kitten, horse, wild, hidden; `OnPortalStart`: Toddler, puppy, kitten | native `AddStairPortals` (helper-slot portals, kind 3: `0x82D2E0` -> `0x637EF0`): 0x7FF (all human ages, toddler and baby bits set), variations 0xDB0780 or 0x180780 and 0xC30780 (cats, dogs and little dogs, adult+elder only) [verified, disassembly] | puppy, kitten, horse, wild: **yes**, no flag; toddler, hidden stairs: no | no bug for animals: `Portal_LockState 0x64F2C0` locks a portal that lacks the Sim's flag; toddlers not climbing stairs is EA design and no route-fail evidence |
 | `Pool`, `PoolLadder` | toddler; cats, horses, puppies (Pool); `PoolPortalComponent.OnPortalStart`: toddler, carrying a child, holding an object (route failure balloon) | native `AddPoolPortals` | no | lead: carry / held object can't be in AGS flags, but a carrying Sim only crosses a pool portal when its goal is in the pool |
 | `Platform` | toddler, deer; `OnPortalStart` toddler (route failure), deer | native `AddPlatformPortals` | no | lead, as Stairs |
 | `Trampoline` | everyone (room flood only) | script | no | by design: the portal is used by its own interactions |
@@ -94,7 +94,7 @@ counters 6660/6661 and no walk to the stair), and a secret bookcase with an NPC 
 
 - `RouteToWildHorse` plans `RouteToDynamicObjectRadius` (30-60 m) that ends NoDestination in 0-1 ms (40 lines, one run): cost
   nil, EA ignores the result.
-- Stairs / Pool / PoolLadder / Platform rows of §2: read the helper-portal AGS flags (`0x82D2E0` -> `0x636130`; the
+- Pool / PoolLadder / Platform rows of §2 (Stairs: read on 2027-01-02, see its row): read the helper-portal AGS flags (`0x82D2E0` -> `0x636130`; the
   per-portal flags word is `+0x78`/`+0x7C`, written by `SetPortalAgeGenderFlags 0x758220` [verified, Ghidra]) before
   adding them to `portalask`; Stairs is common, so moving it out of `[DoorFast]` rule b would cost managed asks.
 - `TubeElevator`: same bug as the spiral stair for toddlers; left to the elevator work (PR #914).

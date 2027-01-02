@@ -16,7 +16,7 @@ namespace Ts3Fixes
     // Harness checks of docs/12785: horsehomespot (HorseHome.cs), lotentrypet (EaBugs500.cs) and petarrivepoint (PetArrivePoint.cs). "make": a woman, a kitten and a
     // horse of a family of their own without a home. "force": everything in a task of its own, ask again until the answer is there. "clean" takes all away.
     // Stand-ins: the three are set down where a trip would begin, and the routes are planned but not walked. The note of a lot about its best way in is set for the
-    // test and put back. No clock, weather or setting of the game is touched.
+    // test and put back. In lotentrypet's check the routes of woman and kitten are those of people who live there (HhsPlan). No clock, weather or setting of the game is touched.
     public static partial class Fixes
     {
         delegate string HhsStep();
@@ -111,9 +111,12 @@ namespace Ts3Fixes
         }
 
         // The game's own call, on a new route. True: a route was found, and end is where it ends.
-        static bool HhsPlan(Lot lot, Sim s, out Vector3 end)
+        // "family": the route of somebody who lives there. For anyone else the game shuts every door of a home until they are greeted (SimRoutingComponent.
+        // AboutToPlanRouteCallback). Only this route is told so: nobody is greeted or moved in, and a lock on a door still counts.
+        static bool HhsPlan(Lot lot, Sim s, bool family, out Vector3 end)
         {
             Route r = s.CreateRoute();
+            r.IgnoreGreetedStatusOnLot = family;
             lot.PlanRouteIntoLot(r, true, s);
             end = r.PlanResult.Succeeded() ? r.GetDestPoint() : Vector3.Invalid;
             return end != Vector3.Invalid;
@@ -123,7 +126,7 @@ namespace Ts3Fixes
         {
             Vector3 end;
             inside = false;
-            if (!HhsPlan(lot, s, out end)) return "no route";
+            if (!HhsPlan(lot, s, true, out end)) return "no route";
             LotLocation l = LotLocation.Invalid;
             inside = World.GetLotLocation(end, ref l) == lot.LotId && !LotManager.RoomIdIsOutside(l.mRoom);
             Mailbox box = lot.FindMailbox();
@@ -137,31 +140,46 @@ namespace Ts3Fixes
             if (miss != null) return miss;
             HhsFind(false);
             string last = "none tried";
-            int tried = 0;
-            for (int i = 0; i < sHhsLots.Count && tried < 10; i++)
+            int tried = 0, noDoor = 0, ground = 0, locked = 0, noPlace = 0, womanOut = 0;
+            for (int i = 0; i < sHhsLots.Count && tried < 25; i++)
             {
                 Lot lot = sHhsLots[i];
                 Door door = lot.FindFrontDoor();
                 int level = 0;
-                if (door == null || lot.FindMailbox() == null || HhsBehind(door, out level) == Vector3.Invalid || level == 0 || !door.IsAllowedThrough(HhsSim(0)) || !door.IsAllowedThrough(HhsSim(1))) continue;
+                Vector3 behind = door == null || lot.FindMailbox() == null ? Vector3.Invalid : HhsBehind(door, out level);
+                if (behind == Vector3.Invalid) { noDoor++; continue; }
+                if (level == 0) { ground++; continue; }
+                if (!door.IsAllowedThrough(HhsSim(0)) || !door.IsAllowedThrough(HhsSim(1))) { locked++; continue; }
                 Vector3 start = HhsStart(lot, 0, Vector3.Zero);
-                if (!HhsPut(HhsSim(0), start) || !HhsPut(HhsSim(1), start)) continue;
+                if (!HhsPut(HhsSim(0), start) || !HhsPut(HhsSim(1), start)) { noPlace++; continue; }
                 tried++;
-                bool done;
-                string line = HhsEntryLot(lot, level, out done);
+                bool alone, done;
+                string line = HhsEntryLot(lot, behind, level, out alone, out done);
                 if (done) return line;
+                if (!alone) womanOut++;
                 last = line;
                 Simulator.Sleep(1);
             }
-            return "no house that lets a woman in and keeps a kitten out, tried " + tried + ", last: " + last + "; verdict: SETUP";
+            return "no house that lets a woman in and keeps a kitten out, tried " + tried + " (woman kept out " + womanOut + ", kitten got in " + (tried - womanOut) + "), passed over: no front door or mailbox "
+                + noDoor + ", ground floor " + ground + ", door locked " + locked + ", no place at the mailbox " + noPlace + "; last: " + last + "; verdict: SETUP";
         }
 
-        static string HhsEntryLot(Lot lot, int level, out bool done)
+        // The game's plan to the place behind the front door alone, without its second plan to the mailbox: why it fails.
+        static string HhsDoorPlan(Lot lot, Vector3 behind, Sim s, bool family)
+        {
+            Route r = s.CreateRoute();
+            r.IgnoreGreetedStatusOnLot = family;
+            r.PlanToPointRadius(behind, 2f, RouteOrientationPreference.NoPreference, lot.LotId, new int[1] { World.GetRoomId(behind) });
+            return r.PlanResult.mType.ToString();
+        }
+
+        static string HhsEntryLot(Lot lot, Vector3 behind, int level, out bool alone, out bool done)
         {
             int[] c = PatchCounters();
             bool was = lot.BestRouteIntoLotLocationValidated;
             Vector3 spot = (Vector3)sE5LotSpot.GetValue(lot);
-            bool alone = false, kitten = false, after = false;
+            bool kitten = false, after = false;
+            alone = false;
             string a, k = "", w = "";
             int off0 = 0, on0 = 0, err0 = 0;
             try
@@ -181,6 +199,8 @@ namespace Ts3Fixes
             done = alone && !kitten;
             bool on = ShortcutOn("lotentrypet");
             return lot.Name + ", floor " + level + ": woman first: " + a + "; kitten first: " + k + "; woman after the kitten: " + w
+                + "; front door alone: woman as a stranger " + HhsDoorPlan(lot, behind, HhsSim(0), false) + ", as family " + HhsDoorPlan(lot, behind, HhsSim(0), true)
+                + ", kitten as family " + HhsDoorPlan(lot, behind, HhsSim(1), true)
                 + (done ? "; verdict: " + (!after ? "BROKEN" : on ? "FIXED" : "NOBUG") : "");
         }
 
@@ -291,9 +311,9 @@ namespace Ts3Fixes
             try
             {
                 HhsNote(lot, true, behind);
-                home = HhsPlan(lot, HhsSim(2), out real);
+                home = HhsPlan(lot, HhsSim(2), false, out real);
                 HhsNote(lot, true, mark);
-                there = HhsPlan(lot, HhsSim(2), out end);
+                there = HhsPlan(lot, HhsSim(2), false, out end);
             }
             finally { HhsNote(lot, was, spot); }
             float toBox = home ? HhsFlat(real, box) : -1f, toMark = there ? HhsFlat(end, mark) : -1f, markBox = there ? HhsFlat(end, box) : -1f;
