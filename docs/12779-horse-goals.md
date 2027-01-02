@@ -1,6 +1,6 @@
 # 12779. Horses get goals they can reach (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29b, Sunset Valley). `horsenapspot-force` and `ridetothedoor-force` passed, the tie-up at a hitching post was not proven. `horsesniff-force` did not pass (NOBUG): the fix and its check were repaired after it and have NOT RUN again. Source `mods/ts3fixes/src/HorseGoals.cs`, checks `HorseGoalsChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game (Pets). Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29b, Sunset Valley). `horsenapspot-force` and `ridetothedoor-force` passed, the tie-up at a hitching post was not proven. `horsesniff-force` did not pass (NOBUG); the fix and its check were repaired after it and PASSED the same day, both arms (run multi-29e). Source `mods/ts3fixes/src/HorseGoals.cs`, checks `HorseGoalsChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game (Pets). Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -54,3 +54,7 @@ Not covered: a rider who is already on the horse when she decides to go home alo
 The horse gets 14 ideas at most, or three for each thing the game draws from when there are more than four. With the switch off the game also draws things in use, and `horsesniff` does not. The first version of the check counted only the free things. In multi-29b it counted 2, but the pickup was drawn only 4 times in 16 ideas. Chance alone gives so few about once in 26 tests. Whether things in use took the other draws is a guess: the `force` line now gives both numbers and names what is not free, which decides it. At the speed of that run, 16 ideas took some two and a half minutes, so the wait of 360 s is enough.
 
 `GoHome`, a sleeping friend, a stall and a ridden horse that sniffs are not tested.
+
+## Second run (2027-01-02, multi-29e)
+
+`horsesniff-force`, Sunset Valley, one pickup hemmed in by two others: off, an idea fails at that pickup (BROKEN); on, it is drawn and left out, no idea fails for lack of a way, and others end well (FIXED). Three pickups side by side are made by the test; the ranch of the long runs was not played again.
