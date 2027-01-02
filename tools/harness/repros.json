@@ -316930,7 +316930,7 @@
     "bug": "an arrested Sim, or a teen the police bring home, is deleted together with the police car (docs/12624)",
     "fix": "ts3fixes CopCarRider.cs: copcarrider (default on), docs/12624",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley. Made by hand: the five test Sims and the two situations (made empty; only officer, car and passenger filled in), no drive. Real: the cars, the seats, the wait in the car, and the end of both situations when the officer is removed. Built 2026-12-31, rebuilt 2027-01-02, not yet run in game.",
+    "note": "Sunset Valley. Made by hand: the five test Sims and the two situations (made empty; only officer, car and passenger filled in), no drive. Real: the cars, the seats, the wait in the car, and the end of both situations when the officer is removed. Built 2026-12-31, rebuilt 2027-01-02, proven in game the same day (multi-28c).",
     "expect": "A teen and a grown Sim (as a caught burglar) sit in one police car, an arrested Sim in a second; both officers are removed. off: teen and arrested Sim are gone with the cars, BROKEN. on: both stand outside without a wait, the teen walks on an order, the burglar is gone with the car as the game means it, FIXED.",
     "switches": [
       "copcarrider"
