@@ -1,6 +1,6 @@
 # 12793. Another place for a pair with an animal (2027-01-02)
 
-Status: built from decompiled code, not yet run in game. Source `mods/ts3fixes/src/PairPlace.cs`, check in `PairPlaceChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
+Status: proven in game on 2 January 2027 (run multi-29f, Sunset Valley), off and on, with two horses. Source `mods/ts3fixes/src/PairPlace.cs`, check in `PairPlaceChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -58,3 +58,11 @@ Not covered: two humans; mounting, dismounting, the horse's kick, nursing a foal
 - On: the marker is moved, both stand on it and the play begins, FIXED.
 
 Not tested: a place blocked by objects, a pair in two closed yards, a starter with no way to the partner, the wait after a try, and the second place (near the starter) by itself.
+
+## Run of 2 January 2027, multi-29f
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `pairplace` | Two horses want to play, the place for the pair cannot be reached, and the play ends | Another place is found at the end of the way the first horse does have, both meet there and play |

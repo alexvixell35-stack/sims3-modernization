@@ -316930,7 +316930,7 @@
     "bug": "a social with an animal ends when the place the game chose for the two cannot be reached (docs/12793)",
     "fix": "ts3fixes PairPlaceChecks.cs: pairplace (default on), docs/12793",
     "save": "any world",
-    "note": "Default ON. Pets installed. Two own horses in the played family, outdoors, 2 to 4.5 m apart, taken away again. First order is a control with the place as the game sets it. For the second the place is put 4 m up in the air (or 8 m under the ground, or the map corner) before the game plans; a jig of the test's own has shown before that no way leads there. The game's only second try ignores the partner's body, which does not help. Check in PairPlaceChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Default ON. Pets installed. Two own horses in the played family, outdoors, 2 to 4.5 m apart, taken away again. First order is a control with the place as the game sets it. For the second the place is put 4 m up in the air (or 8 m under the ground, or the map corner) before the game plans; a jig of the test's own has shown before that no way leads there. The game's only second try ignores the partner's body, which does not help. Check in PairPlaceChecks.cs. Built 2027-01-02 from code, run multi-29f, 2 January 2027: PASS.",
     "expect": "The game's own order Horseplay. off: the horses do not get together and the order ends, BROKEN. on: the place is moved, both stand on it and the play begins, no error, FIXED. The control meets in both arms and counts no failure. NOBUG when the game never planned to the shut place, SETUP when the horses cannot play there.",
     "switches": [
       "pairplace"
