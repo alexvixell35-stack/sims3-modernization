@@ -669,5 +669,3 @@ reachmemofirehh
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
-# dog no-spot DogDig (PR #899): dognospot, dognospothh, default off, built, not proven in game yet:
-#   dognospot dognospothh

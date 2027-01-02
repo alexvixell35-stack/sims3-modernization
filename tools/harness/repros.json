@@ -330198,8 +330198,8 @@
       {
         "cmd": "patches",
         "args": {
-          "dognospot": false,
-          "dognospothh": false
+          "dognospot": true,
+          "dognospothh": true
         },
         "note": "back to the default",
         "waitS": 1,
