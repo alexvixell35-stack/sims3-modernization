@@ -190,17 +190,20 @@ namespace Ts3Fixes
 
         static readonly Vector3[] sPbfSpots = new Vector3[4];
 
-        // With the switch on a puddle is dirt, so a tidy Sim can mop it between two steps. A mopped one is laid again where it was.
+        // With the switch on a puddle is dirt, so a tidy Sim can mop it between two steps. A mopped one is laid again where it was,
+        // and the one at home always: somebody can be on the way to it, and EA removes the puddle when such an order ends.
         static int PbfLayAgain()
         {
             int n = 0;
             for (int i = 0; i < 4 && i < sPbfThings.Count; i++)
             {
-                if (!PbfGone(i)) continue;
+                if (i != 3 && !PbfGone(i)) continue;
                 ServoBotOilPuddle p = GlobalFunctions.CreateObjectOutOfWorld("oilPuddle", ProductVersion.EP11, null, null) as ServoBotOilPuddle;
                 if (p == null) continue;
                 p.SetPosition(sPbfSpots[i]);
                 p.AddToWorld();
+                GameObject old = PbfThing<GameObject>(i);
+                if (old != null) old.Destroy();
                 sPbfThings[i] = p.ObjectId;
                 n++;
             }
