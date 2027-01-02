@@ -330015,7 +330015,7 @@
     "bug": "a sleep that begins before the wake-up time of the job ends at that time; one that begins later runs until the Sim is rested. A sleep of free will also takes the rank of an order, so the way to work waits behind it (docs/9701)",
     "fix": "ts3fixes WorkSleep.cs: workwake (default on, EA bug fix), docs/9701",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim comes home from the night shift or stays up all night, falls into bed at 8:30 and has to be at work at 9:00: he sleeps through the shift, and the player only sees \"missing work\". Built 2026-12-22 from code, not yet run in game. Last part (1 Jan 2027, not yet run in game), switch on only: a fairy made for the test sleeps in a fairy house by free will (rank High) and her job asks her in; the same sleep marked as an order goes on. Needs Supernatural.",
+    "note": "Case trace: The Sim comes home from the night shift or stays up all night, falls into bed at 8:30 and has to be at work at 9:00: he sleeps through the shift, and the player only sees \"missing work\". Built 2026-12-22 from code, not yet run in game. Last part (1 Jan 2027, passed in game 2 Jan, multi-25b), switch on only: a fairy made for the test sleeps in a fairy house by free will (rank High) and her job asks her in; the same sleep marked as an order goes on. Needs Supernatural.",
     "expect": "off: 'verdict: BROKEN' (would 84020 up). on: 'verdict: FIXED' (fixed 84021 up). errors 84022 = 0. Last part: 'fairy house: .* verdict: FIXED'.",
     "switches": [
       "workwake"
