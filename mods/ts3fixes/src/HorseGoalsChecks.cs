@@ -19,7 +19,7 @@ using Sims3.SimIFace.Enums;
 namespace Ts3Fixes
 {
     // Harness checks of HorseGoals.cs (docs/12779). Real: EA's orders VisitCommunityLot, HorseNap and HorseInvestigate, from the queue to their end.
-    // Forced: the Sims and horses, the list with the horse, the sleeping spot and its chance at 100 %, a pickup and a chair beside the horse, a smaller search circle.
+    // Forced: the Sims and horses, the list with the horse, the sleeping spot and its chance at 100 %, a pickup between two others and a chair beside the horse, a smaller search circle.
     // "make" sets up, "force" gives the order, "look" waits for its end, "clean" takes all away. "homes" only measures (petlonghome).
     public static partial class Fixes
     {
@@ -33,10 +33,10 @@ namespace Ts3Fixes
         static Sim sHsgRider, sHsgMount, sHsgNapper, sHsgSniffer;  // the hooks count these Sims only for the checks
         static Lot sHsgStart, sHsgVenue;
         static InteractionInstance sHsgOrder;
-        static int sHsgInside, sHsgTrips, sHsgNapCut, sHsgGiven, sHsgRest, sHsgIdeas, sHsgGood, sHsgBig, sHsgBigFailed;
+        static int sHsgInside, sHsgTrips, sHsgNapCut, sHsgGiven, sHsgAll, sHsgIdeas, sHsgGood, sHsgFailed, sHsgFailedShut, sHsgCut, sHsgBig, sHsgBigFailed;
         static bool sHsgTripOk, sHsgTripMounted, sHsgTieUp, sHsgBusy, sHsgWasOut, sHsgSlept;
         static Vector3 sHsgStand;
-        static string sHsgSaid = "", sHsgAsked = "", sHsgHomes;
+        static string sHsgSaid = "", sHsgAsked = "", sHsgFailedAt = "", sHsgHomes;
         static object sHsgRadius, sHsgChance;
         static SpotVerdicts sHsgSpots;  // what petlonghome knew of a lot before the measurement
         static readonly FieldInfo sHsgRadiusF = typeof(GameObject).GetField("kRadiusForCommonInteractionObjects", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
@@ -171,9 +171,9 @@ namespace Ts3Fixes
                 catch (Exception e) { bad += " thing " + e.GetType().Name; }
             sHsgMade.Clear(); sHsgThings.Clear(); sHsgPairs.Clear(); sHsgHomeLots.Clear();
             sHsgFamily = null; sHsgRider = sHsgMount = sHsgNapper = sHsgSniffer = null; sHsgStart = sHsgVenue = null; sHsgOrder = null;
-            sHsgInside = sHsgTrips = sHsgNapCut = sHsgGiven = sHsgRest = sHsgIdeas = sHsgGood = sHsgBig = sHsgBigFailed = 0;
+            sHsgInside = sHsgTrips = sHsgNapCut = sHsgGiven = sHsgAll = sHsgIdeas = sHsgGood = sHsgFailed = sHsgFailedShut = sHsgCut = sHsgBig = sHsgBigFailed = 0;
             sHsgTripOk = sHsgTripMounted = sHsgTieUp = sHsgWasOut = sHsgSlept = false;
-            sHsgSaid = sHsgAsked = "";
+            sHsgSaid = sHsgAsked = sHsgFailedAt = "";
             return "cleaned " + n + " test Sims and things" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
         }
 
@@ -482,16 +482,30 @@ namespace Ts3Fixes
 
         public static object HorseNapSpotCheck(string what) { return HsgCheck("horsenapspot", what, kHsgNap, HsgNapStep); }
 
-        // ---- horsesniff: make (horse, pickup and chair at home), force (the first idea), look (16 ideas or more), clean -----
+        // ---- horsesniff: make (horse, three pickups and a chair at home), force (the first idea), look (the next ideas), clean -----
 
-        // Things the horse could draw within 'far' metres of where it stands, without cars and stalls.
+        static bool HsgTestCar(GameObject thing) { return thing != null && sHsgThings.Count > 0 && thing == sHsgThings[0]; }
+
+        // Things the horse could draw within 'far' metres of where it stands.
         static int HsgCount(float far)
         {
             object was = sHsgRadiusF.GetValue(null);
-            int big;
             sHsgRadiusF.SetValue(null, far);
-            try { return HsgAround(sHsgSniffer, out big).Length; }
+            try { return HsgAround(sHsgSniffer).Length; }
             finally { sHsgRadiusF.SetValue(null, was); }
+        }
+
+        // All the unchanged game draws from (GetObjectForCommonInteraction with HorseInvestigate.ObjectTest): things in use and things the horse carries too.
+        static List<GameObject> HsgDrawn(Sim horse)
+        {
+            List<GameObject> found = new List<GameObject>();
+            HsgFind find = (HsgFind)Bind(typeof(HsgFind), null, sHsgFindM);
+            find(horse.Position, delegate(GameObject o)
+            {
+                if (o.IsOutside && o.Level == 0 && o.LotCurrent == horse.LotCurrent) found.Add(o);
+                return false;
+            });
+            return found;
         }
 
         // The emptiest place outside at home, so that the pickup is drawn soon.
@@ -516,13 +530,17 @@ namespace Ts3Fixes
             sHsgSniffer.SetPosition(best);
         }
 
-        // The pickup some 5 m from the horse, on the first side with room.
+        // The pickup some 6 m from the horse, on the first side with room. Its front points at the horse.
         static GameObject HsgPickup()
         {
             for (int k = 0; k < 8; k++)
             {
-                GameObject car = HsgThing("CarPickup2door", HsgHome(), sHsgStand + new Vector3(5f * (float)Math.Cos(k * Math.PI / 4), 0f, 5f * (float)Math.Sin(k * Math.PI / 4)), 3f);
-                if (car != null) return car;
+                GameObject car = HsgThing("CarPickup2door", HsgHome(), sHsgStand + new Vector3(6f * (float)Math.Cos(k * Math.PI / 4), 0f, 6f * (float)Math.Sin(k * Math.PI / 4)), 2f);
+                if (car == null) continue;
+                Vector3 to = sHsgStand - car.Position;
+                to.y = 0f;
+                car.SetForward(to.Normalize());
+                return car;
             }
             return null;
         }
@@ -538,6 +556,37 @@ namespace Ts3Fixes
             o.SetForward(facing);
             o.AddToWorld();
             return o;
+        }
+
+        // A pickup close on each side, as in a full parking row: EA's circle of 2 m around the middle one then lies under the three.
+        // The gap is made smaller until no way is left. False: there is still a way.
+        static bool HsgHemIn(GameObject car, out string how)
+        {
+            Vector3 front = car.ForwardVector, side = new Vector3(front.z, 0f, -front.x);
+            bool free = HsgBeside(sHsgSniffer, car);
+            GameObject[] next = new GameObject[2];
+            how = "a neighbour pickup could not be made";
+            for (int i = 0; i < 2; i++)
+            {
+                next[i] = GlobalFunctions.CreateObjectOutOfWorld("CarPickup2door") as GameObject;
+                if (next[i] == null || next[i] is FailureObject) { if (next[i] != null) next[i].Destroy(); return false; }
+                sHsgThings.Add(next[i]);
+            }
+            for (float gap = 2.8f; ; gap -= 0.2f)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 at = car.Position + side * (i == 0 ? gap : -gap);
+                    at.y = World.GetTerrainHeight(at.x, at.z);
+                    next[i].SetPosition(at);
+                    next[i].SetForward(front);
+                    if (!next[i].InWorld) next[i].AddToWorld();
+                }
+                Simulator.Sleep(30);  // the planner sees the new places a moment later
+                bool way = HsgBeside(sHsgSniffer, car);
+                how = "way before the neighbours came " + free + ", with them " + gap.ToString("F1") + " m away " + way;
+                if (!way || gap < 2.3f) return !way;
+            }
         }
 
         static bool HsgIdea()
@@ -559,8 +608,9 @@ namespace Ts3Fixes
                 if (sHsgRadiusF == null || sHsgThing == null || sHsgFindM == null) return "the search circle or the thing not found in the game; verdict: SETUP";
                 HsgQuietStand();
                 GameObject car = HsgPickup(), chair = car == null ? null : HsgThing("ChairDiningPatioPlastic", HsgHome(), sHsgStand - (car.Position - sHsgStand) * 0.6f, 5f);
-                bool ok = car != null && chair != null;
-                return "horse, pickup and chair ready " + ok + (ok ? ", pickup " + (int)(car.Position - sHsgStand).Length() + " m away" : "; verdict: SETUP");
+                string how = "no room for the pickup or the chair";
+                bool ok = car != null && chair != null && HsgHemIn(car, out how);
+                return "horse, pickup and chair ready " + ok + ", " + how + (car == null ? "" : ", " + HsgShutBy(car)) + (ok ? "" : "; verdict: SETUP");
             }
             if (HsgGone(sHsgSniffer) || sHsgThings.Count < 2 || sHsgThings[0].HasBeenDestroyed || sHsgThings[1].HasBeenDestroyed) return "make first; verdict: SETUP";
             bool on = ShortcutOn("horsesniff");
@@ -568,29 +618,34 @@ namespace Ts3Fixes
             {
                 sHsgSniffer.SetPosition(sHsgStand);
                 if (sHsgRadius == null) sHsgRadius = sHsgRadiusF.GetValue(null);
-                float need = Math.Max((sHsgThings[0].Position - sHsgStand).Length(), (sHsgThings[1].Position - sHsgStand).Length()) + 1f;
+                float need = Math.Max((sHsgThings[0].Position - sHsgStand).Length(), (sHsgThings[1].Position - sHsgStand).Length()) + 0.4f;
                 sHsgRadiusF.SetValue(null, need);
-                int big;
-                int rest = HsgAround(sHsgSniffer, out big).Length;
+                GameObject[] all = HsgAround(sHsgSniffer);
                 bool car = HsgBeside(sHsgSniffer, sHsgThings[0]), chair = HsgBeside(sHsgSniffer, sHsgThings[1]);
-                string premise = "way to the pickup " + car + ", to the chair " + chair + ", cars and stalls in reach " + big + ", other things " + rest;
-                if (!chair || big == 0) return premise + "; verdict: SETUP";
-                if (!on && rest > 6) return premise + ", too many for the draw; verdict: SETUP";
+                string premise = "way to the hemmed-in pickup " + car + ", to the chair " + chair + ", things in reach " + all.Length;
+                List<GameObject> drawn = HsgDrawn(sHsgSniffer);
+                premise += ", the game draws from " + drawn.Count;
+                foreach (GameObject o in drawn) if (Array.IndexOf(all, o) < 0) premise += " +" + o.GetType().Name + (o.InUse ? " in use" : "");
+                if (car || !chair || Array.IndexOf(all, sHsgThings[0]) < 0 || Array.IndexOf(all, sHsgThings[1]) < 0) return premise + "; verdict: SETUP";
+                if (all.Length > 6 || drawn.Count > 10) return premise + ", too many for the draw; verdict: SETUP";
                 HsgZero(kHsgSniff);
-                sHsgRest = rest;
-                sHsgGiven = sHsgIdeas = sHsgGood = sHsgBig = sHsgBigFailed = 0;
+                sHsgAll = drawn.Count;
+                sHsgFailedAt = "";
+                sHsgGiven = sHsgIdeas = sHsgGood = sHsgFailed = sHsgFailedShut = sHsgCut = sHsgBig = sHsgBigFailed = 0;
                 return premise + ", idea given " + HsgIdea();
             }
             if (what != "look" || sHsgOrder == null) return "force first; verdict: SETUP";
             if (HsgQueued(sHsgSniffer, sHsgOrder)) return "an idea is running; verdict: WAIT";
-            string r = "ideas at a car or stall " + sHsgBig + ", failed there " + sHsgBigFailed + ", ended well " + (sHsgGood > 0) + ", ideas " + sHsgIdeas + ", given " + sHsgGiven;
-            if (!on && sHsgBigFailed > 0) return r + "; verdict: BROKEN";
-            if (on && sHsgBig > 0) return r + "; verdict: WRONG";
-            if (on && sHsgGood > 0 && sHsgIdeas >= 4) return r + (PatchCounters()[kHsgSniff + 1] > 0 ? "; verdict: FIXED" : ", nothing was left out; verdict: SETUP");
-            // Off: the game draws evenly, so the more other things there are, the longer the pickup may take.
-            if (sHsgGiven >= (on ? 16 : Math.Max(16, 5 * (sHsgRest + 1))))
-                return r + (!on ? (sHsgBig > 0 ? "; verdict: NOBUG" : ", the pickup was never drawn; verdict: SETUP")
-                    : sHsgIdeas >= 4 ? "; verdict: WRONG" : ", " + (sHsgGiven - sHsgIdeas) + " ended without a thing; verdict: SETUP");
+            string r = "ideas at the hemmed-in pickup " + sHsgBig + ", failed there " + sHsgBigFailed + ", pickup left out " + sHsgCut + ", ended well " + sHsgGood + ", failed " + sHsgFailed + (sHsgFailed > 0 ? " (last at " + sHsgFailedAt + ", without a way " + sHsgFailedShut + ")" : "")
+                + ", ideas " + sHsgIdeas + ", given " + sHsgGiven;
+            if (!on && sHsgBigFailed > 0) return r + (PatchCounters()[kHsgSniff] > 0 ? "; verdict: BROKEN" : ", but a way was there afterwards; verdict: SETUP");
+            if (!on && sHsgBig >= 3) return r + "; verdict: NOBUG";  // three times there and never a failure
+            if (on && (sHsgBig > 0 || sHsgFailedShut > 0)) return r + "; verdict: WRONG";
+            if (on && sHsgCut > 0 && sHsgGood > 0 && sHsgIdeas >= 4) return r + "; verdict: FIXED";
+            // The game draws evenly: with n things the pickup is missed in 3n ideas about once in 20 tests at most, with four or fewer in 14 ideas once in 50.
+            if (sHsgGiven >= Math.Max(14, 3 * sHsgAll))
+                return r + (!on ? ", the pickup was drawn too seldom; verdict: SETUP"
+                    : sHsgCut == 0 ? ", the pickup was never drawn; verdict: SETUP" : "; verdict: WRONG");
             if (!HsgIdea()) return r + ", the next idea was refused; verdict: SETUP";
             return r + "; verdict: WAIT";
         }

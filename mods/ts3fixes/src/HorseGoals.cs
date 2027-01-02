@@ -24,12 +24,12 @@ namespace Ts3Fixes
     //                  foot when she wants something inside.
     //   horsenapspot   HorseNap takes the favourite spot, or the place of a sleeping friend, mate or mother, without asking for a way. No way: no nap.
     //                  Without such a place EA lets the horse nap where it stands. That is what it does now when no way leads to the place.
-    //   horsesniff     HorseInvestigate draws one thing within 20 m and gives up when there is no room beside it. Cars and stalls are left out now, and a
-    //                  thing that cannot be reached is drawn again, four draws at most.
+    //   horsesniff     HorseInvestigate draws one thing within 20 m and gives up when no way leads to a free place beside it, as at a pickup that is hemmed in.
+    //                  A thing without a way is now drawn again, four draws at most. A car with room beside it may still be drawn.
     //
     // Counters: 125690 trips to a place inside left to EA (off) / 125691 outdoor goals given (on) / 125692 errors / 125693 no way outside either (on).
     //           125700 naps at a place without a way (off) / 125701 naps on the spot instead (on) / 125702 errors.
-    //           125710 ideas that failed at a car or stall (off) / 125711 ideas where something was left out (on) / 125712 errors.
+    //           125710 ideas that failed at a thing without a way (off) / 125711 ideas where something was left out (on) / 125712 errors.
     public static partial class Fixes
     {
         const int kHsgRide = 125690, kHsgNap = 125700, kHsgSniff = 125710;
@@ -212,22 +212,16 @@ namespace Ts3Fixes
 
         // ---- horsesniff --------------------------------------------------------------------------------------------------
 
-        static bool HsgTooBig(object thing) { return thing is Vehicle || thing is IBoxStall; }
-
-        // Everything EA would draw from (HorseInvestigate.ObjectTest and GetObjectForCommonInteraction), without the cars, the stalls and what is in use.
-        static GameObject[] HsgAround(Sim horse, out int leftOut)
+        // Everything EA would draw from (HorseInvestigate.ObjectTest and GetObjectForCommonInteraction), without what is in use.
+        static GameObject[] HsgAround(Sim horse)
         {
             List<GameObject> found = new List<GameObject>();
-            int big = 0;
             HsgFind find = (HsgFind)Bind(typeof(HsgFind), null, sHsgFindM);
             find(horse.Position, delegate(GameObject o)
             {
-                if (!o.IsOutside || o.Level != 0 || o.LotCurrent != horse.LotCurrent || o == horse || o.Parent == horse) return false;
-                if (HsgTooBig(o)) big++;
-                else if (!o.InUse) found.Add(o);
+                if (o.IsOutside && o.Level == 0 && o.LotCurrent == horse.LotCurrent && o != horse && o.Parent != horse && !o.InUse) found.Add(o);
                 return false;  // EA's search only gathers here
             });
-            leftOut = big;
             return found.ToArray();
         }
 
@@ -242,6 +236,33 @@ namespace Ts3Fixes
             return r.PlanResult.Succeeded();
         }
 
+        // What stands in the way at such a thing, for the log: EA's circle of 2 m may lie in another room (a fence, a wall) or under other things.
+        static string HsgShutBy(GameObject thing)
+        {
+            int same = 0;
+            LotLocation at = default(LotLocation);
+            for (int k = 0; k < 16; k++)
+            {
+                World.GetLotLocation(thing.Position + new Vector3(2f * (float)Math.Cos(k * Math.PI / 8), 0f, 2f * (float)Math.Sin(k * Math.PI / 8)), ref at);
+                if (at.mRoom == thing.RoomId) same++;
+            }
+            string near = "";
+            int n = 0;
+            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(thing.Position, 4f))
+                if (o != thing && !(o is Lot) && !(o is Sim) && n++ < 6) near += " " + o.GetType().Name + " " + (o.Position - thing.Position).Length().ToString("F1") + " m";
+            return thing.GetType().Name + " at " + thing.Position + " room " + thing.RoomId + ", circle in the same room " + same + " of 16, things within 4 m " + n + ":" + near;
+        }
+
+        static int sHsgShutSaid;
+
+        // Is it a thing the horse cannot get to? The first five of a game are described in the log.
+        static bool HsgShut(Sim horse, GameObject thing)
+        {
+            if (HsgBeside(horse, thing)) return false;
+            if (sHsgShutSaid++ < 5) DiagLine("horsesniff: no way for a horse at " + horse.Position + " to " + HsgShutBy(thing));
+            return true;
+        }
+
         // Before EA's Run. False: nothing around can be reached, the idea ends as EA's own does when it finds nothing.
         static bool HsgSniffPick(Sim.HorseInvestigate idea)
         {
@@ -249,15 +270,19 @@ namespace Ts3Fixes
             {
                 Sim horse = idea.Actor;
                 if (horse == null || !ShortcutOn("horsesniff") || sHsgThing.GetValue(idea) != null) return true;
-                int leftOut;
-                GameObject[] around = HsgAround(horse, out leftOut);
-                int n = around.Length;
+                GameObject[] around = HsgAround(horse);
+                int n = around.Length, leftOut = 0;
                 for (int draw = 0; draw < 4 && n > 0; draw++)
                 {
                     int k = RandomUtil.GetInt(n - 1);
                     GameObject thing = around[k];
                     around[k] = around[--n];
-                    if (!HsgBeside(horse, thing)) { leftOut++; continue; }
+                    if (HsgShut(horse, thing))
+                    {
+                        leftOut++;
+                        if (horse == sHsgSniffer && HsgTestCar(thing)) sHsgCut++;  // the harness check's horse; null in play
+                        continue;
+                    }
                     sHsgThing.SetValue(idea, thing);
                     if (leftOut > 0) PatchCounters()[kHsgSniff + 1]++;
                     return true;
@@ -273,14 +298,21 @@ namespace Ts3Fixes
         {
             try
             {
-                object thing = sHsgThing.GetValue(idea);
+                GameObject thing = sHsgThing.GetValue(idea) as GameObject;
                 if (idea.Actor != null && idea.Actor == sHsgSniffer)  // the harness check's horse; null in play
                 {
                     sHsgIdeas++;
                     if (good) sHsgGood++;
-                    if (HsgTooBig(thing)) { sHsgBig++; if (!good) sHsgBigFailed++; }
+                    if (!good && thing != null)
+                    {
+                        sHsgFailed++;
+                        if (!thing.HasBeenDestroyed && !HsgBeside(idea.Actor, thing)) sHsgFailedShut++;
+                        sHsgFailedAt = thing.GetType().Name;
+                    }
+                    if (HsgTestCar(thing)) { sHsgBig++; if (!good) sHsgBigFailed++; }
                 }
-                if (!good && HsgTooBig(thing) && !ShortcutOn("horsesniff")) PatchCounters()[kHsgSniff]++;
+                if (good || thing == null || thing.HasBeenDestroyed || idea.Actor == null || idea.Actor.HasBeenDestroyed || ShortcutOn("horsesniff")) return good;
+                if (HsgShut(idea.Actor, thing)) PatchCounters()[kHsgSniff]++;
             }
             catch (ResetException) { throw; }
             catch (Exception e) { HsgError("horsesniff", kHsgSniff, e); }

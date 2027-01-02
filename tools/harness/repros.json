@@ -316930,7 +316930,7 @@
     "bug": "a townsperson's ride to a venue ends where it began, because the goal is inside (docs/12779)",
     "fix": "ts3fixes HorseGoalsChecks.cs: ridetothedoor (default on, EA bug fix), docs/12779",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Needs a venue that is open and has a front door, and another community lot with room. SIMULATED: the list with the horse is set before the order starts. The order, the mounting and the ride are the game's. Before the ride \"homes\" measures where petlonghome finds a place for a horse, one line for each home in the fixes log. Source HorseGoals.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Needs a venue that is open and has a front door, and another community lot with room. SIMULATED: the list with the horse is set before the order starts. The order, the mounting and the ride are the game's. Before the ride \"homes\" measures where petlonghome finds a place for a horse, one line for each home in the fixes log. Source HorseGoals.cs. Passed in run multi-29b, 2 January 2027 (the tie-up at a post not proven).",
     "expect": "A test rider on a community lot is to visit an open venue nearby with her horse. off: the first trip fails with her on the horse, BROKEN. on: both reach the venue and she gets off the horse, FIXED. A tie-up at a post is waited for and named as proven or not proven.",
     "switches": [
       "ridetothedoor"
@@ -317507,7 +317507,7 @@
     "bug": "a horse whose sleeping place is in the house does not nap (docs/12779)",
     "fix": "ts3fixes HorseGoalsChecks.cs: horsenapspot (default on, EA bug fix), docs/12779",
     "save": "any world",
-    "note": "Pets installed. Free ground outside on the home lot, and a bed or another thing in a closed room of the house. A horse is made in the played family. The chance to use the favourite spot is 100 % until the nap begins and is put back. Source HorseGoals.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Free ground outside on the home lot, and a bed or another thing in a closed room of the house. A horse is made in the played family. The chance to use the favourite spot is 100 % until the nap begins and is put back. Source HorseGoals.cs. Passed in run multi-29b, 2 January 2027.",
     "expect": "A horse at home has its favourite sleeping spot in the house and is told to nap. off: it finds no way and gives up, BROKEN. on: it naps outside, FIXED. In both arms a place outside is left alone.",
     "switches": [
       "horsenapspot"
@@ -317977,11 +317977,11 @@
   },
   {
     "id": "horsesniff-force",
-    "bug": "a horse keeps trying to sniff at a parked pickup (docs/12779)",
+    "bug": "a horse keeps trying to sniff at a parked pickup it cannot get to (docs/12779)",
     "fix": "ts3fixes HorseGoalsChecks.cs: horsesniff (default on, EA bug fix), docs/12779",
     "save": "any world",
-    "note": "Pets installed. Room outside on the home lot for a pickup and a chair. A horse is made in the played family. The horse stands at the emptiest place of the yard, the pickup within about 8 m. The circle in which the game looks for things is made smaller for the test and is put back. More than 6 other things in it: the off arm says SETUP, because the pickup might never be drawn. Source HorseGoals.cs. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "A horse stands near a pickup and a chair and gets the idea to sniff at something, 16 times at most (off: up to 35 when other things stand near). off: an idea fails at the pickup, BROKEN. on: four ideas or more, none at the pickup, one at least ends well, FIXED.",
+    "note": "Pets installed. Room outside on the home lot for three pickups side by side and a chair. A horse is made in the played family and stands at the emptiest place of the yard. The middle pickup, about 6 m away, has a pickup close on each side, so that no place on the game's circle of 2 m is free. The set-up says SETUP when a way is left. The circle in which the game looks for things is made smaller for the test and is put back. More than 6 free things in it, or more than 10 with those in use: SETUP. The unchanged game draws things in use too, so the number of ideas goes by all of them, and the force line names those. First version, one pickup in the open: run multi-29b, 2 January 2027, NOBUG, the horse got to it 4 times of 4. This version: not yet run in game. Source HorseGoals.cs.",
+    "expect": "A horse stands near a pickup it cannot get to and a chair, and gets the idea to sniff at something, 14 times at most (up to 30 when the game has more than four things to draw from). off: an idea fails at that pickup, BROKEN. on: four ideas or more, the pickup was drawn and left out, no idea fails for lack of a way, one at least ends well, FIXED.",
     "switches": [
       "horsesniff"
     ],
@@ -318122,7 +318122,7 @@
       {
         "cmd": "set_speed",
         "args": {
-          "speed": "normal"
+          "speed": "fast"
         },
         "waitS": 3,
         "note": "time for it to happen",
@@ -318138,11 +318138,11 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|NOBUG|SETUP)"
             }
           ],
           "everyS": 5,
-          "maxS": 600,
+          "maxS": 360,
           "hollow": "\"look\" gave no verdict in time"
         }
       },
@@ -318294,7 +318294,7 @@
       {
         "cmd": "set_speed",
         "args": {
-          "speed": "normal"
+          "speed": "fast"
         },
         "waitS": 3,
         "note": "time for it to happen",
@@ -318310,11 +318310,11 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "verdict: (BROKEN|FIXED|WRONG|NOBUG|SETUP)"
             }
           ],
           "everyS": 5,
-          "maxS": 600,
+          "maxS": 360,
           "hollow": "\"look\" gave no verdict in time"
         }
       },
@@ -318391,10 +318391,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "horsesniff look (switch off): ideas at a car or stall 1, failed there 1, ended well True, ideas 3, given 3; verdict: BROKEN"
+          "horsesniff look (switch off): ideas at the hemmed-in pickup 1, failed there 1, pickup left out 0, ended well 2, failed 1 (last at CarPickup2door, without a way 1), ideas 3, given 3; verdict: BROKEN"
         ],
         "noMatch": [
-          "horsesniff look (switch on): ideas at a car or stall 0, failed there 0, ended well True, ideas 4, given 4; verdict: FIXED"
+          "horsesniff look (switch on): ideas at the hemmed-in pickup 0, failed there 0, pickup left out 2, ended well 4, failed 0, ideas 4, given 4; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318407,10 +318407,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "horsesniff look (switch on): ideas at a car or stall 0, failed there 0, ended well True, ideas 4, given 4; verdict: FIXED"
+          "horsesniff look (switch on): ideas at the hemmed-in pickup 0, failed there 0, pickup left out 2, ended well 4, failed 0, ideas 4, given 4; verdict: FIXED"
         ],
         "noMatch": [
-          "horsesniff look (switch on): ideas at a car or stall 0, failed there 0, ended well True, ideas 4, given 4; verdict: WRONG"
+          "horsesniff look (switch on): ideas at the hemmed-in pickup 0, failed there 0, pickup left out 2, ended well 4, failed 0, ideas 4, given 4; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318424,18 +318424,18 @@
       },
       "horse, pickup and chair ready True": {
         "match": [
-          "horsesniff make (switch off): horse, pickup and chair ready True"
+          "horsesniff make (switch off): horse, pickup and chair ready True, way before the neighbours came True, with them 2.8 m away False"
         ],
         "noMatch": [
-          "horsesniff make (switch off): not found"
+          "horsesniff make (switch off): horse, pickup and chair ready False, way before the neighbours came True, with them 2.2 m away True; verdict: SETUP"
         ]
       },
       ", idea given True": {
         "match": [
-          "horsesniff force (switch off): , idea given True"
+          "horsesniff force (switch off): way to the hemmed-in pickup False, to the chair True, things in reach 2, the game draws from 3 +ChairDiningQuaint in use, idea given True"
         ],
         "noMatch": [
-          "horsesniff force (switch off): not found"
+          "horsesniff force (switch off): way to the hemmed-in pickup True, to the chair True, things in reach 2, the game draws from 2; verdict: SETUP"
         ]
       },
       "failed 0": {
