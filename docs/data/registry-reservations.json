@@ -17533,6 +17533,26 @@
       "what": "would/done: scratchagain, dogdigsearch, dogeveningdig, petfightboth; errors 126228; 126229",
       "at": "2027-01-02T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12802",
+      "kind": "doc",
+      "from": 12802,
+      "to": 12802,
+      "by": "needafterwake",
+      "what": "needafterwake, scratchwanted, digfromground",
+      "at": "2027-01-02T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-126250",
+      "kind": "fixes",
+      "from": 126250,
+      "to": 126259,
+      "by": "needafterwake",
+      "what": "would/done: needafterwake, scratchwanted, digfromground; errors 126256; 126257-126259",
+      "at": "2027-01-02T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

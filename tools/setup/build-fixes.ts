@@ -31,6 +31,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDogDigSearch value="True" />
     <kDogEveningDig value="True" />
     <kPetFightBoth value="True" />
+    <kNeedAfterWake value="True" />
+    <kScratchWanted value="True" />
+    <kDigFromGround value="True" />
     <kMagicIdeal value="True" />
     <kWitchSpellGate value="True" />
     <kHasWandFast value="True" />

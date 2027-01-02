@@ -2159,3 +2159,4 @@ ScaScoreHook.ScoreHook,Sims3.Gameplay.Autonomy.Autonomy,CalculateScoreForObjectI
 ScaCureHook.CureHook,BuffManager,CreateInteractionForAutoSolveBuff,ScratchAgain.cs,CureOrig,?,not recomputed (no call graph here),ScratchAgain,"keep, stub remap (SavedStacks.cs)"
 ScaFightHook.NoiseHook,PetStartleBehavior,CheckForStartle,ScratchAgain.cs,NoiseOrig,?,not recomputed (no call graph here),ScratchAgain,"keep, stub remap (SavedStacks.cs)"
 ScaDigEndHook.CleanupHook,Sim.DogDig,Cleanup,ScratchAgain.cs,CleanupOrig,?,not recomputed (no call graph here),ScratchAgain,"keep, stub remap (SavedStacks.cs)"
+NawQueueHook.EndHook,InteractionQueue,DeQueue,NeedAfterWake.cs,EndOrig,?,not recomputed (no call graph here),NeedAfterWake,"keep, stub remap (SavedStacks.cs)"

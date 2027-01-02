@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.InteractionsShared;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+
+namespace Ts3Fixes
+{
+    // Harness checks of NeedAfterWake.cs (docs/12802). The steps, the test animals and the chairs are those of ScratchAgainChecks.cs (SccCheck); each step runs in a task of its own.
+    public static partial class Fixes
+    {
+        public static object NeedAfterWakeCheck(string what) { return SccCheck("needafterwake", what, kNaw); }
+        public static object ScratchWantedCheck(string what) { return SccCheck("scratchwanted", what, kNaw + 2); }
+        public static object DigFromGroundCheck(string what) { return SccCheck("digfromground", what, kNaw + 4); }
+
+        static bool NawHasMoodlet(Sim a, CommodityKind c)
+        {
+            foreach (BuffInstance b in a.BuffManager.List) if (b.mBuff != null && b.mBuff.SolveCommodity == c && b.mBuff.AttemptAutoSolve) return true;
+            return false;
+        }
+
+        static bool NawAnyBusy(Sim a)
+        {
+            foreach (InteractionInstance i in a.InteractionQueue.InteractionList) if (NawBusy(i)) return true;
+            return false;
+        }
+
+        // A cat relieves itself (an order during which the game does not look for cures); meanwhile the need to scratch falls from -55 to -100. Then: is there an order for it in the queue the moment the cat is free?
+        static string NawCheckWake(Sim cat)
+        {
+            const CommodityKind c = CommodityKind.CatScratch;
+            if (ScaHasPost(cat.LotHome)) return "there is a scratching post or condo on the lot; verdict: SETUP";
+            string how = "";
+            for (int round = 1; round <= 4; round++)
+            {
+                SccIdle(cat);
+                SccPut(cat, sSccThings[0].Position + Vector3.UnitZ * 2f);
+                cat.Motives.MaxEverything();
+                SccNeed(cat, CommodityKind.Bladder, -60f);
+                SccNeed(cat, c, -55f);
+                Simulator.Sleep(30u);
+                InteractionInstance pee = Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                if (pee == null || !NawBusy(pee)) return "the order to relieve itself does not count as one in the game's tables; verdict: SETUP";
+                sNawRows.Clear();
+                int would = PatchCounters()[kNaw], done = PatchCounters()[kNaw + 1];
+                cat.Autonomy.DecrementAutonomyDisabled();
+                bool free = true;
+                try
+                {
+                    if (!AutonomyRestrictions.IsAutoSolveEnabled(cat, true)) return "free will is off for this cat; verdict: SETUP";
+                    if (!cat.InteractionQueue.Add(pee)) { how = "the order was not taken"; continue; }
+                    int start = System.Environment.TickCount;
+                    while (!NawBusy(cat.CurrentInteraction) && System.Environment.TickCount - start < 20000) Simulator.Sleep(1u);
+                    if (!NawBusy(cat.CurrentInteraction)) { how = "the order did not begin"; continue; }
+                    cat.Motives.SetValue(c, -100f);
+                    bool during = false, early = false;
+                    while (NawAnyBusy(cat) && System.Environment.TickCount - start < 90000)
+                    {
+                        during |= NawHasMoodlet(cat, c);
+                        early |= cat.InteractionQueue.GetInteractionSatisfying(c) != null;
+                        Simulator.Sleep(1u);
+                    }
+                    if (NawAnyBusy(cat)) { how = "the order did not end"; continue; }
+                    would = PatchCounters()[kNaw] - would;
+                    done = PatchCounters()[kNaw + 1] - done;
+                    if (!during && would + done == 0) { how = "the moodlet came too late"; continue; }
+                    InteractionInstance cure = cat.InteractionQueue.GetInteractionSatisfying(c);
+                    string line = "cat at -100 after relieving itself: moodlet came in the meantime " + during + ", game looked in the meantime " + early + ", order for the need when free " + (cure == null ? "none" : cure.GetType().Name);
+                    if (early) { how = "the game looked in the meantime"; continue; }
+                    if (cure == null && done > 0) { how = "the search ran and found nothing"; continue; }
+                    if (cure == null) return line + SccVerdict(true, false);
+                    if (done == 0) { how = "the cat had the idea by herself"; continue; }
+                    cat.Autonomy.IncrementAutonomyDisabled();   // from here on only this order counts
+                    free = false;
+                    for (start = System.Environment.TickCount; cat.InteractionQueue.HasInteraction(cure) && System.Environment.TickCount - start < 150000; ) Simulator.Sleep(5u);
+                    float need = cat.Motives.GetValue(c);
+                    line += ", need after it (only told) " + SccN(need);   // the game draws the thing by chance, and a whole one may break and end the order early
+                    SccIdle(cat);
+                    return line + NawLimits(cat, c, true);
+                }
+                finally { if (free) cat.Autonomy.IncrementAutonomyDisabled(); }
+            }
+            return "no round worked, last: " + how + "; verdict: SETUP";
+        }
+
+        // The cases in which nothing may be looked for, asked of the same test the fix asks.
+        static string NawLimits(Sim cat, CommodityKind c, bool good)
+        {
+            SccNeed(cat, c, -100f);
+            for (int i = 0; i < 60 && !NawHasMoodlet(cat, c); i++) Simulator.Sleep(10u);
+            cat.Autonomy.DecrementAutonomyDisabled();
+            try
+            {
+                BuffInstance m;
+                string free = NawWhyNot(cat, c, -100f, new NawRow(), out m) ?? "yes", mild = NawWhyNot(cat, c, -40f, new NawRow(), out m);
+                NawRow row = new NawRow();
+                row.Next = SimClock.CurrentTicks + 1000;
+                string hour = NawWhyNot(cat, c, -100f, row, out m);
+                row = new NawRow();
+                row.Tries = kNawTries;
+                row.Need = -100f;
+                string tries = NawWhyNot(cat, c, -100f, row, out m);
+                // no pause from here on: the queue stays as it is set. The player clicks such an order away: nothing in the same moment, nothing for an hour
+                InteractionInstance gone = ScratchObject.Singleton.CreateInstance(sSccThings[0], cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                gone.Cancelled = true;
+                gone.CancelledReason = ExitReason.UserCanceled;
+                sNawRows.Clear();
+                int ran = PatchCounters()[kNaw + 1];
+                NawEnded(cat, gone, false);
+                bool quiet = gone.SatisfiesCommodity(c) && sNawRows.TryGetValue(cat.ObjectId.Value, out row) && !row.Due && NawWhyNot(cat, c, -100f, row, out m) == "hour"
+                    && PatchCounters()[kNaw + 1] == ran && cat.InteractionQueue.GetInteractionSatisfying(c) == null;
+                // the other half of a social that another animal began by itself
+                InteractionInstance half = Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true), lead = Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                half.LinkedInteractionInstance = lead;
+                cat.InteractionQueue.Add(half);
+                string led = NawWhyNot(cat, c, -100f, new NawRow(), out m);
+                half.LinkedInteractionInstance = null;
+                cat.InteractionQueue.RemoveInteractionByRef(half);
+                cat.InteractionQueue.Add(Sim.CatPee.PeeOutdoorSingleton.CreateInstance(cat, cat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                string order = NawWhyNot(cat, c, -100f, new NawRow(), out m);
+                good &= quiet && led == "order" && mild == "need" && hour == "hour" && tries == "tries" && order == "order";
+                return "; may look: free " + free + ", at -40 " + (mild ?? "yes") + ", within the hour " + (hour ?? "yes") + ", fourth time " + (tries ?? "yes") + ", with an order of the player " + (order ?? "yes") + ", led by another " + (led ?? "yes") + ", quiet after the player stopped it " + quiet + SccVerdict(false, good);
+            }
+            finally { cat.Autonomy.IncrementAutonomyDisabled(); SccIdle(cat); }
+        }
+
+        static string NawCheckWanted(Sim cat, Sim mild)
+        {
+            GameObject old = sSccThings[0], whole = sSccThings[1];
+            InteractionDefinition d = ScratchObject.Singleton;
+            if (!ShortcutOn("scratchagain")) return "scratchagain is off; verdict: SETUP";
+            if (!ScaScratched(old) || whole.Repairable.Broken) return "the chairs are not one scratched and one whole; verdict: SETUP";
+            if (ScaHasPost(old.LotCurrent)) return "there is a scratching post or condo on the lot; verdict: SETUP";
+            SccNeed(cat, CommodityKind.CatScratch, -40f);
+            float early = SccScore(cat, d, old), earlyWhole = SccScore(cat, d, whole);
+            SccNeed(cat, CommodityKind.CatScratch, -80f);
+            float worse = SccScore(cat, d, old);
+            SccNeed(cat, CommodityKind.CatScratch, -65f);
+            float low = SccScore(cat, d, old), lowWhole = SccScore(cat, d, whole);
+            sScaLots[old.LotCurrent.LotId].Has = true;   // as with a usable post
+            float post = SccScore(cat, d, old);
+            sScaLots.Clear();
+            SccNeed(mild, CommodityKind.CatScratch, -65f);
+            float gentle = SccScore(mild, d, old);
+            cat.TraitManager.AddElement(TraitNames.DestructivePet);
+            Simulator.Sleep(10u);
+            SccNeed(cat, CommodityKind.CatScratch, -65f);
+            float trait = SccScore(cat, d, whole);
+            string line = "cat without a post: at -65 scratched " + SccN(low) + ", whole " + SccN(lowWhole) + ", at -80 scratched " + SccN(worse) + ", at -40 scratched " + SccN(early) + " and whole " + SccN(earlyWhole) + "; with a post at -65 scratched " + SccN(post)
+                + "; cat with NonDestructivePet at -65 " + SccN(gentle) + "; with DestructivePet at -65 whole " + SccN(trait);
+            if (lowWhole <= 0f) return line + "; verdict: SETUP";
+            return line + SccVerdict(low < lowWhole + 30f, low > lowWhole + 45f && worse >= low && early < earlyWhole + 20f && post < lowWhole + 30f && gentle < 60f);
+        }
+
+        // A place outdoors above level 0 on the lot with a way down to the yard.
+        static bool NawPorch(Sim dog, out Vector3 porch)
+        {
+            Lot home = dog.LotHome;
+            Vector3 yard = SccGround(home);
+            porch = Vector3.Invalid;
+            if (!ScaDigGround(home, yard)) return false;
+            int begun = System.Environment.TickCount;
+            for (int i = 0; i < 60 && System.Environment.TickCount - begun < 60000; i++, Simulator.Sleep(1u))
+            {
+                Vector3 pos = home.GetRandomPosition(false, true, TerrainType.LotFloor, (sbyte)(i % 4 == 3 ? 2 : 1));   // level 0 is no case: the game's search works from a low platform
+                if (pos == Vector3.Invalid || pos == Vector3.Zero || !NawUp(pos)) continue;
+                dog.SetPosition(pos);
+                Simulator.Sleep(5u);
+                if (!dog.IsOutside || dog.LotCurrent != home || !NawUp(dog.Position) || !dog.CreateRoute().PlanToPoint(yard).Succeeded()) continue;
+                porch = pos;
+                return true;
+            }
+            return false;
+        }
+
+        static string NawCheckDig(Sim dog)
+        {
+            Vector3 porch;
+            SccIdle(dog);
+            if (!NawPorch(dog, out porch)) return "no raised place outdoors with a way to a yard on this lot; verdict: SETUP";
+            SccNeed(dog, CommodityKind.DogDestruction, -95f);
+            dog.SetPosition(porch);
+            Simulator.Sleep(5u);
+            sScaNoDig.Clear();
+            bool raised = NawUp(dog.Position);
+            InteractionInstance order = ((InteractionDefinition)Sim.DogDigAutonomy.Singleton).CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            if (!raised || order == null || !dog.InteractionQueue.Add(order)) return "the dog is not on the porch or does not take the order; verdict: SETUP";
+            bool dug = false, over = false;
+            for (int start = System.Environment.TickCount; System.Environment.TickCount - start < 240000; Simulator.Sleep(5u))
+            {
+                over = !SccDigs(dog);
+                if (over) break;
+                Sim.DogDig dig = dog.CurrentInteraction as Sim.DogDig;
+                dug |= dig != null && dig.mCurrentStateMachine != null;   // she stands at the spot and digs
+            }
+            float need = dog.Motives.GetValue(CommodityKind.DogDestruction);
+            bool barred = ScaCannotDig(dog);
+            if (!over) SccIdle(dog);
+            return "dog at -95 on a raised place: she dug " + dug + (over ? "" : ", not over") + ", need after it " + SccN(need) + ", digging barred for two hours " + barred + SccVerdict(over && !dug && barred && need < -90f, over && dug && !barred && need > -70f);
+        }
+    }
+}

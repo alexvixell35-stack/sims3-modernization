@@ -90,6 +90,14 @@ namespace Ts3Fixes
         internal static bool FgfNearby(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
             GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools)
         {
+            Sim digger = NawDigger(obj, position);   // digfromground (NeedAfterWake.cs, docs/12802): the start changes before the memo is asked
+            if (digger != null) return NawDigNearby(digger, obj, ids, ref position, ref forward, offset, searches, bools);
+            return FgfNearbyBody(obj, ids, ref position, ref forward, offset, searches, bools);
+        }
+
+        static bool FgfNearbyBody(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
+            GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools)
+        {
             bool census = ShortcutOn("fglcensus");
             uint t0 = census ? SrcNowUs() : 0u;
             int how = 0;   // 0 searched, 1 failure memo, 2 spot memo, 3 adjoining room (ours), 4 sane lot spot, 5 social midpoint

@@ -45,7 +45,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 int[] c = PatchCounters();
-                string line = head + "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + kScaErr + "=" + c[kScaErr];
+                string line = head + "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + SccErrSlot(slot) + "=" + c[SccErrSlot(slot)];
                 DiagLine(line);
                 return line;
             }
@@ -60,6 +60,8 @@ namespace Ts3Fixes
             }));
             return head + "running";
         }
+
+        static int SccErrSlot(int slot) { return slot >= kNaw ? kNawErr : kScaErr; }
 
         static void SccRun(string sw, string head, string key, string what, int slot)
         {
@@ -76,11 +78,15 @@ namespace Ts3Fixes
                     else if (what == "make") sSccText = SccMake(sw, me, home);
                     else
                     {
-                        PatchCounters()[slot] = PatchCounters()[slot + 1] = PatchCounters()[kScaErr] = 0;
+                        PatchCounters()[slot] = PatchCounters()[slot + 1] = PatchCounters()[SccErrSlot(slot)] = 0;
+                        sNawRows.Clear();
                         sScaLots.Clear();
                         sScaNoDig.Clear();
-                        if (SccSim(0) == null || sw != "dogdigsearch" && SccSim(1) == null || sw != "petfightboth" && sSccThings.Count < 2) sSccText = "the test animals or chairs are gone; verdict: SETUP";
+                        if (SccSim(0) == null || sw != "dogdigsearch" && sw != "digfromground" && SccSim(1) == null || sw != "petfightboth" && sSccThings.Count < 2) sSccText = "the test animals or chairs are gone; verdict: SETUP";
                         else if (sw == "scratchagain") sSccText = SccScratch(SccSim(0), SccSim(1));
+                        else if (sw == "needafterwake") sSccText = NawCheckWake(SccSim(0));
+                        else if (sw == "scratchwanted") sSccText = NawCheckWanted(SccSim(0), SccSim(1));
+                        else if (sw == "digfromground") sSccText = NawCheckDig(SccSim(0));
                         else if (sw == "dogdigsearch") sSccText = SccDigSearch(SccSim(0));
                         else if (sw == "dogeveningdig") sSccText = SccEvening(SccSim(0));
                         else sSccText = SccFight(SccSim(0), SccSim(1));
@@ -180,10 +186,11 @@ namespace Ts3Fixes
                 sSccThings.Add(o);
                 if (!SccPut(o, spot + Vector3.UnitX * (4f * i))) return "no free ground for a chair; verdict: SETUP";
             }
-            int animals = sw == "dogdigsearch" ? 1 : 2;   // a second dog beside her could win the search with a fight (FightPet cures the same need)
+            bool cats = sw == "scratchagain" || sw == "needafterwake" || sw == "scratchwanted";
+            int animals = sw == "dogdigsearch" || sw == "digfromground" ? 1 : 2;   // a second dog beside her could win the search with a fight (FightPet cures the same need)
             for (int i = 0; i < animals; i++)
             {
-                SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, sw == "scratchagain" ? CASAgeGenderFlags.Cat : CASAgeGenderFlags.Dog);
+                SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, cats ? CASAgeGenderFlags.Cat : CASAgeGenderFlags.Dog);
                 if (d == null) return "no animal made; verdict: SETUP";
                 d.FirstName = "Claw" + i; d.LastName = "Sccpet";
                 sSccMade.Add(d);
@@ -192,7 +199,7 @@ namespace Ts3Fixes
                 if (s == null) return "animal " + i + " did not come into the world; verdict: SETUP";
                 s.Autonomy.IncrementAutonomyDisabled();
                 s.TraitManager.RemoveAllElements();
-                if (sw == "scratchagain" && i == 1) s.TraitManager.AddElement(TraitNames.NonDestructivePet);
+                if (cats && i == 1) s.TraitManager.AddElement(TraitNames.NonDestructivePet);
                 s.Motives.MaxEverything();
                 if (!SccPut(s, spot + Vector3.UnitZ * 2f)) return "no free ground for an animal; verdict: SETUP";
             }

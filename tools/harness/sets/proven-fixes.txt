@@ -670,3 +670,4 @@ reachmemofirehh
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
 # scratchagain, dogdigsearch, dogeveningdig, petfightboth (docs/12798), built 2027-01-02: default ON, so not listed.
+# needafterwake, scratchwanted, digfromground (docs/12802), built 2027-01-02: default ON, so not listed.

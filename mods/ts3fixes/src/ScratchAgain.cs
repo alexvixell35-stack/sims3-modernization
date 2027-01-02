@@ -156,6 +156,7 @@ namespace Ts3Fixes
                 CommodityKind kind = a.IsCat ? CommodityKind.CatScratch : CommodityKind.DogDestruction;
                 float need = a.Motives != null && a.Motives.HasMotive(kind) ? a.Motives.GetValue(kind) : 100f;
                 if (score > 0f) score += need < 0f ? Math.Max(10f * ScaPart(a, o), score / 4f) : score / 4f;   // rather than a whole one; without a need only the small wish for fun is left
+                if (a.IsCat) score = NawWanted(a, o, need, score);   // scratchwanted (NeedAfterWake.cs, docs/12802)
                 if (!a.IsCat || need > kScaMildNeed || a.LotHome == null || a.LotHome != o.LotCurrent || !a.TraitManager.HasElement(TraitNames.NonDestructivePet) || ScaHasPost(o.LotCurrent)) return score;
                 float part = ScaPart(a, o);
                 float mild = part * (20f + (kScaMildNeed - need) * 2f - Math.Min(10f, a.GetDistanceToObject(o) / 5f));   // 20 at -60, 100 at -100, as the game wants it without the trait
@@ -267,12 +268,18 @@ namespace Ts3Fixes
             if (hole == null) return false;
             try
             {
+                if (dog.IsOutside) return NawSpot(dog, hole, dog.Position);   // digfromground (NeedAfterWake.cs, docs/12802)
                 sbyte[] ground = new sbyte[1];
-                Vector3 pos = dog.IsOutside ? dog.Position : dog.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain, ground), fwd = dog.ForwardVector;
-                return GlobalFunctions.FindGoodLocationNearby(hole, ref pos, ref fwd, 0f, GlobalFunctions.FindGoodLocationStrategies.All & ~GlobalFunctions.FindGoodLocationStrategies.SamePosition,
-                    FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.LocatorMustBeOnGrassDirtOrSand) && ScaDigGround(dog.LotCurrent, pos) && dog.CreateRoute().PlanToPoint(pos).Succeeded();
+                return ScaSpotFrom(dog, hole, dog.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain, ground));
             }
             finally { hole.Destroy(); }
+        }
+
+        static bool ScaSpotFrom(Sim dog, DogDigHole hole, Vector3 pos)
+        {
+            Vector3 fwd = dog.ForwardVector;
+            return GlobalFunctions.FindGoodLocationNearby(hole, ref pos, ref fwd, 0f, GlobalFunctions.FindGoodLocationStrategies.All & ~GlobalFunctions.FindGoodLocationStrategies.SamePosition,
+                FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.LocatorMustBeOnGrassDirtOrSand) && NawGoodSpot(dog, pos);
         }
 
         // What DogDig.IsOnRightSurface asks after the walk, and that the place is on this lot. The last turn of the search ("anywhere") drops the wish for grass, dirt or sand.
@@ -290,6 +297,7 @@ namespace Ts3Fixes
         {
             public InteractionInstance CureHook(CommodityKind c, bool isExtreme)
             {
+                NawSearched(((BuffManager)(object)this).Actor, c);   // needafterwake (NeedAfterWake.cs, docs/12802)
                 InteractionInstance found = CureOrig(c, isExtreme);
                 if (c != CommodityKind.DogDestruction || found != null && !(found is ScratchObject)) return found;
                 return ScaDigInstead(((BuffManager)(object)this).Actor, isExtreme, found);
