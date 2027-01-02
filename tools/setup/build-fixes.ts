@@ -1154,6 +1154,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
+    <kPetStairStart value="True" />
+    <kSmallWays value="True" />
+    <kBigStep value="True" />
+    <kBigBodyPush value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

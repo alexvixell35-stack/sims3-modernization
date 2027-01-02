@@ -79,6 +79,8 @@ namespace Ts3Fixes
                 case "beeperend": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
+                case "bigbodypush": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MwyFollowHook), 0), EpLive(typeof(MwyGaitHook), 1)), EpLive(typeof(MwyPushHook), 1)), EpLive(typeof(MwyStairHook), 0)), EpLive(typeof(MwySteerHook), 0)), EpLive(typeof(MwyStepHook), 1));
+                case "bigstep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MwyFollowHook), 0), EpLive(typeof(MwyGaitHook), 1)), EpLive(typeof(MwyPushHook), 1)), EpLive(typeof(MwyStairHook), 0)), EpLive(typeof(MwySteerHook), 0)), EpLive(typeof(MwyStepHook), 1));
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
                 case "birthdayagers": return EpJoin(EpLive(typeof(BirthdayAgeHook), 0), EpLive(typeof(BirthdayCleanHook), 0, "sBaListeners", sBaListeners, null));
@@ -810,6 +812,7 @@ namespace Ts3Fixes
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
                 case "petsavechess": return EpLive(typeof(PscInitHook), 1);
                 case "petsaveorphan": return EpLive(typeof(PsoClearHook), 1);
+                case "petstairstart": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MwyFollowHook), 0), EpLive(typeof(MwyGaitHook), 1)), EpLive(typeof(MwyPushHook), 1)), EpLive(typeof(MwyStairHook), 0)), EpLive(typeof(MwySteerHook), 0)), EpLive(typeof(MwyStepHook), 1));
                 case "petstartleskip": return EpLive(typeof(PetStartleSkipHook), 1);
                 case "petwakebed": return EpLive(typeof(PwCleanupHook), 1, "sPwBed", sPwBed, null);
                 case "phonecallrearm": return EpLive(typeof(PhCallRearmHook), 0, "sPhInterval", sPhInterval, typeof(int), "sPhInterval", sPhInterval, "static");
@@ -1042,6 +1045,7 @@ namespace Ts3Fixes
                 case "skipworkstale": return EpLive(typeof(SkwHook), 1);
                 case "skivviestest": return EpLive(typeof(SkvHook), 0, "sSkvTrick", sSkvTrick, null);
                 case "slavewakereason": return EpLive(typeof(SbSyncHook), 1, "sSbMaster", sSbMaster, null);
+                case "smallways": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MwyFollowHook), 0), EpLive(typeof(MwyGaitHook), 1)), EpLive(typeof(MwyPushHook), 1)), EpLive(typeof(MwyStairHook), 0)), EpLive(typeof(MwySteerHook), 0)), EpLive(typeof(MwyStepHook), 1));
                 case "snackbowlfunds": return EpLive(typeof(SbfHook), 1);
                 case "sneakoutlistener": return EpLive(typeof(SneakOutHook), 0, "sSoOwner", sSoOwner, null, "sSoGoing", sSoGoing, 0, "sSoFrom", sSoFrom, null, "sSoOn", sSoOn, null);
                 case "snoopleak": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDb2BowlHook), 1), EpLive(typeof(BDb2FvRegisterHook), 1)), EpLive(typeof(BDb2PedestalHook), 1)), EpLive(typeof(BDb2RepellentHook), 1)), EpLive(typeof(OsGrabCleanupHook), 0)), EpLive(typeof(OsGrabRunHook), 0)), EpLive(typeof(OsSnoopCleanupHook), 0)), EpLive(typeof(OsSnoopRunHook), 0, "sOsSnoopStyle", sOsSnoopStyle, null, "sOsSnoopStyle", sOsSnoopStyle, "static"));
