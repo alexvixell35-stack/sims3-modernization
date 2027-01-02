@@ -25,7 +25,11 @@ Not covered: the same slip in `SocialWorkerPetPutUpSituation` (a pet given away 
 
 ## Together with `adoptexit` (docs/2093, #1185)
 
-Both replace the child `OnRoute`. This one must own the method: call `AxAdoptFire` in `AcChildHook.OnRouteHook` after `AcSendAway` returned false, and drop `AxAdoptHook` and its `Patch`. `adoptexit` alone keeps the picker shut in a fire, but its worker does not come back either.
+Both replace the child `OnRoute`, and the hook put on last is asked first. `adoptexit` handles a fire by itself: notice, drive away, `Exit()`, and nothing below it is asked. Put on after this fix it would end the adoption as the game does (found 2 January 2027 in the code with both merged).
+
+So `ApplyAdoptComeback()` is called at the very end of `ApplyTuned`, below the `Alloc87Sync` line that new calls go above. In a build with both, this fix takes the fire first. What it refuses (full household, household not played, its switch off) still reaches `adoptexit`. Each works without the other. `adoptexit` alone keeps the picker shut in a fire, but its worker does not come back.
+
+Repro `adoptcomeback-fire` shows the fire case, built from code, not run in the game. It clears the sky, polls the first visit (a fire lives 180 game minutes) and judges it at once; `burned when she came` is read when she is sent away. Its answer says whether `adoptexit` is in the build and whether this fix is asked first. The combined case needs a build with #2334 and #1185.
 
 ## Result (2026-12-31, run solo-2334d)
 

@@ -321,7 +321,6 @@ namespace Ts3Fixes
             ApplySpRoommateJob();   // docs/588 B10 §8
             ApplySpOccultPick();   // docs/588 B10 §9
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
-            ApplyAdoptComeback(); // AdoptComeback.cs (docs/12630): adoptcomeback ON
             ApplySpJobAtWork();   // docs/588 B10 §10
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
@@ -934,6 +933,9 @@ namespace Ts3Fixes
             ApplyTreehouseTrait();  // TreehouseTrait.cs (docs/5004): treehousetrait, ON; swaps Treehouse.TryForBaby.OnWooHooFinished only when on at load
             ApplyGroupieClear();  // GroupieClear.cs (docs/5006): groupieclear, ON; swaps GroupingSituation.OnParticipantRemoved only when on at load
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
+            // Keep after every other Apply call (new ones go above Alloc87Sync): adoptexit's hook on the same RouteToLot.OnRoute ends the visit on a fire
+            // without asking the hooks below it, so adoptcomeback has to be asked first (docs/12630)
+            ApplyAdoptComeback(); // AdoptComeback.cs (docs/12630): adoptcomeback ON
         }
 
         static void TunedLog(string tuning, bool ok, string what)

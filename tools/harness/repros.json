@@ -317218,6 +317218,376 @@
     }
   },
   {
+    "id": "adoptcomeback-fire",
+    "bug": "the adoption worker never comes back after meeting a fire on the lot (docs/12630)",
+    "fix": "ts3fixes AdoptComeback.cs: adoptcomeback (default on), docs/12630",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley. Built 2027-01-02 from code, not run in the game. Needs only #2334; for the combined case the build must hold #2334 and #1185 (adoptexit, on by default), and the force line then says \"adoptexit in the build: True\" and \"adoptcomeback asked first: True\". The family is put on another lot, so that the first visit meets no adult either; it comes home by itself within some game hours (all 6 in run solo-2334d, about 7 game hours after the start), so the check judges the first visit: it is polled every second and force follows at once. A fire lives 180 game minutes, and rain puts it out, so the sky is cleared first. The fire must be seen burning when she is sent away, else the verdict is SETUP.",
+    "expect": "An adoption is asked for, the worker drives to the home while something burns in a corner of the lot. off: the visit ends and the adoption is gone, BROKEN. on: she waits for the next visit with a car, FIXED.",
+    "switches": [
+      "adoptcomeback"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 24
+        },
+        "waitS": 2,
+        "max": 2000,
+        "note": "rain puts out every fire under the open sky",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptcomeback": false
+        },
+        "mustMatch": "\"adoptcomeback\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "adoption asked for: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "an adoption is asked for",
+        "waitS": 12
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "startfire"
+          ]
+        },
+        "mustMatch": "drives to a burning lot: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the family goes out, a fire is lit, the worker starts",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "note": "she drives there, meets the fire and drives away; on as soon as that first visit is dealt with",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "first visit over: True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptcomeback": true
+        },
+        "mustMatch": "\"adoptcomeback\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "adoption asked for: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "an adoption is asked for",
+        "waitS": 12
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "startfire"
+          ]
+        },
+        "mustMatch": "drives to a burning lot: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the family goes out, a fire is lit, the worker starts",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "note": "she drives there, meets the fire and drives away; on as soon as that first visit is dealt with",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "first visit over: True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*burned when she came: True, .*adoptexit in the build: (False|True.*asked first: True).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptcomeback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "waitS": 2,
+        "note": "fires out, visit over, family home"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "adoptcomeback force (switch off): she met a burning lot: True, the adoption goes on: False, she came back and the child window opened: False, burned when she came: True, burning now: True, adoptexit in the build: True (switch on), adoptcomeback asked first: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "adoptcomeback force (switch on): she met a burning lot: True, the adoption goes on: True, she came back and the child window opened: False, burned when she came: True, burning now: True, adoptexit in the build: True (switch on), adoptcomeback asked first: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "adoptcomeback result (switch off): would 121110=1, done 121111=0, errors 121112=0"
+        ],
+        "noMatch": [
+          "adoptcomeback result (switch off): would 121110=0, done 121111=0, errors 121112=0"
+        ]
+      },
+      "\\(switch on\\).*burned when she came: True, .*adoptexit in the build: (False|True.*asked first: True).*verdict: FIXED": {
+        "match": [
+          "adoptcomeback force (switch on): she met a burning lot: True, the adoption goes on: True, she came back and the child window opened: False, burned when she came: True, burning now: True, adoptexit in the build: True (switch on), adoptcomeback asked first: True; verdict: FIXED",
+          "adoptcomeback force (switch on): she met a burning lot: True, the adoption goes on: True, she came back and the child window opened: False, burned when she came: True, burning now: True, adoptexit in the build: False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "adoptcomeback force (switch on): she met a burning lot: False, the adoption goes on: False, she came back and the child window opened: False, burned when she came: True, burning now: True, adoptexit in the build: True (switch on), adoptcomeback asked first: False; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "adoptcomeback result (switch on): would 121110=1, done 121111=1, errors 121112=0"
+        ],
+        "noMatch": [
+          "adoptcomeback result (switch on): would 121110=1, done 121111=1, errors 121112=2"
+        ]
+      },
+      "first visit over: True": {
+        "match": [
+          "adoptcomeback look (switch on): first visit over: True"
+        ],
+        "noMatch": [
+          "adoptcomeback look (switch on): first visit over: False"
+        ]
+      },
+      "adoption asked for: True": {
+        "match": [
+          "adoptcomeback make (switch off): adoption asked for: True"
+        ],
+        "noMatch": [
+          "adoptcomeback make (switch off): not found"
+        ]
+      },
+      "drives to a burning lot: True": {
+        "match": [
+          "adoptcomeback startfire (switch off): the worker drives to a burning lot: True"
+        ],
+        "noMatch": [
+          "adoptcomeback startfire (switch off): the worker drives to a burning lot: False"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
