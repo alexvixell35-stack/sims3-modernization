@@ -3787,7 +3787,7 @@ namespace Ts3Fixes
                 case "spoccultpick": return Instantiator.kSpOccultPick;
                 case "townmatch": return Instantiator.kTownMatch;  // TownMatch.cs (docs/12385): story progression picks friends, lovers and enemies among a few candidates by EA's trait and star sign score, ON (better choice)
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
-                case "copcarrider": return Instantiator.kCopCarRider;  // CopCarRider.cs (docs/12624): an arrested Sim gets out before the police car is removed, ON
+                case "copcarrider": return Instantiator.kCopCarRider;  // CopCarRider.cs (docs/12624): an arrested Sim and a teen the police bring home get out before the police car is removed, ON
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;

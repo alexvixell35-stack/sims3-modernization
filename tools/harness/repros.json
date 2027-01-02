@@ -316927,11 +316927,11 @@
   },
   {
     "id": "copcarrider-force",
-    "bug": "an arrested Sim is deleted together with the police car (docs/12624)",
+    "bug": "an arrested Sim, or a teen the police bring home, is deleted together with the police car (docs/12624)",
     "fix": "ts3fixes CopCarRider.cs: copcarrider (default on), docs/12624",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "A real arrest: officer and police car made by the game, the Sim in the back seat, then the officer is reset. off: the Sim is gone, BROKEN. on: he stands in the street, FIXED.",
+    "note": "Sunset Valley. Made by hand: the five test Sims and the two situations (made empty; only officer, car and passenger filled in), no drive. Real: the cars, the seats, the wait in the car, and the end of both situations when the officer is removed. Built 2026-12-31, rebuilt 2027-01-02, not yet run in game.",
+    "expect": "A teen and a grown Sim (as a caught burglar) sit in one police car, an arrested Sim in a second; both officers are removed. off: teen and arrested Sim are gone with the cars, BROKEN. on: both stand outside without a wait, the teen walks on an order, the burglar is gone with the car as the game means it, FIXED.",
     "switches": [
       "copcarrider"
     ],
@@ -316986,46 +316986,37 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 1,
-        "note": "real time"
+        "waitS": 2,
+        "note": "the check runs in its own task: five Sims, two police cars, the seats, both officers removed",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+            "args": [
+              "ride"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"ride\" gave no answer in time"
+        }
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
           "args": [
-            "make"
+            "ride"
           ]
         },
-        "mustMatch": "seated in the police car: True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "the arrest, the back seat, the officer gets the order to drive",
-        "waitS": 5
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
-          "args": [
-            "reset"
-          ]
-        },
-        "mustMatch": "officer busy with the drive: True, arrested Sim in the car: True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "the officer is reset while he carries it out",
-        "waitS": 6
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "\\(switch off\\): all three sat and waited: True, cars removed: True, teen in town: False, arrested Sim in town: False, burglar gone with the car: True.*verdict: BROKEN",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm"
@@ -317038,10 +317029,23 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "mustMatch": "\\(switch off\\): would \\d+=2, done \\d+=0, errors \\d+=0\\b",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned \\d+ test Sims and cars, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "test Sims and cars away"
       },
       {
         "cmd": "patches",
@@ -317058,57 +317062,40 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 1,
-        "note": "real time"
+        "waitS": 2,
+        "note": "the check runs in its own task: five Sims, two police cars, the seats, both officers removed",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+            "args": [
+              "ride"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"ride\" gave no answer in time"
+        }
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
           "args": [
-            "make"
+            "ride"
           ]
         },
-        "mustMatch": "seated in the police car: True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "the arrest, the back seat, the officer gets the order to drive",
-        "waitS": 5
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
-          "args": [
-            "reset"
-          ]
-        },
-        "mustMatch": "officer busy with the drive: True, arrested Sim in the car: True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "the officer is reset while he carries it out",
-        "waitS": 6
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "mustMatch": "\\(switch on\\): all three sat and waited: True.*verdict: FIXED",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
       },
       {
         "cmd": "reflect_call",
@@ -317118,13 +317105,38 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "mustMatch": "\\(switch on\\): .*done \\d+=2, errors \\d+=0\\b",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned \\d+ test Sims and cars, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "test Sims and cars away"
       }
     ],
     "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "nothing left behind"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -317135,52 +317147,49 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
+      "\\(switch off\\): all three sat and waited: True, cars removed: True, teen in town: False, arrested Sim in town: False, burglar gone with the car: True.*verdict: BROKEN": {
         "match": [
-          "copcarrider force (switch off): police car removed: True, arrested Sim still in town: False, still in the car: False; verdict: BROKEN"
+          "copcarrider ride (switch off): all three sat and waited: True, cars removed: True, teen in town: False, arrested Sim in town: False, burglar gone with the car: True, a wait left: False, situation left: False, teen stands outside: False, arrested Sim stands outside: False, teen walked on an order: 0.0 m; verdict: BROKEN"
         ],
         "noMatch": [
-          "copcarrider force (switch on): police car removed: True, arrested Sim still in town: True, still in the car: False; verdict: FIXED"
+          "copcarrider ride (switch on): all three sat and waited: True, cars removed: True, teen in town: True, arrested Sim in town: True, burglar gone with the car: True, a wait left: False, situation left: False, teen stands outside: True, arrested Sim stands outside: True, teen walked on an order: 2.4 m; verdict: FIXED",
+          "copcarrider ride (switch off): before the end: teen not seated; verdict: SETUP",
+          "copcarrider ride (switch off): all three sat and waited: True, cars removed: True, teen in town: True, arrested Sim in town: False, burglar gone with the car: True, a wait left: False, situation left: False, teen stands outside: True, arrested Sim stands outside: False, teen walked on an order: 0.0 m; verdict: WRONG",
+          "copcarrider ride (switch off): all three sat and waited: True, cars removed: True, teen in town: True, arrested Sim in town: False, burglar gone with the car: True, a wait left: False, situation left: False, teen stands outside: True, arrested Sim stands outside: False, teen walked on an order: 0.0 m; verdict: BROKEN",
+          "copcarrider ride (switch off): all three sat and waited: True, cars removed: True, teen in town: False, arrested Sim in town: True, burglar gone with the car: True, a wait left: False, situation left: False, teen stands outside: False, arrested Sim stands outside: True, teen walked on an order: 0.0 m; verdict: BROKEN"
         ]
       },
-      "\\(switch off\\): would \\d+=[1-9]": {
+      "\\(switch off\\): would \\d+=2, done \\d+=0, errors \\d+=0\\b": {
         "match": [
+          "copcarrider result (switch off): would 121050=2, done 121051=0, errors 121052=0"
+        ],
+        "noMatch": [
           "copcarrider result (switch off): would 121050=1, done 121051=0, errors 121052=0"
-        ],
-        "noMatch": [
-          "copcarrider result (switch off): would 121050=0, done 121051=0, errors 121052=0"
         ]
       },
-      "\\(switch on\\).*verdict: FIXED": {
+      "cleaned \\d+ test Sims and cars, failed 0": {
         "match": [
-          "copcarrider force (switch on): police car removed: True, arrested Sim still in town: True, still in the car: False; verdict: FIXED"
+          "copcarrider clean (switch off): cleaned 7 test Sims and cars, failed 0"
         ],
         "noMatch": [
-          "copcarrider force (switch on): police car removed: True, arrested Sim still in town: True, still in the car: False; verdict: WRONG"
+          "copcarrider clean (switch off): cleaned 6 test Sims and cars, failed: car NullReferenceException"
         ]
       },
-      "\\(switch on\\): .*errors \\d+=0\\b": {
+      "\\(switch on\\): all three sat and waited: True.*verdict: FIXED": {
         "match": [
-          "copcarrider result (switch on): would 121050=1, done 121051=1, errors 121052=0"
+          "copcarrider ride (switch on): all three sat and waited: True, cars removed: True, teen in town: True, arrested Sim in town: True, burglar gone with the car: True, a wait left: False, situation left: False, teen stands outside: True, arrested Sim stands outside: True, teen walked on an order: 2.4 m; verdict: FIXED"
         ],
         "noMatch": [
-          "copcarrider result (switch on): would 121050=1, done 121051=1, errors 121052=2"
+          "copcarrider ride (switch on): all three sat and waited: True, cars removed: True, teen in town: False, arrested Sim in town: False, burglar gone with the car: True, a wait left: False, situation left: False, teen stands outside: False, arrested Sim stands outside: False, teen walked on an order: 0.0 m; verdict: BROKEN"
         ]
       },
-      "seated in the police car: True": {
+      "\\(switch on\\): .*done \\d+=2, errors \\d+=0\\b": {
         "match": [
-          "copcarrider make (switch off): seated in the police car: True, officer reset"
+          "copcarrider result (switch on): would 121050=0, done 121051=2, errors 121052=0"
         ],
         "noMatch": [
-          "copcarrider make (switch off): not seated"
-        ]
-      },
-      "officer busy with the drive: True, arrested Sim in the car: True": {
-        "match": [
-          "copcarrider reset (switch off): officer busy with the drive: True, arrested Sim in the car: True"
-        ],
-        "noMatch": [
-          "copcarrider reset (switch off): officer busy with the drive: False, arrested Sim in the car: True, he does nothing"
+          "copcarrider result (switch on): would 121050=0, done 121051=1, errors 121052=0",
+          "copcarrider result (switch on): would 121050=0, done 121051=2, errors 121052=1"
         ]
       }
     }

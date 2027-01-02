@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 
@@ -12,22 +13,25 @@ namespace Ts3Fixes
     // sits in the car's slots, and the seats are slots: when the situation ends early (the officer is reset or removed on the way), the arrested
     // Sim is destroyed with the car. FreeVacationPickupSituation.Dispose lets its passengers out first; so do we, here.
     // The driver's seat stays EA's.
+    // PoliceSituation.CleanUp does the same to teens on their way home (BringTeensHome): only PoliceSituation.Teens get out. A caught burglar leaves with
+    // the car on purpose and stays in it. BringTeensHome.OnRouted also destroys the car (home across water), but there nobody ever got in: all teleport.
     public static partial class Fixes
     {
-        const int kCcrWould = 121050;  // arrested Sims still seated when the car goes (off) / let out (on) / errors
+        const int kCcrWould = 121050;  // arrested Sims and teens still seated when the car goes (off) / let out (on) / errors
 
         static void ApplyCopCarRider()
         {
             Patch(typeof(SimArrestSituation), "Dispose", Type.EmptyTypes, typeof(CcrArrestHook), "DisposeHook", "DisposeOrig");
             Patch(typeof(CaughtSituation), "Dispose", Type.EmptyTypes, typeof(CcrCaughtHook), "DisposeHook", "DisposeOrig");
-            AppliedLog().Add("copcarrider: an arrested Sim gets out before the police car is removed (docs/12624)");
+            Patch(typeof(PoliceSituation), "CleanUp", Type.EmptyTypes, typeof(CcrPoliceHook), "CleanUpHook", "CleanUpOrig");
+            AppliedLog().Add("copcarrider: an arrested Sim, and a teen the police bring home, gets out before the police car is removed (docs/12624)");
         }
 
         public class CcrArrestHook
         {
             public void DisposeHook()
             {
-                CcrLetOut(((SimArrestSituation)(object)this).CopCar);
+                CcrLetOut(((SimArrestSituation)(object)this).CopCar, null);
                 DisposeOrig();
             }
             public void DisposeOrig() { }
@@ -36,13 +40,25 @@ namespace Ts3Fixes
         {
             public void DisposeHook()
             {
-                CcrLetOut(((CaughtSituation)(object)this).CopCar);
+                CcrLetOut(((CaughtSituation)(object)this).CopCar, null);
                 DisposeOrig();
             }
             public void DisposeOrig() { }
         }
 
-        static void CcrLetOut(CarService car)
+        public class CcrPoliceHook
+        {
+            public void CleanUpHook()
+            {
+                PoliceSituation p = (PoliceSituation)(object)this;
+                if (p.Teens != null && p.Teens.Count > 0) CcrLetOut(p.PoliceCar, p.Teens);
+                CleanUpOrig();
+            }
+            public void CleanUpOrig() { } // receives PoliceSituation.CleanUp's original body
+        }
+
+        // only: the passengers who may get out (null = all)
+        static void CcrLetOut(CarService car, List<Sim> only)
         {
             try
             {
@@ -50,7 +66,7 @@ namespace Ts3Fixes
                 bool on = ShortcutOn("copcarrider");
                 foreach (Sim s in car.Passengers)
                 {
-                    if (s == null || s.HasBeenDestroyed || s == car.Driver) continue;
+                    if (s == null || s.HasBeenDestroyed || s == car.Driver || (only != null && !only.Contains(s))) continue;
                     PatchCounters()[on ? kCcrWould + 1 : kCcrWould]++;
                     if (!on) continue;
                     car.GetOut(s, true);

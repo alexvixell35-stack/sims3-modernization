@@ -500,6 +500,7 @@ RhHhFilmHook.FilmHook,Sims3.Gameplay.ActorSystems.AgeUp,RunNonPersistable,Cloude
 RhHhPhoneHook.CallHook,t,OnCallFinished,CloudedRabbitHoleHousehold.cs,CallOrig,?,not found in the index: t::OnCallFinished,call in sick / unpaid time off: EA reads the building's ObjectId for the TNS,"keep, stub remap (SavedStacks.cs)"
 CcrArrestHook.DisposeHook,SimArrestSituation,Dispose,CopCarRider.cs,DisposeOrig,yes,SimArrestSituation::Dispose > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,CopCarRider,"keep, stub remap (SavedStacks.cs)"
 CcrCaughtHook.DisposeHook,CaughtSituation,Dispose,CopCarRider.cs,DisposeOrig,yes,CaughtSituation::Dispose > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,CopCarRider,"keep, stub remap (SavedStacks.cs)"
+CcrPoliceHook.CleanUpHook,PoliceSituation,CleanUp,CopCarRider.cs,CleanUpOrig,yes,PoliceSituation::CleanUp > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,CopCarRider,"keep, stub remap (SavedStacks.cs)"
 DfStartHook.StartHook,GroupingSituation,StartGroupingSituation,DatingFix.cs,StartOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
 DfScoreHook.ScoreHook,GroupingSituation,ScoreDateParticipant,DatingFix.cs,ScoreOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
 DfAddHook.AddHook,GroupingSituation,AddParticpant,DatingFix.cs,AddOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
