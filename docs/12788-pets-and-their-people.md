@@ -1,6 +1,6 @@
 # 12788. Pets and their people (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29d, Sunset Valley), NOT PASSED yet; repaired after it, not yet run again. See "First game run" below. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
+Status: two game runs on 2 January 2027 in Sunset Valley. `petcompany-force` PASSED in the second one (run multi-29e), switch off and on. `petwelcome-force` has NOT PASSED yet: switch off as expected, switch on no verdict (SETUP); the check was repaired after it and not yet run again. See "Second game run" below. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -62,8 +62,31 @@ Not covered:
 `petcompany-force` and `petwelcome-force`, in Sunset Valley with Pets. Each makes its own Sims, puts them into the played family for the time of the test and takes them away again.
 
 - `petcompany-force` asks the scoring function for a favourite and a second woman, for a playful and for a loyal dog, reads the length of a follow the player ordered and of the dog's own, lets a hungry dog beg once, and then watches a follow beside a woman who stays where she is, outdoors and away from doors (no pet lies down by a door).
-- `petwelcome-force` puts the woman on the road and gives her the game's order to go home. One dog and the horse are outdoors, a second dog is awake behind the front door, and the cat sleeps there (simulated: the flag). The pets get a minute to settle after they are put there, and the dog outdoors has to be free when the woman sets off; otherwise the answer is SETUP. With the switch on she comes home a second time.
+- `petwelcome-force` puts the woman on the road and gives her the game's order to go home. One dog and the horse are outdoors, a second dog is awake behind the front door, and the cat sleeps there (simulated: the flag). The pets get a minute to settle after they are put there, and the dog outdoors has to be free when the woman sets off; otherwise the answer is SETUP. With the switch on she comes home a second time. The watch ends 15 minutes after she is indoors, but a greeting still under way then is watched to its end, 30 minutes more at most. Before the second arrival the check ends what the dogs and the horse are doing, also the walking along that the game orders after the joy.
 - Not tested in game: the failed walk, the follow of a cat or a horse, the limit of two greeters, and ways home other than Go Home.
+
+## Second game run
+
+2 January 2027, afternoon, run multi-29e, in Sunset Valley, together with other checks in one game.
+
+| Check | Switch | Answer |
+|---|---|---|
+| `petcompany-force` | off | BROKEN, as expected: both women count alike, the dog may beg again after 10 minutes and still stands there |
+| `petcompany-force` | on | FIXED: the favourite counts double (five times for a loyal dog), 20 minutes, one begging, the dog lies down beside her, the next follow has to wait. Two follows shaped, no errors |
+| `petwelcome-force` | off | BROKEN, as expected |
+| `petwelcome-force` | on | SETUP, no verdict: "second time: Dot has orders that do not end, the first PetFollow" |
+
+Proven by the log and the code, for the last line:
+
+- The dog outdoors did greet this time. Its greeting was ours (the pet's own idea, priority 1) and ran for 16.4 minutes.
+- The check stopped that greeting. Its watch ended 15 minutes after the woman was indoors, while the greeting was still running, and it then took the dog's orders away. The log says so: the greeting ended as cancelled and the next order was `PetFollow`.
+- The game's question before the joy (`ShouldCancelInteraction`) looks only at the woman, not at the dog. Our greeting has no door to wait at, where a cancelled dog would stop. So a greeting whose dog is cancelled at any time after the route plan, walk included, still goes on to the joy and orders the follow. The check had asked only once for the orders to end, waited 10 minutes, and gave up.
+- How far the greeting was when it was stopped, still walking or already in its joy, the log does not say. Its end reason "Finished" shows only that the dog had come close to the woman at some point. The repair covers both.
+- The check knows the joy by the follow ordered after it, and had not seen that yet when it stopped watching. Had it only ended the follow, the answer would have been WRONG with "is glad False", because of the short watch and not because of the fix.
+
+Repaired, in the check only: the watch goes on until a greeting under way has ended, orders are taken away again until none is left, and a SETUP answer prints the whole result of the first arrival. It also prints how long it watched, and when, how far from the woman and in which room the dog had its joy behind it. What counts as FIXED or BROKEN is unchanged; only the time to watch is longer.
+
+Not known: why the dog outdoors greeted in this run and not in the first. The repair of the two holes named below fits, but the lines that would show it were not printed. Also open: when the woman had just come in, one route plan for the dog failed at the front door. That was most likely the check's own trial plan, since the dog had no order then. The greeting began shortly after.
 
 ## First game run
 
@@ -80,11 +103,11 @@ What is known and what is a guess:
 
 - The limit of two greeters is almost certainly not the cause (by code): the two test dogs fit into it, the cat slept, the horse is not counted, and another pet of the home would push a test dog out only if it liked the woman more than 80. The check now prints how many other pets the home has.
 - Proven by code, two holes, both repaired. A chosen pet was asked only once, at the first look with the woman indoors; when it was busy at that moment, its greeting was lost. And a greeting was noted for six hours as soon as it was in the queue, although the game tests the order and plans the route only later; when one of these failed, the pet was never asked again.
-- Not known: whether one of these holes is what happened to the dog outdoors. The repair may not be for the cause of this run.
+- Not known: whether one of these holes is what happened to the dog outdoors. The repair may not be for the cause of this run. (In the second run the dog did greet.)
 - From the log: in the whole part with the switch on there is no start of a walk for the dog outdoors, neither at the first nor at the second arrival. The other greetings that walked have such a line. So at the second arrival either the check ended before the walk began, or the greeting was queued and then dropped.
 - First candidate, busy: a pet that was sent was noted and not sent again, so a second greeting by this dog fits a dog that was never sent the first time. But with the switch off, the same set-up counted two missed or wrong greetings (126040=2), which fits one for the sleeping cat and one for this dog, free and chosen. That makes "already busy on arrival" less likely, without ruling it out. If it was busy on arrival, it is not chosen, as intended, and the repair does not help.
 - Second candidate, queued but dropped at its start (room test, another test, or no route). If the reason lasts, asking five times does not help and the check will still say WRONG.
 - The old answer did not say who was greeting the second time; it could also have been the horse. The check now says it.
-- The follow order was accepted and did not begin within five minutes. Why is not known. Both the dog and the woman had just been put in their places, and the woman still moved 0.4 m. The check now waits a minute, takes away what they have been given to do, and waits until neither walks. Whether that is enough is open: `petcompany-force` may answer SETUP again, then with a reason.
+- The follow order was accepted and did not begin within five minutes. Why is not known. Both the dog and the woman had just been put in their places, and the woman still moved 0.4 m. The check now waits a minute, takes away what they have been given to do, and waits until neither walks. In the second run that was enough.
 
 Both checks now print what decides it: the orders, posture and room of the dog, the name of the game's test result, and whether its own order was refused, dropped or kept waiting. For the arrival they print the changes in what the dog outdoors does and whether it counts as free; once the woman is indoors, the result of the greeting's test (as the pet's own idea and as the game orders it), whether the dog may be in her room, and the result of the route plan; then the counters, the greetings dropped before they began and why, and who greeted the second time. What counts as FIXED or BROKEN is unchanged.

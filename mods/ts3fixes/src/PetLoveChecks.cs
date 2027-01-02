@@ -32,6 +32,7 @@ namespace Ts3Fixes
 
         static bool sPlvDogGreets, sPlvDogGlad, sPlvPipGreets, sPlvPipGlad, sPlvCatCalled, sPlvWhinnies, sPlvIn;  // what the watch saw
         static string sPlvLater = "", sPlvTrail = "", sPlvTrailLast = "", sPlvStart = "";  // what the dog was doing, and why its own order did not begin
+        static string sPlvGladAt = "", sPlvWatched = "";  // where the dog stood when its joy was over, and how long the watch was
 
         public static object PetCompanyCheck(string what) { return PlvCheck("petcompany", what, kPlvCompany, PlvCompanyMake, PlvCompanyForce); }
         public static object PetWelcomeCheck(string what) { return PlvCheck("petwelcome", what, kPlvWelcome, PlvWelcomeMake, PlvWelcomeForce); }
@@ -214,13 +215,19 @@ namespace Ts3Fixes
             return (s.RoomId != 0) == indoors;
         }
 
-        // "" or why this test Sim is not ready. Takes its orders away and waits until they are gone.
+        // "" or why this test Sim is not ready. Takes its orders away and waits until they are gone. Asked again each time: PetGreetSim asks before
+        // the joy only about the person, not about the pet. So a greeting without a door, like ours, whose pet is cancelled after the route plan, on the walk too, still goes on
+        // to the joy and orders the follow. One round does not reach that.
         static string PlvCalm(int who, bool atHome)
         {
             Sim s = PlvSim(who);
             if (s == null) return "no test Sim " + who + " (make first)";
             s.InteractionQueue.CancelAllInteractions();
-            for (int i = 0; i < 40 && s.InteractionQueue.Count > 0; i++) PlvPass(0.25f);
+            for (int i = 0; i < 40 && s.InteractionQueue.Count > 0; i++)
+            {
+                PlvPass(0.25f);
+                s.InteractionQueue.CancelAllInteractions();
+            }
             if (s.InteractionQueue.Count > 0) return s.FirstName + " has orders that do not end, the first " + s.InteractionQueue.GetHeadInteraction().GetType().Name;
             return atHome && s.LotCurrent != s.LotHome ? s.FirstName + " is not on the home lot" : "";
         }
@@ -465,11 +472,13 @@ namespace Ts3Fixes
             sPlvIn |= ada.LotCurrent == ada.LotHome && ada.RoomId != 0;
         }
 
-        // She stands on the road and gets the game's order to go home. Watches until everything was seen, or for some minutes after she is indoors.
+        // She stands on the road and gets the game's order to go home. Watches until everything was seen, or for some minutes after she is indoors. At the first arrival a greeting
+        // that is still under way then is watched to its end (30 minutes more at most): the walk alone can take a quarter of an hour, and the joy comes after it.
         static string PlvHome(float after, bool first)
         {
             Sim ada = PlvSim(0), dog = PlvSim(1), cat = PlvSim(2), horse = PlvSim(3), pip = PlvSim(4);
             sPlvDogGreets = sPlvDogGlad = sPlvPipGreets = sPlvPipGlad = sPlvCatCalled = sPlvWhinnies = sPlvIn = false;
+            sPlvGladAt = sPlvWatched = "";
             string not = PlvCalm(0, false);
             if (not == "") not = PlvOut(ada);
             if (not != "") return not;
@@ -479,14 +488,17 @@ namespace Ts3Fixes
             float since = 0f;
             long began = SimClock.CurrentTicks;
             bool wasIn = false;
-            for (int i = 0; i < 400 && since < after && !(sPlvIn && sPlvDogGlad && sPlvPipGlad && sPlvWhinnies); i++)
+            for (int i = 0; (sPlvIn || i < 400) && !(sPlvIn && sPlvDogGlad && sPlvPipGlad && sPlvWhinnies); i++)
             {
+                if (since >= after && !(first && since < after + 30f && (PlvGreetingOf(dog, ada) != null || PlvGreetingOf(pip, ada) != null))) break;
                 PlvPass(0.1f);
                 PlvWatch(ada, dog, cat, horse, pip);
                 PlvTrail(dog, began);
                 if (sPlvIn && !wasIn) { wasIn = true; sPlvTrail += " [" + PlvSince(began, TimeUnit.Minutes).ToString("0.0") + " min: she is indoors; " + PlvCould(dog, ada) + "]"; PlvWatch(ada, dog, cat, horse, pip); }
+                if (sPlvDogGlad && sPlvGladAt == "") sPlvGladAt = PlvSince(began, TimeUnit.Minutes).ToString("0.0") + " min, " + dog.GetDistanceToObject(ada).ToString("0.0") + " m from her, rooms " + dog.RoomId + " and " + ada.RoomId;
                 if (sPlvIn) since += 0.1f;
             }
+            sPlvWatched = PlvSince(began, TimeUnit.Minutes).ToString("0.0") + " min, she was indoors for " + since.ToString("0.0");
             return sPlvIn ? "" : "the woman did not get into the house in 40 minutes, now in room " + ada.RoomId + (ada.LotCurrent == ada.LotHome ? " at home" : " elsewhere");
         }
 
@@ -514,31 +526,32 @@ namespace Ts3Fixes
             try
             {
                 not = PlvHome(on ? 15f : 4f, true);
-                if (not != "") return not + "; verdict: SETUP";
+                string failed = not == "" ? "" : "first time: " + not;
                 bool greets = sPlvDogGreets, glad = sPlvDogGlad, called = sPlvCatCalled, whinnies = sPlvWhinnies, pipGreets = sPlvPipGreets, pipGlad = sPlvPipGlad;
                 PlvSettleAll();
                 int[] c = PatchCounters();
                 int gaveUp = c[kPlvWelcome + 6];
                 string more = ", other pets of the home " + (PlvSim(0).LotHome.Household.Pets.Count - 4) + ", arrivals " + c[kPlvWelcome + 5] + ", pets left alone " + c[kPlvWelcome + 4] + ", greetings added " + c[kPlvWelcome + 1] + ", dropped before they began " + sPlvDrops + (sPlvDrop == "" ? "" : " (last: " + sPlvDrop + ")") + ", noted as greeted: outdoors " + PlvGreetedLately(dog, PlvSim(0)) + ", indoors " + PlvGreetedLately(pip, PlvSim(0))
-                    + "; the dog outdoors:" + sPlvTrail;
+                    + ", watched " + (sPlvWatched == "" ? "not at all" : sPlvWatched) + ", the outdoor dog had its joy behind it after " + (sPlvGladAt == "" ? "no time (not seen)" : sPlvGladAt) + "; the dog outdoors:" + sPlvTrail;
                 sPlvTrail = sPlvTrailLast = "";
                 sPlvLater = "not tried";
-                if (on)
+                if (on && failed == "")
                 {
+                    sPlvDogGreets = sPlvPipGreets = sPlvWhinnies = sPlvCatCalled = false;
                     not = PlvCalm(1, true);
                     if (not == "") not = PlvCalm(3, true);
                     if (not == "") not = PlvCalm(4, true);
                     if (not == "") not = PlvHome(4f, false);
-                    if (not != "") return "second time: " + not + "; verdict: SETUP";
                     PlvSettleAll();
-                    sPlvLater = (sPlvDogGreets || sPlvPipGreets || sPlvWhinnies || sPlvCatCalled).ToString();
-                    more += "; the second time: outdoors " + sPlvDogGreets + ", indoors " + sPlvPipGreets + ", horse " + sPlvWhinnies + ", cat " + sPlvCatCalled + ", dropped " + sPlvDrops + " in all" + (sPlvDrop == "" ? "" : " (last: " + sPlvDrop + ")") + ", the dog outdoors:" + sPlvTrail;
+                    if (not != "") failed = "second time: " + not;
+                    else sPlvLater = (sPlvDogGreets || sPlvPipGreets || sPlvWhinnies || sPlvCatCalled).ToString();
+                    more += "; the second time: " + (not == "" ? "" : "not finished, marks so far: ") + "outdoors " + sPlvDogGreets + ", indoors " + sPlvPipGreets + ", horse " + sPlvWhinnies + ", cat " + sPlvCatCalled + ", dropped " + sPlvDrops + " in all" + (sPlvDrop == "" ? "" : " (last: " + sPlvDrop + ")") + ", the dog outdoors:" + sPlvTrail;
                 }
                 string line = "she comes home: the dog outdoors greets her " + greets + " and is glad " + glad + ", the horse whinnies " + whinnies + ", the sleeping cat is called " + called
                     + "; she comes home again soon after: greeted " + sPlvLater;
                 bool off = !greets && !glad && !whinnies && called;
                 bool good = greets && glad && pipGreets && pipGlad && whinnies && !called && sPlvLater == "False";
-                return line + "; verdict: " + (off ? "BROKEN" : good ? "FIXED" : "WRONG") + "; the dog awake indoors greets " + pipGreets + " and is glad " + pipGlad
+                return (failed == "" ? "" : failed + "; ") + line + "; verdict: " + (failed != "" ? "SETUP" : off ? "BROKEN" : good ? "FIXED" : "WRONG") + "; the dog awake indoors greets " + pipGreets + " and is glad " + pipGlad
                     + ", the middle of the lot is in room " + World.GetRoomId(PlvSim(0).LotHome.Position) + ", given up " + gaveUp + more;
             }
             finally { sPlvSleep.SetValue(cat, false); }
