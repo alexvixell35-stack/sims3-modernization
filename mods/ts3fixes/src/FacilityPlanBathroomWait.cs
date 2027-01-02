@@ -43,7 +43,7 @@ namespace Ts3Fixes
                 if (objs == null) continue;
                 foreach (GameObject o in objs)
                 {
-                    if (o == null || o.HasBeenDestroyed || !o.InWorld || (o.Repairable != null && o.Repairable.Broken)) continue;
+                    if (o == null || o.HasBeenDestroyed || !o.InWorld || (o.Repairable != null && o.Repairable.Broken && !PafLastToilet(o, s, home))) continue;  // lasttoilet (docs/12748)
                     bool join; Sim user;
                     float busy = FpBusy(o, s, kind, out join, out user);
                     bool free = !o.InUse && busy <= 0f && !home.RoomLockedByPrivacy(s, o.RoomId);

@@ -157,7 +157,7 @@ namespace Ts3Fixes
                 if (t == null || t.HasBeenDestroyed || t.InUse) continue;
                 SimQueue line = t.SimLine;
                 if (line != null && line.HasMembers()) continue;  // somebody is in its line: the push would only join it
-                if (t.Repairable != null && t.Repairable.Broken) continue;
+                if (t.Repairable != null && t.Repairable.Broken && !PafLastToilet(t, s, home)) continue;  // lasttoilet (docs/12748)
                 if (home.RoomLockedByPrivacy(s, t.RoomId) && !FbOpenFor(s, t, true)) continue;  // familybath (docs/686 §44): a room held only by a household member's shower or bath is open for the toilet
                 BwClaim c;
                 if (claim.TryGetValue(t.ObjectId.Value, out c) && c.S != s)
@@ -184,7 +184,7 @@ namespace Ts3Fixes
                 if (pick == null || !n.StartsWith("Sims3.", StringComparison.Ordinal)) pick = iop;
             }
             if (pick == null) return null;
-            use = pick.InteractionDefinition.GetType().FullName;
+            use = pick.InteractionDefinition.GetType().FullName + PafClogged(t);
             InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.UserDirected);
             InteractionInstanceParameters p = new InteractionInstanceParameters(pick, s, pr, true, true);
             GreyedOutTooltipCallback cb = null;
