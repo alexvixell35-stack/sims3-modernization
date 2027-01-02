@@ -71,7 +71,7 @@ Only the two files above, only records closed by the main thread. Saves, `.sims3
 - `packwait: mode 1, <file>: packed in N us, N bytes written in N us, N questions answered meanwhile`: records of 20 ms or more, or with answers.
 - `packwait: mode 0, thread N (sim) waited N us for the outfit texture cache (it came while the main thread was packing), it only asked for another key`: waits of 20 ms or more. Other endings: `wanted the record`, `asked for the key being written` (both wait by design in every mode) and `(late: already in the game's lock)`.
 - `packwait: record <type>:<group>:<instance>, N bytes at N: written <hash>, read back <hash>, same`: with `Verify` (a difference is always logged).
-- `packwait: totals of mode N at ...` and `packwait: more of mode N`: everything counted while that mode was on, since the start of the game. Written at world load, at world quit and when the mode changes (for the mode just left, at the next question or record).
+- `packwait: totals of mode N at ...` and `packwait: more of mode N`: everything counted while that mode was on, since the start of the game. Written at world load, at world quit, after every 25 records and when the mode changes (for the mode just left, at the next question or record).
 
 Each of the first three kinds stops after 60 lines per mode and says so once; the totals go on counting. So judge a run by the totals, not by missing lines.
 

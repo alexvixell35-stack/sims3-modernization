@@ -318,6 +318,7 @@ static DWORD __fastcall PwCloseHook(u8* pkg, void* edx, u8* rec, const DWORD* ke
     if ((g_pw.packUs + g_pw.writeUs >= kPwLongUs || g_pw.answersAll) && PwSay(g_pwRecLines, g_pw.mode, "'packed in'"))
         Log("packwait: mode %ld, %s: packed in %ld us, %lu bytes written in %ld us, %ld questions answered meanwhile", g_pw.mode, name, g_pw.packUs,
             g_pw.packed, g_pw.writeUs, g_pw.answersAll);
+    if (k.records % 25 == 0) PwSummary(g_pw.mode, "every 25 records");  // a game that is closed hard writes no world quit line
     return r;
 }
 
@@ -453,7 +454,7 @@ static void PwSummary(int m, const char* why) {  // everything counted in this m
     static LONG s_n[3], s_last[3];
     const PackWaitMode& k = ts3native_packwait.m[m];
     const LONG sum = k.records + k.waits + k.others;
-    if (sum == s_last[m] || ++s_n[m] > 50) return;
+    if (sum == s_last[m] || ++s_n[m] > 200) return;
     s_last[m] = sum;
     Log("packwait: totals of mode %d at %s: %ld records (%ld written unpacked, %ld failed writes), packing %ld ms, writing %ld ms (longest %ld us); answered %ld "
         "(%ld yes), spared %ld ms; questions for another key that waited: 20 ms or more %ld (%ld on the sim thread), 150 ms or more %ld, longest %ld us, "

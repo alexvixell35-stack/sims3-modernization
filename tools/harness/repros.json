@@ -330040,7 +330040,7 @@
         "setup": true,
         "args": {
           "name": "rec0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: (\\d+) records"
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: (\\d+) records"
         }
       },
       {
@@ -330048,7 +330048,7 @@
         "setup": true,
         "args": {
           "name": "sim0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: .*\\((\\d+) on the sim thread\\)"
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: .*\\((\\d+) on the sim thread\\)"
         }
       },
       {
@@ -330056,7 +330056,7 @@
         "setup": true,
         "args": {
           "name": "long0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: .*150 ms or more (\\d+),"
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: .*150 ms or more (\\d+),"
         }
       },
       {
@@ -330064,7 +330064,7 @@
         "setup": true,
         "args": {
           "name": "ans0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: .*; answered (\\d+) "
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: .*; answered (\\d+) "
         }
       },
       {
@@ -330072,7 +330072,7 @@
         "setup": true,
         "args": {
           "name": "rec1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: (\\d+) records"
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: (\\d+) records"
         }
       },
       {
@@ -330080,7 +330080,7 @@
         "setup": true,
         "args": {
           "name": "ans1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*; answered (\\d+) "
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*; answered (\\d+) "
         }
       },
       {
@@ -330088,7 +330088,7 @@
         "setup": true,
         "args": {
           "name": "spared1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*, spared (\\d+) ms"
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*, spared (\\d+) ms"
         }
       },
       {
@@ -330096,7 +330096,7 @@
         "setup": true,
         "args": {
           "name": "long1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*150 ms or more (\\d+),"
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*150 ms or more (\\d+),"
         }
       },
       {
@@ -330104,7 +330104,7 @@
         "setup": true,
         "args": {
           "name": "late1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*, late (\\d+) "
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*, late (\\d+) "
         }
       },
       {
@@ -330112,7 +330112,7 @@
         "setup": true,
         "args": {
           "name": "fail1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*unpacked, (\\d+) failed writes"
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*unpacked, (\\d+) failed writes"
         }
       },
       {
@@ -330267,7 +330267,7 @@
         "cmd": "value_check",
         "args": {
           "name": "rec0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: (\\d+) records",
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: (\\d+) records",
           "atLeast": 2,
           "untilS": 30
         },
@@ -330277,7 +330277,7 @@
         "cmd": "value_check",
         "args": {
           "name": "sim0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: .*\\((\\d+) on the sim thread\\)",
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: .*\\((\\d+) on the sim thread\\)",
           "atLeast": 1,
           "untilS": 30
         },
@@ -330287,7 +330287,7 @@
         "cmd": "value_check",
         "args": {
           "name": "long0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: .*150 ms or more (\\d+),",
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: .*150 ms or more (\\d+),",
           "atLeast": 1,
           "untilS": 30
         },
@@ -330297,7 +330297,7 @@
         "cmd": "value_check",
         "args": {
           "name": "ans0",
-          "log": "packwait: totals of mode 0 at [a-z ]+: .*; answered (\\d+) ",
+          "log": "packwait: totals of mode 0 at [a-z0-9 ]+: .*; answered (\\d+) ",
           "atMost": 0,
           "untilS": 30
         }
@@ -330306,7 +330306,7 @@
         "cmd": "value_check",
         "args": {
           "name": "rec1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: (\\d+) records",
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: (\\d+) records",
           "atLeast": 2,
           "untilS": 30
         },
@@ -330316,7 +330316,7 @@
         "cmd": "value_check",
         "args": {
           "name": "ans1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*; answered (\\d+) ",
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*; answered (\\d+) ",
           "atLeast": 1,
           "untilS": 30
         }
@@ -330325,7 +330325,7 @@
         "cmd": "value_check",
         "args": {
           "name": "spared1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*, spared (\\d+) ms",
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*, spared (\\d+) ms",
           "atLeast": 150,
           "untilS": 30
         },
@@ -330335,7 +330335,7 @@
         "cmd": "value_check",
         "args": {
           "name": "long1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*150 ms or more (\\d+),",
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*150 ms or more (\\d+),",
           "atMost": 0,
           "untilS": 30
         }
@@ -330344,7 +330344,7 @@
         "cmd": "value_check",
         "args": {
           "name": "late1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*, late (\\d+) ",
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*, late (\\d+) ",
           "atMost": 5,
           "untilS": 30
         }
@@ -330353,7 +330353,7 @@
         "cmd": "value_check",
         "args": {
           "name": "fail1",
-          "log": "packwait: totals of mode 1 at [a-z ]+: .*unpacked, (\\d+) failed writes",
+          "log": "packwait: totals of mode 1 at [a-z0-9 ]+: .*unpacked, (\\d+) failed writes",
           "atMost": 0,
           "untilS": 30
         }
