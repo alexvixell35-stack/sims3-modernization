@@ -1,6 +1,6 @@
 # 12796. Pets may eat, rest and keep company during a fire (2027-01-02)
 
-Status: one game run on 2027-01-02 (multi-29i) ended WRONG with the switch off, because of faults in the check; the switch on did not run. The check is repaired, not yet run again. So the fix itself is not proven in game. Source `mods/ts3fixes/src/PetFireFree.cs`, check `PetFireFreeChecks.cs`. No tuning file changes, nothing new in a save. Builds on docs/12748 (`petfirecalm`), which goes first. Mutation run: skipped.
+Status: second game run on 2027-01-02 (multi-29m): BROKEN with the switch off, as wanted. With the switch on everything was allowed as wanted, but the dog's bladder did not move, verdict WRONG. The check could not see a success (proven in the code). Whether the two orders ran to the end is open. Repaired, not yet run again. So that a pet relieves itself to the end during a fire is not proven in game. Source `mods/ts3fixes/src/PetFireFree.cs`, check `PetFireFreeChecks.cs`. No tuning file changes, nothing new in a save. Builds on docs/12748 (`petfirecalm`), which goes first. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -63,17 +63,17 @@ Read from the code and the game's tuning files (`GameplayData.package`):
 | `Sim.HorsePee` | the horse by itself, the player, distress | yes | -40 or lower |
 | `PeeIndoorSingleton` | the pet by itself | yes; outdoors a dog only with the trait Piggy | -40 or lower |
 
-The tuning is looked at before the fire. All of these then reach `CommonTests` and its answer `Common_OnFire`, which is the one this fix looks at, and the rules above allow all but the place indoors. Eating from the bowl (`PetBowl.EatFood`), the nap and the sleep (`LayDownHere`), the nap of a horse, grazing by choice and company (`SocializeWith`) are open to free will too and fill a need the rules know. So the fix reaches a pet in real play: proven in the code and the tuning, not yet in game.
+The tuning is looked at before the fire. All of these then reach `CommonTests` and its answer `Common_OnFire`, which is the one this fix looks at, and the rules above allow all but the place indoors. Eating from the bowl (`PetBowl.EatFood`), the nap and the sleep (`LayDownHere`), the nap of a horse, grazing by choice and company (`SocializeWith`) are open to free will too and fill a need the rules know. So the fix reaches a pet in real play: proven in the code and the tuning. In game the tests allowed it (second run); a finished order is not yet shown.
 
 ## Test
 
-`petfirefree-force`: two test dogs and a quiet test flame on a lot where nobody is. The flame is put out at the start and the end of each arm. With a full bladder the game's own test is asked at 5 m and at 16 m: relieve itself by choice, the same when told to, company with the other dog, a place indoors, and the priority of a follow-up order. Then the dog at 16 m really gets the order it would choose by itself, and after that the one the game gives a dog in distress.
+`petfirefree-force`: two test dogs and a quiet test flame on a lot where nobody is. The flame is put out at the start and the end of each arm. With a full bladder the game's own test is asked at 5 m and at 16 m: relieve itself by choice, the same when told to, company with the other dog, a place indoors, and the priority of a follow-up order. Then the dog at 16 m really gets the order it would choose by itself, and after that the one the game gives a dog in distress. The dog counts as seen by the player in both arms (see the second game run), and each order is watched until it is over, 32 sim-minutes at most. The answer names minutes, exit reason and metres. An order counts as done to the end only if it was seen running, the queue is empty, at least 9 sim-minutes went by and the bladder is at 60 or more (see the second game run).
 
 Then the dogs stand 12 m apart, both 16 m from the flame: may one go to the other, from standing and from lying? The second dog is put where the planned way leads past the flame (8 m or nearer, measured by the check itself). And the dog lies down while its favourite spot is beside the flame.
 
-Before that, while the dog still stands at 16 m in both arms, its own search is asked what it would do about a full bladder. That is the game's real branch for free will; it gives no order. The answer is only reported. So FIXED proves the tests and the orders carried out, **not** that a dog picks the order by itself. Once a run shows that the search finds `DogPeeOutdoorDefinition` with the switch on and not with it off, it can be made to count.
+Before that, while the dog still stands at 16 m in both arms, its own search is asked what it would do about a full bladder. That is the game's real branch for free will; it gives no order. The answer is only reported. So FIXED proves the tests and the orders carried out, **not** that a dog picks the order by itself. The second run found `DogPeeOutdoorDefinition` with the switch on and nothing with it off. If the next run says the same, it can be made to count.
 
-Off: refused everywhere, the bladder does not change, the dog does not lie down (BROKEN). On: refused at 5 m, for the place indoors and past the flame; allowed at 16 m from standing and from lying, with no bad way counted; the dog relieves itself both ways and lies down where it stands (FIXED). Not tested by it: a bowl, a pet house, a horse and its nap, a favourite spot in a room, a way through a room, the worker.
+Off: refused everywhere, the bladder does not change, the dog does not lie down (BROKEN). On: refused at 5 m, for the place indoors and past the flame; allowed at 16 m from standing and from lying, with no bad way counted; the dog relieves itself to the end both ways and lies down where it stands (FIXED). Not tested by it: a bowl, a pet house, a horse and its nap, a favourite spot in a room, a way through a room, the worker.
 
 ## First game run, 2027-01-02 (multi-29i, Sunset Valley)
 
@@ -86,3 +86,28 @@ Off arm, verdict WRONG. What the run did show: at 16 m company was refused becau
 Each of the three alone gives WRONG. What counts as passed was not loosened. Nothing in the fix was changed.
 
 A review of the repair led to four more changes in the check: the answer shows the counters the verdict looks at, the dog's own search is asked before the dog lies down, the measured way leaves out the dog and its bed as the fix does, and the search for a lot gives up after 300 seconds and says why.
+
+## Second game run, 2027-01-02 (multi-29m, Sunset Valley)
+
+| Switch | Off | On |
+|---|---|---|
+| `petfirefree` | BROKEN, as wanted | WRONG |
+
+Shown with the switch on: 16 m from the flame relieving itself (by choice and told to) and company (standing and lying) were allowed, a follow-up order kept its own priority, the dog lay down where it stood, and its own search found `DogPeeOutdoorDefinition` (nothing with the switch off). At 5 m, for the place indoors and past the flame everything stayed refused. 14 tests lifted, 0 errors.
+
+What failed: "order given: bladder -60 to -60, in distress -60 to -60".
+
+Proven in the code:
+
+- A dog's order raises the bladder bit by bit over about 10 sim-minutes (`Motives.LerpToFill`). The step itself is done by `Autonomy.Update`. `SimUpdate.Simulate` calls that only for a Sim the game counts as seen: of the active family, on the active lot, on the selected Sim's lot, or outdoors and on the screen; also guests of a party of the player's family, daycare children and resort workers. For all others it is called only when the Sim chooses by itself.
+- The test dog belonged to its own family on an empty lot, and its free will is switched off for the test. If the game did not count it as seen, no order could move its bladder, with or without a fire. That it was not seen is not in the log; it follows from the bladder, which stood at exactly -60 and did not fall by a single point either.
+- The check waited long enough: up to 1200 ticks, 32 sim-minutes, for each order.
+- A pet of the player's family always counts as seen. Its bladder does rise. The fix was not changed.
+
+Not seen in the run: how the two orders ended. The check did not note an exit reason, minutes or metres. That the dog did relieve itself and only the number stood still is LIKELY, not proven.
+
+Repaired in the check: the test dog counts as seen in both arms, as a family pet does. Each order is watched until it is over, and the answer names minutes, exit reason and metres. If the game does not count the dog as seen, the verdict is SETUP.
+
+Also made stricter: FIXED asked only for a bladder of 0 or more. The order fills it from -60 to 100 in 10 sim-minutes, so 0 is reached after about 4, and an order broken off at minute 5 would have passed. Now both orders must be done to the end: seen running, over, at least 9 sim-minutes, bladder at 60 or more. Why 60 and not 100 or 80: the needs of a Sim that is not the selected one move in steps of at least one sim-minute, longer when many Sims are in view (`Autonomy.Update`, `SimUpdate.Simulate`), and the last piece is lost when the order ends. One step of 1.3 minutes is 21 points, so a whole order can end at 79. An order broken off at minute 5 ends at about 41 at most. The exit reason is shown but does not count, because it is read every 10 ticks only and can be gone by then. BROKEN was not changed.
+
+"120 m apart" after the set-up of the on arm: the check measured the first dog's place once and not again after moving the second one, so the first one had left its place in between. Why it left is not known. It did not touch the result, because the next step places both dogs again (16 and 16 m, company at 13 m). Now both dogs must stand at 16 m at the end of the set-up, or the next place is tried. What counts as passed was not loosened.
