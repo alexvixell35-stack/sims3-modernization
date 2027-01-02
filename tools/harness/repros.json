@@ -316930,7 +316930,7 @@
     "bug": "a Sim waits for a place under an idle horse and never asks the horse aside (docs/12784)",
     "fix": "ts3fixes PetMakeWayChecks.cs: bigbodypush (default on, EA bug fix), docs/12784",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The place is asked for by the game's own PushSims, no walk leads to it. Checks in PetMakeWayChecks.cs. First game run 2027-01-02 (multi-29c): both verdicts right, the counter stayed 0; count repaired, not yet run again. Second run (multi-29e): no verdict, the order for the horse did not run while the home lot burned; the check now puts out fires first and prints why an order does not run; not yet run again.",
+    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The place is asked for by the game's own PushSims, no walk leads to it. Checks in PetMakeWayChecks.cs. First game run 2027-01-02 (multi-29c): both verdicts right, the counter stayed 0; count repaired, not yet run again. Second run (multi-29e): no verdict, the order for the horse did not run while the home lot burned; the check now puts out fires first and prints why an order does not run; run multi-29f, 2 January 2027: PASS.",
     "expect": "A woman needs the place 0.9 m before the middle of an idle horse. off: nobody is asked, BROKEN. on: the horse gets the game's order to step aside and the place is clear, FIXED.",
     "switches": [
       "bigbodypush"

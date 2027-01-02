@@ -1,6 +1,6 @@
 # 12784. Animals that make way (2027-01-02)
 
-Status: two game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petstairstart`, `bigstep` and `smallways` passed. `bigbodypush` has NOT passed yet: in the first run it did what it should, but its counter did not count; in the second its check gave no verdict, most likely because the home lot burned. Counter and check are repaired, not yet run again. Source `mods/ts3fixes/src/PetMakeWay.cs`, checks in `PetMakeWayChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: three game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petstairstart`, `bigstep` and `smallways` passed. `bigbodypush` did what it should in the first run, but its counter did not count; in the second its check gave no verdict, most likely because the home lot burned. With both repaired it PASSED in the third run (multi-29f). Source `mods/ts3fixes/src/PetMakeWay.cs`, checks in `PetMakeWayChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -82,3 +82,11 @@ A switch that leaves the plan out would keep the horse on its first way also whe
 **The order that did not run.** Proven by the log: the home lot burned. Neighbours reacted to a fire there from before this check began until about two minutes into it, and the wait for the order took three and a half minutes. Proven by the game's code: a Sim within the reach of a fire is refused every order below the priority of a fire (`InteractionDefinitionUtilities.CommonTests`, `FireManager.IsSimNearSource`), and she is sent an order to react to it, which outranks this one. Her queue was empty when the order was given, and a running order would have been seen. NOT proven: that the fire reached her. The check did not print whether the order was taken, and the log names neither the place of the fire nor its reach. What lit the fire is not known.
 
 **Repaired.** All four checks put out the fires on the home lot first and print how many and where. An order that was refused or thrown out is no longer waited for, and the wait ends after 30 minutes on the game's clock. When the order does not run, the check prints whether it was taken, what the game's own test says to it, her queue, posture and exit reasons, and whether a fire is near her. The verdicts are unchanged.
+
+## Run of 2 January 2027, multi-29f
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `bigbodypush` | The horse is not asked and stays over the place | The horse is asked, goes 3.1 m aside, and the place is clear |
