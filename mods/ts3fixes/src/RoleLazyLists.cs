@@ -77,6 +77,8 @@ namespace Ts3Fixes
                 try
                 {
                     RllClose();
+                    // only EA's own task: NRaas Register runs a task of its own, never comes through EA's FillInWorldRole and would keep the empty lists
+                    if (((RoleManager)(object)this).mRoleTask.Value != Simulator.CurrentTask.Value) { sRllPend = 0; return; }
                     PatchCounters()[kRllPasses]++;
                     sRllOpen = true; sRllLazy = ShortcutOn("rolelazylists"); sRllFilled = !sRllLazy; sRllUsed = false;
                     sRllTask = Simulator.CurrentTask.Value;

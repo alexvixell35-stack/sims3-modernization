@@ -330112,6 +330112,14 @@
         "note": "arm on verdict"
       },
       {
+        "cmd": "rolelazylists_force",
+        "args": {
+          "op": "othertask"
+        },
+        "mustMatch": "verdict: FIXED",
+        "note": "arm on: the same calls from another task, as NRaas Register makes them"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.RoleLazyListsCheck",
