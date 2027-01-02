@@ -375,6 +375,7 @@ namespace Ts3Fixes
                 if (!ok) OfmPlan(sim, res);  // objfailmemo (ObjFailMemo.cs, docs/650): (NPC, object) no-path memo
                 if (ok) OfmSuccess(r, sim, kind);  // objfailmemo: a later route that works withdraws the failure
                 if (!ok && sCtAny && res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) CtPlanLocked(sim);  // cartrip lockguard lines (CarTrip.cs, docs/693 §5.3), logging only
+                if (!ok) CfrPlan(sim, res);  // coolfree (CoolFree.cs, docs/12806): what stood in the way
                 AfcPlan(sim, ok, res.mType);  // autonomyfailcooldown (AutonomyFailCooldown.cs): did the head's last plan fail
                 if (sim.IsInActiveHousehold) PatchCounters()[866]++;  // fails per plan: same four hooks as the routefail lines (issue #304, kd-household-ab.ts)
                 bool show = InShowOff(sim);

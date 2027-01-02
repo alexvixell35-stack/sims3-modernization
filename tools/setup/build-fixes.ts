@@ -1745,6 +1745,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCatPresentLot value="True" />
     <kHeirFamilyInv value="True" />
     <kFamAppreciate value="False" />
+    <kCoolFree value="True" />
     <kContainerGiveBack value="True" />
     <kBunkMakeBedHousehold value="True" />
     <kRakePick value="True" />

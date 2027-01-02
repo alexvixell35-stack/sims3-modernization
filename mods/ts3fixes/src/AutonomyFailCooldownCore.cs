@@ -14,19 +14,26 @@ namespace Ts3Fixes
         public long F0;       // the earlier failure, valid when N == 1
         public int N;
         public long Until;    // end of the cooldown, 0 = none
+        public CfrNote Note;  // coolfree (CoolFreeCore.cs): what the block was about
+        long mRetryAt;        // coolfree: the block was lifted then, 0 = not
+        public bool Again;    // the last block started with the failure of the try coolfree gave
 
         // a route failure at now; true = this failure started the cooldown
         public bool Fail(long now, long win, long len)
         {
             if (N == 1 && now - F0 > win) N = 0;
-            if (N == 1) { Until = now + len; N = 0; return true; }
+            if (N == 1) { Until = now + len; N = 0; Again = mRetryAt != 0; mRetryAt = 0; return true; }
+            mRetryAt = 0;
             F0 = now;
             N = 1;
             return false;
         }
 
         // a run that succeeded: the target works again
-        public void Ok() { N = 0; Until = 0; }
+        public void Ok() { N = 0; Until = 0; mRetryAt = 0; }
+
+        // coolfree: the block ends, and one more failure inside the window starts it again in full
+        public void Retry(long now) { Until = 0; N = 1; F0 = now; mRetryAt = now; }
 
         // inside the cooldown, and it ends no more than len ahead (a clock that went back never keeps a Sim out longer)
         public bool Cooling(long now, long len) { return Until != 0 && now < Until && Until - now <= len; }
@@ -123,10 +130,22 @@ namespace Ts3Fixes
         public readonly ulong[] T = new ulong[kDistinct];  // target ids, 0 = free
         public readonly long[] At = new long[kDistinct];   // that target's last failure
         public long Until;                                 // end of the all-targets cooldown, 0 = none
+        public CfrNote Note;                               // coolfree: as in AfcRow
+        bool mRetry;
+        long mRetryAt;
+        public bool Again;
 
         // a route failure on target at now; true = this failure started the all-targets cooldown
         public bool Fail(ulong target, long now, long win, long len)
         {
+            Again = mRetry && now >= mRetryAt && now - mRetryAt <= win;
+            mRetry = false;
+            if (Again)
+            {
+                for (int i = 0; i < kDistinct; i++) T[i] = 0;
+                Until = now + len;
+                return true;
+            }
             int slot = -1, n = 0;
             for (int i = 0; i < kDistinct; i++)
             {
@@ -144,7 +163,10 @@ namespace Ts3Fixes
         }
 
         // a run of the definition that succeeded: forget the failed targets and any cooldown
-        public void Ok() { for (int i = 0; i < kDistinct; i++) T[i] = 0; Until = 0; }
+        public void Ok() { for (int i = 0; i < kDistinct; i++) T[i] = 0; Until = 0; mRetry = false; }
+
+        // coolfree: as in AfcRow; the next failure on any target starts the block again
+        public void Retry(long now) { Until = 0; mRetry = true; mRetryAt = now; }
 
         public bool Cooling(long now, long len) { return Until != 0 && now < Until && Until - now <= len; }
     }

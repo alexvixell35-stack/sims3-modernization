@@ -115,6 +115,7 @@ namespace Ts3Fixes
                 int fails;
                 int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, sOfmInst.Of(ia),
                     SimClock.CurrentTicks, window, block, k, out fails);
+                if (r == ObjFailMemoCore.kCounted || r == ObjFailMemoCore.kBlocked) CfrObjPlan(sim, t, ia.InteractionDefinition, res, fails);  // coolfree (CoolFree.cs)
                 if (r == ObjFailMemoCore.kExempt) { c[4123]++; return; }
                 if (r == ObjFailMemoCore.kCounted) { c[4120]++; return; }
                 if (r != ObjFailMemoCore.kBlocked) return;
@@ -147,6 +148,7 @@ namespace Ts3Fixes
                 if (!on && !hh) { sOfm.Clear(); return false; }
                 bool player = OfmExempt(sim);
                 if (HhSharedCore.Scope(true, true, player, on, hh) != HhSharedCore.kGo) { c[4123]++; return false; }
+                if (CfrObjFree(sim, t, iop.InteractionDefinition, now)) return false;  // coolfree (CoolFree.cs, docs/12806)
                 c[4122]++;
                 if (player) c[6863]++;
                 return true;

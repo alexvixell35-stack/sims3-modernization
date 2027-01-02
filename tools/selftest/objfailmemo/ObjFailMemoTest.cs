@@ -86,6 +86,21 @@ static class ObjFailMemoTest
         Rec(m, 9999, 7, false, NoPath, 1, 102);
         Check(m.Count == 1 && m.BlockedCount == 0, "full table of live blocks wiped, counts kept consistent");
 
+        // coolfree (docs/12806): the tag goes with the pair; a lifted block comes back with one more failure
+        m.Clear();
+        int fz;
+        object tag = new object();
+        m.Record(1, 2, false, NoPath, 1, 0, 1000, 500, 2, out fz);
+        m.SetTag(1, 2, tag);
+        m.Retry(1, 2, 2, 5);
+        Check(m.Tag(1, 2) == tag && m.Tag(1, 3) == null && m.BlockedCount == 0, "tag kept; a pair that is not blocked is not lifted");
+        Check(m.Record(1, 2, false, NoPath, 2, 10, 1000, 500, 2, out fz) == ObjFailMemoCore.kBlocked, "second failure blocks");
+        m.Retry(1, 2, 2, 20);
+        Check(m.Test(1, 2, true, false, 21) == ObjFailMemoCore.kPass && m.BlockedCount == 0, "lifted");
+        Check(m.Record(1, 2, false, NoPath, 3, 30, 1000, 500, 2, out fz) == ObjFailMemoCore.kBlocked && m.Test(1, 2, true, false, 31) == ObjFailMemoCore.kRefuse, "one more failure: refused again");
+        m.Forget(1, 2);
+        Check(m.Tag(1, 2) == null && m.BlockedCount == 0, "a success forgets the tag");
+
         if (sFails > 0) { Console.WriteLine("objfailmemo selftest: " + sFails + " FAIL"); Environment.Exit(1); }
         Console.WriteLine("objfailmemo selftest: ok");
     }

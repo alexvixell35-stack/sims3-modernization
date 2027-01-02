@@ -1,7 +1,7 @@
 // Offline self-check of the game-independent part of autonomyfailcooldown (mods/ts3fixes/src/AutonomyFailCooldownCore.cs).
 // Windows (.NET Framework csc).
 //   node tools/selftest/autonomyfailcooldown/run.ts
-import { execFileSync } from 'node:child_process';
+import { execFileSync, CSC } from '../csc-shim.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -22,10 +22,16 @@ const ROOT = resolve(import.meta.dirname, '..', '..', '..');
     process.exit(1);
   }
 }
-const CSC = 'C:/Windows/Microsoft.NET/Framework/v4.0.30319/csc.exe';
 const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'autonomyfailcooldown-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'AutonomyFailCooldownTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'AutonomyFailCooldownCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'AutonomyFailCooldownTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'AutonomyFailCooldownCore.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'CoolFreeCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });
+// coolfree (CoolFree.cs, docs/12806): asked only where an offer is about to be refused; the obstacle is noted before the plan result; the block's note is taken at its start
+const src = (name: string) => readFileSync(join(ROOT, 'mods', 'ts3fixes', 'src', name), 'utf8').replace(/\r/g, '');
+if (!/if \(!cool\) return false;\n\s*if \(CfrFree\(/.test(src('AutonomyFailCooldown.cs')) || !/if \(!one && !all\) return;\n\s*CfrStart\(/.test(src('AutonomyFailCooldown.cs'))
+  || !/if \(!ok\) CfrPlan\(sim, res\);.*\n\s*AfcPlan\(/.test(src('RouteFailLog.cs'))) throw new Error('coolfree: not wired into autonomyfailcooldown');
+// a block made before the build/buy sync would be thrown away; the sights hold orders of the old world; the version of the door list alone is no reason (a shower counts it up)
+if (!/CfrSync\(\);.*\n\s*List<AfcRow> rows = null;\n\s*if \(!sAfcRows/.test(src('AutonomyFailCooldown.cs')) || !/void AfcClear\(\) \{.*sCfrSight\.Clear\(\);/.test(src('AutonomyFailCooldown.cs'))
+  || !/if \(version != n\.Seen\).*\n\s*\{\n\s*doors = CfrDoors\(l\);/.test(src('CoolFree.cs'))) throw new Error('coolfree: sync, clear or door comparison missing');

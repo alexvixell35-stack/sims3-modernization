@@ -330011,6 +330011,429 @@
     "cleanup": []
   },
   {
+    "id": "coolfree-force",
+    "bug": "after two failed walks free will stays away from a toilet, fridge or hay for up to two hours although the way is free again (docs/12806)",
+    "fix": "ts3fixes CoolFreeChecks.cs: coolfree (default on, our own fault), docs/12806",
+    "save": "any world",
+    "note": "autonomyfailcooldown and objfailmemo on. SIMULATED: the failed walks are entered by hand through the calls the game side uses, the other room is a changed number, the build/buy enter is the counter alone. Real: Sim, toilet, chair in the way, the lock of a door of the lot (put back), EA's scoring call. The home needs one unlocked door, else SETUP. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "walks: a toilet that is wanted is refused after two failed walks in both arms. off: refused also after the chair moved or is gone, another room, a door change, build/buy: BROKEN. on: free each time and refused again after one more failure: FIXED. object: after two failed cleanings, off: using it is refused too, BROKEN; on: using it is free, FIXED. Refused in both arms: a block on a Sim, the call EA makes when a shower starts, an order whose last plan failed at a wall, a block made after build/buy.",
+    "switches": [
+      "coolfree"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coolfree": false
+        },
+        "mustMatch": "\"coolfree\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 1200,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+            "args": [
+              "walks"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"walks\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "walks"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN",
+        "max": 1200,
+        "timeoutS": 60,
+        "note": "off arm, autonomyfailcooldown"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+            "args": [
+              "object"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"object\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "object"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN",
+        "max": 1200,
+        "timeoutS": 60,
+        "note": "off arm, objfailmemo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "would 126290=[1-9].*errors 126292=0",
+        "timeoutS": 60,
+        "note": "off arm, counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coolfree": true
+        },
+        "mustMatch": "\"coolfree\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 1200,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+            "args": [
+              "walks"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"walks\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "walks"
+          ]
+        },
+        "mustMatch": "verdict: FIXED",
+        "max": 1200,
+        "timeoutS": 60,
+        "note": "on arm, autonomyfailcooldown"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+            "args": [
+              "object"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"object\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "object"
+          ]
+        },
+        "mustMatch": "verdict: FIXED",
+        "max": 1200,
+        "timeoutS": 60,
+        "note": "on arm, objfailmemo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "done 126291=[1-9].*errors 126292=0",
+        "timeoutS": 60,
+        "note": "on arm, counters"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        },
+        "cleanup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned \\d+ things, failed 0",
+        "max": 1200,
+        "timeoutS": 60,
+        "note": "everything back",
+        "cleanup": true
+      }
+    ],
+    "regexCases": {
+      "verdict: BROKEN": {
+        "match": [
+          "coolfree walks (switch off): wanted True and True, two failed walks: refused True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "coolfree walks (switch on): wanted True and True, two failed walks: refused True; verdict: FIXED",
+          "coolfree walks (switch off): make first; verdict: SETUP"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "coolfree walks (switch on): wanted True and True, two failed walks: refused True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "coolfree walks (switch off): wanted True and True, two failed walks: refused True; verdict: BROKEN",
+          "coolfree walks (switch on): make first; verdict: SETUP"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "coolfree make (switch off): ready True, X=3, lot of the toilet is home True"
+        ],
+        "noMatch": [
+          "coolfree make (switch off): no toilet placed; verdict: SETUP"
+        ]
+      },
+      "\\): (?!running)": {
+        "match": [
+          "coolfree make (switch off): ready True"
+        ],
+        "noMatch": [
+          "coolfree make (switch off): running"
+        ]
+      },
+      "would 126290=[1-9].*errors 126292=0": {
+        "match": [
+          "coolfree result (switch off): would 126290=4, done 126291=0, errors 126292=0"
+        ],
+        "noMatch": [
+          "coolfree result (switch off): would 126290=0, done 126291=0, errors 126292=0"
+        ]
+      },
+      "done 126291=[1-9].*errors 126292=0": {
+        "match": [
+          "coolfree result (switch on): would 126290=0, done 126291=4, errors 126292=0"
+        ],
+        "noMatch": [
+          "coolfree result (switch on): would 126290=0, done 126291=4, errors 126292=2"
+        ]
+      },
+      "cleaned \\d+ things, failed 0": {
+        "match": [
+          "coolfree clean (switch on): cleaned 2 things, failed 0"
+        ],
+        "noMatch": [
+          "coolfree clean (switch on): failed: NullReferenceException x; verdict: SETUP"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

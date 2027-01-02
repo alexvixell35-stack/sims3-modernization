@@ -29,7 +29,7 @@ namespace Ts3Fixes
         }
 
         // First: tick of the first counted failure of the current window; Until > 0: blocked over [BlockFrom, Until)
-        sealed class Entry { public long First, BlockFrom, Until; public int Fails, LastAttempt; }
+        sealed class Entry { public long First, BlockFrom, Until; public int Fails, LastAttempt; public object Tag; }
 
         readonly Dictionary<Key, Entry> mMemo = new Dictionary<Key, Entry>();
         int mBlocked;  // entries with Until > 0 (cheap "nothing to refuse" test for the autonomy hook)
@@ -94,6 +94,21 @@ namespace Ts3Fixes
             if (!mMemo.TryGetValue(key, out e)) return;
             Unblock(e);
             mMemo.Remove(key);
+        }
+
+        // coolfree (CoolFree.cs, docs/12806): what the failures of the pair were about; goes with the pair
+        public object Tag(ulong sim, ulong obj) { Entry e; return mMemo.TryGetValue(new Key(sim, obj), out e) ? e.Tag : null; }
+        public void SetTag(ulong sim, ulong obj, object tag) { Entry e; if (mMemo.TryGetValue(new Key(sim, obj), out e)) e.Tag = tag; }
+
+        // coolfree: a live block ends, and one more failure inside the window starts it again
+        public void Retry(ulong sim, ulong obj, int k, long now)
+        {
+            Entry e;
+            if (!mMemo.TryGetValue(new Key(sim, obj), out e) || e.Until == 0) return;
+            Unblock(e);
+            e.Fails = k - 1;
+            e.First = now;
+            e.LastAttempt = 0;
         }
 
         void Unblock(Entry e)

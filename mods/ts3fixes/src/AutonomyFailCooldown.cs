@@ -125,7 +125,8 @@ namespace Ts3Fixes
     //   are recorded and refused like NPCs (the player's own commands never pass the scoring call). Off: unchanged,
     //   counted [1364] only. Not covered: DoggySwimAround (Hidden alarm push [1369]; its Run tries every wander
     //   whatever the last one did), a RunAround that ends succeeded after failed sub-paths, LookOutWindow (above).
-    //   Limit: the refusal lasts kAfcLenMin even when the way opens earlier (a moved object), also for a need object;
+    //   Limit: the refusal lasts kAfcLenMin even when the way opens earlier (a moved object). For a need object coolfree
+    //   (CoolFree.cs, docs/12806) ends it then;
     //   the player's own commands are never refused.
     //   Household socials (2026-12-05, AfcRow.Records): a row whose definition type is SocialInteractionA.Definition itself
     //   is never recorded for a household, selected or unknown-scope Sim. plan-loops-1204b TBPRO: 6 of the 9 household
@@ -189,7 +190,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, long> sAfcLock = new Dictionary<ulong, long>();
         const float kAfcLockMin = 10f;
 
-        static void AfcClear() { sAfcRows.Clear(); sAfcDefRows.Clear(); sAfcPlanFail.Clear(); sAfcPusher.Clear(); sAfcLock.Clear(); sAfcUntilMax = 0; }
+        static void AfcClear() { sAfcRows.Clear(); sAfcDefRows.Clear(); sAfcPlanFail.Clear(); sAfcPusher.Clear(); sAfcLock.Clear(); sCfrSight.Clear(); sAfcUntilMax = 0; }
 
         static AfcDefRow AfcDefFind(List<AfcDefRow> rows, object def)
         {
@@ -269,6 +270,7 @@ namespace Ts3Fixes
                     cool = dr != null && dr.Cooling(now, AfcLen());  // the definition on every target (3 distinct targets failed)
                 }
                 if (!cool) return false;
+                if (CfrFree(s, t, d.GetType(), r, drows, now)) return false;  // coolfree (CoolFree.cs, docs/12806): the reason is gone, one new try
                 // household, selected or unknown-scope Sims are refused as NPCs (docs/1024), counted apart
                 int v = AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), IsPlayerSim(s), ShortcutOn("autonomyfailcooldownhh"));
                 PatchCounters()[AfcRow.VerdictCounter(v)]++;
@@ -305,6 +307,7 @@ namespace Ts3Fixes
                 bool planFail = sAfcPlanFail.Count > 0 && sAfcPlanFail.TryGetValue(a, out pf) && pf.Key == i;
                 if (planFail) sAfcPlanFail.Remove(a);
                 ulong sid = a.ObjectId.Value;
+                CfrSight sight = CfrTake(sid, i);  // coolfree (CoolFree.cs): what stood in the way, held no longer than the order
                 AfcPusher pu = null;
                 bool ofPusher = i.PushedAsContinuation && sAfcPusher.Count > 0 && sAfcPusher.TryGetValue(sid, out pu) && pu != null && pu.Group == i.GroupId;
                 // immediate offers (header): a follow-up head counts on its Sim's offer, whatever pushed it and whatever its Run returned
@@ -366,6 +369,7 @@ namespace Ts3Fixes
                 if (recentLock && (routeFailed || planFail)) PatchCounters()[1368]++;
                 if (!AfcRow.CountsAsRouteFailure(true, i.Cancelled, a.HasExitReason(ExitReason.CancelExternal), routeFailed, planFail, recentLock)) return;
                 bool hh = IsPlayerSim(a);  // household rows count apart (5472/5473); recorded and refused as NPC rows (docs/1024)
+                CfrSync();  // coolfree: a build/buy enter drops the old rows before this failure is entered, not after
                 List<AfcRow> rows = null;
                 if (!sAfcRows.TryGetValue(sid, out rows))
                 {
@@ -390,6 +394,7 @@ namespace Ts3Fixes
                 AfcDefRow dr = null;
                 bool all = AfcDefFail(sid, dt, t.ObjectId.Value, now, out dr);
                 if (!one && !all) return;
+                CfrStart(a, sight, t, one ? r : null, all ? dr : null);  // coolfree (CoolFree.cs)
                 if (one && r.Until > sAfcUntilMax) sAfcUntilMax = r.Until;
                 if (all && dr.Until > sAfcUntilMax) sAfcUntilMax = dr.Until;
                 if (one) c[hh ? 5472 : 1363]++;

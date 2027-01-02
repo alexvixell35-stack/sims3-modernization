@@ -12,7 +12,7 @@ mkdirSync(out, { recursive: true });
 
 const suites: Record<string, { test: string; cores: string[] }> = {
   gate: { test: join(import.meta.dirname, 'FixGateTest.cs'), cores: ['FixGateCore.cs'] },
-  afc: { test: join(ROOT, 'tools', 'selftest', 'autonomyfailcooldown', 'AutonomyFailCooldownTest.cs'), cores: ['AutonomyFailCooldownCore.cs'] },
+  afc: { test: join(ROOT, 'tools', 'selftest', 'autonomyfailcooldown', 'AutonomyFailCooldownTest.cs'), cores: ['AutonomyFailCooldownCore.cs', 'CoolFreeCore.cs'] },
   inuse: { test: join(ROOT, 'tools', 'selftest', 'inusesweep', 'InUseSweepTest.cs'), cores: ['InUseSweepCore.cs', 'InUseDirectCore.cs', 'HhSharedCore.cs'] },
   pask: { test: join(ROOT, 'tools', 'selftest', 'portalask', 'PortalAskTest.cs'), cores: ['PortalAskCore.cs'] },
   fgl: { test: join(ROOT, 'tools', 'selftest', 'fglfamily', 'FglFamilyTest.cs'), cores: ['FglFamilyCore.cs'] },

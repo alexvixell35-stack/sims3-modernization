@@ -174,6 +174,39 @@ static class AutonomyFailCooldownTest
         // what "as before" is for an NPC's mop head: EA's DeQueue(true) of a recorded pusher's continuation is the pusher row's success
         Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), true, false, true) == AfcRow.kPusher, "NPC, switch off: a 'succeeded' failed MopBurnt of a recorded pusher still ends as that row's success");
         Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), false, false, true) == AfcRow.kNone, "NPC, switch off: a 'succeeded' failed MopBurnt without a pusher still has no row");
+        // coolfree (docs/12806): when the reason is gone, and one try only
+        CfrNote n = new CfrNote();
+        n.Blocker = 7; n.X = 1f; n.Doors = 3; n.Lot = 5; n.Room = 2;
+        Check(!n.Moved(1.4f, 0f, 0f) && n.Moved(1.6f, 0f, 0f) && n.Moved(1f, 3f, 0f), "moved: more than half a metre, height too");
+        Check(n.Why(false, 3, 5, 2) == CfrNote.kStays, "nothing changed: the block stays");
+        Check(n.Why(true, 4, 6, 1) == CfrNote.kBlocker && n.Why(false, 4, 6, 1) == CfrNote.kDoors, "the room is the last reason");
+        Check(n.Why(false, 3, 5, 1) == CfrNote.kRoom && n.Why(false, 3, 6, 2) == CfrNote.kRoom, "another room or lot");
+        n.RoomUsed = true;
+        Check(n.Why(false, 3, 5, 1) == CfrNote.kStays && n.Why(true, 3, 5, 1) == CfrNote.kBlocker, "the room counts once, the obstacle always");
+        n.Blocker = 0;
+        Check(n.Why(true, 3, 5, 2) == CfrNote.kStays, "no known obstacle");
+        ulong[] who = { 11 };
+        long da = CfrNote.Door(1, 2f, 0f, 3f, 3, 0, 36863, null), db = CfrNote.Door(2, 2f, 0f, 3f, 3, 0, 36863, null);
+        Check(da != db && da == CfrNote.Door(1, 2f, 0f, 3f, 3, 0, 36863, null), "doors: the same door reads the same");
+        Check(da != CfrNote.Door(1, 2f, 0f, 3f, 0, 0, 36863, null) && da != CfrNote.Door(1, 2f, 0f, 3f, 3, 9, 36863, null) && da != CfrNote.Door(1, 2f, 0f, 3f, 3, 0, 4, null)
+            && da != CfrNote.Door(1, 2f, 0f, 4f, 3, 0, 36863, null) && da != CfrNote.Door(1, 2f, 0f, 3f, 3, 0, 36863, who), "doors: lock, owner, one way, place and list count");
+        r = new AfcRow();
+        r.Fail(0, W, L); r.Fail(1, W, L);
+        Check(r.Cooling(2, L) && !r.Again, "two failures, no try given before");
+        r.Retry(10);
+        Check(!r.Cooling(10, L), "lifted");
+        Check(r.Fail(20, W, L) && r.Again && r.Until == 20 + L, "one more failure: the full block again");
+        r.Retry(30);
+        Check(!r.Fail(31 + W, W, L) && r.Fail(32 + W, W, L) && !r.Again, "a try that failed after the window counts as a first failure");
+        r.Retry(200); r.Ok();
+        Check(!r.Fail(201, W, L), "a success clears the try");
+        AfcDefRow q = new AfcDefRow();
+        q.Fail(1, 0, W, L); q.Fail(2, 0, W, L);
+        Check(q.Fail(3, 0, W, L) && !q.Again, "three targets");
+        q.Retry(10);
+        Check(!q.Cooling(10, L) && q.Fail(9, 20, W, L) && q.Again && q.Cooling(21, L), "all targets: one more failure on any target blocks again");
+        q.Retry(30);
+        Check(!q.Fail(9, 31 + W, W, L), "all targets: too late for the try");
         Console.WriteLine(sFail == 0 ? "autonomyfailcooldown self-test: OK" : "autonomyfailcooldown self-test: " + sFail + " FAILED");
         return sFail == 0 ? 0 : 1;
     }
