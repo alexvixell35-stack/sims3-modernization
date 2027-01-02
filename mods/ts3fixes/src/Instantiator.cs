@@ -1457,6 +1457,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kPetFireFree = true;  // ON by default (EA bug fix); petfirefree (docs/12796): a pet safe outside may eat, drink, relieve itself, rest and keep company during a fire
         [Tunable] public static bool kPetFireCalm = true;  // ON by default (EA bug fix); petfirecalm (docs/12748): a pet safe outside is not called from its meal again and again by one fire
         [Tunable] public static bool kHorseFireYard = true;  // ON by default (EA bug fix); horsefireyard (docs/12748): a pet startled by a fire on another level runs away on its own level
         [Tunable] public static bool kLastToilet = true;  // ON by default (our own fix, EA's rule); lasttoilet (docs/12748): bathroomwait takes the clogged toilet where no working one exists on the lot

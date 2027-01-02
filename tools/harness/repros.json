@@ -316926,6 +316926,445 @@
     }
   },
   {
+    "id": "petfirefree-force",
+    "bug": "while a fire burns on the lot a pet that is safe in the yard may not eat, drink, relieve itself, rest or keep company (docs/12796)",
+    "fix": "ts3fixes PetFireFreeChecks.cs: petfirefree (default on, EA bug fix), docs/12796",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a town with an empty lot. The lot must have room for 16 m on three sides of the flame. SIMULATED: a quiet test flame that calls nobody, put out at the end of each arm, and the lot is the test family's home for the moment the dog lies down; the tests of the orders, the priority and the order the dog carries out are the game's. Source PetFireFree.cs. Expected counts: off would at least 2, on done at least 2. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "Two test dogs, first beside a flame (5 m), then 16 m away in the yard. off: every order is refused because of the fire in both places, and a dog with a full bladder does not relieve itself, BROKEN. on: refused beside the flame and for a place indoors, allowed in the yard, also to a dog 12 m away from standing and from lying but not past the flame; the dog relieves itself there and lies down where it stands although its favourite spot is beside the flame, FIXED.",
+    "switches": [
+      "petfirefree"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfirefree": false
+        },
+        "mustMatch": "\"petfirefree\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfirefree": true
+        },
+        "mustMatch": "\"petfirefree\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFireFreeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfirefree": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petfirefree force (switch off): 16 m away: relieve itself fire, company fire, a place indoors fire, follow-up MaxDeath; beside the fire: fire fire MaxDeath; order given: bladder -60 to -60, outside True; distances 16 and 15 m, 5 and 6 m; company 12 m away: standing fire, lying fire, bad ways 0+0, past the flame fire (way 2); favourite spot beside the flame: lay down False, moved 0 m; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petfirefree force (switch on): 16 m away: relieve itself yes, company yes, a place indoors fire, follow-up Autonomous; beside the fire: fire fire MaxDeath; order given: bladder -60 to 3, outside True; distances 16 and 15 m, 5 and 6 m; company 12 m away: standing yes, lying yes, bad ways 0+0, past the flame fire (way 2); favourite spot beside the flame: lay down True, moved 1 m; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petfirefree result (switch off): would 126200=1, done 126201=0, errors 126202=0"
+        ],
+        "noMatch": [
+          "petfirefree result (switch off): would 126200=0, done 126201=0, errors 126202=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petfirefree force (switch on): 16 m away: relieve itself yes, company yes, a place indoors fire, follow-up Autonomous; beside the fire: fire fire MaxDeath; order given: bladder -60 to 3, outside True; distances 16 and 15 m, 5 and 6 m; company 12 m away: standing yes, lying yes, bad ways 0+0, past the flame fire (way 2); favourite spot beside the flame: lay down True, moved 1 m; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petfirefree force (switch on): 16 m away: relieve itself yes, company yes, a place indoors fire, follow-up Autonomous; beside the fire: fire fire MaxDeath; order given: bladder -60 to 3, outside True; distances 16 and 15 m, 5 and 6 m; company 12 m away: standing yes, lying yes, bad ways 0+0, past the flame fire (way 2); favourite spot beside the flame: lay down True, moved 1 m; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petfirefree result (switch on): would 126200=0, done 126201=1, errors 126202=0"
+        ],
+        "noMatch": [
+          "petfirefree result (switch on): would 126200=0, done 126201=1, errors 126202=2",
+          "petfirefree result (switch on): would 126200=0, done 126201=0, errors 126202=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petfirefree make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petfirefree make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petfirefree clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petfirefree clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "petfirecalm-force",
     "bug": "a fire calls a pet that is safe outside from its meal or nap every few minutes (docs/12748)",
     "fix": "ts3fixes PetsAndFireChecks.cs: petfirecalm (default on, EA bug fix), docs/12748",

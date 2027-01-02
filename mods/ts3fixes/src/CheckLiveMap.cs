@@ -805,6 +805,7 @@ namespace Ts3Fixes
                 case "petbonushumanhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petdreamtimer": return EpLive(typeof(B12PdHook), 1, "sPdTimer", sPdTimer, typeof(float), "sPdTimer", sPdTimer, null, "sPdFreq", sPdFreq, typeof(float), "sPdFreq", sPdFreq, "static");
                 case "petfirecalm": return EpJoin(EpJoin(EpLive(typeof(PafFireHook), 1), EpLive(typeof(PafFlatHook), 1)), EpLive(typeof(PafStartleHook), 0));
+                case "petfirefree": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PffLieHook), 1), EpLive(typeof(PffNapHook), 1)), EpLive(typeof(PffNextHook), 1)), EpLive(typeof(PffTestHook), 1));
                 case "petfireplan": return EpLive(typeof(PetFirePlanHook), 1);
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
