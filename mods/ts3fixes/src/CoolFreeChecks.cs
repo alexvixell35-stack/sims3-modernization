@@ -10,6 +10,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Plumbing;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -30,7 +31,9 @@ namespace Ts3Fixes
         static CommonDoor sCfcDoor;
         static InteractionObjectPair sCfcPair;
         static float sCfcBladder;
-        static bool sCfcHeld;
+        static bool sCfcWanted;
+        static string sCfcUsed = "";
+        static readonly List<Sim> sCfcHeld = new List<Sim>();
 
         // "make", "walks", "object" and "clean" run in a task of their own; ask again until the answer is there.
         public static object CoolFreeCheck(string what)
@@ -71,11 +74,12 @@ namespace Ts3Fixes
             if (sCfcSim != null && !sCfcSim.HasBeenDestroyed)
             {
                 CfcForget();
-                if (sCfcHeld) { sCfcSim.Autonomy.DecrementAutonomyDisabled(); sCfcSim.Motives.SetValue(CommodityKind.Bladder, sCfcBladder); }
+                sCfcSim.Motives.SetValue(CommodityKind.Bladder, sCfcBladder);
             }
+            foreach (Sim s in sCfcHeld) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sCfcHeld.Clear();
             if (sCfcToilet != null && !sCfcToilet.HasBeenDestroyed) { sCfcToilet.Destroy(); n++; }
             if (sCfcChair != null && !sCfcChair.HasBeenDestroyed) { sCfcChair.Destroy(); n++; }
-            sCfcHeld = false;
             sCfcSim = null; sCfcToilet = null; sCfcChair = null; sCfcPair = null; sCfcDoor = null;
             return "cleaned " + n + " things, failed 0";
         }
@@ -89,48 +93,196 @@ namespace Ts3Fixes
             if (sCfcToilet != null) sOfm.Forget(id, sCfcToilet.ObjectId.Value);
         }
 
-        static GameObject CfcPut(string name, Vector3 near)
+        // A thing on this lot, near the points given and then anywhere on the lot. First EA's usual rules, then its loosest ones (its
+        // own search ends with them too): nobody walks to the thing here, so a way to it is not needed. inside: 0 = yard, 1 = house, 2 = both.
+        static GameObject CfcPut(string name, Lot lot, int inside, out string why, params Vector3[] near)
         {
-            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(name) as GameObject;
-            if (o == null || o is FailureObject) { if (o != null) o.Destroy(); return null; }
-            Vector3 at, way;
-            if (!GlobalFunctions.FindGoodLocation(o, new World.FindGoodLocationParams(near), out at, out way)) { o.Destroy(); return null; }
-            o.SetPosition(at);
-            o.SetForward(way);
-            o.AddToWorld();
-            return o;
+            GameObject o = null;
+            try { o = GlobalFunctions.CreateObjectOutOfWorld(name) as GameObject; }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { why = name + " not made (" + ex.GetType().Name + ")"; return null; }
+            if (o == null || o is FailureObject) { if (o != null) o.Destroy(); why = name + " not made"; return null; }
+            int asked = 0, found = 0, off = 0;
+            for (int loose = 0; loose < 2; loose++)
+            {
+                for (int i = 0; i < near.Length + 12; i++)
+                {
+                    Vector3 from = i < near.Length ? near[i] : lot.GetRandomPosition(inside != 0, inside != 1), at, way;
+                    if (from == Vector3.Invalid) continue;
+                    World.FindGoodLocationParams f = new World.FindGoodLocationParams(from);
+                    if (loose == 1) f.BooleanConstraints = FindGoodLocationBooleans.AllowOnSlopes | FindGoodLocationBooleans.AllowInFrontOfDoors;
+                    asked++;
+                    Simulator.Sleep(0);  // one search of a full lot can take a quarter of a second
+                    if (!GlobalFunctions.FindGoodLocation(o, f, out at, out way)) continue;
+                    found++;
+                    if (LotManager.GetLotAtPoint(at) != lot) { off++; continue; }
+                    o.SetPosition(at);
+                    o.SetForward(way);
+                    o.AddToWorld();
+                    why = loose == 1 ? "loose rules" : "usual rules";
+                    return o;
+                }
+            }
+            o.Destroy();
+            why = "no spot for " + name + " (" + asked + " searches, " + found + " spots, " + off + " of them off the lot)";
+            return null;
+        }
+
+        static string CfcAt(GameObject o)
+        {
+            Vector3 p = o.Position;
+            return p.x.ToString("0.0") + "," + p.y.ToString("0.0") + "," + p.z.ToString("0.0") + " room " + o.RoomId;
+        }
+
+        static string CfcLot(Lot l) { return l == null ? "no lot" : "\"" + l.Name + "\" 0x" + l.LotId.ToString("X") + (l.IsCommunityLot ? " community" : " home"); }
+
+        static CommonDoor CfcFreeDoor(Lot l)
+        {
+            foreach (CommonDoor d in l.GetObjects<CommonDoor>()) if (d is Door && d.LockType == CommonDoor.tLock.Anybody) return d;
+            return null;
+        }
+
+        static float CfcArea(Lot l) { Vector3 d = l.Corners[2] - l.Corners[0]; return Math.Abs(d.x * d.z); }
+
+        // she stands still with nothing to do: another room during the steps would end a block by itself
+        static bool CfcStill(out string doing)
+        {
+            Vector3 was = Vector3.Invalid;
+            int quiet = 0;
+            doing = "";
+            for (int i = 0; i < 300; i++)
+            {
+                InteractionInstance h = sCfcSim.InteractionQueue.GetHeadInteraction();
+                Vector3 p = sCfcSim.Position;
+                quiet = h == null && sCfcSim.InWorld && was != Vector3.Invalid && (p - was).Length() < 0.05f ? quiet + 1 : 0;
+                if (quiet >= 3) return true;
+                doing = h != null && h.InteractionDefinition != null ? h.InteractionDefinition.GetType().FullName : "nothing" + (sCfcSim.InWorld ? "" : ", not in the world");
+                if (h != null && i % 10 == 0) sCfcSim.InteractionQueue.CancelAllInteractions();
+                was = p;
+                Simulator.Sleep(10);
+            }
+            return false;
+        }
+
+        static bool CfcGrown(Sim s) { return s != null && !s.HasBeenDestroyed && s.IsHuman && s.SimDescription != null && s.SimDescription.YoungAdultOrAbove; }
+
+        // The family the repro makes (Ada Vale), not the played one: that one is often large, and bathroomwait sends its waiting
+        // members to any free toilet of their home. The played family only when there is no test family with a home.
+        static Household CfcFamily(out bool made)
+        {
+            made = true;
+            Household vale = null;
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (!CfcGrown(s) || s.FirstName != "Ada" || s.LastName != "Vale" || s.Household == null || s.Household.LotHome == null) continue;
+                vale = s.Household;
+                if (vale != Household.ActiveHousehold) break;
+            }
+            if (vale != null) return vale;
+            made = false;
+            return Household.ActiveHousehold;
         }
 
         static string CfcMake()
         {
             CfcClean();
-            Household h = Household.ActiveHousehold;
-            if (h == null || h.LotHome == null) return "no played family with a home; verdict: SETUP";
-            foreach (Sim s in h.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent == h.LotHome) { sCfcSim = s; break; }
-            if (sCfcSim == null) return "no grown Sim at home; verdict: SETUP";
+            Simulator.Sleep(2);  // the old things are gone only after a pause
+            bool made;
+            Household h = CfcFamily(out made);
+            if (h == null || h.LotHome == null) return "no family with a home; verdict: SETUP";
+            string family = (made ? "test family " : "played family (no Ada Vale with a home found) ") + h.Name + ", home " + CfcLot(h.LotHome);
+            foreach (Sim s in h.Sims)
+                if (CfcGrown(s) && (sCfcSim == null || made && s.FirstName == "Ada" || !made && sCfcSim.LotCurrent != h.LotHome && s.LotCurrent == h.LotHome)) sCfcSim = s;
+            if (sCfcSim == null) return "no grown Sim, " + family + "; verdict: SETUP";
             sCfcBladder = sCfcSim.Motives.GetValue(CommodityKind.Bladder);
-            sCfcSim.Autonomy.IncrementAutonomyDisabled();
-            sCfcHeld = true;
-            sCfcSim.InteractionQueue.CancelAllInteractions();
-            sCfcToilet = CfcPut("ToiletCheap", sCfcSim.Position) as Toilet;
-            if (sCfcToilet == null) return "no toilet placed; verdict: SETUP";
-            foreach (CommonDoor d in sCfcToilet.LotCurrent.GetObjects<CommonDoor>()) if (d is Door && d.LockType == CommonDoor.tLock.Anybody) { sCfcDoor = d; break; }
-            if (sCfcDoor == null) return "no unlocked door on the lot of the toilet; verdict: SETUP";
-            sCfcChair = CfcPut("ChairDiningPatioPlastic", sCfcToilet.Position);
-            if (sCfcChair == null) return "no chair placed; verdict: SETUP";
-            Simulator.Sleep(60);  // new things are known to the searches a moment later
-            sCfcSim.Motives.SetValue(CommodityKind.Bladder, -60f);
-            CfcTick();
-            float best = 0f;
-            string seen = "";
-            foreach (InteractionObjectPair p in new List<InteractionObjectPair>(sCfcToilet.Interactions))
+            // the whole family is held until "clean": nobody of them goes to the test toilet by free will
+            foreach (Sim s in h.AllActors)
+                if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) { s.Autonomy.IncrementAutonomyDisabled(); sCfcHeld.Add(s); }
+            GroupingSituation.RemoveSimFromGroupSituation(sCfcSim);  // in a group EA scores with the needs of its leader
+            string doing;
+            bool still = CfcStill(out doing);  // also brings her out of a shop or a workplace
+            string came = "";
+            if (still && sCfcSim.LotCurrent != h.LotHome)
             {
-                if (p.InteractionDefinition == null) continue;
-                float v = CfcScore(p, AutonomySearchType.Autonomy);
-                if (v > 0f) seen += " " + p.InteractionDefinition.GetType().FullName + "=" + v;
-                if (v > best) { best = v; sCfcPair = p; }
+                came = ", set down at home from " + CfcLot(sCfcSim.LotCurrent) + " " + GlobalFunctions.PlaceAtGoodLocation(sCfcSim, new World.FindGoodLocationParams(h.LotHome.EntryPoint()), false);
+                Simulator.Sleep(30);
+                still = CfcStill(out doing);
             }
-            return sCfcPair == null ? "free will wants nothing of the toilet; verdict: SETUP" : "ready True," + seen + ", lot of the toilet is home " + (sCfcToilet.LotCurrent == h.LotHome);
+            string who = sCfcSim.FullName + " at " + CfcAt(sCfcSim) + " on " + CfcLot(sCfcSim.LotCurrent) + came + ", " + family;
+            if (!still) return who + " does not come to rest, doing " + doing + "; verdict: SETUP";
+
+            // home first (beside her, the yard, the house), then the largest public lots that have an unlocked door
+            string tried = "";
+            if (CfcTry(h.LotHome, 2, sCfcSim.LotCurrent == h.LotHome, ref tried) || CfcTry(h.LotHome, 0, false, ref tried) || CfcTry(h.LotHome, 1, false, ref tried)) return CfcMade(who, tried);
+            List<Lot> lots = new List<Lot>();
+            foreach (Lot l in LotManager.Lots) if (l != null && !l.IsWorldLot && l.IsCommunityLot && CfcFreeDoor(l) != null) lots.Add(l);
+            lots.Sort(delegate (Lot a, Lot b) { return CfcArea(b).CompareTo(CfcArea(a)); });
+            for (int i = 0; i < lots.Count && i < 5; i++) if (CfcTry(lots[i], 2, false, ref tried)) return CfcMade(who, tried);
+            return "no place for the test, " + who + ", tried:" + tried + "; verdict: SETUP";
+        }
+
+        static string CfcMade(string who, string tried)
+        {
+            return "ready True, " + who + "; toilet at " + CfcAt(sCfcToilet) + ", chair at " + CfcAt(sCfcChair) + ", door " + sCfcDoor.GetType().Name + " at " + CfcAt(sCfcDoor) + ", lot " + CfcLot(sCfcToilet.LotCurrent) + ", tried:" + tried;
+        }
+
+        // Toilet, chair and an unlocked door on this lot, and free will wants the toilet, also with that door locked for her own family
+        static bool CfcTry(Lot lot, int inside, bool beside, ref string tried)
+        {
+            tried += " [" + CfcLot(lot) + (beside ? " beside her: " : inside == 0 ? " yard: " : inside == 1 ? " house: " : ": ");
+            sCfcDoor = CfcFreeDoor(lot);
+            if (sCfcDoor == null) { tried += "no unlocked door]"; return false; }
+            string why;
+            Vector3[] near = beside ? new Vector3[] { sCfcSim.Position } : new Vector3[0];
+            GameObject t = CfcPut("ToiletCheap", lot, inside, out why, near);
+            sCfcToilet = t as Toilet;
+            if (sCfcToilet == null) { if (t != null) { why = "made a " + t.GetType().FullName; t.Destroy(); } tried += why + "]"; return false; }
+            tried += "toilet by " + why;
+            sCfcChair = CfcPut("ChairDiningPatioPlastic", lot, 2, out why, sCfcToilet.Position);
+            bool ok = false;
+            if (sCfcChair == null) tried += ", " + why;
+            else
+            {
+                tried += ", chair by " + why;
+                Simulator.Sleep(60);  // new things are known to the searches a moment later
+                CfcForget();  // real failed walks of hers, also a block on every target, must not count against the new toilet
+                CfcNeed(true);
+                sCfcPair = null;
+                float best = 0f;
+                sCfcUsed = "";
+                foreach (InteractionObjectPair p in new List<InteractionObjectPair>(sCfcToilet.Interactions))
+                {
+                    if (p.InteractionDefinition == null) continue;
+                    float v = CfcScore(p, AutonomySearchType.Autonomy);
+                    if (v > best) { best = v; sCfcPair = p; }
+                    if (v > 0f) tried += ", " + p.InteractionDefinition.GetType().FullName + "=" + v;
+                }
+                bool open = sCfcPair != null && CfcOpen(), solve = open && CfcScore(sCfcPair, AutonomySearchType.BuffAutoSolve) > 0f, locked = false;
+                if (open)
+                {
+                    CommonDoor.tLock type = sCfcDoor.LockType;
+                    SimDescription owner = sCfcDoor.LockOwner;
+                    int oneWay = sCfcDoor.OneWayRoomDestinationId;
+                    try { sCfcDoor.SetLockTypeAndOwner(CommonDoor.tLock.SelectedHousehold, sCfcSim.SimDescription, oneWay); locked = CfcOpen(); }
+                    finally { sCfcDoor.SetLockTypeAndOwner(type, owner, oneWay); }
+                }
+                CfcNeed(false);  // her need must not send her to a toilet between the steps
+                ok = open && solve && locked;
+                tried += ", using it wanted " + open + ", by a moodlet " + solve + ", with the door locked for her family " + locked + (sCfcUsed.Length == 0 ? "" : ", toilet used by" + sCfcUsed);
+            }
+            tried += "]";
+            if (ok) return true;
+            sCfcToilet.Destroy();
+            if (sCfcChair != null) sCfcChair.Destroy();
+            sCfcToilet = null; sCfcChair = null; sCfcPair = null; sCfcDoor = null;
+            Simulator.Sleep(2);
+            return false;
+        }
+
+        static void CfcNeed(bool full)
+        {
+            sCfcSim.Motives.SetValue(CommodityKind.Bladder, full ? -60f : 80f);
+            CfcTick();
         }
 
         // desireslope keeps the worth of a need for one tick of the clock
@@ -141,7 +293,14 @@ namespace Ts3Fixes
         }
 
         static float CfcScore(InteractionObjectPair p, AutonomySearchType type) { return p.TestAndCalculateScore(sCfcSim.Autonomy, type, InteractionFlags.Autonomous); }
-        static bool CfcOpen() { return CfcScore(sCfcPair, AutonomySearchType.Autonomy) > 0f; }
+        static bool CfcOpen() { CfcUsers(); return CfcScore(sCfcPair, AutonomySearchType.Autonomy) > 0f; }
+
+        // somebody at the toilet or in its line: EA then gives it no score, whatever the block says
+        static void CfcUsers()
+        {
+            foreach (Sim s in sCfcToilet.ActorsUsingMe) if (s != null && sCfcUsed.IndexOf(s.FullName, StringComparison.Ordinal) < 0) sCfcUsed += " " + s.FullName;
+            if (sCfcToilet.SimLine != null && sCfcToilet.SimLine.HasMembers() && sCfcUsed.IndexOf("(line)", StringComparison.Ordinal) < 0) sCfcUsed += " (line)";
+        }
 
         // one failed walk, as AfcDeQueue enters it. target: another id than the toilet's for the block on every target.
         // wall: after the plan that met the chair, a second plan of the same order fails with nothing in the way
@@ -183,17 +342,41 @@ namespace Ts3Fixes
             if (r != null && r.Note != null) r.Note.Room += 1000;
         }
 
-        static bool CfcReady() { return sCfcPair != null && sCfcSim != null && !sCfcSim.HasBeenDestroyed && !sCfcToilet.HasBeenDestroyed && !sCfcChair.HasBeenDestroyed && sCfcDoor != null && !sCfcDoor.HasBeenDestroyed; }
+        static bool CfcReady() { return sCfcPair != null && sCfcSim != null && !sCfcSim.HasBeenDestroyed && sCfcToilet != null && !sCfcToilet.HasBeenDestroyed && sCfcChair != null && !sCfcChair.HasBeenDestroyed && sCfcDoor != null && !sCfcDoor.HasBeenDestroyed; }
 
+        // A round is spoiled when she changed rooms (that alone ends a block), somebody used the toilet, or free will did not want it
+        // without any block: it is done again, at most three times. A spoiled round never gives BROKEN or FIXED.
         static string CfcWalks(bool on)
         {
-            if (!CfcReady()) return "make first; verdict: SETUP";
+            string r = "", spoiled = "";
+            for (int i = 0; i < 3; i++)
+            {
+                if (!CfcReady()) return "make first; verdict: SETUP";
+                string doing;
+                if (!CfcStill(out doing)) return sCfcSim.FullName + " does not come to rest, doing " + doing + "; verdict: SETUP";
+                Lot lot = sCfcSim.LotCurrent;
+                int room = sCfcSim.RoomId;
+                sCfcUsed = "";
+                sCfcWanted = true;
+                r = CfcRound(on);
+                CfcUsers();
+                CfcNeed(false);
+                bool stayed = sCfcSim.LotCurrent == lot && sCfcSim.RoomId == room;
+                r += "; round " + (i + 1) + ", " + sCfcSim.FullName + " room " + room + (stayed ? "" : " then " + sCfcSim.RoomId) + ", toilet used by" + (sCfcUsed.Length == 0 ? " nobody" : sCfcUsed) + ", lot " + CfcLot(sCfcToilet.LotCurrent);
+                if (stayed && sCfcUsed.Length == 0 && sCfcWanted) return r;
+                spoiled += " [" + (i + 1) + ":" + (stayed ? "" : " other room") + (sCfcUsed.Length == 0 ? "" : " used by" + sCfcUsed) + (sCfcWanted ? "" : " not wanted without a block") + "]";
+                Simulator.Sleep(300);
+            }
+            return "all three rounds spoiled:" + spoiled + ", last round: " + r.Replace("verdict:", "said") + "; verdict: SETUP";
+        }
+
+        static string CfcRound(bool on)
+        {
             if (!ShortcutOn("autonomyfailcooldown")) return "autonomyfailcooldown is off; verdict: SETUP";
             for (int i = 0; i < 10; i++) PatchCounters()[kCfr + i] = 0;
             sCfrEpoch = sBbEpoch;
             CfcForget();
-            sCfcSim.Motives.SetValue(CommodityKind.Bladder, -60f);
-            CfcTick();
+            CfcNeed(true);
             bool before = CfcOpen();
             ulong toilet = sCfcToilet.ObjectId.Value;
 
@@ -262,12 +445,15 @@ namespace Ts3Fixes
             bool fresh = !CfcOpen();
 
             CfcBlock();
+            Vector3 stood = sCfcChair.Position, faced = sCfcChair.ForwardVector;
             sCfcChair.Destroy();
             Simulator.Sleep(2);
             bool gone = CfcScore(sCfcPair, AutonomySearchType.BuffAutoSolve) > 0f;
             CfcForget();
             bool after = CfcOpen();
-            sCfcChair = CfcPut("ChairDiningPatioPlastic", sCfcToilet.Position);  // for the next step
+            sCfcChair = GlobalFunctions.CreateObjectOutOfWorld("ChairDiningPatioPlastic") as GameObject;  // for the next step, where the old one stood
+            if (sCfcChair != null) { sCfcChair.SetPosition(stood); sCfcChair.SetForward(faced); sCfcChair.AddToWorld(); }
+            sCfcWanted = before && after;
             bool ready = before && after && kept && allKept && sim;
             bool stay = shower && doorAgain && wall && fresh;  // both arms
             bool every = moved && room && door && all && build && gone, none = !moved && !room && !door && !all && !build && !gone;

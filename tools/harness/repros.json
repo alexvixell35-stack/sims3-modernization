@@ -330015,7 +330015,7 @@
     "bug": "after two failed walks free will stays away from a toilet, fridge or hay for up to two hours although the way is free again (docs/12806)",
     "fix": "ts3fixes CoolFreeChecks.cs: coolfree (default on, our own fault), docs/12806",
     "save": "any world",
-    "note": "autonomyfailcooldown and objfailmemo on. SIMULATED: the failed walks are entered by hand through the calls the game side uses, the other room is a changed number, the build/buy enter is the counter alone. Real: Sim, toilet, chair in the way, the lock of a door of the lot (put back), EA's scoring call. The home needs one unlocked door, else SETUP. Built 2027-01-02 from code, not yet run in game.",
+    "note": "autonomyfailcooldown and objfailmemo on. SIMULATED: the failed walks are entered by hand through the calls the game side uses, the other room is a changed number, the build/buy enter is the counter alone. Real: Sim, toilet, chair in the way, the lock of a door of the lot (put back), EA's scoring call. Who: Ada Vale of the test family, free will of her family held until clean; the played family only if there is no test family with a home. Place: her home lot (beside her, yard, house), else the largest public lots; the lot needs one unlocked door. Run multi-30a (2 January 2027) ended at the set-up: the check had taken a Sim of the played family Bunch and found no spot for the toilet from where that Sim stood; why is not known. Repaired, not yet run again. Built 2027-01-02 from code, no verdict in the game yet.",
     "expect": "walks: a toilet that is wanted is refused after two failed walks in both arms. off: refused also after the chair moved or is gone, another room, a door change, build/buy: BROKEN. on: free each time and refused again after one more failure: FIXED. object: after two failed cleanings, off: using it is refused too, BROKEN; on: using it is free, FIXED. Refused in both arms: a block on a Sim, the call EA makes when a shower starts, an order whose last plan failed at a wall, a block made after build/buy.",
     "switches": [
       "coolfree"
@@ -330054,7 +330054,7 @@
         "setup": true,
         "timeoutS": 300,
         "waitS": 8,
-        "note": "a selected Sim; a fresh town has none"
+        "note": "the test family; the check uses Ada Vale and her home"
       },
       {
         "cmd": "patches",
@@ -330102,7 +330102,7 @@
           ]
         },
         "mustMatch": "ready True",
-        "max": 1200,
+        "max": 3000,
         "timeoutS": 60,
         "note": "off arm set-up"
       },
@@ -330142,7 +330142,7 @@
           ]
         },
         "mustMatch": "verdict: BROKEN",
-        "max": 1200,
+        "max": 3000,
         "timeoutS": 60,
         "note": "off arm, autonomyfailcooldown"
       },
@@ -330182,7 +330182,7 @@
           ]
         },
         "mustMatch": "verdict: BROKEN",
-        "max": 1200,
+        "max": 3000,
         "timeoutS": 60,
         "note": "off arm, objfailmemo"
       },
@@ -330244,7 +330244,7 @@
           ]
         },
         "mustMatch": "ready True",
-        "max": 1200,
+        "max": 3000,
         "timeoutS": 60,
         "note": "on arm set-up"
       },
@@ -330284,7 +330284,7 @@
           ]
         },
         "mustMatch": "verdict: FIXED",
-        "max": 1200,
+        "max": 3000,
         "timeoutS": 60,
         "note": "on arm, autonomyfailcooldown"
       },
@@ -330324,7 +330324,7 @@
           ]
         },
         "mustMatch": "verdict: FIXED",
-        "max": 1200,
+        "max": 3000,
         "timeoutS": 60,
         "note": "on arm, objfailmemo"
       },
@@ -330376,9 +330376,26 @@
           ]
         },
         "mustMatch": "cleaned \\d+ things, failed 0",
-        "max": 1200,
+        "max": 3000,
         "timeoutS": 60,
         "note": "everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolFreeCheck",
+          "args": [
+            "clean"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coolfree": true
+        }
       }
     ],
     "regexCases": {
