@@ -316930,7 +316930,7 @@
     "bug": "a firefighter whose own fire engine is gone loses the new job and cannot quit cleanly (docs/12751)",
     "fix": "ts3fixes TankEngineWishChecks.cs: enginegone (default on, EA bug fix), docs/12751",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, a town with a hospital. Sunset Valley, as for all three. SIMULATED: the number of the engine used last is written by the check. Source TankEngineWish.cs. With simler90's core in the game the off arm says NOBUG, his method asks for the engine already; the counters are the same. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, a town with a hospital. Sunset Valley, as for all three. SIMULATED: the number of the engine used last is written by the check. Source TankEngineWish.cs. With simler90's core in the game the off arm says NOBUG, his method asks for the engine already; the counters are the same. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21a).",
     "expect": "Three test firefighters. Two keep the number of an engine that is gone: one takes a job at the hospital, one quits. off: both break off and the first has no job, BROKEN (NOBUG with simler90's core). on: she has the new job and the other has quit, FIXED. In both arms the third, whose engine exists, changes jobs.",
     "switches": [
       "enginegone"
@@ -317369,7 +317369,7 @@
     "bug": "an aquarium packed for a move has two sets of timers (docs/12751)",
     "fix": "ts3fixes TankEngineWishChecks.cs: tankonce (default on, EA bug fix), docs/12751",
     "save": "any world",
-    "note": "High-End Loft Stuff (SP1) and Late Night (EP3) installed, any town. Nothing is bought, both tanks are made in code out of the world. SIMULATED: the second set of the tank of an older save, by the game's own AddAlarms. Source TankEngineWish.cs. Expected counts: off would 2, on done 2 (and 1 healed). Built 2026-12-31 from code, not yet run in game.",
+    "note": "High-End Loft Stuff (SP1) and Late Night (EP3) installed, any town. Nothing is bought, both tanks are made in code out of the world. SIMULATED: the second set of the tank of an older save, by the game's own AddAlarms. Source TankEngineWish.cs. Expected counts: off would 2, on done 2 (and 1 healed). Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21a).",
     "expect": "A new aquarium and a new digital one are copied with the game's own two steps of packing. off: 6 timers, and right after the unpacking the first sound and bubbles are still there (they would end at the next memory clean-up), BROKEN. on: 3 timers and nothing left over, and a doubled tank has 3 after the load, FIXED.",
     "switches": [
       "tankonce"
@@ -317808,7 +317808,7 @@
     "bug": "a Sim who may not yet ride bareback is offered the wish to do it (docs/12751)",
     "fix": "ts3fixes TankEngineWishChecks.cs: barebackwish (default on, EA bug fix), docs/12751",
     "save": "any world",
-    "note": "Pets (EP5) installed, any town. SIMULATED: for one question the test horse counts as a unicorn. Source TankEngineWish.cs. Expected counts: off would 1, on done 1 (the question for the memory is not counted). Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, any town. SIMULATED: for one question the test horse counts as a unicorn. Source TankEngineWish.cs. Expected counts: off would 1, on done 1 (the question for the memory is not counted). Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21a).",
     "expect": "The game's question for the wish is asked for a rider with Riding 1 and a plain horse. off: shown, BROKEN. on: hidden, as when it names the horse, FIXED. In both arms it is shown when promised, with a unicorn, and with Riding 5, and the memory of a ride is kept.",
     "switches": [
       "barebackwish"

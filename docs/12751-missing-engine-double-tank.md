@@ -1,6 +1,6 @@
 # 12751. A missing fire engine, a doubled aquarium and a wish that comes too early (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TankEngineWish.cs`, check `TankEngineWishChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-21a). Source `mods/ts3fixes/src/TankEngineWish.cs`, check `TankEngineWishChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -37,3 +37,15 @@ Not covered: a Sim who has already lost a job this way. Fish that have died. A w
 - `enginegone`: three test women are hired as firefighters. Two keep the number of an engine that has been destroyed: one takes a job at the hospital, one quits. The third has an engine that exists. The number is written by the test. With simler90's core in the game the arm with the switch off says NOBUG.
 - `tankonce`: a new aquarium and a new digital one are copied with the game's own two steps of packing. Timers are counted, and the first sound and bubbles are looked up. Then a copy gets its second set as in an older save, and the step the game runs after a load is called. The check looks for the first sound and bubbles right after the unpacking, so it does not show how long they would have lasted. A real move and a real load are not part of it.
 - `barebackwish`: the game's own question for the wish is asked for a rider with Riding 1 and a plain horse: naming the horse, naming none, already promised, with a unicorn (the horse counts as one for that question), and with Riding 5. Then the game is asked whether it would keep the memory of a bareback ride of the same beginner. It must say yes in both arms. Nothing is written into the memories.
+
+## Result (2027-01-02, run multi-21a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `enginegone` | The fault does not show here: simler90's core covers it (NOBUG). The number of the missing engine is kept | Two firefighters whose engine is gone: one gets the new job, one can quit. With an engine that still exists the job change works too |
+| `tankonce` | An unpacked aquarium has 6 timers instead of 3, and its first sound and bubbles are still there. A doubled tank keeps 6 after a load | 3 timers, the first sound and bubbles are gone. The doubled tank has 3 after the load step |
+| `barebackwish` | Riding 1 and a plain horse: the wish is shown | Hidden. Shown with a unicorn in the family and when the Sim may ride bareback. A promised one stays, and so does the memory |
+
+Forced: test firefighters, two aquariums made for the check, and the game's own question for the wish. The load step is called by itself. Not shown: the crash of `enginegone` without simler90's core (read in the code), a real move with a packed aquarium, a firefighter's death.
