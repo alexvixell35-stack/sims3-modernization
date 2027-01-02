@@ -1,12 +1,12 @@
 # 12761. The texture caches are forced to the disk at their close, not in play (2027-01-02)
 
-Status: built, NOT RUN in game. Checked outside the game with the game's own package code on real files (see Proof status). Source `native/ts3native/cacheflush.cpp`, self-check `TestCacheFlush` in `cacheflush-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
+Status: works in game (2 January 2027, with a test delay); off by default. Checked outside the game with the game's own package code on real files (see Proof status). Source `native/ts3native/cacheflush.cpp`, self-check `TestCacheFlush` in `cacheflush-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
 
 ## Release facts
 
 | | |
 |---|---|
-| Key | `[CacheFlush] Enabled=0` in `ts3native.ini`: OFF by default until a game run proves it. `Mode` 1 (flush left out until the file is closed) or 0 (only measure), `TestDelayMs` (test only) |
+| Key | `[CacheFlush] Enabled=0` in `ts3native.ini`: OFF by default until a gain in ordinary play is measured. `Mode` 1 (flush left out until the file is closed) or 0 (only measure), `TestDelayMs` (test only) |
 | Player gets | the short freeze of the whole town about 3 seconds after several Sims changed clothes, and during it once the town's texture cache is full, goes away [expected, not measured] |
 | Builds | Steam 1.67. Retail 1.67 and EA 1.69 log `SKIP cacheflush`, nothing is changed |
 | Hooks | calls at `0x4A9BF7`, `0x4A852C`, `0x4A8537`, `0x4A8EEF`, `0x4A94E7`; package vtable slot `0xFB2618`; bytes and targets checked first |
@@ -96,7 +96,21 @@ Repro `cacheflush-outfit`, two loads of one build; the mode is an ini key, becau
 
 ## Proof status
 
-Offline only.
+In game:
+
+| 2 January 2027, Sunset Valley, each flush made 200 ms longer | `Mode=0` (as the game does) | `Mode=1` |
+|---|---|---|
+| Flushes of a texture cache in play / really done then | 12 / 12 | 12 / 0 |
+| Questions of other threads that waited behind them 20 ms or more (all on the sim thread) | 5 | 0 |
+| The longest such wait | 202 ms | none |
+
+Two loads (multi-cf0, multi-cf1), six rounds of outfit changes for 14 townies at a time, the sim caches moved away before each load and put back afterwards. The 200 ms were added by the test.
+
+The `Mode=1` game then left the town and ended by itself: 5 caches opened, 5 markers written, 5 flushed at the close (9 ms in all), `exit: every cache was closed`, and no `*.unflushed` file was left. So an ordinary end costs no cache. This was one quit, started by the test, not with the game's own button.
+
+Still not shown: the gain in ordinary play, and a real power cut.
+
+Offline:
 
 - Self-check: file names and options, the real flush with somebody waiting, a mode switched on while the cache is open (no marker, nothing left out), flushes left out, another thread, a mode switched off again, the order flush then close then marker, a failed last flush, a marker of the same and of an earlier system start, a foreign file under the marker's name, no marker possible, a file the game cannot open (new marker removed, old one kept), the exit with a cache open and with none, and the rule for "started anew", with a clock set back and a new start after half a minute.
 - The game's own package code from a local exe, in a small test program that is not in the repository: real lock, index, flush, close and file, a second thread asking without a pause. 72 records, 6 deletions and 6 flushes with the hooks absent and in modes 0 and 1: the files are byte for byte the same after the close, and opened again they give the same 21 records.
