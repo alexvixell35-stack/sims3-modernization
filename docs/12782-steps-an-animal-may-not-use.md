@@ -1,6 +1,6 @@
 # 12782. Steps an animal may not use (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PetStepsKnow.cs`, `PetDoorReact.cs` and `PetStepsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: first game run on 2 January 2027 (run multi-29c, Sunset Valley, all other fixes on). `petstepsknow-force` passed. `petdoorreact-force` did not: the kitten part was right in both arms (off: a wrong door, on: none), but the cat before a locked room took no door, with the switch off and on. Repaired from the log and the code (see "The list that was empty"), NOT RUN AGAIN. Sources `mods/ts3fixes/src/PetStepsKnow.cs`, `PetDoorReact.cs` and `PetStepsChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game and one rule of our own `autonomyfailcooldown`. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -37,7 +37,19 @@ When an animal's walk fails at a shut way, the game takes the nearest door that 
 - Goal and rooms are cleared before the walk to the door.
 - It is sent away from the door only when it stood there (3.5 m).
 
-No lock is passed. All of it runs only after a walk has failed.
+- The list of doors that refused the animal is kept until the game reads it (next part).
+
+No lock is passed. The rest runs only after a walk has failed.
+
+### The list that was empty
+
+In run multi-29c the cat's way was planned, the locked door refused it (log: 35 doors and ways asked, 1 locked, from room 9 to room 10), and the walk failed as it should. Then the cat only turned on the spot. The game had no door to choose from.
+
+The cause is our own `asyncroute`, not a rule of the game about distance, view, chance or mood. The game empties the list just before it searches the way, and the search fills it. With `asyncroute` the search runs first, on the worker, and the game's callback comes after it and empties the filled list (docs/185, part 2). The repair for that, `preplancb`, is off by default; `preplancbgreet` covers only lots with doors the game bans. So on the animal's own lot no door was blamed, right or wrong, whenever `asyncroute` did the search. The kitten part passed because the check puts a door into the list by hand after the search.
+
+Now the list is emptied before an animal's search on the worker, and the doors that the search put into it are put back after the callback (`PetDoorsKept` in `RouteBackoff.cs`, counter 296). The game's callback itself still runs once, so there is no second test for turning on the spot (horses, deer and grown dogs have one in it), and the options of the search stay as they were. The cost is emptying and copying a short list, read from the code, not measured. It does not depend on `preplancbgreet`; where that switch makes the early call because the game bans doors on the lot, the list was kept already. People lose the list on lots without such a ban, for example at home; for them nothing changes here.
+
+The check now prints how many doors refused the cat, whether the locked one was among them, how many were left to choose from, which door it walked to and whether it was sent away from it. With the switch off the cat is still expected to take no door while `asyncroute` is on; the verdict of that arm rests on the kitten, so BROKEN alone does not show that the lost list was the cause. For that, compare the numbers of both arms: off 0 doors that refused the cat, on at least 1 with the locked one among them.
 
 ## Test
 

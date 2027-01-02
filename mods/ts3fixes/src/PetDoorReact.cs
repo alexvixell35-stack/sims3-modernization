@@ -14,7 +14,10 @@ namespace Ts3Fixes
     // CommonDoor.RouteSimAwayFromDoor sends the animal off although it never stood at the door: that is the silent walk of 30 m.
     // Here: (1) a door stays in the list only when it lies on a way from the animal to its goal, with every other door taken as open; with no
     // door left the game shows its ordinary failure on the spot. A gate in a fence is left out when steps shut the way to the goal anyway. (2) Goal and rooms are cleared before the walk to the door. (3) It walks away
-    // from the door only when it got there. No lock is passed; only after a failed walk, nothing per frame.
+    // from the door only when it got there. (4) [verified, run multi-29c] A plan that our own asyncroute searches on the worker runs the
+    // game's callback after the search, and that callback empties the list of doors that refused the animal: no door was ever taken.
+    // PetDoorsKept (RouteBackoff.cs) empties the list before the search instead, and what the search put into it is put back after the callback.
+    // No lock is passed; only after a failed walk, nothing per frame.
     // Counters: would (off) / done (on) / errors / doors left out [125810-125813].
     public static partial class Fixes
     {
@@ -108,6 +111,7 @@ namespace Ts3Fixes
             public void FailHook(Route r)
             {
                 PwdSort(this, r);
+                if (sPwdTest != 0uL && OwnerSim != null && OwnerSim.ObjectId.Value == sPwdTest) sPwdLeft = LockedDoorsDuringPlan.Count;  // the check asks
                 FailOrig(r);
             }
             public void FailOrig(Route r) { } // receives SimRoutingComponent.DoRouteFailureBehavior's body

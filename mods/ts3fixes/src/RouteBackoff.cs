@@ -403,6 +403,39 @@ namespace Ts3Fixes
                 bool greet = false;
                 if (!(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere()))
                 {
+                    if (!ShortcutOn("preplancbgreet")) return PetDoorsKept(ref pre);
+                    dest = PreCbDest(kind);
+                    if (!(greet = GreetDoorsHere(dest))) return PetDoorsKept(ref pre);
+                }
+                pre = true;
+                Sims3.SimIFace.Route.AboutToPlanDelegate cb = Sims3.SimIFace.Route.AboutToPlanCallback;
+                if (cb == null || DestObjectInvalid()) return true;
+                cb(this, PrePlanCbCore.Name(kind), greet ? dest : PreCbDest(kind));
+                PatchCounters()[295]++;
+                return true;
+            }
+
+            // petdoorreact (PetDoorReact.cs, docs/12782): an animal's job without the pre-call. Only the callback's first step is done here, the
+            // list of doors that refused the follower is emptied; with pre set the doors the job finds are put back after the original, whose
+            // own callback empties the list again. No callback, so no second turn-in-place test and no changed route option. Always true.
+            bool PetDoorsKept(ref bool pre)
+            {
+                IScriptProxy proxy = Follower;
+                Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
+                if (sim == null || sim.SimDescription == null || !sim.SimDescription.IsPet || sim.SimRoutingComponent == null || !ShortcutOn("petdoorreact")) return true;
+                sim.SimRoutingComponent.LockedDoorsDuringPlan.Clear();
+                pre = true;
+                return true;
+            }
+
+            // RouteBackoffHook.PreCb as released in v0.3.7, kept unused for a saved frame (see PreCb_v034). Frozen.
+            bool PreCb_v037(int kind, ref bool pre, bool force)
+            {
+                if (pre) return true;
+                Vector3 dest = Vector3.Invalid;
+                bool greet = false;
+                if (!(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere()))
+                {
                     if (!ShortcutOn("preplancbgreet")) return true;
                     dest = PreCbDest(kind);
                     if (!(greet = GreetDoorsHere(dest))) return true;

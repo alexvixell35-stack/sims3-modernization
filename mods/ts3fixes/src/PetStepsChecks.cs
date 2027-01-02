@@ -43,6 +43,8 @@ namespace Ts3Fixes
         static ulong sPwdTest;
         static ObjectGuid sPwdDoor;
         static float sPwdAwayAt;
+        static int sPwdRefused, sPwdLeft;  // doors that refused it in the plan; doors left when the game chooses one (-1: it never came to that)
+        static bool sPwdListed;            // the door locked for the test is among the first
         // the walk
         static Vector3 sPwdGoal;
         static Lot sPwdLot;
@@ -461,6 +463,8 @@ namespace Ts3Fixes
             Route r = s.CreateRoute();
             r.PlanToPointRadius(sPwdGoal, 1f, RouteOrientationPreference.NoPreference, sPwdLot.LotId, sPwdRooms);
             sPwdPlan = r.PlanResult.mType.ToString();
+            sPwdRefused = s.SimRoutingComponent.LockedDoorsDuringPlan.Count;
+            sPwdListed = sPwdLocked != null && s.SimRoutingComponent.LockedDoorsDuringPlan.Contains(sPwdLocked);
             if (sPwdExtra != null && !s.SimRoutingComponent.LockedDoorsDuringPlan.Contains(sPwdExtra)) s.SimRoutingComponent.LockedDoorsDuringPlan.Add(sPwdExtra);
             r.DoRouteFail = true;
             s.DoRoute(r);
@@ -473,6 +477,8 @@ namespace Ts3Fixes
             sPwdPlan = "none";
             sPwdDoor = ObjectGuid.InvalidObjectGuid;
             sPwdAwayAt = -1f;
+            sPwdRefused = sPwdLeft = -1;
+            sPwdListed = false;
             sPwdState = 1;
             sPwdTest = s.ObjectId.Value;
             if (!s.InteractionQueue.AddNext(PwdWalk.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) return false;
@@ -550,7 +556,8 @@ namespace Ts3Fixes
             float there = sPwdAwayAt >= 0f ? sPwdAwayAt : (cat.Position - door.Position).Length();
             PwdUnlock();
             bool came = there <= kPwdAtDoor;
-            line += "; cat and a locked room: plan " + sPwdPlan + ", ended " + over + ", took that door " + right + ", stood at it " + came + " (from " + before.ToString("0.0") + " m to " + there.ToString("0.0") + " m)";
+            line += "; cat and a locked room: plan " + sPwdPlan + ", ended " + over + ", doors that refused it " + sPwdRefused + " (that door among them " + sPwdListed + "), left to choose from " + sPwdLeft
+                + ", walked to " + (sPwdDoor == ObjectGuid.InvalidObjectGuid ? "no door" : right ? "that door" : "another door") + ", sent away from it " + (sPwdAwayAt >= 0f) + ", took that door " + right + ", stood at it " + came + " (from " + before.ToString("0.0") + " m to " + there.ToString("0.0") + " m)";
             if (before <= kPwdAtDoor + 0.5f || !over || sPwdPlan != "FailedBecauseDestinationPortalLocked") return line + "; verdict: SETUP";
             return line + "; verdict: " + (wrong ? "BROKEN" : right && came ? "FIXED" : "WRONG");
         }

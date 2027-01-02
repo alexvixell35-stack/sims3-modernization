@@ -121,6 +121,10 @@ or the goal point's lot), it stands on a closed venue (`!IsResidentialLot && !Is
 tomb rooms (`TombRoomManager.AboutToPlanRouteCallback`). EA's own callbacks decide the rest. Counter [295] counts these
 pre-calls too. Selftest: `tools/selftest/preplancb` (DoorBan cases). Repro `ungreeted-frontdoor` (agent step
 `ungreeted_go_in`): arms off / preplancbgreet / preplancb.
+Animals (2027-01-02, docs/12782, built from code): while `petdoorreact` is on, an animal's job that gets no pre-call keeps the door
+list of §2 too. `PetDoorsKept` empties the list before the START, and the job's doors are put back after the original (counter
+[296]). The callback itself is not run a second time, and it does not depend on `preplancbgreet`. For people the list is still lost
+without `preplancb` on lots where the game bans no doors, such as their own home.
 
 **Scope.** The gap is per follower, not per role: every Sim's own async plan misses the ban, so townies, walk-by visitors,
 party guests and any NPC ordered or pushed to an indoor goal of a home it is not greeted on can walk in; paparazzi are the
