@@ -50,7 +50,7 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
   obstacle for its neighbour's ring), so a fire put out or a new one drops the fire answers. Installed after `reachuse`'s
   hook on the same method (chained), so a hit also skips reachuse's extra plan.
 - Counters 8230-8237: [8230] fire plans skipped NPC, [8231] household, [8232] would skip (switch off), [8233] answers
-  remembered, [8234] errors, [8235] EA calls, [8236] EA ms, [8237] stale entries dropped (all sites). 8238-8249 spare.
+  remembered, [8234] errors, [8235] EA calls, [8236] EA ms, [8237] stale entries dropped (all sites). 8238-8239: docs/12801.
 - Self-check: `node tools/selftest/reachmemo/run.ts` (replaces tools/selftest/windowreachmemo).
 - Start room group (2026-12-10, after the s2794 puddle soak): the fire key held the router's own room, so a Sim that
   moved between picks (fire reactions run it through the house) made a new key each time, as the puddle key did. Now

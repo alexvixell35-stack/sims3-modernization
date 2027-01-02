@@ -2232,8 +2232,9 @@ namespace Ts3Fixes
         //   route to the same plant in the run / would skip (off) / exempt (household without tendskiphh) / failures remembered / errors.
         // [8630-8637] tendclip(hh) (TendSkip.cs, docs/895 §2; 8638-8639 spare): failed plant routes taken / walked after the grace /
         //   clip walks / kept (EA's failed route) / would (off) / exempt (household without tendcliphh) / clip walk stopped / errors.
-        // [8230-8237] reachmemofire(hh) (ReachMemo.cs, docs/721; 8238-8239, 8248-8249 spare): fire extinguish plans skipped NPC /
-        //   household, would skip (off), answers remembered, errors, EA calls, EA ms, stale entries dropped (all sites).
+        // [8230-8239] reachmemofire(hh) (ReachMemo.cs, docs/721; 8248-8249 spare): fire extinguish plans skipped NPC /
+        //   household, would skip (off), answers remembered, errors, EA calls, EA ms, stale entries dropped (all sites) /
+        //   remembered failure stood aside for fireclip (docs/12801) / way thrown away (test arm only).
         // [8240-8247] reachmemodish(hh) (ReachMemoDish.cs, docs/721 �6): sink / dishwasher route probes skipped NPC / household,
         //   would skip (off), answers remembered, errors, EA probes, EA ms, failed probes not kept.
         // [8220-8225] windowreachmemo(hh) (WindowReachMemo.cs, docs/714; 8228-8229 spare): window extinguish plans skipped for the spread

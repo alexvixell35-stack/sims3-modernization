@@ -48,7 +48,7 @@ namespace Ts3Fixes
     // reachuse's hook, so a hit skips its plan too) when reachmemofire is on at load; reachmemofirehh needs it.
     // Counters: [8230] fire plans skipped NPC, [8231] household, [8232] would skip (switch off), [8233] answers
     // remembered, [8234] errors, [8235] EA calls, [8236] EA ms, [8237] entries dropped as stale (moved / stamp / age),
-    // [8238-8249] spare.
+    // [8238] remembered failure stood aside for fireclip's way (docs/12801), [8239] way thrown away (test arm "old" only).
     public static partial class Fixes
     {
         const int kRm = 8230;
@@ -174,9 +174,75 @@ namespace Ts3Fixes
             return ReachMemoCore.FireSet(ids.ToArray());
         }
 
+        // fireclip (FireClip.cs, docs/12801). When every plan of a put-out failed, it picks a way to one fire and lets EA's RemoveFire
+        // ask for that fire's plan again; RuFireHook, behind this hook, hands the way over. The remembered failure must not answer
+        // that question. And fireclip starts only when it saw a plan fail, so a remembered failure is reported to it as well.
+        const int kRmHandover = 8238, kRmThrown = 8239;
+        static bool sRmPlanOld;  // test only (FireMemoPlanCheck old): the answers as before docs/12801
+
+        static bool RmArmedFor(Fire fire, Sim actor)
+        {
+            if (sFcpArmed.Count == 0 || actor == null) return false;
+            KeyValuePair<Fire, Route> a;
+            return sFcpArmed.TryGetValue(actor.ObjectId.Value, out a) && a.Key == fire;
+        }
+
+        static bool RmFireClipArmed(Fire fire, Sim actor) { return !sRmPlanOld && RmArmedFor(fire, actor); }
+
+        static void RmTellFireClip(Fire fire, Sim actor, Route failed)
+        {
+            if (!sRmPlanOld) { FcpPlanSeen(actor, failed); return; }
+            if (RmArmedFor(fire, actor)) PatchCounters()[kRmThrown]++;
+        }
+
         public class RmFireHook : Fire
         {
             public Route PlanHook(Sim actor)
+            {
+                string key = null;
+                long stamp = 0, stampPath = 0;
+                try
+                {
+                    Lot lot = LotCurrent;
+                    if (actor != null && lot != null)
+                    {
+                        stamp = RmStamp(lot, RmFireSet(lot, RoomId, Level));     // place answers: the fire's own room
+                        stampPath = RmStamp(lot, RmFireSet(lot, -1, 0));         // path answers: every fire of the lot
+                        key = "f/" + RmId(this) + "/" + RmId(actor) + "/" + RmGroup(actor) + "/" + actor.Level;
+                        RoutePlanResultType t;
+                        bool hit = RmLookup(key, this, stamp, stampPath, Instantiator.kReachMemoMinutes, out t);
+                        bool player = false;  // docs/1024: a memo applies to every Sim
+                        bool armed = RmFireClipArmed(this, actor);  // docs/12801: fireclip chose a way to this fire, the plan below hands it over
+                        int v = ReachMemoCore.Decide(hit, false, player, ShortcutOn("reachmemofire"), ShortcutOn("reachmemofirehh"));
+                        if (v == ReachMemoCore.kSkip && armed) PatchCounters()[kRmHandover]++;
+                        else if (v == ReachMemoCore.kSkip)
+                        {
+                            PatchCounters()[player ? kRm + 1 : kRm]++;
+                            Route failed = RmFailed(actor, t);
+                            RmTellFireClip(this, actor, failed);
+                            return failed;
+                        }
+                        if (v == ReachMemoCore.kWould) PatchCounters()[kRm + 2]++;
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kRm + 4]++; key = null; }
+                int t0 = System.Environment.TickCount;
+                Route route = PlanOrig(actor);
+                try
+                {
+                    int[] pc = PatchCounters();
+                    pc[kRm + 5]++;
+                    if (actor != null && !IsPlayerSim(actor)) sRmNpcCalls++;  // ReachMemoCheck state: the NPC's own share of the EA calls
+                    pc[kRm + 6] += unchecked(System.Environment.TickCount - t0);
+                    if (RmStore(key, this, stamp, stampPath, route, ReachMemoCore.kMaskFire)) pc[kRm + 3]++;
+                }
+                catch (Exception) { PatchCounters()[kRm + 4]++; }
+                return route;
+            }
+
+            // The body of v0.3.7, never called: a Sim a save holds asleep in the old hook goes on in it (docs/1021, SsRemap).
+            public Route PlanHook_v037(Sim actor)
             {
                 string key = null;
                 long stamp = 0, stampPath = 0;

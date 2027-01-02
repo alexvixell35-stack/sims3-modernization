@@ -247189,6 +247189,584 @@
     ]
   },
   {
+    "id": "firememoplan-force",
+    "bug": "reachmemofire keeps the failed plan to a fire. When fireclip then finds a way and the game asks for that plan again, the kept failure answers and the way is thrown away: the Sim stands there and the fire burns on. A kept failure was also not reported to fireclip, so its help did not start again for up to 30 sim-minutes (docs/12801)",
+    "fix": "ts3fixes ReachMemo.cs RmFireHook.PlanHook: the kept failure stands aside while fireclip's way waits, and is reported to fireclip (switch reachmemofire, off in main, turned on by pull request 2232)",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [
+      "reachmemofire",
+      "fireclip"
+    ],
+    "note": "Trace (decompiled): ExtinguishBase.RemoveFire asks Fire.PlanRouteToExtinguish for its current fire, then for every fire of the lot; each is two plans, 0.5-2.5 m and 0-2.5 m from the tile in its room. The ring of 24 chairs at 2.2 m shuts the whole 2.5 m off, so both fail; reachuse's 4 m place is switched off; StartExtinguishAlarm is empty for Fire. No other way is left in the game's code. fireclip then walks through the chairs. Both arms have all switches on: the off arm is FireMemoPlanCheck old, the answers as before docs/12801. The townsperson is put on the list of Sims the lot's fire source leaves alone (FireManager.FireSource, field mSimsWatchingFire), in every setup, because each round makes a new fire source; the gate checks the list. So it gets no fire reaction, as a fire department's Sim in its situation gets none. The answer names the parts in the build; all of them are in main, but reachmemofire's hook goes in only when its switch is on at load: build main with --on kReachMemoFire, or with pull request 2232, which turns it on. 'fireclip reaction repair' is a separate pull request and may be in or not.",
+    "expect": "old: thrown away > 0, fire burns, BROKEN. new: handed over > 0, put out after fireclip > 0, FIXED. errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Firememo",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Firememo",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Firememo",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Brave"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "two Sims of our own on a vacant empty lot: open ground for the ring"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Firememo"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared as they open"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 24
+        },
+        "waitS": 2,
+        "max": 2000,
+        "note": "sunny early, so rain has stopped before any fire (s2643: weather Rain at the relight although Sunny was asked 3 s before; the roofless room's fires all went out in 20 s)",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "household Sims do not put the fire out on their own"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": true,
+          "fireclip": true,
+          "firecliphh": false,
+          "reachuse": false,
+          "reachusehh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"reachmemofire\":true",
+        "note": "both fixes on; reachuse's own place off (its hook stays in and hands fireclip's way over), so the game's two plans alone decide"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "away"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "mustMatch": "away: moved [1-9]",
+        "note": "the household on another lot: only the townsperson deals with the fire"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan: old answers",
+        "note": "round 1, arm old"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "firememoplan setup: fire [0-9A-F]+, chairs 24, ",
+        "note": "one fire in a closed ring of 24 chairs at 2.2 m, a Sim the player does not control 4 m off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "gate"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan gate: CASE ",
+        "note": "hard gate: the game's two plans fail, fireclip's walk through objects has a plan; else the step throws and the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "max": 2500,
+        "waitS": 60,
+        "mustMatch": "firememoplan push: queued",
+        "note": "Fire.Extinguish on that Sim; 60 s for the plans, the grace, the walk and the put-out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan result \\(old\\): handed over 0, thrown away [1-9]\\d*, put out after fireclip 0, fire burns True, errors 0; verdict: BROKEN; build: reachmemofire in, reachuse in, fireclip in,",
+        "note": "off arm: fireclip's way is thrown away, the fire burns on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 2500,
+        "waitS": 4,
+        "mustMatch": "firememoplan: clean"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "new"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan: new answers",
+        "note": "round 1, arm new"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "firememoplan setup: fire [0-9A-F]+, chairs 24, ",
+        "note": "one fire in a closed ring of 24 chairs at 2.2 m, a Sim the player does not control 4 m off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "gate"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan gate: CASE ",
+        "note": "hard gate: the game's two plans fail, fireclip's walk through objects has a plan; else the step throws and the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "max": 2500,
+        "waitS": 60,
+        "mustMatch": "firememoplan push: queued",
+        "note": "Fire.Extinguish on that Sim; 60 s for the plans, the grace, the walk and the put-out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip [1-9]\\d*, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,",
+        "note": "on arm: the way is handed over, the fire is put out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 2500,
+        "waitS": 4,
+        "mustMatch": "firememoplan: clean"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan: old answers",
+        "note": "round 2, arm old"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "firememoplan setup: fire [0-9A-F]+, chairs 24, ",
+        "note": "one fire in a closed ring of 24 chairs at 2.2 m, a Sim the player does not control 4 m off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "gate"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan gate: CASE ",
+        "note": "hard gate: the game's two plans fail, fireclip's walk through objects has a plan; else the step throws and the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "max": 2500,
+        "waitS": 60,
+        "mustMatch": "firememoplan push: queued",
+        "note": "Fire.Extinguish on that Sim; 60 s for the plans, the grace, the walk and the put-out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan result \\(old\\): handed over 0, thrown away [1-9]\\d*, put out after fireclip 0, fire burns True, errors 0; verdict: BROKEN; build: reachmemofire in, reachuse in, fireclip in,",
+        "note": "off arm: fireclip's way is thrown away, the fire burns on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 2500,
+        "waitS": 4,
+        "mustMatch": "firememoplan: clean"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "new"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan: new answers",
+        "note": "round 2, arm new"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "firememoplan setup: fire [0-9A-F]+, chairs 24, ",
+        "note": "one fire in a closed ring of 24 chairs at 2.2 m, a Sim the player does not control 4 m off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "gate"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan gate: CASE ",
+        "note": "hard gate: the game's two plans fail, fireclip's walk through objects has a plan; else the step throws and the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "max": 2500,
+        "waitS": 60,
+        "mustMatch": "firememoplan push: queued",
+        "note": "Fire.Extinguish on that Sim; 60 s for the plans, the grace, the walk and the put-out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip [1-9]\\d*, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,",
+        "note": "on arm: the way is handed over, the fire is put out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 2500,
+        "waitS": 4,
+        "mustMatch": "firememoplan: clean"
+      }
+    ],
+    "regexCases": {
+      "\"reachmemofire\":true": {
+        "match": [
+          "{\"reachmemofire\":true,\"fireclip\":true}"
+        ],
+        "noMatch": [
+          "{\"reachmemofire\":false,\"fireclip\":true}"
+        ]
+      },
+      "away: moved [1-9]": {
+        "match": [
+          "reachmemo away: moved 2 to lot 1F (88 m)"
+        ],
+        "noMatch": [
+          "reachmemo away: none (no other lot 40 m off)",
+          "reachmemo away: moved 0 to lot 1F (88 m)"
+        ]
+      },
+      "firememoplan: old answers": {
+        "match": [
+          "firememoplan: old answers"
+        ],
+        "noMatch": [
+          "firememoplan: new answers"
+        ]
+      },
+      "firememoplan: new answers": {
+        "match": [
+          "firememoplan: new answers"
+        ],
+        "noMatch": [
+          "firememoplan: old answers"
+        ]
+      },
+      "firememoplan setup: fire [0-9A-F]+, chairs 24, ": {
+        "match": [
+          "firememoplan setup: fire 1A2B, chairs 24, Ann Example; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in"
+        ],
+        "noMatch": [
+          "firememoplan setup: NO CASE (no chair made)"
+        ]
+      },
+      "firememoplan gate: CASE ": {
+        "match": [
+          "firememoplan gate: CASE (the game's plan FailedBecauseNoPathFound, fireclip's walk found, player's Sim False); build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in"
+        ],
+        "noMatch": [
+          "firememoplan gate: NO CASE (the game's plan Succeeded, fireclip's walk found, player's Sim False); build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in"
+        ]
+      },
+      "firememoplan push: queued": {
+        "match": [
+          "firememoplan push: queued for Ann Example"
+        ],
+        "noMatch": [
+          "firememoplan push: refused for Ann Example",
+          "firememoplan push: no fire or no Sim"
+        ]
+      },
+      "firememoplan result \\(old\\): handed over 0, thrown away [1-9]\\d*, put out after fireclip 0, fire burns True, errors 0; verdict: BROKEN; build: reachmemofire in, reachuse in, fireclip in,": {
+        "match": [
+          "firememoplan result (old): handed over 0, thrown away 1, put out after fireclip 0, fire burns True, errors 0; verdict: BROKEN; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in",
+          "firememoplan result (old): handed over 0, thrown away 2, put out after fireclip 0, fire burns True, errors 0; verdict: BROKEN; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair in"
+        ],
+        "noMatch": [
+          "firememoplan result (old): handed over 0, thrown away 0, put out after fireclip 0, fire burns True, errors 0; verdict: UNEXPECTED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in",
+          "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 1, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in"
+        ]
+      },
+      "firememoplan result \\(new\\): handed over [1-9]\\d*, thrown away 0, put out after fireclip [1-9]\\d*, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in,": {
+        "match": [
+          "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 1, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in",
+          "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 1, fire burns False, errors 0; verdict: FIXED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair in"
+        ],
+        "noMatch": [
+          "firememoplan result (new): handed over 0, thrown away 0, put out after fireclip 0, fire burns True, errors 0; verdict: UNEXPECTED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in",
+          "firememoplan result (new): handed over 1, thrown away 0, put out after fireclip 0, fire burns True, errors 0; verdict: UNEXPECTED; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in",
+          "firememoplan result (old): handed over 0, thrown away 1, put out after fireclip 0, fire burns True, errors 0; verdict: BROKEN; build: reachmemofire in, reachuse in, fireclip in, fireclip reaction repair not in"
+        ]
+      },
+      "firememoplan: clean": {
+        "match": [
+          "firememoplan: clean"
+        ],
+        "noMatch": [
+          "firememoplan: old | new | setup | gate | push | verdict | clean"
+        ]
+      }
+    },
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireMemoPlanCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": true,
+          "fireclip": true,
+          "firecliphh": false,
+          "reachuse": true,
+          "reachusehh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": true,
+          "reachprophh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "readyowndone-crowd",
     "bug": "A plan that waits for its route job skips its READY poll while any job runs, so a finished route stays uncollected while other Sims' jobs run back to back: the Sim stands still (docs/664)",
     "fix": "ts3fixes readyowndone (RouteBackoff.cs ReadyOwnBusy, default on since v0.3.5) + ts3native JOBBUSY op 3 (jobyield.cpp JyReadyBusy)",
