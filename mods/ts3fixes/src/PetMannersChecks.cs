@@ -330,28 +330,127 @@ namespace Ts3Fixes
 
         // ---- horseplayno ----
 
-        static string PmnRomp(Sim a, Sim b, float liking, out bool refused, out bool ended)
+        // why the game ended a social; protected in SocialInteraction
+        static readonly FieldInfo sPmnCode = typeof(SocialInteraction).GetField("mResultCode", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+        // Can the two horses play from where they stand? Side by side outdoors on one floor, with room for the game's play place and a way to it for both. null: yes.
+        static string PmnApart(Sim a, Sim b)
         {
-            Relationship.Get(a, b, true).LTR.SetLiking(liking);
-            b.InteractionQueue.CancelAllInteractions();
-            a.BuffManager.RemoveElement(BuffNames.AmusedWithTimeout);
-            b.BuffManager.RemoveElement(BuffNames.AmusedWithTimeout);
-            a.InteractionQueue.CancelAllInteractions();
-            PmnPause(1f);
-            sPmnSawPlay = false;
-            InteractionInstance order = Sim.Horseplay.Singleton.CreateInstance(b, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            refused = ended = false;
-            if (!a.InteractionQueue.AddNext(order)) return "order refused by its test";
-            DateAndTime t = SimClock.CurrentTime();
-            for (int i = 0; i < 100000 && SimClock.ElapsedTime(TimeUnit.Minutes, t) < 90f; i++)
+            float far = PmnFlat(a.Position, b.Position);
+            string at = far.ToString("0.0") + " m apart, floors " + a.Level + " and " + b.Level;
+            if (far > 4.5f || a.Level != b.Level) return at;  // from 5 m on the game plans a walk to the other horse first
+            if (!World.IsPositionOutside(a.Position) || !World.IsPositionOutside(b.Position)) return at + ", not outdoors";
+            SocialJig jig = GF.CreateObjectOutOfWorld("horsePlay_Jig", ProductVersion.EP5) as SocialJig;
+            if (jig == null) return "no play jig, Pets is not installed";
+            try
             {
-                InteractionInstance half = b.CurrentInteraction;
-                if (half != null && half.GetType() == sPmnPlayB && half.mCurrentStateMachine != null) sPmnSawPlay = true;
-                if (order.IsRejected) refused = true;
-                if (!a.InteractionQueue.HasInteraction(order) && (half == null || half.GetType() != sPmnPlayB)) { ended = true; break; }
-                Simulator.Sleep(0u);
+                if (!jig.EnsurePlacement(a, b)) return at + ", no room to play";
+                if (!jig.RouteToJigA(a, b.ObjectId, Vector3.Invalid).PlanResult.Succeeded()) return at + ", no way for the first horse";
+                return jig.RouteToJigB(b, a.ObjectId).PlanResult.Succeeded() ? null : at + ", no way for the asked horse";
             }
-            return "refused " + refused + ", the asked horse plays " + sPmnSawPlay + ", amused " + b.BuffManager.HasElement(BuffNames.AmusedWithTimeout);
+            finally { jig.Destroy(); }
+        }
+
+        // Open places for two horses: the home yard from the outside in, then streets, fields and community lots around it.
+        static List<Vector3> PmnPlaces(Lot home)
+        {
+            List<Vector3> all = new List<Vector3>();
+            int[] rings = new int[] { 30, 24, 18, 12, 45, 60, 80, 110 };
+            for (int r = 0; r < rings.Length; r++)
+                for (int i = 0; i < 16; i++)
+                {
+                    float x = home.Position.x + rings[r] * (float)Math.Cos(i * Math.PI / 8.0), z = home.Position.z + rings[r] * (float)Math.Sin(i * Math.PI / 8.0);
+                    Vector3 at = new Vector3(x, World.GetLevelHeight(x, z, 0), z);
+                    Lot lot = LotManager.GetLotAtPoint(at);
+                    if (lot == null || (lot != home && !lot.IsWorldLot && !lot.IsCommunityLot) || !World.IsPositionOutside(at)) continue;
+                    all.Add(at);
+                }
+            return all;
+        }
+
+        static bool PmnPut(Sim s, Vector3 at, out Vector3 pos)
+        {
+            Vector3 fwd;
+            if (!GF.FindGoodLocation(s, new World.FindGoodLocationParams(at), out pos, out fwd) || PmnFlat(pos, at) > 4f) return false;
+            s.SetPosition(pos);
+            s.SetForward(fwd);
+            return true;
+        }
+
+        // Brings the two horses together and looks a moment later whether they are still there (2 January 2027: one stood at the front door again, 20 m from the other). null: they can play.
+        static string PmnMeet(Sim a, Sim b)
+        {
+            string why = PmnApart(a, b);
+            if (why == null) return null;
+            List<Vector3> places = PmnPlaces(Household.ActiveHousehold.LotHome);
+            int tried = 0;
+            for (int i = 0; i < places.Count && tried < 12; i++)
+            {
+                Vector3 pa, pb;
+                a.InteractionQueue.CancelAllInteractions();
+                b.InteractionQueue.CancelAllInteractions();
+                if (!PmnPut(a, places[i], out pa) || !PmnPut(b, new Vector3(pa.x + 2.5f, pa.y, pa.z), out pb)) continue;
+                tried++;
+                PmnPause(1f);
+                why = PmnApart(a, b);
+                if (why == null) return null;
+                why += ", moved since " + PmnFlat(a.Position, pa).ToString("0.0") + " and " + PmnFlat(b.Position, pb).ToString("0.0") + " m";
+            }
+            return "no place to play, " + places.Count + " looked at, " + tried + " tried, last: " + why;
+        }
+
+        static string PmnPlayMake()
+        {
+            string made = PmnMake("HH");
+            if (PmnGone(2) != null) return made;
+            PmnPause(1f);  // a horse the game moves away right after is seen here
+            string why = PmnMeet(PmnSim(0), PmnSim(1));
+            return "two horses " + (why ?? PmnFlat(PmnSim(0).Position, PmnSim(1).Position).ToString("0.0") + " m apart, room to play") + ", ready " + (why == null);
+        }
+
+        // One order to play. said: the asked horse gave an answer, yes or no. When the order ends without one (a storm, another Sim in the way) it is given again, three times at most.
+        // since: the start of "force". No order begins later than kPmnLastOrder game minutes after it: with the last one (90 at most) the answer comes before the harness stops asking (300 s, a game minute took 1.2 s).
+        const float kPmnLastOrder = 100f;
+
+        static string PmnRomp(Sim a, Sim b, float liking, DateAndTime since, out bool refused, out bool accepted, out bool ended)
+        {
+            string why = "";
+            refused = accepted = ended = false;
+            sPmnSawPlay = false;
+            int turn = 0;
+            while (turn < 3 && !refused && !accepted)
+            {
+                float gone = SimClock.ElapsedTime(TimeUnit.Minutes, since);
+                if (gone > kPmnLastOrder)
+                {
+                    why += ", no new order after " + gone.ToString("0") + " game minutes";
+                    break;
+                }
+                turn++;
+                ended = false;
+                string apart = PmnMeet(a, b);
+                if (apart != null) return apart + why;
+                Relationship.Get(a, b, true).LTR.SetLiking(liking);
+                b.InteractionQueue.CancelAllInteractions();
+                a.InteractionQueue.CancelAllInteractions();
+                PmnPause(1f);
+                a.BuffManager.RemoveElement(BuffNames.AmusedWithTimeout);
+                b.BuffManager.RemoveElement(BuffNames.AmusedWithTimeout);
+                SocialInteraction order = (SocialInteraction)Sim.Horseplay.Singleton.CreateInstance(b, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (!a.InteractionQueue.AddNext(order)) return "order refused by its test" + why;
+                DateAndTime t = SimClock.CurrentTime();
+                for (int i = 0; i < 100000 && SimClock.ElapsedTime(TimeUnit.Minutes, t) < 90f; i++)
+                {
+                    InteractionInstance half = b.CurrentInteraction;
+                    if (half != null && half.GetType() == sPmnPlayB && half.mCurrentStateMachine != null) sPmnSawPlay = true;
+                    if (order.IsRejected) refused = true;
+                    else if (!refused && order.mCurrentStateMachine != null) accepted = true;
+                    if (!a.InteractionQueue.HasInteraction(order) && (half == null || half.GetType() != sPmnPlayB)) { ended = true; break; }
+                    Simulator.Sleep(0u);
+                }
+                if (!refused && !accepted) why = ", no answer: " + sPmnCode.GetValue(order) + ", horses " + PmnFlat(a.Position, b.Position).ToString("0.0") + " m apart";
+            }
+            return "refused " + refused + ", the asked horse plays " + sPmnSawPlay + ", amused " + b.BuffManager.HasElement(BuffNames.AmusedWithTimeout) + ", ended " + ended + ", orders " + turn + (refused || accepted ? "" : why);
         }
 
         static string PmnPlayForce()
@@ -359,20 +458,23 @@ namespace Ts3Fixes
             string miss = PmnGone(2);
             if (miss != null) return miss;
             Sim a = PmnSim(0), b = PmnSim(1);
-            bool no, no2, end, end2;
-            string bad = PmnRomp(a, b, -10f, out no, out end);
+            bool no, yes, end, no2, yes2, end2;
+            DateAndTime since = SimClock.CurrentTime();
+            string bad = PmnRomp(a, b, -10f, since, out no, out yes, out end);
+            if (!no || !end) return "liking -10: " + bad + "; verdict: SETUP";  // the second half could not change that
             bool played = sPmnSawPlay, amused = b.BuffManager.HasElement(BuffNames.AmusedWithTimeout);
-            string good = PmnRomp(a, b, 30f, out no2, out end2);
-            bool control = end2 && !no2 && sPmnSawPlay && b.BuffManager.HasElement(BuffNames.AmusedWithTimeout);
-            string line = "liking -10: " + bad + ", ended " + end + "; liking 30: " + good + ", ended " + end2;
-            if (!no || !end || !control) return line + "; verdict: SETUP";
+            string good = PmnRomp(a, b, 30f, since, out no2, out yes2, out end2);
+            bool romp = sPmnSawPlay && b.BuffManager.HasElement(BuffNames.AmusedWithTimeout);
+            string line = "liking -10: " + bad + "; liking 30: " + good;
+            if (!yes2 || !end2) return line + "; verdict: SETUP";
             bool on = ShortcutOn("horseplayno");
+            if (!romp) return line + "; verdict: " + (on ? "WRONG" : "SETUP");  // accepted, but the asked horse did not play
             return line + "; verdict: " + (!played && !amused ? on ? "FIXED" : "NOBUG" : on ? "WRONG" : "BROKEN");
         }
 
         public static object PetStormCheck(string what) { return PmnCheck("petstorm", what, kPmnStorm, delegate { return PmnMake("CLDW"); }, PmnStormForce); }
         public static object MountSpotCheck(string what) { return PmnCheck("mountspot", what, kPmnSpot, delegate { return PmnMake("HW"); }, PmnSpotForce); }
         public static object FollowAnswerCheck(string what) { return PmnCheck("followanswer", what, kPmnAnswer, delegate { return PmnMake("DW"); }, PmnAnswerForce); }
-        public static object HorseplayNoCheck(string what) { return PmnCheck("horseplayno", what, kPmnPlay, delegate { return PmnMake("HH"); }, PmnPlayForce); }
+        public static object HorseplayNoCheck(string what) { return PmnCheck("horseplayno", what, kPmnPlay, PmnPlayMake, PmnPlayForce); }
     }
 }

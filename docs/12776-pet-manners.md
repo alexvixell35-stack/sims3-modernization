@@ -1,6 +1,6 @@
 # 12776. Thunder, mounting, a late answer and a refused romp (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PetManners.cs` and `PetMannersChecks.cs`. No tuning file changes, nothing new in a save.
+Status: `petstorm`, `mountspot` and `followanswer` proven in game on 2 January 2027 (run multi-28b, Sunset Valley). `horseplayno`: built from code, NOT PROVEN; its test gave no result in that run and was changed since. Sources `mods/ts3fixes/src/PetManners.cs` and `PetMannersChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game with animals. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -29,3 +29,16 @@ Not covered: a horse that is shut in on all sides still cannot be mounted. Wheth
 ## Test
 
 `petstorm-force`, `mountspot-force`, `followanswer-force` and `horseplayno-force`, all in Sunset Valley with a played family that has a home with a yard. The test animals and the woman belong to the played family for the time of the test and are taken away. `petstorm-force` starts the startle order itself, with the home lot and then with a person as the cause. `mountspot-force` lays the mount place where the horse cannot walk to and makes the game's own two calls for the ways. Dismounting, saddling and the choice between street, own yard and stranger's yard have no test of their own.
+
+Run of 2 January 2027 (multi-28b, Sunset Valley), each test with the switch off and then on:
+
+| Switch | Off | On |
+|---|---|---|
+| `petstorm` | the cat's walk failed, the small dog turned to the middle of the lot, the dog ran from 19.9 to 9.7 m from the middle | no failed walk, no turn, the dog ran from 19.9 to 23.9 m from the middle |
+| `mountspot` | the place the horse cannot walk to was kept, nobody could mount | a place 2.0 m from the horse that both can walk to; the good first place was left alone |
+| `followanswer` | both requests were answered | only the one of the dog that still followed |
+| `horseplayno` | no result: the order to play ended without an answer, at both likings | not reached |
+
+Why `horseplayno-force` gave no result: when the order began, one horse stood at the front door, one floor up, and the other 20 m away in the yard. The game plans a walk to the other horse first when it is more than 5 m away or on another floor. That walk was refused, so the order ended before the rule was looked up. Both horses had been placed in the yard. Why one stood at the door again is not known. Age, family and liking were not the cause: the game's rule for this order looks only at the liking (below 0 refuses, from 0 on accepts) and the order is open to adult horses from -20 on.
+
+Now the two horses are put side by side, and the check looks a game minute later whether they are still there, on one floor, outdoors, with room for the play place and a way to it for both. If not, it tries other places in the yard, then streets, fields and community lots up to 110 m away, 12 at most. It looks again before every order. An order that ends without an answer is given again, three times at most and not later than 100 game minutes after the start, so that the answer comes before the harness stops asking. The answer names the game's reason. Without a refusal at liking -10 the check stops there with SETUP. If the asked horse accepts but does not play with the switch on, the verdict is WRONG. This has not run yet.
