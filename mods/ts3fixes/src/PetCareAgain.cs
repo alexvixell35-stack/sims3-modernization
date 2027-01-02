@@ -18,6 +18,7 @@ namespace Ts3Fixes
         const float kLpaWaitMinutes = 30f, kLpaLateMinutes = 20f, kLpaEndedMinutes = 30f;
 
         static bool sLpaOld;  // check only: as it was before
+        static readonly List<Sim> sLpaQuiet = new List<Sim>();  // check only: whose free will is paused
 
         static float LpaWait() { return sLpaOld ? kLptWaitMinutes : kLpaWaitMinutes; }
 
@@ -49,34 +50,84 @@ namespace Ts3Fixes
             sLptOnly = new List<Sim>();
             sLptOnly.Add(LptSimAt(0));
             sLptOnly.Add(LptSimAt(2));
-            sLpaOld = what == "old";
-            try { return LpaScene(LptSimAt(0), LptSimAt(1), LptSimAt(2)); }
-            finally { sLpaOld = false; }
+            string place = LpaPlace(me), r;
+            CbDiag("petlonely " + what + ": " + place);
+            try { sLpaOld = what == "old"; LpaHush(me.LotHome); r = LpaScene(LptSimAt(0), LptSimAt(1), LptSimAt(2)); }
+            finally { sLpaOld = false; LpaUnhush(); }
+            if (r.EndsWith("BROKEN", StringComparison.Ordinal) || r.EndsWith("FIXED", StringComparison.Ordinal)) return r;
+            int v = r.LastIndexOf("; verdict: ", StringComparison.Ordinal);  // the reason first, then the place, the verdict at the end
+            return v < 0 ? r + "; " + place : r.Substring(0, v) + "; " + place + r.Substring(v);
         }
 
-        // SIMULATED: an endless wait of her own stands for the long thing she does, and the needs are held. The clock is the game's own.
-        static string LpaScene(Sim her, Sim other, Sim cat)
+        static string LpaPlace(Sim me)
         {
+            string r = "family " + me.Household.Name + ", " + me.Household.Sims.Count + " people and " + me.Household.Pets.Count + " animals, lot " + me.LotHome.Name + " / " + me.LotHome.Address + " 0x" + me.LotHome.LotId.ToString("X");
+            for (int i = 0; i < 3; i++) r += ", " + LptSimAt(i).FirstName + " at " + LptSimAt(i).Position + " room " + LptSimAt(i).RoomId;
+            return r;
+        }
+
+        // SIMULATED: everybody else on the lot has no free will while the scene runs. A talk somebody begins with her keeps her from being free, and takes the order out of her queue
+        // (SocialInteraction.CancelNonBSocialInteractionsFromQueue). In run multi-30a the lot was full of the played family; probably one of them or a guest talked to her, the answer did not name who. Also for who comes later.
+        static void LpaHush(Lot lot)
+        {
+            foreach (Sim s in lot.GetAllActors())
+            {
+                if (s == null || s.HasBeenDestroyed || s.Autonomy == null || s.SimDescription == null || sLptMade.Contains(s.SimDescription) || sLpaQuiet.Contains(s)) continue;
+                s.Autonomy.IncrementAutonomyDisabled();
+                sLpaQuiet.Add(s);
+            }
+        }
+
+        static void LpaUnhush()
+        {
+            foreach (Sim s in sLpaQuiet) if (!s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sLpaQuiet.Clear();
+        }
+
+        const string kLpaDisturbed = "she was disturbed";
+
+        // SIMULATED: an endless wait of her own stands for the long thing she does, and the needs are held. The clock is the game's own.
+        // Until the order has been out for 31 minutes, or for 61 when it is still held then.
+        static string LpaBusy(Sim her, Sim other, Sim cat, out LptTalk t, out int sent, out bool held)
+        {
+            t = null;
+            sent = 0;
+            held = false;
             string no = LpaFresh(her, cat);
             if (no != null) return no;
             InteractionInstance own = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(other, her, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             if (own == null || !her.InteractionQueue.Add(own) || LptPersonRank(her, cat) != 1) return "she is not busy with one thing of her own (" + LptDoing(her, cat) + "); verdict: SETUP";
-            LptTalk t = LpaSend(cat);
-            if (t == null) return "nobody was sent the first time (" + LptDoing(her, cat) + "); verdict: SETUP";
-            int sent = PatchCounters()[kLptLonely + 1];
-            no = LpaUntil(t.At, 31f, her, cat);
+            t = LpaSend(cat);
+            if (t == null) return "nobody was sent the first time (" + LptDoing(her, cat) + "; " + LptDoing(cat, cat) + "); verdict: SETUP";
+            sent = PatchCounters()[kLptLonely + 1];
+            no = LpaUntil(t.At, 31f, her, cat, own, t);
             if (no != null) return no;
+            if (!her.InteractionQueue.HasInteraction(own)) return kLpaDisturbed + " at the first look (" + LptDoing(her, cat) + "); verdict: SETUP";
             LptLook();
-            bool held = object.ReferenceEquals(sLptTalk, t);
-            if (held && (no = LpaUntil(t.At, 61f, her, cat)) != null) return no;
-            if (!her.InteractionQueue.HasInteraction(own) || her.InteractionQueue.IsRunning(t.Order, true)) return "her own thing ended too early (" + LptDoing(her, cat) + "); verdict: SETUP";
+            held = object.ReferenceEquals(sLptTalk, t);
+            if (held && (no = LpaUntil(t.At, 61f, her, cat, own, t)) != null) return no;
+            return her.InteractionQueue.HasInteraction(own) ? null : kLpaDisturbed + " after an hour (" + LptDoing(her, cat) + "); verdict: SETUP";
+        }
+
+        static string LpaScene(Sim her, Sim other, Sim cat)
+        {
+            LptTalk t;
+            int sent;
+            bool held;
+            string no = LpaBusy(her, other, cat, out t, out sent, out held);
+            for (int i = 0; i < 2 && no != null && no.StartsWith(kLpaDisturbed, StringComparison.Ordinal); i++)  // the same situation once more from the start: says nothing about the rules
+            {
+                CbDiag("petlonely: once more, " + no);
+                no = LpaBusy(her, other, cat, out t, out sent, out held);
+            }
+            if (no != null) return no;
             LptLook();
             if (object.ReferenceEquals(sLptTalk, t)) return "the order was held after an hour too; verdict: WRONG";
             bool catFree = !LptResting(sLptPetUntil, cat);
             long gaveUp = LptNow();
             DiagLine("petlonely: given up " + (int)LptMinutes(t.At) + " minutes after the order, her rest " + LptN(LpaRest(her)) + " minutes, the cat free " + catFree);
             LpaLet(her);
-            no = LpaUntil(gaveUp, 21f, her, cat);
+            no = LpaUntil(gaveUp, 21f, her, cat, null, null);
             if (no != null) return no;
             if (PatchCounters()[kLptLonely + 1] == sent)  // else the game's own look of every 10 minutes has sent her
             {
@@ -113,6 +164,8 @@ namespace Ts3Fixes
             cat.Motives.SetValue(CommodityKind.Social, 50f);
             if (her.InteractionQueue.Count > 0) LpaLet(her);
             string still = LptStill("before a part");
+            Simulator.Sleep(60u);  // the talk before winds down
+            still += LptStill("; after a pause");
             her.Motives.MaxEverything();
             LptForget();
             return LptPersonRank(her, cat) == 0 && LptPetFree(cat, null) ? null : "she or the cat is not free (" + LptDoing(her, cat) + "; " + LptDoing(cat, cat) + "); " + still + "; verdict: SETUP";
@@ -128,13 +181,18 @@ namespace Ts3Fixes
         }
 
         // Until so many minutes of the game have passed. The needs are held: the cat lonely but above the urgent -75, the woman content.
-        static string LpaUntil(long from, float minutes, Sim her, Sim cat)
+        // own, t: her own thing must go on and the order stay in her queue behind it, until the time at which the rules of this arm may give it up.
+        static string LpaUntil(long from, float minutes, Sim her, Sim cat, InteractionInstance own, LptTalk t)
         {
             int start = System.Environment.TickCount;
             while (LptMinutes(from) < minutes)
             {
                 if (System.Environment.TickCount - start > 200000) return "the clock of the game went on only " + (int)LptMinutes(from) + " of " + (int)minutes + " minutes; verdict: SETUP";
                 if (her.HasBeenDestroyed || cat.HasBeenDestroyed) return "a test Sim is gone; verdict: SETUP";
+                if (own != null && (!her.InteractionQueue.HasInteraction(own) || her.InteractionQueue.IsRunning(t.Order, true) || LptMinutes(t.At) < LpaWait() - 1f && !her.InteractionQueue.HasInteraction(t.Order)))
+                    return kLpaDisturbed + " " + (int)LptMinutes(t.At) + " minutes after the order: her own thing in the queue " + her.InteractionQueue.HasInteraction(own) + ", the order " + her.InteractionQueue.HasInteraction(t.Order)
+                        + " (" + LptDoing(her, cat) + "); verdict: SETUP";
+                LpaHush(her.LotHome);
                 her.Motives.MaxEverything();
                 cat.Motives.MaxEverything();
                 cat.Motives.SetValue(CommodityKind.Social, -65f);

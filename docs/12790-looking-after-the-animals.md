@@ -63,7 +63,7 @@ Sunset Valley, in one game together with other pull requests. Verdicts off BROKE
 | `petlonely` | Nobody comes to a lonely cat or horse, and a request that failed three times is lost | A free woman talks to each of them and their Social rises. Somebody asleep, busy with your order or in need is left alone |
 | `petbowlneeded` | Filling the bowl counts the same for a full and a hungry dog | Three times as much with a hungry dog and an empty bowl, the same for hay |
 
-## Somebody who never got to the pet (2027-01-02, built, not yet run in game)
+## Somebody who never got to the pet (2027-01-02, run once in game, check repaired, not yet run again)
 
 A fault of this fix, not of the game. Source `PetCareAgain.cs`, no new switch. Mutation run: skipped.
 
@@ -81,3 +81,16 @@ Check `petlonelyagain-force`, any world with Pets. The switch is on in both arms
 | now | given up after 31 minutes, and 21 minutes later she is sent again: FIXED |
 
 The check has one cat, so it does not show a second pet getting its turn. In both arms: a talk taken away by the player and a talk that helped leave the long rest, and a talk that runs is kept although the order is 40 minutes old (simulated by setting back its time).
+
+### First game run, 2 January 2027 (multi-30a)
+
+| Arm | Result |
+|---|---|
+| old | BROKEN as expected: held after 31 minutes, given up after 61, nobody sent 21 minutes later, 120 minutes of rest after a talk that ended early |
+| now | stopped before the scene: "she or the cat is not free". Says nothing about the fix. |
+
+- **Known from the answer and the code.** Before each part the check waited until both women and the animals were free. The second woman takes no part here, so the fix's own rule answers "not free" for her even with an empty queue. The wait could never succeed and always ran its full 900 rounds (about 30 seconds). The first woman was free at the last look of that wait (round 770). Then somebody began an ordinary talk with her, and it was still running at round 900. The idle animations in the answer are the game's own and end by themselves.
+- **Not known.** Who talked to her. The test people lived with the played family of the town on its full lot, not with the new family of the test, and that family had its free will.
+- **Repaired in the check.** It waits only for those who take part. Everybody else on the lot has no free will while the scene runs (simulated, given back afterwards). When she is disturbed during her long wait, the scene starts again, twice at most. An answer without a verdict names the family, the lot, the places, and who began a talk.
+
+The rules of the fix and the conditions for BROKEN and FIXED were not changed.

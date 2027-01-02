@@ -79,7 +79,7 @@ namespace Ts3Fixes
             finally { sLptRaw = false; sLptOnly = null; }
             sLptSaid = sLptText;
             sLptSaidTo = key;
-            DiagLine(head + sLptText);
+            CbDiag(head + sLptText);  // whole, in pieces: a log line holds 470 characters
         }
 
         static void LptLetGo()
@@ -163,7 +163,7 @@ namespace Ts3Fixes
             for (int i = 0; i < n; i++)
             {
                 Sim s = LptSimAt(i);
-                if (s == null || s.LotCurrent != me.LotHome) return "test Sim " + i + " is not on the home lot; verdict: SETUP";
+                if (s == null || s.LotCurrent != me.LotHome) return "test Sim " + i + (s == null ? " is gone" : " is not on the home lot " + me.LotHome.Name + " but at " + s.Position) + "; verdict: SETUP";
                 s.Motives.MaxEverything();
             }
             return null;
@@ -198,7 +198,7 @@ namespace Ts3Fixes
             LptForget();
             string found = LptStill("before the start");
             string guards = LptGuards();
-            if (found.Length > 0) DiagLine("petlonely: " + found);
+            if (found.Length > 0) CbDiag("petlonely: " + found);
             if (guards.IndexOf("SETUP", StringComparison.Ordinal) >= 0) return guards;
             bool cat = LptLonelyOne(2), again = LptSecondTime(2);
             LptForget();
@@ -225,7 +225,7 @@ namespace Ts3Fixes
             finally { sLptSleeping.SetValue(a, false); b.InteractionQueue.CancelAllInteractions(); b.AddExitReason(ExitReason.CanceledByScript); b.SetObjectToReset(); }
             if (!took) return "the busy woman did not take her order; verdict: SETUP";
             string between = LptStill("after the order");  // else a woman is refused as busy, not for her need
-            if (between.Length > 0) DiagLine("petlonely: " + between);
+            if (between.Length > 0) CbDiag("petlonely: " + between);
             if (LptPersonRank(a, cat) != 0 || LptPersonRank(b, cat) != 0) return "a woman is not free again (" + LptDoing(a, cat) + "; " + LptDoing(b, cat) + "); " + between + "; verdict: SETUP";
             b.Motives.SetValue(CommodityKind.Hunger, -70f);
             a.Motives.SetValue(CommodityKind.Energy, -70f);
@@ -241,7 +241,7 @@ namespace Ts3Fixes
             return "one woman asleep, one on an order of the player: somebody found " + found + "; a need at -70 " + needy + "; a cat at -50 looked at " + early + next;
         }
 
-        // Until both women, the cat and the horse have nothing to do. The game gives even a Sim without free will things of her own to do (run multi-29d: one thing in the queue of the
+        // Until all who take part (sLptOnly) have nothing to do. The game gives even a Sim without free will things of her own to do (run multi-29d: one thing in the queue of the
         // woman who never had an order of ours). These are taken away, and named in the log (when it does not help, in the answer too), so that the next run says what they were.
         static string LptStill(string when)
         {
@@ -254,6 +254,7 @@ namespace Ts3Fixes
                 {
                     Sim s = LptSimAt(i);
                     if (s == null || cat == null) return r + " test Sim " + i + " or the cat is gone";
+                    if (sLptOnly != null && !sLptOnly.Contains(s)) continue;  // takes no part: LptPersonRank is -1 for her for ever (run multi-30a)
                     if (s.InteractionQueue.Count == 0 && (i > 1 || LptPersonRank(s, cat) == 0)) continue;
                     still = false;
                     if (n % 150 != 20) continue;  // what ends by itself may do so first
@@ -272,7 +273,7 @@ namespace Ts3Fixes
             string r = s.FirstName + " rank " + LptPersonRank(s, cat) + ", " + (s.Posture == null ? "no posture" : s.Posture.GetType().Name) + ", queue";
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
                 r += " [" + i.GetType().FullName.Replace("Sims3.Gameplay.", "") + (i.Autonomous ? " own" : " ordered") + " " + i.GetPriority().Level + (s.InteractionQueue.IsRunning(i, true) ? " running" : " waiting")
-                    + " at " + (i.Target == null ? "nothing" : i.Target.GetType().Name) + "]";
+                    + " at " + (i.Target == null ? "nothing" : i.Target is Sim ? ((Sim)i.Target).FullName : i.Target.GetType().Name) + "]";  // for a talk of somebody else: who began it
             return r + (s.InteractionQueue.Count == 0 ? " empty" : "");
         }
 
