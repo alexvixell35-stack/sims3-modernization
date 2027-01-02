@@ -8,8 +8,10 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Alchemy;
+using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -17,7 +19,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // docs/12795, three switches and two log lines. No tuning change, nothing new in a save. All of it runs on the fire's own call, which reaches everybody within 65 m
+    // docs/12795, three switches and the log lines. No tuning change, nothing new in a save. All of it runs on the fire's own call, which reaches everybody within 65 m
     // every 3 minutes (PafFireHook in PetsAndFire.cs); no timers.
     // firecoat, ON: whoever the fire holds outside in the cold puts on outerwear once, by the game's own order (Sim.ChangeIntoOuterwear). In outerwear the game stops the
     //   cold at -60; the social worker comes for a child at -90. Our firesafe leads children out and keeps them there, so this is needed.
@@ -35,6 +37,7 @@ namespace Ts3Fixes
         const int kFpTries = 10;  // orders to put out for one Sim and fire
         const int kFpHome = 3;  // orders to go home for one visitor and fire
         const int kFpPlans = 30;  // planned ways to a flame for one fire, 3 in one call
+        const float kFpeTurnMin = 10f;  // an order to put out that waits longer than this behind something else keeps nobody from going
 
         class FpMan
         {
@@ -54,10 +57,12 @@ namespace Ts3Fixes
             public int Plans;  // ways to a flame planned for firefamilyfight
             public bool WouldFight;
             public readonly Dictionary<ulong, FpMan> People = new Dictionary<ulong, FpMan>();
+            public readonly Dictionary<ulong, DateAndTime> Turns = new Dictionary<ulong, DateAndTime>();  // waiting orders to put out (Id) -> first seen
         }
 
         static readonly Dictionary<ulong, FpBlaze> sFpBlazes = new Dictionary<ulong, FpBlaze>();  // lot -> its fire; taken out when the fire ends
-        static Lot sFpTestHome;  // set by firefamilyfight-force only: the home of its test Sim
+        static Lot sFpTestHome;  // set by the checks of firefamilyfight only: the home of their test Sims
+        static bool sFpeOldTurn;  // set by firefamilyfightturn-force only: every waiting order counts, as in the first build
         static InteractionDefinition sFpCoatOrder;
 
         static void ApplyFirePeople()
@@ -72,7 +77,7 @@ namespace Ts3Fixes
             Patch(typeof(FireManager), "RemoveAllRoofSmokeVfx", Type.EmptyTypes, typeof(FpOutHook), "OutHook", "OutOrig");
         }
 
-        static void FpLoaded(object sender, EventArgs e) { sFpBlazes.Clear(); sFpTestHome = null; }
+        static void FpLoaded(object sender, EventArgs e) { sFpBlazes.Clear(); sFpTestHome = null; sFpeOldTurn = false; }
 
         static float FpMinutes(DateAndTime since) { return SimClock.ElapsedTime(TimeUnit.Minutes, since); }
 
@@ -88,11 +93,34 @@ namespace Ts3Fixes
 
         static bool FpHeld(Sim s) { return s.InteractionQueue.HasInteractionOfType(FireSource.ReactToFire.Singleton); }
 
+        static bool FpePutOut(InteractionInstance i)
+        {
+            Type t = i.InteractionDefinition.GetType();
+            return t == Fire.Extinguish.Singleton.GetType() || t == Sim.ExtinguishSim.Singleton.GetType() || t == Windows.ExtinguishWindow.Singleton.GetType() || t == MagicWand.CastIceBlastTerrain.Singleton.GetType();
+        }
+
         static bool FpPutsOut(Sim s)
         {
-            InteractionQueue q = s.InteractionQueue;
-            return q != null && (q.HasInteractionOfType(Fire.Extinguish.Singleton) || q.HasInteractionOfType(Sim.ExtinguishSim.Singleton) || q.HasInteractionOfType(Windows.ExtinguishWindow.Singleton)
-                || q.HasInteractionOfType(MagicWand.CastIceBlastTerrain.Singleton));
+            if (s.InteractionQueue == null) return false;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (FpePutOut(i)) return true;
+            return false;
+        }
+
+        // Is this Sim at it, or about to be? An order that has waited longer than kFpeTurnMin behind something else does not count, so that it cannot keep everybody from going.
+        // The time counts from the first call that saw the order.
+        static bool FpeAtWork(FpBlaze b, Sim s)
+        {
+            if (s.InteractionQueue == null) return false;
+            InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
+            bool busy = false;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                if (!FpePutOut(i)) continue;
+                DateAndTime since;
+                if (!b.Turns.TryGetValue(i.Id, out since)) b.Turns[i.Id] = since = SimClock.CurrentTime();
+                if (i == now || sFpeOldTurn || FpMinutes(since) < kFpeTurnMin) busy = true;
+            }
+            return busy;
         }
 
         // Those the game itself sends to the flames (ReactToFire.TryToExtinguishFire).
@@ -125,7 +153,7 @@ namespace Ts3Fixes
                 FpMan m;
                 if (!b.People.TryGetValue(id, out m)) b.People[id] = m = new FpMan();
                 if (m.Order != null && m.Order.Cancelled && m.Order.CancelledReason == ExitReason.UserCanceled) m.Refused = true;
-                if (FpPutsOut(s)) { m.Safe = m.Free = false; return m.Tries > 0; }  // the one we sent is not called back
+                if (FpPutsOut(s)) { FpeAtWork(b, s); m.Safe = m.Free = false; return m.Tries > 0; }  // the one we sent is not called back; FpeAtWork notes the time of a waiting order
 
                 bool calm = FpCalm(lot, fire, s, m);
                 if (calm) { slot = kFpCoat; FpCoat(s, m); return true; }
@@ -216,7 +244,7 @@ namespace Ts3Fixes
             InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
             if (now == null || now.InteractionDefinition != FireSource.ReactToFire.Singleton || FpOrdered(s)) return false;
             if (s.HasTrait(TraitNames.Coward) || s.SimDescription.IsMummy || s.SimDescription.IsPregnant || s.BuffManager.HasElement(BuffNames.BabyIsComing)) return false;
-            foreach (Sim o in lot.GetAllActors()) if (o != null && FpPutsOut(o)) return false;
+            foreach (Sim o in lot.GetAllActors()) if (o != null && FpeAtWork(b, o)) return false;
             bool on = ShortcutOn("firefamilyfight");
             if (!on && b.WouldFight) return false;
             Fire near = FpReach(lot, b, s);
@@ -276,28 +304,76 @@ namespace Ts3Fixes
 
         static string FpAt(Vector3 p) { return p.x.ToString("0.0") + "/" + p.z.ToString("0.0"); }
 
-        // Who and what is beside this place, looked up in the moment the flame is made, before anybody runs.
-        static string FpBeside(Lot lot, Fire flame)
+        static string FpeFar(string name, float d) { return name + " " + d.ToString("0.0") + " m"; }
+
+        // Things the game can make a flame at without a Sim of a certain kind: cooking, fireplace and fire pit, bonfire, cake with candles, fireworks, leaf pile.
+        // A microwave, a toy oven, a food synthesizer and a fireproof stove never burn (CanCatchFire, which both food fires of the game ask for).
+        static bool FpeCanLight(GameObject o)
+        {
+            ICookingAppliance cooker = o as ICookingAppliance;
+            if (cooker != null) return cooker.CanCatchFire;
+            return o is Sims3.Gameplay.Objects.Fireplaces.Fireplace || o is IBonfire || o is ICake || o is IFireWorksBase || o is LeafPile;
+        }
+
+        // What stands on a cooking appliance; the flame is made before the cooking stops, so the food is still there.
+        static string FpeFood(GameObject appliance)
+        {
+            string said = "";
+            foreach (Slot slot in appliance.GetContainmentSlots())
+            {
+                IPartOfCookingProcess food = appliance.GetContainedObject(slot) as IPartOfCookingProcess;
+                if (food == null) continue;
+                Sims3.Gameplay.Objects.CookingObjects.CookingProcess p = food.CookingProcess;
+                said += ", " + food.GetType().Name + (p == null ? " empty" : " " + p.FoodState + ", overcooked " + p.OvercookMinutes.ToString("0") + " min");
+            }
+            return " (used by " + appliance.UseCount + (said.Length == 0 ? ", no food" : said) + ")";
+        }
+
+        // Everything within 1.5 m of the flame on its level, nearest first, at most 8 names; before them the nearest thing within 3 m that can start a fire.
+        static List<string> FpeThings(Lot lot, Fire flame)
         {
             Vector3 at = flame.Position;
-            GameObject thing = null;
-            float d = 3f;
+            GameObject first = null;
+            float best = 3f;
+            List<KeyValuePair<float, GameObject>> near = new List<KeyValuePair<float, GameObject>>();
             foreach (GameObject o in lot.GetObjects<GameObject>())
             {
-                if (o == null || o is Sim || o is Fire || !(o is Sims3.Gameplay.Interfaces.IStove || o is Sims3.Gameplay.Objects.Fireplaces.Fireplace || o.Repairable != null) || o.Level != flame.Level) continue;
-                float x = (o.Position - at).Length();
-                if (x < d) { d = x; thing = o; }
+                if (o == null || o is Sim || o is Fire || o is FireSource || o.Level != flame.Level) continue;
+                float d = (o.Position - at).Length();
+                if (d < best && FpeCanLight(o)) { best = d; first = o; }
+                if (d < 1.5f) near.Add(new KeyValuePair<float, GameObject>(d, o));
             }
-            Sim who = null;
-            float near = float.MaxValue;
+            near.Sort(delegate(KeyValuePair<float, GameObject> x, KeyValuePair<float, GameObject> y) { return x.Key.CompareTo(y.Key); });
+            List<string> said = new List<string>();
+            said.Add(first == null ? "nothing within 3 m that can start a fire" : "can start a fire: " + FpeFar(first.GetType().Name, best) + (first is ICookingAppliance ? FpeFood(first) : ""));
+            if (first != null) near.RemoveAll(delegate(KeyValuePair<float, GameObject> x) { return x.Value == first; });
+            for (int i = 0; i < near.Count && i < 8; i++) said.Add(FpeFar(near[i].Value.GetType().Name, near[i].Key));
+            if (near.Count > 8) said.Add(near.Count - 8 + " more");
+            return said;
+        }
+
+        static List<string> FpePeople(Lot lot, Fire flame)
+        {
+            List<string> said = new List<string>();
             foreach (Sim s in lot.GetAllActors())
             {
-                float x = s == null || !s.IsHuman ? float.MaxValue : (s.Position - at).Length();
-                if (x < near) { near = x; who = s; }
+                float d = s == null ? 12f : (s.Position - flame.Position).Length();
+                if (d >= 12f) continue;
+                InteractionInstance i = s.InteractionQueue == null ? null : s.InteractionQueue.GetCurrentInteraction();
+                string order = i == null ? "no order" : i.GetType().FullName;
+                said.Add(FpeFar(s.FullName, d) + " " + order.Substring(order.LastIndexOf('.') + 1));
             }
-            InteractionInstance i = who == null || who.InteractionQueue == null ? null : who.InteractionQueue.GetCurrentInteraction();
-            return FpAt(at) + " level " + flame.Level + ", nearest machine " + (thing == null ? "none within 3 m" : thing.GetType().Name + " " + d.ToString("0.0") + " m")
-                + ", nearest person " + (who == null ? "none" : who.FullName + " " + near.ToString("0.0") + " m, " + (i == null ? "no order" : i.GetType().FullName));
+            if (said.Count == 0) said.Add("nobody within 12 m");
+            return said;
+        }
+
+        // Looked up in the moment the flame is made, before anybody runs. It names what is there, not what lit the flame.
+        static void FpeStartLines(Lot lot, Fire flame)
+        {
+            Vector3 at = flame.Position;
+            DiagLine("fire: starts on lot " + FpeLotText(lot) + " at " + FpAt(at) + " level " + flame.Level + ", " + (World.IsPositionOutside(at) ? "outside" : "room " + World.GetRoomId(at)) + ", " + SimClock.CurrentTime().ToString());
+            DiagList("fire: round it: ", FpeThings(lot, flame));
+            DiagList("fire: people near: ", FpePeople(lot, flame));
         }
 
         static string FpeLotText(Lot lot) { return "'" + lot.Name + "' " + lot.LotId.ToString("X"); }
@@ -321,7 +397,7 @@ namespace Ts3Fixes
                 {
                     sFpBlazes.Remove(lotId);
                     FpOf(lot).Most = 1;
-                    DiagLine("fire: starts on lot " + FpeLotText(lot) + " at " + FpBeside(lot, f));
+                    FpeStartLines(lot, f);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFpLog]++; }

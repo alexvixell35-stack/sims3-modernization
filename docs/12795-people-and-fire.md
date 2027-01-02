@@ -1,6 +1,6 @@
 # 12795: people and a fire at home
 
-Status: decompiled, built 2027-01-02. `firepanicend` and `firefamilyfight` **shown in game** on 2027-01-02 (forced, run multi-29i). `firecoat` failed in that run, was repaired and is **shown in game** in run multi-29m of the same day. Needs docs/12748 (`PafFireHook` in `PetsAndFire.cs`) first. Mutation run: skipped.
+Status: decompiled, built 2027-01-02. `firepanicend` and `firefamilyfight` **shown in game** on 2027-01-02 (forced, run multi-29i). `firecoat` failed in that run, was repaired and is **shown in game** in run multi-29m of the same day. Changed after those runs, **built, not yet run in game**: whose put-out order counts in `firefamilyfight`, and the log lines about a start (see "Update of 2 January 2027"). Needs docs/12748 (`PafFireHook` in `PetsAndFire.cs`) first. Mutation run: skipped.
 
 ## What was wrong
 
@@ -17,7 +17,7 @@ A fire calls everybody within 65 m every 3 minutes (`FireSource.FireReaction`). 
 |---|---|---|---|
 | `firecoat` | ON | a child or older person held by the fire (or let out by `firepanicend`), outside, without any order in the queue, for whom the game's test of `Sim.ChangeIntoOuterwear` says yes, gets that order once per fire | 126190-126192 |
 | `firepanicend` | ON | outside and at least 10 m from every flame for 15 sim-minutes without a break: let out, and not called again while that stays so. A visitor whom the fire has held at some time then gets `Sim.MakeSimGoHome`, asked at every call until he may go, at most 3 times per fire | 126193-126195 |
-| `firefamilyfight` | OFF | the fire is 30 sim-minutes old and nobody puts it out: one teen or older of the home whose current order is the panic gets `Fire.Extinguish` | 126196-126198 |
+| `firefamilyfight` | OFF | the fire is 30 sim-minutes old and nobody is at work on it (the put-out order is the current one, or has waited less than 10 sim-minutes): one teen or older of the home whose current order is the panic gets `Fire.Extinguish` | 126196-126198 |
 
 Counters are would / done / errors. 126199 counts log lines that could not be written.
 
@@ -37,7 +37,13 @@ A person who was let out and has left the burning lot counts as safe, also indoo
 
 All three switches run in `PafFireHook.FireHook` on the fire's own call; no new timer. The memory is one entry per burning lot (`sFpBlazes`), taken out when the last flame is gone. Nothing is saved, and the memory is cleared whenever a world is loaded; after a load in the middle of a fire the time counts from the first call. When a call is left out, a grown mermaid still gets Drying Up as in the game's own call.
 
-Two small hooks give the log lines: `Fire.CreateFire` (the first flame of a lot: place, level, nearest machine within 3 m, nearest person and the current order) and `FireManager.RemoveAllRoofSmokeVfx`, which the game calls only when the last flame is gone (length, most flames seen, people called). The nearest machine is a hint, not a proven cause, and the line does not say who or what lit the flame. The time in the end line counts from the start of our memory of the fire.
+Two small hooks give the log lines. `Fire.CreateFire`, for the first flame of a lot, writes three:
+
+- `fire: starts on lot ... at x/z level N, outside (or room N), day and time`
+- `fire: round it: ` the nearest thing within 3 m that can start a fire (cooking appliance that can burn, so no microwave, toy oven, food synthesizer or fireproof stove; fireplace or fire pit, bonfire, cake, fireworks, leaf pile), then everything within 1.5 m on that level, nearest first, at most 8 names. A cooking appliance also shows how many Sims use it and the food on it with its state and overcooked minutes
+- `fire: people near: ` everybody within 12 m with the current order
+
+`FireManager.RemoveAllRoofSmokeVfx`, which the game calls only when the last flame is gone, writes the end (length, most flames seen, people called). The lines name what was there, not what lit the flame. The time in the end line counts from the start of our memory of the fire.
 
 ## Not covered
 
@@ -45,7 +51,9 @@ Two small hooks give the log lines: `Fire.CreateFire` (the first flame of a lot:
 - The walk to the flames: the game sends everybody, also from outside, to 1.5-3 m from the nearest flame. Adults indoors are not led out. `fireclip` (docs/629, ON) already sends Sims who are not played and do not put the fire out to a place beyond the 65 m when there is one.
 - Brave, fireproof and specially buffed Sims and firefighters are not let out, because the game sends them to the flames.
 - A family member who was let out is not sent by `firefamilyfight`; only one who still panics is.
-- Nobody calls the fire brigade.
+- Nobody calls the fire brigade. In the game itself a smoke detector on the lot does (`SmokeDetector.cs`).
+- The Sim who is sent does not help somebody who burns on the way: `ExtinguishBase.CheckForBurningSims` asks for a brave Sim.
+- A put-out order that is the current one always counts, also when that Sim gets nowhere.
 
 ## Checks
 
@@ -57,6 +65,20 @@ Two small hooks give the log lines: `Fire.CreateFire` (the first flame of a lot:
 
 Simulated: the moments of the call and the time gone by; the move back to 16 m; in `firecoat-force` any weather counts as cold, and the waiting order is the game's Watch Fire with the player's priority; in `firefamilyfight-force` the lot counts as her home. Not shown by a check: a visitor's way home, a child, the clearing at a load, a second flame, a burning machine in the log line.
 
+## Update of 2 January 2027 (built, not yet run in game)
+
+**Who counts as being at it.** The first build sent nobody while anybody on the lot had a put-out order in the queue, also one behind something that does not end. Now another Sim counts only if that order is the current one or has waited less than 10 sim-minutes, from the first call that saw it (`FpeAtWork`). `firefamilyfight` is still OFF.
+
+**The lines about a start.** The old line gave "nearest machine" and took everything with a repairable part for one. It named a dining chair and could not name a barbecue grill, which is an `ICookingAppliance` without such a part. In run phase-20270102-1636 that read as if no stove or grill had been near. What lit that fire is not proven; food left on a grill is the best guess.
+
+| Check | What it does | Old or off | New or on |
+|---|---|---|---|
+| `firefamilyfightturn-force` | a second woman panics with a higher priority, the game's put-out order waits behind it; its age is set to 0, 5 and 11 minutes | the first woman is never sent | sent at 11 minutes only, and then counts as at work however long it takes |
+| `firefamilyfightmany-force` | an empty house, four quiet flames in the yard, a man in a room with every door locked, a woman outside. Both have a way before the doors are locked | nobody sent, four flames after 20 minutes | ways to the flames are planned for the man (counted) and refused, he stays inside and is not sent; the woman puts out all four. The minutes are measured, not promised |
+| `firestartlines-force` | a dining chair 0.5 m and a grill 1.2 m from a flame | no off arm, a log line has no switch | the grill comes first, the chair and the woman are named |
+
+Simulated in them: the priority that holds the second woman, all ages and times, the call every 3 minutes, the home; the man is frightened by a fifth flame in his own room, taken away before he is asked, because a panic whose walk fails ends at once. Not shown: food on the grill, flames that spread.
+
 ## Game run of 2027-01-02 (multi-29i, Sunset Valley)
 
 | Check | Off | On |
@@ -67,7 +89,7 @@ Simulated: the moments of the call and the time gone by; the move back to 16 m; 
 
 Why `firecoat-force` was WRONG: the game's test said no to our order (`DisallowUserDirected`, see above), so the fix would not have given a coat in either arm. The weather, Seasons and the check's own rule were not the cause; the verdict was right to refuse. The run did not print the test result by name; the cause follows from the code and the shipped tuning.
 
-Log lines: 7 fires, each with a start and an end line, place, lot and level right. All 7 were lit by checks (`petfirefree-force` 2, these three 5), so "nearest machine none within 3 m" is right. "nearest person none" was wrong by the letter for the fires of these three checks: the test woman had been made on that spot in the same moment, and the lot did not list her yet (likely, from the code). `FpMake` now waits a moment after making her, so the line should name her. In the end lines of `firefamilyfight-force` (39 and 43 sim-min) the time is not the real one, because the check sets the start of the fire back by 31 minutes; in the other two it counts from the first call of the force step, not from the flame.
+Log lines (the old form): 7 fires, each with a start and an end line, place, lot and level right. All 7 were lit by checks (`petfirefree-force` 2, these three 5), so "nearest machine none within 3 m" is right. "nearest person none" was wrong by the letter for the fires of these three checks: the test woman had been made on that spot in the same moment, and the lot did not list her yet (likely, from the code). `FpMake` now waits a moment after making her, so the line should name her. In the end lines of `firefamilyfight-force` (39 and 43 sim-min) the time is not the real one, because the check sets the start of the fire back by 31 minutes; in the other two it counts from the first call of the force step, not from the flame.
 
 ## Run of 2 January 2027, multi-29m
 

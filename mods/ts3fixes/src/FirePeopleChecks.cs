@@ -26,7 +26,7 @@ namespace Ts3Fixes
 
         static object FpCheck(string sw, string what, int slot, PafStep step)
         {
-            if (what == "clean" && !sPafBusy) { sFpTestHome = null; FpFiresOut(sPafLot); }
+            if (what == "clean" && !sPafBusy) { sFpTestHome = null; sFpeOldTurn = false; FpFiresOut(sPafLot); FpeUnlock(); }
             return PafCheck(sw, what, slot, step);
         }
 
@@ -221,6 +221,270 @@ namespace Ts3Fixes
             finally { sFpTestHome = null; s.InteractionQueue.CancelAllInteractions(); }
         }
 
+        // ---- firefamilyfight: an order of somebody else that waits for ever ----
+
+        static bool FpeIsNow(Sim s, InteractionInstance order) { return order != null && s.InteractionQueue.GetCurrentInteraction() == order; }
+
+        static string FpeTurnStep(string what)
+        {
+            if (what == "make")
+            {
+                string said = FpMake();
+                if (!said.EndsWith("ready True", StringComparison.Ordinal)) return said;
+                Sim second = PafBorn(CASAgeGenderFlags.Human, PafSim(0).Position);
+                if (second == null) return "no second test Sim, ready False";
+                second.TraitManager.RemoveAllElements();
+                return said;
+            }
+            Sim s = PafSim(0), busy = PafSim(1);
+            string no = FpReady(s);
+            if (no != null) return no;
+            busy.InteractionQueue.CancelAllInteractions();
+            if (!FpOver(busy, 120)) return "an earlier panic of the second Sim does not end; verdict: WRONG";
+            sFpTestHome = sPafLot;
+            sFpeOldTurn = what == "old";
+            try
+            {
+                // Her panic has a higher priority than the order behind it, so the order waits until the fire is out.
+                InteractionInstance hold = FireSource.ReactToFire.Singleton.CreateInstance(sPafLot.FireManager.FireSource, busy, new InteractionPriority(InteractionPriorityLevel.Fire, 9f), false, true);
+                InteractionInstance wait = Fire.Extinguish.Singleton.CreateInstance(sPafFlame, busy, new InteractionPriority(InteractionPriorityLevel.Fire, 5f), false, true);
+                bool stuck = busy.InteractionQueue.Add(hold) && FpPanics(busy) && busy.InteractionQueue.Add(wait);
+                bool held = FpCall(s) && FpPanics(s);
+                bool fresh = FpSentAt(s, kFpFightMin + 1f);
+                FpBlaze b = sFpBlazes[sPafLot.LotId];
+                b.Turns[wait.Id] = FpAgo(kFpeTurnMin - 5f);
+                bool mid = FpSentAt(s, kFpFightMin + 1f);
+                b.Turns[wait.Id] = FpAgo(kFpeTurnMin + 1f);
+                bool late = FpSentAt(s, kFpFightMin + 1f);
+                stuck = stuck && FpQueued(busy, wait) && !FpeIsNow(busy, wait);
+                InteractionInstance mine = b.People[s.SimDescription.SimDescriptionId].Order;
+                for (int k = 0; k < 120 && late && !sPafStop && !FpeIsNow(s, mine); k++) Simulator.Sleep(5);
+                bool counts = false;
+                if (FpeIsNow(s, mine)) { b.Turns[mine.Id] = FpAgo(kFpeTurnMin + 20f); counts = FpeAtWork(b, s); }  // who is at it counts, however long it takes
+                for (int k = 0; k < 600 && !sPafStop && !sPafFlame.HasBeenDestroyed && (late || k < 20); k++) Simulator.Sleep(10);
+                bool gone = sPafFlame.HasBeenDestroyed;
+                int[] c = PatchCounters();
+                bool all = ShortcutOn("firefamilyfight") && held && stuck && !fresh && !mid && c[kFpFight + 2] == 0;
+                return "held by the fire " + held + ", the other's order waits " + stuck + ", sent when it is new " + fresh + ", after 5 min " + mid + ", after 11 min " + late + ", at work counts " + counts + ", flame out " + gone
+                    + "; verdict: " + (all && sFpeOldTurn && !late && !gone ? "BROKEN" : all && !sFpeOldTurn && late && counts && gone ? "FIXED" : "WRONG");
+            }
+            finally { sFpTestHome = null; sFpeOldTurn = false; busy.InteractionQueue.CancelAllInteractions(); s.InteractionQueue.CancelAllInteractions(); }
+        }
+
+        // ---- firefamilyfight: four flames in a yard, one of two adults shut in ----
+
+        static readonly List<CommonDoor> sFpeDoors = new List<CommonDoor>();  // locked by the check
+        static Vector3 sFpeRoomSpot;  // a tile in his room where a flame could be lit
+
+        static void FpeUnlock()
+        {
+            foreach (CommonDoor d in sFpeDoors) if (d != null && !d.HasBeenDestroyed) d.SetLockType(CommonDoor.tLock.Anybody);
+            sFpeDoors.Clear();
+        }
+
+        // Four flames on open ground of the lot, 2 m apart; the first is sPafFlame.
+        static bool FpeFour(Lot l)
+        {
+            for (int n = 0; n < 24 && !sPafStop; n++)
+            {
+                Vector3 mid = PafAround(l.GetCenterPosition(), 8f + 4f * (n / 8), n);
+                List<Fire> lit = new List<Fire>();
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 p = mid + new Vector3(i % 2 * 2f, 0f, i / 2 * 2f);
+                    p.y = World.GetTerrainHeight(p.x, p.z);
+                    Fire f = World.IsPositionOutside(p) ? PafLight(l, p, 0) : null;
+                    if (f == null) break;
+                    lit.Add(f);
+                }
+                if (lit.Count == 4) { sPafFlame = lit[0]; sPafLot = l; return true; }
+                foreach (Fire f in lit) { f.ExtinguishFireNow(true); sPafThings.Remove(f); }
+                if (lit.Count > 0) Simulator.Sleep(5);
+            }
+            return false;
+        }
+
+        // Puts him into a room of the house behind one of its doors.
+        static bool FpeInside(Lot l, Sim him)
+        {
+            int n = 0;
+            foreach (Door door in l.GetObjects<Door>())
+                for (int side = -2; side <= 2; side += 4)
+                {
+                    if (sPafStop || ++n > 6) return false;
+                    Vector3 p = door.Position + door.ForwardVector * side;
+                    if (World.IsPositionOutside(p)) continue;
+                    Fire f = PafLight(l, p, -1);  // only to know the room
+                    if (f == null) continue;
+                    Simulator.Sleep(10);
+                    bool there = !f.HasBeenDestroyed && !f.IsOutside && PafEnter(him, f);
+                    f.ExtinguishFireNow(true);
+                    sPafThings.Remove(f);
+                    Simulator.Sleep(10);
+                    if (there) { sFpeRoomSpot = p; return true; }
+                }
+            return false;
+        }
+
+        static bool FpeWay(Sim s) { return FpReach(sPafLot, new FpBlaze(), s) != null; }
+
+        static string FpeManyMake()
+        {
+            sFpTestHome = null;
+            int houses = 0, room = 0, open = 0;
+            foreach (Lot l in PafLots(true))
+            {
+                if (sPafStop) return "stopped, ready False";
+                if (!PafEmpty(l) || l.GetObjects<Door>().Length == 0) continue;
+                while (PafSim(1) == null)
+                {
+                    Sim made = PafBorn(CASAgeGenderFlags.Human, l.GetCenterPosition());
+                    if (made == null) return "no test Sim, ready False";
+                    made.TraitManager.RemoveAllElements();
+                }
+                Sim her = PafSim(0), him = PafSim(1);
+                houses++;
+                FpFiresOut(l);
+                Simulator.Sleep(5);
+                if (FpeInside(l, him) && FpeFour(l) && PafMove(her, sPafFlame, 16f) != null)
+                {
+                    room++;
+                    if (FpeWay(him) && FpeWay(her))  // with the doors open both can come
+                    {
+                        open++;
+                        foreach (CommonDoor d in l.GetObjects<CommonDoor>()) if (d.LockType == CommonDoor.tLock.Anybody) { sFpeDoors.Add(d); d.SetLockType(CommonDoor.tLock.Nobody); }
+                        Simulator.Sleep(10);
+                        if (!FpeWay(him) && FpeWay(her)) return "four flames at '" + l.Name + "', " + sFpeDoors.Count + " doors locked, a way before for both, now only for her, ready True";
+                        FpeUnlock();
+                    }
+                }
+                FpFiresOut(l);
+                Simulator.Sleep(5);
+            }
+            return "no empty house fits: " + houses + " houses, " + room + " with room for all, " + open + " with a way for both, ready False";
+        }
+
+        static Fire FpeBurning()
+        {
+            foreach (Fire f in sPafLot.GetObjects<Fire>()) if (f != null && !f.HasBeenDestroyed) return f;
+            return null;
+        }
+
+        // His panic ends at once when his walk to a flame fails, and only who panics is asked for a way. So he panics at a flame in his own room,
+        // which is taken away before the question.
+        static bool FpeHoldHim(Sim him)
+        {
+            him.InteractionQueue.CancelAllInteractions();
+            if (!FpOver(him, 120)) return false;
+            Fire f = null;
+            for (int k = 0; k < 9 && f == null && !sPafStop; k++)  // the tile of the set-up, or one beside him when something stands there now
+            {
+                f = PafLight(sPafLot, k == 0 ? sFpeRoomSpot : PafAround(him.Position, 2f, k), -1);
+                if (f == null) continue;
+                Simulator.Sleep(10);
+                if (PafInRoom(him, f)) break;
+                f.ExtinguishFireNow(true);
+                sPafThings.Remove(f);
+                f = null;
+            }
+            if (f == null) return false;
+            bool held = FpCall(him) && FpPanics(him);
+            f.ExtinguishFireNow(true);
+            sPafThings.Remove(f);
+            Simulator.Sleep(10);
+            InteractionInstance now = him.InteractionQueue.GetCurrentInteraction();
+            return held && f.HasBeenDestroyed && now != null && now.InteractionDefinition == FireSource.ReactToFire.Singleton;
+        }
+
+        static string FpeManyStep(string what)
+        {
+            if (what == "make") return FpeManyMake();
+            Sim her = PafSim(0), him = PafSim(1);
+            string no = FpReady(her);
+            if (no != null) return no;
+            sFpTestHome = sPafLot;
+            try
+            {
+                bool held = FpCall(her) && FpPanics(her);
+                bool shut = !him.IsOutside && !FpeWay(him);
+                bool himHeld = FpeHoldHim(him);
+                int plans = sFpBlazes[sPafLot.LotId].Plans;
+                bool himSent = himHeld && FpSentAt(him, kFpFightMin + 1f);
+                bool asked = himHeld && sFpBlazes[sPafLot.LotId].Plans > plans;  // ways to the flames were planned for him, so a locked door and nothing else kept him
+                him.InteractionQueue.CancelAllInteractions();
+                bool sent = FpSentAt(her, kFpFightMin + 1f);
+                DateAndTime start = SimClock.CurrentTime(), called = start;
+                Fire left = FpeBurning();
+                while (left != null && !sPafStop && FpMinutes(start) < (sent ? 240f : 20f))
+                {
+                    Simulator.Sleep(10);
+                    left = FpeBurning();
+                    if (left == null || FpMinutes(called) < 3f) continue;
+                    called = SimClock.CurrentTime();
+                    sPafFlame = left;
+                    FpCall(her);  // as the fire does every 3 minutes
+                    FpCall(him);
+                    himSent |= FpPutsOut(him);
+                }
+                float took = FpMinutes(start);
+                shut = shut && !him.IsOutside;
+                int n = 0;
+                foreach (Fire f in sPafLot.GetObjects<Fire>()) if (f != null && !f.HasBeenDestroyed) n++;
+                return "held by the fire " + held + ", he is shut in " + shut + ", held too " + himHeld + ", his way was asked " + asked + ", he is sent " + himSent + ", she is sent " + sent + ", flames left " + n + " after " + took.ToString("0") + " min"
+                    + PafVerdict("firefamilyfight", kFpFight, held && shut && asked && !himSent && !sent && n == 4, held && shut && asked && !himSent && sent && n == 0);
+            }
+            finally { sFpTestHome = null; her.InteractionQueue.CancelAllInteractions(); him.InteractionQueue.CancelAllInteractions(); }
+        }
+
+        static string FpeManyRun(string what)
+        {
+            try { return FpeManyStep(what); }
+            finally { if (sPafStop) FpeUnlock(); }  // clean was asked in the middle
+        }
+
+        // ---- the lines about a start ----
+
+        static GameObject FpeCopy<T>(Vector3 at) where T : GameObject
+        {
+            foreach (Lot l in LotManager.AllLots)
+            {
+                T[] there = l.IsWorldLot ? null : l.GetObjects<T>();
+                if (there == null || there.Length == 0) continue;
+                GameObject o = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(there[0].GetResourceKey()) as T;
+                if (o == null) continue;
+                o.AddToWorld();
+                sPafThings.Add(o);
+                at.y = World.GetTerrainHeight(at.x, at.z);
+                o.SetPosition(at);
+                return o;
+            }
+            return null;
+        }
+
+        // The texts for a flame with a chair beside it and a grill behind the chair: the grill must come first.
+        static string FpeStartStep(string what)
+        {
+            if (what == "make")
+            {
+                string said = FpMake();
+                if (!said.EndsWith("ready True", StringComparison.Ordinal)) return said;
+                Vector3 at = sPafFlame.Position;
+                GameObject chair = FpeCopy<Sims3.Gameplay.Objects.Seating.ChairDining>(at + new Vector3(0.5f, 0f, 0f)), grill = FpeCopy<Sims3.Gameplay.Objects.Appliances.Grill>(at + new Vector3(1.2f, 0f, 0f));
+                Simulator.Sleep(5);
+                return chair == null || grill == null ? "no dining chair or no grill in town to copy, ready False" : said;
+            }
+            if (sPafFlame == null || PafMove(PafSim(0), sPafFlame, 5f) == null) return "no set-up, run make first; verdict: WRONG";
+            List<string> near = FpeThings(sPafLot, sPafFlame), people = FpePeople(sPafLot, sPafFlame);
+            FpeStartLines(sPafLot, sPafFlame);
+            string first = near[0], all = string.Join(", ", near.ToArray()), who = string.Join(", ", people.ToArray());
+            GameObject copied = sPafThings.Find(delegate(GameObject o) { return o is Sims3.Gameplay.Objects.Appliances.Grill; });  // most grills of the game are a Barbeque... class
+            bool grilled = copied != null && first.StartsWith("can start a fire: " + copied.GetType().Name + " ", StringComparison.Ordinal) && first.Contains("(used by 0, no food)"), chaired = all.Contains("Chair"), her = who.Contains(PafSim(0).FullName);
+            return "grill first " + grilled + ", chair named " + chaired + ", person named " + her + "; " + all + "; " + who + "; verdict: " + (grilled && chaired && her && PatchCounters()[kFpLog] == 0 ? "FIXED" : "WRONG");
+        }
+
+        public static object FireFamilyFightTurnCheck(string what) { return FpCheck("firefamilyfight", what, kFpFight, FpeTurnStep); }
+        public static object FireFamilyFightManyCheck(string what) { return FpCheck("firefamilyfight", what, kFpFight, FpeManyRun); }
+        public static object FireStartLinesCheck(string what) { return FpCheck("firefamilyfight", what, kFpFight, FpeStartStep); }
         public static object FireCoatCheck(string what) { return FpCheck("firecoat", what, kFpCoat, FpCoatStep); }
         public static object FirePanicEndCheck(string what) { return FpCheck("firepanicend", what, kFpEnd, FpEndStep); }
         public static object FireFamilyFightCheck(string what) { return FpCheck("firefamilyfight", what, kFpFight, FpFightStep); }

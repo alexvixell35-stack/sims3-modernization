@@ -318683,6 +318683,1130 @@
         ]
       }
     }
+  },  {
+    "id": "firefamilyfightturn-force",
+    "bug": "firefamilyfight sent nobody to the flames while anybody had a put-out order in the queue, also one that never got its turn (docs/12795)",
+    "fix": "ts3fixes FirePeople.cs: firefamilyfight (default off), docs/12795",
+    "save": "any world",
+    "note": "Same place and package (--on firefamilyfight) as firefamilyfight-force; the switch is on in both arms. Old arm = the rule of the first build, set by the check only (sFpeOldTurn). Two test women at one quiet flame: the second panics with a higher priority and has the game's put-out order waiting behind it. SIMULATED: that priority, the age of the waiting order, the age of the fire and the home. Expected counts: old 0/0/0, new 0/1/0. Built, not yet run in game.",
+    "expect": "old: the first woman is not sent, whether the waiting order is new, 5 or 11 minutes old; the flame stays, BROKEN. new: not sent when it is new or 5 minutes old, sent at 11 minutes, she counts as at work also after 30 minutes, the flame goes out, FIXED.",
+    "switches": [
+      "firefamilyfight"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firefamilyfight": true
+        },
+        "mustMatch": "\"firefamilyfight\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm old"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+            "args": [
+              "old"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"old\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "mustMatch": "old \\(switch on\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=0, done \\d+=0, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firefamilyfight": true
+        },
+        "mustMatch": "\"firefamilyfight\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm new"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+            "args": [
+              "new"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"new\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "new"
+          ]
+        },
+        "mustMatch": "new \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightTurnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firefamilyfight": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "old \\(switch on\\).*verdict: BROKEN": {
+        "match": [
+          "firefamilyfight old (switch on): held by the fire True, the other's order waits True, sent when it is new False, after 5 min False, after 11 min False, at work counts False, flame out False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firefamilyfight new (switch on): held by the fire True, the other's order waits True, sent when it is new False, after 5 min False, after 11 min True, at work counts True, flame out True; verdict: FIXED"
+        ]
+      },
+      "new \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "firefamilyfight new (switch on): held by the fire True, the other's order waits True, sent when it is new False, after 5 min False, after 11 min True, at work counts True, flame out True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firefamilyfight old (switch on): held by the fire True, the other's order waits True, sent when it is new False, after 5 min False, after 11 min False, at work counts False, flame out False; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): would \\d+=0, done \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "firefamilyfight result (switch on): would 126196=0, done 126197=0, errors 126198=0"
+        ],
+        "noMatch": [
+          "firefamilyfight result (switch on): would 126196=0, done 126197=1, errors 126198=0"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "firefamilyfight result (switch on): would 126196=0, done 126197=2, errors 126198=0"
+        ],
+        "noMatch": [
+          "firefamilyfight result (switch on): would 126196=0, done 126197=2, errors 126198=2",
+          "firefamilyfight result (switch on): would 126196=0, done 126197=0, errors 126198=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "firefamilyfight make (switch off): ready True"
+        ],
+        "noMatch": [
+          "firefamilyfight make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "firefamilyfight clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "firefamilyfight clean (switch off): not found"
+        ]
+      }
+    }
+  },  {
+    "id": "firefamilyfightmany-force",
+    "bug": "a family never puts its own fire out; four flames, and one of two adults behind locked doors (docs/12795)",
+    "fix": "ts3fixes FirePeople.cs: firefamilyfight (default off), docs/12795",
+    "save": "any world",
+    "note": "Package built --on firefamilyfight. A town with an empty house that has a room behind a door and a yard with room for four flames. make takes a house only when both adults have a way to a flame with the doors open and only the woman has one after every door of the house was locked; clean unlocks them. The flames are quiet (they do not spread and do not die by themselves). SIMULATED: the age of the fire, the call every 3 minutes, the home, and a fifth flame in the man's room that starts his panic and is taken away before he is asked: a panic whose walk fails ends at once, and only who panics is asked. The minutes in the answer are measured and are no part of the verdict. Limit 240 sim-minutes, one putting-out takes about 15 for one flame. Built, not yet run in game.",
+    "expect": "off: nobody is sent, four flames after 20 minutes, BROKEN. Both arms: ways to the flames are planned for the man (his way was asked True) and refused. on: the man behind the locked doors is not sent and stays inside, the woman is sent and puts out all four, FIXED.",
+    "switches": [
+      "firefamilyfight"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firefamilyfight": false
+        },
+        "mustMatch": "\"firefamilyfight\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firefamilyfight": true
+        },
+        "mustMatch": "\"firefamilyfight\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireFamilyFightManyCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firefamilyfight": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firefamilyfight force (switch off): held by the fire True, he is shut in True, held too True, his way was asked True, he is sent False, she is sent False, flames left 4 after 20 min; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firefamilyfight force (switch on): held by the fire True, he is shut in True, held too True, his way was asked True, he is sent False, she is sent True, flames left 0 after 74 min; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "firefamilyfight force (switch on): held by the fire True, he is shut in True, held too True, his way was asked True, he is sent False, she is sent True, flames left 0 after 74 min; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firefamilyfight force (switch off): held by the fire True, he is shut in True, held too True, his way was asked True, he is sent False, she is sent False, flames left 4 after 20 min; verdict: BROKEN"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firefamilyfight result (switch off): would 126196=1, done 126197=0, errors 126198=0"
+        ],
+        "noMatch": [
+          "firefamilyfight result (switch off): would 126196=0, done 126197=0, errors 126198=0"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "firefamilyfight result (switch on): would 126196=0, done 126197=2, errors 126198=0"
+        ],
+        "noMatch": [
+          "firefamilyfight result (switch on): would 126196=0, done 126197=2, errors 126198=2",
+          "firefamilyfight result (switch on): would 126196=0, done 126197=0, errors 126198=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "firefamilyfight make (switch off): ready True"
+        ],
+        "noMatch": [
+          "firefamilyfight make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "firefamilyfight clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "firefamilyfight clean (switch off): not found"
+        ]
+      }
+    }
+  },  {
+    "id": "firestartlines-force",
+    "bug": "the log line about the start of a fire named a chair as the nearest machine and could not name a grill (docs/12795)",
+    "fix": "ts3fixes FirePeople.cs: firefamilyfight (default off), docs/12795",
+    "save": "any world",
+    "note": "A log line only, no switch and so no off arm: the old line called things with a repairable part 'machine' and knew no grill. The check copies a grill and a dining chair of the town beside a quiet flame, the chair nearer. Not shown: food on the grill. SIMULATED: the lines are asked again after the flame is lit, because the things are put there later. Built, not yet run in game.",
+    "expect": "The grill at 1.2 m comes first as the thing that can start a fire, with 'used by' and 'no food'; the chair at 0.5 m and the test woman are named too, FIXED.",
+    "switches": [],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firefamilyfight": false
+        },
+        "mustMatch": "\"firefamilyfight\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm new"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireStartLinesCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireStartLinesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireStartLinesCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireStartLinesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "grill first True, chair named True, person named True.*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FireStartLinesCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 420,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireStartLinesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm set-up"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireStartLinesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firefamilyfight": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "grill first True, chair named True, person named True.*verdict: FIXED": {
+        "match": [
+          "firefamilyfight force (switch off): grill first True, chair named True, person named True; can start a fire: GrillValue 1.2 m (used by 0, no food), ChairDiningPatioPlastic 0.5 m; Ada Yardtest 5.0 m no order; verdict: FIXED",
+          "firefamilyfight force (switch off): grill first True, chair named True, person named True; can start a fire: BarbequeValue 1.2 m (used by 0, no food), ChairDiningPatioPlastic 0.5 m; Ada Yardtest 5.0 m no order; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firefamilyfight force (switch off): grill first False, chair named True, person named True; can start a fire: GrillValue 1.2 m (used by 0, no food), ChairDiningPatioPlastic 0.5 m; Ada Yardtest 5.0 m no order; verdict: WRONG"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "firefamilyfight make (switch off): ready True"
+        ],
+        "noMatch": [
+          "firefamilyfight make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "firefamilyfight clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "firefamilyfight clean (switch off): not found"
+        ]
+      }
+    }
   },
   {
     "id": "horsefireyard-force",
