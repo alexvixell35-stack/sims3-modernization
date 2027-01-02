@@ -1459,6 +1459,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
+        [Tunable] public static bool kModJobDemote = true;  // modjobdemote (ModJobs.cs, docs/2325: NRaas Careers: a demotion in a custom career lowers the level)
+        [Tunable] public static bool kModJobReward = true;  // modjobreward (ModJobs.cs, docs/2325: NRaas Careers: one promotion in a custom career gives the reward object once)
+        [Tunable] public static bool kModStipend = true;  // modstipend (ModJobs.cs, docs/2325: NRaas Careers: the stipend of a custom career ends with the job)
+        [Tunable] public static bool kModTrainPay = true;  // modtrainpay (ModJobs.cs, docs/2325: NRaas Careers: a self-employed martial artist is paid for training others)
+        [Tunable] public static bool kHomeworkHand = true;  // homeworkhand (ModJobs.cs, docs/2325: NRaas Careers: finished homework of a home-schooled pupil is handed in, not thrown away)
+        [Tunable] public static bool kDaycareClean = true;  // daycareclean (ModJobs.cs, docs/2325: the paid penalty class of a daycare also clears the count of missed children)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
         [Tunable] public static bool kHhCleanupDup = true;    // hhcleanupdup (docs/588 B10 §13): Household.Cleanup folds a duplicate household only into a valid one and re-homes its unshared members (household-visible: possibly)
         [Tunable] public static bool kVirtualHomeShare = true;    // virtualhomeshare (docs/588 B10 §14): service Sims' virtual homes come from the tuned cheapest share of shells

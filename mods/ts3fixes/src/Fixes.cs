@@ -322,6 +322,7 @@ namespace Ts3Fixes
             ApplySpOccultPick();   // docs/588 B10 §9
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
             ApplySpJobAtWork();   // docs/588 B10 §10
+            ApplyModJobs();   // docs/2325 (ModJobs.cs)
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
             ApplyHhCleanupDup();   // docs/588 B10 §13
@@ -3787,6 +3788,12 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "modjobdemote": return Instantiator.kModJobDemote;  // ModJobs.cs, docs/2325: NRaas Careers: a demotion in a custom career lowers the level
+                case "modjobreward": return Instantiator.kModJobReward;  // ModJobs.cs, docs/2325: NRaas Careers: one promotion in a custom career gives the reward object once
+                case "modstipend": return Instantiator.kModStipend;  // ModJobs.cs, docs/2325: NRaas Careers: the stipend of a custom career ends with the job
+                case "modtrainpay": return Instantiator.kModTrainPay;  // ModJobs.cs, docs/2325: NRaas Careers: a self-employed martial artist is paid for training others
+                case "homeworkhand": return Instantiator.kHomeworkHand;  // ModJobs.cs, docs/2325: NRaas Careers: finished homework of a home-schooled pupil is handed in, not thrown away
+                case "daycareclean": return Instantiator.kDaycareClean;  // ModJobs.cs, docs/2325: the paid penalty class of a daycare also clears the count of missed children
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

@@ -330011,6 +330011,309 @@
     "cleanup": []
   },
   {
+    "id": "modjobs-force",
+    "bug": "NRaas Careers: a demotion in a custom career keeps the level, a promotion gives the reward three times, the stipend goes on after the job, training is not paid, finished homework of a home-schooled child is thrown away. Daycare: one missed child after the penalty class suspends it again (docs/2325)",
+    "expect": "off: 'verdict: BROKEN' six times. on: 'verdict: FIXED' six times.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 1,
+          "exact": true
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "note": "the next day: the saves start on a Sunday"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10,
+          "exact": true
+        },
+        "waitS": 8,
+        "timeoutS": 120
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "all",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "two adults and a child join the household",
+        "until": {
+          "cmd": "modjobs_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "modjobdemote": false,
+          "modjobreward": false,
+          "modstipend": false,
+          "modtrainpay": false,
+          "homeworkhand": false,
+          "daycareclean": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "demote",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a demotion in a custom career",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "reward",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "one promotion, how many reward objects",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "stipend",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "the stipend after the job",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "train",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "pay for training a Sim of another household",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "home",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "finished homework in the morning",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "daycare",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a suspended daycare, the Sim takes the penalty class"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "modjobs_force",
+          "args": {
+            "case": "daycare",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "daycare",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the next missed child",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "modjobdemote": true,
+          "modjobreward": true,
+          "modstipend": true,
+          "modtrainpay": true,
+          "homeworkhand": true,
+          "daycareclean": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "demote",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a demotion in a custom career",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "reward",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "one promotion, how many reward objects",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "stipend",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "the stipend after the job",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "train",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "pay for training a Sim of another household",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "home",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "finished homework in the morning",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "daycare",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a suspended daycare, the Sim takes the penalty class"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "modjobs_force",
+          "args": {
+            "case": "daycare",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modjobs_force",
+        "args": {
+          "case": "daycare",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the next missed child",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
