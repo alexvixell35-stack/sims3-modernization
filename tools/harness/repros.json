@@ -330215,6 +330215,176 @@
     }
   },
   {
+    "id": "broadcastcatchup-held-force",
+    "bug": "lotpasslite (docs/2975) may hold the waking pass of a lot back and hand its time over on a later pass. broadcastcatchup then sees a short pass and cuts nothing, so every dirty plate searches for Sims once per missed minute again (docs/12194)",
+    "fix": "ts3fixes ComingHome.cs: broadcastcatchup, ChmWakeNow (default on, performance), docs/12194",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs a build that also holds LotIdlePass.cs (lotpasslite); without it the step answers 'verdict: NOTHERE' and the repro stops. Case trace: the step gives the home lot a pass record of its own with an odd pass number, so lotpasslite's rule holds the pass with 480 minutes back, and calls Lot.UpdateReactions through all hooks. Arm old takes broadcastcatchup's look at lotpasslite away for the length of the step. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "arm old: held 480, left over 300 min, 'verdict: BROKEN'. arm new: held 0, left under 60 min, fixed 113701 up, 'verdict: FIXED'. life +480 or more in both: no time is lost.",
+    "switches": [
+      "broadcastcatchup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broadcastcatchup": true
+        },
+        "mustMatch": "\"broadcastcatchup\":true",
+        "waitS": 1,
+        "note": "the fix is on in both arms"
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "old arm: ten dirty plates at home"
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "held",
+          "arm": "old"
+        },
+        "waitS": 1,
+        "note": "old arm: 8 missed hours on a pass that lotpasslite holds back, then 59 normal passes, in a task of its own",
+        "until": {
+          "cmd": "broadcastcatchup_force",
+          "args": {
+            "op": "heldread"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "heldread"
+        },
+        "mustMatch": "\\(arm old\\): held .*verdict: BROKEN",
+        "note": "old arm verdict"
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "old arm: undo the setup"
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "new arm: ten dirty plates at home"
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "held",
+          "arm": "new"
+        },
+        "waitS": 1,
+        "note": "new arm: 8 missed hours on a pass that lotpasslite holds back, then 59 normal passes, in a task of its own",
+        "until": {
+          "cmd": "broadcastcatchup_force",
+          "args": {
+            "op": "heldread"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "heldread"
+        },
+        "mustMatch": "\\(arm new\\): held .*verdict: FIXED",
+        "note": "new arm verdict"
+      },
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "new arm: undo the setup"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "broadcastcatchup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(arm old\\): held .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"broadcastcatchup held (arm old): held 480, left 450.5 min, rounds 600 of 20, life +482, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broadcastcatchup held (arm new): held 0, left 0.9 min, rounds 20 of 20, life +482, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"broadcastcatchup held (arm old): held 0, left 0.9 min, rounds 20 of 20, life +482, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(arm new\\): held .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"broadcastcatchup held (arm new): held 0, left 0.9 min, rounds 20 of 20, life +482, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broadcastcatchup held (arm old): held 480, left 450.5 min, rounds 600 of 20, life +482, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"broadcastcatchup held (arm new): held 480, left 450.5 min, rounds 600 of 20, life +482, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "{\"line\": \"broadcastcatchup held (arm old): held 480, left 450.5 min, rounds 600 of 20, life +482, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broadcastcatchup held: still running\"}"
+        ]
+      },
+      "\"broadcastcatchup\":true": {
+        "match": [
+          "{\"broadcastcatchup\":true}"
+        ],
+        "noMatch": [
+          "{\"broadcastcatchup\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sitterhalfhour-force",
     "bug": "the look every 3 minutes ends the job as soon as one teen or adult of the family is on the lot. The shipped value for this, `kParentsHomeWaitTime` = 0.5 (\"Time after which babysitter should leave if a parent is home (hours)\"), is read by no code (docs/12194)",
     "fix": "ts3fixes ComingHome.cs: sitterhalfhour (default on, EA bug fix), docs/12194",

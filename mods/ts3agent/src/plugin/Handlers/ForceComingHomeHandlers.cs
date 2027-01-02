@@ -154,7 +154,9 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 113711) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFchqBase = (int[])c.Clone(); FchqTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "held") { FchqHeld(a.Str("arm", "new"), c, r); return r; }
+            if (op == "heldread") { r["line"] = sFchqHeldLine ?? "broadcastcatchup held: still running"; return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo (broadcastcatchup also held|heldread)");
             if (sFchqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFchqWould[part];
             int would = c[ws] - sFchqBase[ws], fixd = c[ws + 1] - sFchqBase[ws + 1], err = c[ws + 2] - sFchqBase[ws + 2];
@@ -255,6 +257,7 @@ namespace Ts3Agent
                     object data = FchqGet(sFchqLot, typeof(Lot), "mSavedData");
                     int all = ((System.Collections.ICollection)FchqGet(data, data.GetType(), "mReactions")).Count;
                     FchqReact step = (FchqReact)FchqFn(typeof(FchqReact), sFchqLot, typeof(Lot), "UpdateReactions");
+                    FieldInfo pass = FchqFixes().GetField("sLpCur", kFchqAll);
                     StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
                     if (w == null) throw new McpException("no stop watch");
                     int searches = 0;
@@ -268,6 +271,7 @@ namespace Ts3Agent
                             System.Collections.ICollection found = (System.Collections.ICollection)FchqGet(b, typeof(ReactionBroadcaster), "mInRadiusSims");
                             if ((float)FchqGet(b, typeof(ReactionBroadcaster), "mTimeSinceLastSimulate") + dt > 1f && (found == null || found.Count == 0)) searches++;
                         }
+                        if (pass != null) pass.SetValue(null, null);  // lotpasslite: these looks do not wait
                         w.Restart();
                         step(dt, true);
                         long x = w.GetElapsedTime();
@@ -324,6 +328,75 @@ namespace Ts3Agent
             }
         }
 
+        sealed class FchqTask : Task
+        {
+            readonly Sims3.Gameplay.Function mRun;
+            public FchqTask(Sims3.Gameplay.Function run) { mRun = run; }
+            public override void Simulate()
+            {
+                try { mRun(); }
+                catch (Exception e) { sFchqHeldLine = "broadcastcatchup held: stopped by " + e.GetType().Name + " " + e.Message + "; verdict: ERROR"; }
+                finally { Simulator.DestroyObject(ObjectId); }
+            }
+        }
+
+        static string sFchqHeldLine;
+
+        // The waking pass while lotpasslite (LotIdlePass.cs) holds it back. Arm old: broadcastcatchup without its look at lotpasslite.
+        static void FchqHeld(string arm, int[] c, Dictionary<string, object> r)
+        {
+            if (arm != "old" && arm != "new") throw new McpException("broadcastcatchup_force held: arm old|new");
+            if (sFchqMade.Count == 0) throw new McpException("broadcastcatchup_force held: run op setup of this step first");
+            sFchqHeldLine = null;
+            Simulator.AddObject(new FchqTask(delegate { FchqHeldRun(arm == "old", c); }));
+            r["started"] = arm;
+        }
+
+        static void FchqHeldRun(bool old, int[] c)
+        {
+            string head = "broadcastcatchup held (arm " + (old ? "old" : "new") + "): ";
+            Type fx = FchqFixes();
+            FieldInfo cur = fx.GetField("sLpCur", kFchqAll), link = fx.GetField("sChmPassF", kFchqAll);
+            if (cur == null) { sFchqHeldLine = head + "no lotpasslite in this build; verdict: NOTHERE"; return; }
+            if (link == null || link.GetValue(null) == null || ModOn("broadcastcatchup") != true) { sFchqHeldLine = head + "broadcastcatchup is not installed or off; verdict: ERROR"; return; }
+            List<ReactionBroadcaster> mine = new List<ReactionBroadcaster>();
+            foreach (GameObject g in sFchqMade)
+                foreach (string f in new string[] { "mDirtyBroadcaster", "mDirtyPetBroadcaster" })
+                {
+                    ReactionBroadcaster b = (ReactionBroadcaster)FchqGet(g, typeof(ServingContainer), f);
+                    if (b != null) mine.Add(b);
+                }
+            if (mine.Count == 0) { sFchqHeldLine = head + "no broadcasters; verdict: ERROR"; return; }
+            FchqReact step = (FchqReact)FchqFn(typeof(FchqReact), sFchqLot, typeof(Lot), "UpdateReactions");
+            object l = Activator.CreateInstance(cur.FieldType, true);  // our own record, so the lot's real one is not touched
+            FchqSet(l, cur.FieldType, "Lot", sFchqLot);
+            float life = (float)FchqGet(mine[0], typeof(ReactionBroadcaster), "mLifetime"), held = 0f;
+            int fixedAt = c[113701], errAt = c[113702], searches = 0;
+            object was = link.GetValue(null);
+            try
+            {
+                if (old) link.SetValue(null, null);
+                // pass 1 is the waking one with 8 missed hours and an odd number, so it is held; then normal passes of a thirtieth of a minute
+                for (int p = 1; p <= 60; p++)
+                {
+                    float[] before = new float[mine.Count];
+                    for (int i = 0; i < mine.Count; i++) before[i] = (float)FchqGet(mine[i], typeof(ReactionBroadcaster), "mTimeSinceLastSimulate");
+                    FchqSet(l, cur.FieldType, "Pass", p);
+                    cur.SetValue(null, l);
+                    step(p == 1 ? 480f : 1f / 30f, true);
+                    if (p == 1) held = (float)FchqGet(l, cur.FieldType, "React");
+                    for (int i = 0; i < mine.Count; i++) if ((float)FchqGet(mine[i], typeof(ReactionBroadcaster), "mTimeSinceLastSimulate") < before[i] - 0.5f) searches++;
+                }
+            }
+            finally { cur.SetValue(null, null); link.SetValue(null, was); }
+            float left = 0f;
+            foreach (ReactionBroadcaster b in mine) left = Math.Max(left, (float)FchqGet(b, typeof(ReactionBroadcaster), "mTimeSinceLastSimulate"));
+            life = (float)FchqGet(mine[0], typeof(ReactionBroadcaster), "mLifetime") - life;
+            int fixd = c[113701] - fixedAt, err = c[113702] - errAt;
+            string verdict = err > 0 || life < 480f ? "NOBUG" : held > 400f && left > 300f && fixd == 0 ? "BROKEN" : held == 0f && left < 60f && fixd > 0 ? "FIXED" : "NOBUG";
+            sFchqHeldLine = head + "held " + held.ToString("0") + ", left " + left.ToString("0.0") + " min, rounds " + searches + " of " + mine.Count + ", life +" + life.ToString("0") + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+        }
+
         static string FchqRead(int part, out bool bug)
         {
             if (kFchqSwitch[part] == "fridgekeepplayed")
@@ -353,7 +426,7 @@ namespace Ts3Agent
             sFchqMade.Clear();
             if (sFchqPlayed != null && sFchqA != null) sFchqPlayed.Remove(sFchqA.HouseholdId);
             sFchqLot = null; sFchqSit = null; sFchqState = null; sFchqKid = null; sFchqParent = null; sFchqFamily = null; sFchqPlayed = null; sFchqA = null; sFchqB = null; sFchqFood = null;
-            sFchqWhat = null; sFchqBug = false;
+            sFchqWhat = null; sFchqBug = false; sFchqHeldLine = null;
             sFchqSet = false; sFchqBase = null;
         }
     }

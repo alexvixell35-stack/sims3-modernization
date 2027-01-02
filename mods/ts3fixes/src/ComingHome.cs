@@ -42,6 +42,7 @@ namespace Ts3Fixes
             return false;
         }
         static FieldInfo sChmLotData, sChmReactions, sChmLeft, sChmFound;
+        static FieldInfo sChmPassF;  // lotpasslite's "this pass may wait" (sLpCur, LotIdlePass.cs, docs/2975); null when that file is not in the build
         static readonly Dictionary<object, float> sChmSince = new Dictionary<object, float>();  // sitter's waiting state -> when a parent was first seen (minutes)
         static readonly FieldInfo sChmFridge = ChmFridgeField();
 
@@ -53,6 +54,8 @@ namespace Ts3Fixes
                 sChmReactions = sChmLotData == null ? null : sChmLotData.FieldType.GetField("mReactions", kChmAll);
                 sChmLeft = typeof(ReactionBroadcaster).GetField("mTimeSinceLastSimulate", kChmAll);
                 sChmFound = typeof(ReactionBroadcaster).GetField("mInRadiusSims", kChmAll);
+                FieldInfo pass = typeof(Fixes).GetField("sLpCur", kChmAll);  // by name: this file builds without LotIdlePass.cs
+                sChmPassF = pass != null && pass.IsStatic && !pass.FieldType.IsValueType ? pass : null;
                 if (ChmHave("broadcastcatchup", sChmReactions == null || sChmLeft == null ? null : sChmFound, "Lot or ReactionBroadcaster fields"))
                     Patch(typeof(Lot), "UpdateReactions", new Type[] { typeof(float), typeof(bool) }, typeof(ChmReactHook), "ReactHook", "ReactOrig");
             }
@@ -90,10 +93,15 @@ namespace Ts3Fixes
 
         // EA hands the whole time the lot was not shown to each broadcaster, which then takes one minute off per tick and searches
         // for Sims each time. The lifetime keeps EA's full time; only the minutes that are left to make up are cut.
+        // lotpasslite lets a lot with no alarm due hand its time over on a later pass. Held back on the waking pass, the missed minutes
+        // would reach EA in a call that looks short from here, and nothing would cut them: so the waking pass never waits.
+        static void ChmWakeNow() { if (sChmPassF != null) sChmPassF.SetValue(null, null); }
+
         public class ChmReactHook
         {
             public void ReactHook(float timePassed, bool simulateFullLot)
             {
+                if (timePassed > kChmGap) ChmWakeNow();
                 ReactOrig(timePassed, simulateFullLot);
                 if (timePassed <= kChmGap) return;
                 try
