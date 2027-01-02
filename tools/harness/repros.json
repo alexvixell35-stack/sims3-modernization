@@ -316930,7 +316930,7 @@
     "bug": "a wish to visit a Sim without a home, and a visit at an apartment door that does not count (docs/12749)",
     "fix": "ts3fixes TrueWishesChecks.cs: visithomewish (default on, EA bug fix), docs/12749",
     "save": "any world",
-    "note": "Sunset Valley, as for all three. The selected Sim has a home lot with a door. SIMULATED: a door of the home lot belongs to the test neighbour for one step, and the visit is the game's event without the walk. Source TrueWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all three. The selected Sim has a home lot with a door. SIMULATED: a door of the home lot belongs to the test neighbour for one step, and the visit is the game's event without the walk. Source TrueWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-20b, multi-20c).",
     "expect": "The game's whole test of the wish for a test Sim without a home, for one promised before, and with an apartment; then visits at her door, at a door that is hers alone, at somebody else's, and to a house. off: offered, and the knock does not count, BROKEN. on: hidden, and it counts, FIXED. The promised wish stays in both arms.",
     "switches": [
       "visithomewish"
@@ -317369,7 +317369,7 @@
     "bug": "university fulfils the wishes to join a career and to change jobs (docs/12749)",
     "fix": "ts3fixes TrueWishesChecks.cs: careerwish (default on, EA bug fix), docs/12749",
     "save": "any world",
-    "note": "Sunset Valley, as for all three. The selected Sim has a home lot with a door. University Life installed, no trip needed. A test Sim is enrolled by the game's own code and then takes a real job; the events of both are judged. Source TrueWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all three. The selected Sim has a home lot with a door. University Life installed, no trip needed. A test Sim is enrolled by the game's own code and then takes a real job; the events of both are judged. Source TrueWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-20b, multi-20c).",
     "expect": "off: the enrolment fulfils both wishes, BROKEN. on: neither, and the real job afterwards fulfils both, FIXED.",
     "switches": [
       "careerwish"
@@ -317808,7 +317808,7 @@
     "bug": "a child wishes for attention from a dead parent (docs/12749)",
     "fix": "ts3fixes TrueWishesChecks.cs: parentwish (default on, EA bug fix), docs/12749",
     "save": "any world",
-    "note": "Sunset Valley, as for all three. The selected Sim has a home lot with a door. SIMULATED: the test mother is marked as dead for one step, and as a ghost who can be played; an entry without a Sim is put before her in the family tree for one question. Source TrueWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all three. The selected Sim has a home lot with a door. SIMULATED: the test mother is marked as dead for one step, and as a ghost who can be played; an entry without a Sim is put before her in the family tree for one question. Source TrueWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-20b, multi-20c).",
     "expect": "A test child with a dead mother and a living father. off: attention from Mom is offered, BROKEN. on: it is dropped, FIXED. An entry without a Sim before the living mother stops the test with an error when off; on, the wish is offered. In both arms it is offered with a living mother, a playable ghost, a dead and a living mother, and when promised before, and the wish for Dad as well.",
     "switches": [
       "parentwish"

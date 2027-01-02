@@ -1,6 +1,6 @@
 # 12749. Wishes that cannot come true, and two that come true by themselves (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TrueWishes.cs`, check `TrueWishesChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-20b, multi-20c). Source `mods/ts3fixes/src/TrueWishes.cs`, check `TrueWishesChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -33,3 +33,15 @@ Not covered: an apartment resident for whom the building has no door of its own 
 ## Test
 
 `visithomewish-force`, `careerwish-force` and `parentwish-force`, with test Sims that are deleted again. The wishes come from the game's own list, go through the game's whole test and judge, and are never given to a Sim. Simulated: for one step a door of the home lot belongs to the test neighbour, a test mother is dead, and one entry in the family tree has lost its Sim. The enrolment at university and the job afterwards are the game's own; only the test student's empty list of fellow students is created by the check, because the game fails on a missing one when a lone student leaves.
+
+## Result (2027-01-02, run multi-20b and multi-20c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `visithomewish` | The wish to visit a Sim without a home is offered. A knock at an apartment neighbour's own door does not count | Not offered. The knock counts, at somebody else's door it does not. A promised wish stays |
+| `careerwish` | Starting university fulfils "Join a career" and "Change jobs" | It fulfils neither. A real job afterwards fulfils both |
+| `parentwish` | Attention from a dead mother is offered | Not offered. Still offered for a living one, for a ghost who can be played, and for a dead and a living one together |
+
+Forced: the game's own wish functions are asked with made wishes, and the apartment is a door of the home lot with the mark of a neighbour. Not shown: a wish that comes up by itself, a walk to a real apartment.
