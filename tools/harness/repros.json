@@ -316930,7 +316930,7 @@
     "bug": "a pet always picks the same puddle, also one it cannot reach (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petpuddle (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. Free lawn for three puddles 6 m apart on the home lot: up to 24 starting places all over the lot are tried. The puddles and the ring of chairs are made and taken away. Says SETUP, with the reasons counted, when the home lot has no room for them. First game run 2027-01-02 (multi-29c): SETUP, only the entry was looked at; repaired, not yet run again.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. Free lawn for three puddles 6 m apart on the home lot: up to 24 starting places all over the lot are tried. The puddles and the ring of chairs are made and taken away. Says SETUP, with the reasons counted, when the home lot has no room for them. Runs of 2027-01-02: multi-29c SETUP, only the entry was looked at; multi-29e off arm BROKEN as wanted, but counter 125840 did not count a first puddle that is the nearest and has no way. Repaired, not yet run again. Fires on the home lot are put out first.",
     "expect": "A cat gets the game's order to play in a puddle; the first puddle of the game's list is shut in by chairs. off: it is sent to that one and does not get there, and that puddle is offered again after the try, BROKEN. on: it goes to another one and gets there, and with only the shut one left it is not offered after a try, FIXED.",
     "switches": [
       "petpuddle"
@@ -317369,7 +317369,7 @@
     "bug": "a cat wants to play on the middle of a rug under a table and gives up (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petrug (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. A rug in the town to take the model from, and no other rug on the lawn of the home lot. SIMULATED: a chair stands for the table, and the game's dice between rug and carpet (kRugChance) always give the rug for the one order. Where the ground had carpet before the rug lay there the offer of a covered rug is printed, not judged. When the rug itself counts as carpet the on arm says UNCLEAR, never FIXED. First game run 2027-01-02 (multi-29c): SETUP, because of carpet on the home lot; repaired, not yet run again.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. A rug in the town to take the model from, and no other rug on the lawn of the home lot. SIMULATED: a chair stands for the table, and the game's dice between rug and carpet (kRugChance) always give the rug for the one order. Where the ground had carpet before the rug lay there the offer of a covered rug is printed, not judged. When the rug itself counts as carpet the on arm says UNCLEAR, never FIXED. Runs of 2027-01-02: multi-29c SETUP, because of carpet on the home lot; multi-29e off arm UNCLEAR, the cat got no goal, very likely because a fire burned near it. Fires on the home lot are now put out first, and the game's answer to the order is printed, also whether the quick point test the fix uses (Route.IsPointRoutable) agrees with a route plan. Not yet run again.",
     "expect": "A cat gets the game's order to play on a rug with its middle taken. off: it is sent to the middle and does not get there, and a fully covered rug is still offered, BROKEN. on: it plays on the free part, and the covered rug is not offered (not judged where the floor has carpet of its own), FIXED.",
     "switches": [
       "petrug"
@@ -317754,10 +317754,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "petrug force (switch off): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle True, got there False; rug fully covered True, still offered True; verdict: BROKEN"
+          "petrug force (switch off): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the quick point test: middle free False, other places free 6 of 8, with a way 6, both 6; the cat chose a place on the rug True, the middle True, got there False; rug fully covered True, still offered True; verdict: BROKEN"
         ],
         "noMatch": [
-          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
+          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the quick point test: middle free False, other places free 6 of 8, with a way 6, both 6; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317770,10 +317770,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
+          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the quick point test: middle free False, other places free 6 of 8, with a way 6, both 6; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
         ],
         "noMatch": [
-          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: WRONG"
+          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the quick point test: middle free False, other places free 6 of 8, with a way 6, both 6; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317808,7 +317808,7 @@
     "bug": "a pet in a shut room wants to run in circles and gives up (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petcircle (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. SIMULATED: a ring of 24 chairs on the lawn stands for the shut room. Judged for a big dog's circle only; a cat's size is asked for the same dog and printed. The step \"ball\" is a probe for another fault and proves nothing here: it only has to come to its end. First game run 2027-01-02 (multi-29c): UNCLEAR, the game's circle copes with walls on one side; fix and check rebuilt, not yet run again.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. SIMULATED: a ring of 24 chairs on the lawn stands for the shut room. Judged for a big dog's circle only; a cat's size is asked for the same dog and printed. The step \"ball\" is a probe for another fault and proves nothing here: it only has to come to its end. Runs of 2027-01-02: multi-29c UNCLEAR, the game's circle copes with walls on one side; fix and check rebuilt; multi-29e passed.",
     "expect": "The game is asked 8 times for a dog's circle inside a ring of chairs, where it has no way out; 4 times before the ring, where all must have a way. off: no circle has a way, BROKEN. on: each of the 8 gives a run inside the ring, FIXED.",
     "switches": [
       "petcircle"

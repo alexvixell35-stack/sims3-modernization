@@ -9,6 +9,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Pets;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -33,7 +34,7 @@ namespace Ts3Fixes
         static IRug sPplcRug;
         static DogBall sPplcBall;
         static ResourceKey sPplcBallKey;
-        static bool sPplcBallReal, sPplcLeft;
+        static bool sPplcBallReal, sPplcLeft, sPplcTaken;
         static Vector3 sPplcHit, sPplcFirst;
         static float sPplcClosest;
         static int sPplcRoams, sPplcSmall;
@@ -225,7 +226,8 @@ namespace Ts3Fixes
         {
             sPplcHit = Vector3.Invalid; sPplcClosest = 999f;
             sPplcOrder = PplcOwnOrder(s, singleton);
-            if (!s.InteractionQueue.Add(sPplcOrder)) return false;
+            sPplcTaken = s.InteractionQueue.Add(sPplcOrder);
+            if (!sPplcTaken) return false;
             return PplcWalk(s, kind, enough);
         }
 
@@ -292,6 +294,7 @@ namespace Ts3Fixes
             if (s == null || s.HasBeenDestroyed) return "no pet, make first; verdict: SETUP";
             string bad = "";
             Lot lot = s.LotHome;
+            if (PplcOutFires(lot) < 0) return "a fire on the home lot does not go out; verdict: SETUP";
             s.TraitManager.RemoveAllElements();   // a neat or well-behaved pet is not offered a puddle
             foreach (Vector3 v in sPplcWet) PplcWet(v, false);
             sPplcWet.Clear();
@@ -337,10 +340,11 @@ namespace Ts3Fixes
             if (!still || !shut || open == 0 || nearer > 0) return line + "; verdict: SETUP";
             object play = PplcSingleton(typeof(Sim).GetNestedType("PlayInPuddle", kPplcAll));
             if (play == null) return line + "; order not found; verdict: SETUP";
-            if (!PplcOffered(s, play)) return line + "; not offered before the test; verdict: SETUP";
+            if (!PplcOffered(s, play)) return line + "; not offered before the test (" + PplcAnswer(s, play, InteractionPriorityLevel.Autonomous) + "); verdict: SETUP";
             bool chose = PplcFollowNow(s, play, typeof(Terrain.PetPuddleInteraction), 1.2f), toShut = PplcFlat(sPplcHit, sPplcFirst) < 2f, got = sPplcClosest < 1.2f;
             line += "; a reason of the last order left " + sPplcLeft + "; the cat chose a puddle " + chose + ", the shut one " + (chose && toShut) + ", got there " + got;
             if (!sPplcLeft) return line + "; verdict: SETUP";
+            if (lot.IsFireOnLot()) return line + "; a fire broke out; verdict: SETUP";   // the queue refuses the walk near a fire
             if (!chose) return line + (on ? "; verdict: BROKEN" : "; verdict: UNCLEAR");
             // only the shut puddle is left: after one try of the game's own, is it still offered?
             PplcPut(s, stand);
@@ -355,6 +359,7 @@ namespace Ts3Fixes
             sPplcNotes.Clear();
             line += "; only the shut one left " + alone + ", offered " + before1 + ", after a try without a way still offered " + after;
             if (!alone || !before1) return line + "; verdict: SETUP";
+            if (lot.IsFireOnLot()) return line + "; a fire broke out; verdict: SETUP";   // near a fire nothing is offered
             return line + (toShut && !got && after ? "; verdict: BROKEN" : !toShut && got && !after ? "; verdict: FIXED" : on && after ? "; verdict: BROKEN" : "; verdict: UNCLEAR");
         }
 
@@ -405,19 +410,38 @@ namespace Ts3Fixes
             return "an own cat and an own rug, half " + size.ToString("0.0") + " m; ready True";
         }
 
+        // Near a fire the game refuses every order below the priority of a fire (InteractionDefinitionUtilities.SpecialCaseTests), so the fires of the pet's lot are put out first.
+        // How many were put out; -1 = it still burns after half an hour.
+        static int PplcOutFires(Lot lot)
+        {
+            int n = 0;
+            for (float t = PplcNow(); lot.IsFireOnLot(); )
+            {
+                if (PplcNow() - t > 30f) return -1;
+                foreach (Fire f in new List<Fire>(lot.GetObjects<Fire>()))
+                    if (!f.HasBeenDestroyed) { f.ExtinguishFire(); n++; }
+                PplcTicks(30);
+            }
+            return n;
+        }
+
         // off: the game's own test of the offer; on: the same call goes through the hook
-        static bool PplcOffered(Sim s, object singleton)
+        static bool PplcOffered(Sim s, object singleton) { return PplcAnswer(s, singleton, InteractionPriorityLevel.Autonomous) == InteractionTestResult.Pass; }
+
+        static InteractionTestResult PplcAnswer(Sim s, object singleton, InteractionPriorityLevel level)
         {
             InteractionDefinition d = (InteractionDefinition)singleton;
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, s), s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, s), s, new InteractionPriority(level), true, true);
             GreyedOutTooltipCallback c = null;
-            return d.Test(ref p, ref c) == InteractionTestResult.Pass;
+            return d.Test(ref p, ref c);
         }
 
         static string PplcRugForce(bool on)
         {
             Sim s = PplcPet();
             if (s == null || s.HasBeenDestroyed || sPplcRug == null || sPplcRug.HasBeenDestroyed) return "no cat or no rug, make first; verdict: SETUP";
+            int fires = PplcOutFires(s.LotHome);
+            if (fires < 0) return "a fire on the home lot does not go out; verdict: SETUP";
             Vector3 mid = sPplcRug.Position;
             float side, front;
             PplcHalf(sPplcRug, out side, out front);
@@ -439,10 +463,26 @@ namespace Ts3Fixes
             bool sameRoom = s.RoomId == sPplcShareRoom;
             if (sameRoom && carpet && sPplcShare <= 0f) sPplcRugCounts = true;
             bool rugCounts = carpet && sPplcRugCounts;   // then the share says nothing about the floor, also when the rug of the last arm still counts
-            int open = 0;
-            for (int i = 1; i < 9; i++) if (PplcPlan(s, PplcRugPlace(sPplcRug, i, side, front))) open++;
-            string line = "rugs where the cat is " + (rugs == null ? 0 : rugs.Count) + ", the test's own " + mine + ", carpet " + carpet + " (" + PplcCarpetShare(s).ToString("0.###") + ", before the rug " + sPplcShare.ToString("0.###") + ", same room " + sameRoom + "), no way to the middle " + taken + ", a way to the free part " + (open > 0);
+            // The fix and its off counter ask the quick point test, this check asks for a way. Only printed: whether the two say the same.
+            Route point = s.CreateRoute();
+            bool midFree = point.IsPointRoutable(mid);
+            int open = 0, free = 0, both = 0;
+            for (int i = 1; i < 9; i++)
+            {
+                Vector3 at = PplcRugPlace(sPplcRug, i, side, front);
+                bool quick = point.IsPointRoutable(at), way = PplcPlan(s, at);
+                if (way) open++;
+                if (quick) free++;
+                if (quick && way) both++;
+            }
+            string line = "rugs where the cat is " + (rugs == null ? 0 : rugs.Count) + ", the test's own " + mine + ", carpet " + carpet + " (" + PplcCarpetShare(s).ToString("0.###") + ", before the rug " + sPplcShare.ToString("0.###") + ", same room " + sameRoom + "), no way to the middle " + taken + ", a way to the free part " + (open > 0) + "; the quick point test: middle free " + midFree + ", other places free " + free + " of 8, with a way " + open + ", both " + both;
             if (!mine || !sameRoom || !taken || open == 0 || sPplcRugChance == null) return line + "; verdict: SETUP";
+            int late = PplcOutFires(s.LotHome);   // one that broke out meanwhile; the pet may have run from it
+            if (late != 0) return line + "; a fire broke out, put out " + late + "; verdict: SETUP";
+            InteractionTestResult allowed = PplcAnswer(s, Sim.PetPlayOnCarpet.Singleton, InteractionPriorityLevel.High);   // what the queue asks before it takes the order
+            sPplcNotes.Clear();
+            line += "; fires put out " + fires + ", the game's test of the order " + allowed;
+            int ran = PatchCounters()[kPplcRug] + PatchCounters()[kPplcRug + 1];
             // Where there is carpet too the game throws dice between the two (kRugChance). For this one order the rug is sure, in both arms.
             float chance = (float)sPplcRugChance.GetValue(null);
             bool chose;
@@ -451,7 +491,8 @@ namespace Ts3Fixes
             bool toMid = PplcFlat(sPplcHit, mid) < 0.1f;
             bool got = sPplcClosest < 0.5f, onRug = PplcFlat(sPplcHit, mid) < (float)Math.Sqrt(side * side + front * front);
             line += "; the cat chose a place on the rug " + (chose && onRug) + ", the middle " + (chose && toMid) + ", got there " + got;
-            if (!chose) return line + "; verdict: UNCLEAR";
+            ran = PatchCounters()[kPplcRug] + PatchCounters()[kPplcRug + 1] - ran;
+            if (!chose) return line + "; taken into the queue " + sPplcTaken + ", the order ran " + (ran > 0) + ", the cat is at " + PplcSay(s.Position) + ", the rug at " + PplcSay(mid) + ", fire now " + s.LotHome.IsFireOnLot() + (allowed == InteractionTestResult.Common_OnFire ? "; verdict: SETUP" : "; verdict: UNCLEAR");
             // now the whole rug is covered: is it still offered?
             PplcPut(s, stand);
             for (int i = 1; i < 9; i++) PplcChair(PplcRugPlace(sPplcRug, i, side, front));
@@ -466,6 +507,7 @@ namespace Ts3Fixes
             bool finds = carpet && PplcCarpetPoint(s, out soft);   // only printed: whether the game's search tells a covered rug from carpet
             line += "; rug fully covered " + (left == 0) + ", still offered " + offer + (rugCounts ? " (the rug itself counts as carpet)" : carpet ? " (rightly, for the carpet: the offer is not judged here)" : "") + (carpet ? ", the game's search finds a free place on carpet " + finds : "");
             if (left > 0) return line + "; verdict: SETUP";
+            if (s.LotHome.IsFireOnLot()) return line + "; a fire broke out; verdict: SETUP";   // near a fire nothing is offered
             return line + (toMid && !got && offer ? "; verdict: BROKEN" : !toMid && onRug && got && !rugCounts && offer == carpet ? "; verdict: FIXED" : "; verdict: UNCLEAR");
         }
 

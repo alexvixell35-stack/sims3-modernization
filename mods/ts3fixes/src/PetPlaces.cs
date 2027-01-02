@@ -154,7 +154,7 @@ namespace Ts3Fixes
             return PplcKnown(key, s.LotCurrent, out good) && sPplcNotes[key].Count == PplcPuddles(s.LotCurrent).Count;
         }
 
-        // Up to three puddles to try, nearest first; null = nothing to choose from, key null = no note to write. off: only counts that the game's first one is not the nearest.
+        // Up to three puddles to try, nearest first; null = the game's own way, none and key null = the order ends here. off: only counts that the game's first one is not the nearest, or has no way.
         static Vector3[] PplcPuddleChoice(Sim s, bool on, out string key, out int all)
         {
             key = null;
@@ -175,8 +175,9 @@ namespace Ts3Fixes
             PplcNearestFirst(list, s.Position);
             if (!on)
             {
-                if (list[0] != first) PatchCounters()[kPplcPuddle]++;
-                return null;
+                if (list[0] != first || !PplcWayToPuddle(s, first)) PatchCounters()[kPplcPuddle]++;
+                // that plan takes time: a pet that is gone by then must not reach the game's body, which reads its lot and queue
+                return s.HasBeenDestroyed || s.InteractionQueue == null || s.LotCurrent != lot ? new Vector3[0] : null;
             }
             if (PplcPuddleRests(s)) { PatchCounters()[kPplcPuddle + 3]++; return new Vector3[0]; }   // the note keeps its end
             key = PplcPuddleKey(s);
@@ -233,6 +234,7 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPplcPuddle + 2]++; spots = null; }
                 if (spots == null) return PoolOrig();
+                if (spots.Length == 0 && key == null) return false;   // the pet rests or is gone
                 return PplcGoToPuddle((InteractionInstance)(object)this, s, spots, key, all);
             }
             public bool PoolOrig() { return false; } // receives Sim+PetPuddleInteraction.Run's original body
