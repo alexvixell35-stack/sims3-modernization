@@ -316927,10 +316927,10 @@
   },
   {
     "id": "catjumpsafe-force",
-    "bug": "a cat's jump whose height cannot be worked out throws her out of the world (docs/12778)",
+    "bug": "a cat's jump whose height cannot be worked out never ends (docs/12778)",
     "fix": "ts3fixes NowhereChecks.cs: catjumpsafe (default on, EA bug fix), docs/12778",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own cat, added to the played family for the test, and an own seat on the home lot, both taken away again. Time must run. SIMULATED: the landing kept by the seat is made infinite, or set 5 cm above the cat; the orders, the jumps and the engine's part are real. Checks in NowhereChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Own cat, added to the played family for the test, and an own seat on the home lot, both taken away again. Time must run. SIMULATED: the landing kept by the seat is made infinite, or set 5 cm above the cat; the orders, the jumps and the engine's part are real. Checks in NowhereChecks.cs. Built 2027-01-02 from code, run in game 2 January 2027 (multi-29b): passed.",
     "expect": "An own cat jumps on and off an own seat three times. off: with a landing that is no place, or above her, she ends at no place or the jump never ends, BROKEN. on: she is on the floor next to the seat all three times, with one landing put right and one plain jump, and the ordinary jumps left alone, FIXED. NOBUG in the off arm: the jump came right without the fix.",
     "switches": [
       "catjumpsafe"
@@ -317369,8 +317369,8 @@
     "bug": "a Sim or pet who stands at no place is never fetched (docs/12778)",
     "fix": "ts3fixes NowhereChecks.cs: lostrescue (default on, EA bug fix), docs/12778",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Two own cats, one added to the played family for the test, one without a home, both taken away again. Time must run: 'force' takes up to 45 sim-minutes at normal speed. SIMULATED: both cats are set to a place that is no number; finding and fetching them is the fix's own step on the clock. Checks in NowhereChecks.cs. Built 2027-01-02 from code, not yet run in game.",
-    "expect": "Two own cats are set to a place that is no number. off: still there after the whole round and eight minutes, BROKEN. on: both on the home lot, a walk can be planned, and nobody else was fetched, FIXED. SETUP: the game took a cat out of the town.",
+    "note": "Pets installed. Sunset Valley. Two own cats, one added to the played family for the test, one without a home, both taken away again. Time must run: 'force' takes up to 55 sim-minutes at normal speed. SIMULATED: both cats are set to a place that is no number, through the whole transform, because the engine refuses it in SetPosition; finding and fetching them is the fix's own step on the clock. Checks in NowhereChecks.cs. First game run 2 January 2027 (multi-29b): SETUP, repaired, not yet run again.",
+    "expect": "Two own cats are set to a place that is no number. off: still there after the whole round and eight minutes, BROKEN. on: both on the home lot, a walk can be planned, and nobody else was fetched, FIXED. SETUP: the game took a cat out of the town, or something put a cat back at a real place within two frames; the answer names her order, pose and walk.",
     "switches": [
       "lostrescue"
     ],
@@ -317754,10 +317754,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "lostrescue force (switch off): the rule is right True, both seen before by the round True, both at no place True; after 18 min: Minka at NaN,NaN,NaN, Mauzi at NaN,NaN,NaN; verdict: BROKEN"
+          "lostrescue force (switch off): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 18 min: Minka at NaN,NaN,NaN, Mauzi at NaN,NaN,NaN; verdict: BROKEN"
         ],
         "noMatch": [
-          "lostrescue force (switch on): the rule is right True, both seen before by the round True, both at no place True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
+          "lostrescue force (switch on): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317770,10 +317770,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "lostrescue force (switch on): the rule is right True, both seen before by the round True, both at no place True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
+          "lostrescue force (switch on): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
         ],
         "noMatch": [
-          "lostrescue force (switch on): the rule is right True, both seen before by the round True, both at no place True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: WRONG"
+          "lostrescue force (switch on): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317805,11 +317805,11 @@
   },
   {
     "id": "liftlanding-force",
-    "bug": "who steps out of a lift onto a full landing is set to infinity (docs/12778)",
+    "bug": "who steps out of a lift onto a full landing stays standing in the lift (docs/12778)",
     "fix": "ts3fixes NowhereChecks.cs: liftlanding (default on, EA bug fix), docs/12778",
     "save": "any world",
-    "note": "Sunset Valley. Own woman; the smallest free room of the home is filled with own chairs for a moment, all taken away again. SIMULATED: no lift stands there, the woman is entered in the hidden extra place of a lift part; the full room, the search and the method are the game's. Checks in NowhereChecks.cs. Built 2027-01-02 from code, not yet run in game.",
-    "expect": "The game's method for stepping out of a lift is called in a room without a free spot. off: the woman is at infinity, BROKEN. on: at the point of the door, FIXED.",
+    "note": "Sunset Valley. Own woman; the smallest free room of the home, else of another lot, is filled with own chairs for a moment, all taken away again. SIMULATED: no lift stands there, the woman is entered in the hidden extra place of a lift part; the full room, the search and the method are the game's. Checks in NowhereChecks.cs. First game run 2 January 2027 (multi-29b): SETUP, repaired, not yet run again.",
+    "expect": "The game's method for stepping out of a lift is called in a room without a free spot. off: the method says she was moved, but she is left where she stood (the engine refuses the infinite place) or is at no place, BROKEN. on: at the point of the door, FIXED. SETUP: no free room was found within a minute, or the room could not be filled; the answer names what stood in the way.",
     "switches": [
       "liftlanding"
     ],
@@ -318193,10 +318193,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "liftlanding force (switch off): a landing with room: moved True, at a real place True; the room filled with 14 chairs, no free spot True: moved True, at Infinity,Infinity,Infinity; verdict: BROKEN"
+          "liftlanding force (switch off): room 5 of Bunch, 24 quarter tiles; a landing with room: said moved True, left where she stood False, at a real place True; the room filled with 14 chairs, no free spot True: said moved True, left where she stood; verdict: BROKEN"
         ],
         "noMatch": [
-          "liftlanding force (switch on): a landing with room: moved True, at a real place True; the room filled with 14 chairs, no free spot True: moved True, at the door; verdict: FIXED"
+          "liftlanding force (switch on): room 5 of Bunch, 24 quarter tiles; a landing with room: said moved True, left where she stood False, at a real place True; the room filled with 14 chairs, no free spot True: said moved True, at the door; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318209,10 +318209,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "liftlanding force (switch on): a landing with room: moved True, at a real place True; the room filled with 14 chairs, no free spot True: moved True, at the door; verdict: FIXED"
+          "liftlanding force (switch on): room 5 of Bunch, 24 quarter tiles; a landing with room: said moved True, left where she stood False, at a real place True; the room filled with 14 chairs, no free spot True: said moved True, at the door; verdict: FIXED"
         ],
         "noMatch": [
-          "liftlanding force (switch on): a landing with room: moved True, at a real place True; the room filled with 14 chairs, no free spot True: moved True, at the door; verdict: WRONG"
+          "liftlanding force (switch on): room 5 of Bunch, 24 quarter tiles; a landing with room: said moved True, left where she stood False, at a real place True; the room filled with 14 chairs, no free spot True: said moved True, at the door; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {

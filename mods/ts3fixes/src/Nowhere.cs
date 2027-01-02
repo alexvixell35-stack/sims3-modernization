@@ -19,15 +19,15 @@ namespace Ts3Fixes
 {
     // docs/12778: Sims and animals who stand at a place that is no place (a position that is no number, infinite, or far outside the world). All switches on by default.
     // catjumpsafe [verified, decompiled]: PetSurfaceComponent.PlayJumpAnimation works out the speed of a cat's jump with the square root of a ratio of two heights. When the
-    //   landing is not lower (down) or not higher (up) than the start, the ratio is negative or zero and the speed is no number; the engine does the same sum again and adds the
-    //   result to the cat's place. PetSurfaceData.StartPosition, the landing of a jump down, is infinite until a pose sets it and after every jump off.
+    //   landing is not lower (down) or not higher (up) than the start, the ratio is negative or zero and the speed is no number; the engine does the same sum again. In the
+    //   game (multi-29b) the jump then never ended: the cat hung in the air by the seat with the order still there. She did not land at no place. PetSurfaceData.StartPosition, the landing of a jump down, is infinite until a pose sets it and after every jump off.
     //   Now: such a jump is played without the worked-out part and the cat is set on the seat or on a good spot of the floor. An infinite landing is replaced before the jump off.
     // lostrescue: nobody fetches a Sim at such a place. LotManager's stuck check compares her place with the one before, and "no number" is never equal to itself, so she counts
     //   as having moved. Now a few Sims are looked at each sim-minute, all of them once after a load; who is lost in two looks is set on a real point of the home lot (or of the
-    //   played lot), reset by the game's own way, and set on a safe spot there when the reset found none. Whatever brought her there is NOT known, so one log line names the last good
+    //   played lot), reset by the game's own way, and set on a safe spot there when the reset found none. Whatever brought her there is NOT known (the engine refuses such a place in SetPosition, but not when an animation moves her), so one log line names the last good
     //   place and the order she had there.
     // liftlanding [verified, decompiled]: ElevatorPortalComponent.TeleportIfNecessary does not look whether its search for a free spot on the landing found one; without one the Sim
-    //   is set to infinity. Now she stands at the slot of the door that was handed in.
+    //   is set to infinity, which the engine refuses [verified, asm 0x959900]: she stays standing in the car and is no longer counted as a rider. Now she stands at the slot of the door that was handed in.
     // Counters: [125660] bad jumps (off), [125661] played the plain way, [125662] errors, [125663] landings put right before the jump off.
     //   [125670] lost (off), [125671] back at a real place, [125672] errors, [125673] still lost after a try. [125680] full landings (off), [125681] set at the door, [125682] errors.
     public static partial class Fixes

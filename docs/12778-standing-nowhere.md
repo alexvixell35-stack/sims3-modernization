@@ -1,6 +1,6 @@
 # 12778. Standing nowhere (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Nowhere.cs`, check `NowhereChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29b, Sunset Valley). `catjumpsafe-force` passed. `lostrescue-force` and `liftlanding-force` stopped at the set-up (SETUP), so these two fixes are NOT PROVEN in game; both checks were repaired and have not run again. Source `mods/ts3fixes/src/Nowhere.cs`, check `NowhereChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -12,11 +12,13 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Nowhere.cs`,
 
 ## What was seen
 
-In one long run a cat of another family stood at "NaN,NaN,NaN", a place that is no number. She was gone for about nine sim-hours. Every walk from there fails. **What brought her there is not known.** She was last seen at floor height, so most likely not on a chair. The first fix below closes one way to such a place that is in the code; nothing shows that it was hers.
+In one long run a cat of another family stood at "NaN,NaN,NaN", a place that is no number. She was gone for about nine sim-hours. Every walk from there fails. **What brought her there is not known.** She was last seen at floor height, so most likely not on a chair. The first fix below was built because a cat's jump can work with a speed that is no number. In the game run such a jump did not bring the cat to no place, so nothing shows that it was hers.
+
+**What the engine lets through.** `Objects.SetPosition` tests the place of a thing that nobody holds (`0x959900`, test `0x957510`): infinity and "no number" are refused, and the thing stays where it is. A very large number is not refused. There is no such test in the function an animation writes the place with (`0x940430` calls `0x959670`; the sum before that call was not read in full), when the whole transform is set (`0x744B90`), or when the Sim is held by something (`0x959980`). So a plain `SetPosition` of a Sim held by nothing cannot have brought the cat there. One of the other ways can; which one is open. A Sim at no place can be set back with `SetPosition`: read from the same code, not yet seen in game.
 
 ## The cat's jump
 
-`PetSurfaceComponent.PlayJumpAnimation` works out how fast a cat's jump onto or off a seat is played. The sum has the square root of a ratio: the height of the jump over the height in the animation. When the landing of a jump down is not lower than the seat, or the seat is not higher than the start, the ratio is zero or negative. The speed is then no number. The engine does the same sum again and adds the result to the cat's place.
+`PetSurfaceComponent.PlayJumpAnimation` works out how fast a cat's jump onto or off a seat is played. The sum has the square root of a ratio: the height of the jump over the height in the animation. When the landing of a jump down is not lower than the seat, or the seat is not higher than the start, the ratio is zero or negative. The speed is then no number. The engine does the same sum again. In the run, with the fix off, such a jump never ended: both times the cat hung 0.46 m above the floor, half a metre from the seat, with the order still there after 15 sim-minutes. She did not land at no place.
 
 The landing of a jump down (`PetSurfaceData.StartPosition`) is infinite until the cat's pose sets it, and after every jump off. In ordinary play it is the floor where the cat stood before the jump, so the sum is right. A way in play to the wrong values was not found. A low seat on a slope, with the cat jumping from above, would be one by the code; it was not tried.
 
@@ -40,14 +42,20 @@ Two lines go to the log once for each case, also with the switch off: who, where
 
 ## The lift
 
-`ElevatorPortalComponent.TeleportIfNecessary` looks for a free spot in the room of the landing and does not ask whether there is one. Without one the Sim is set to infinity. Now the Sim stands at the slot of the door, which the game hands in. This needs a landing with no free spot at all and was not seen in a run.
+`ElevatorPortalComponent.TeleportIfNecessary` looks for a free spot in the room of the landing and does not ask whether there is one. Without one the Sim is set to infinity. The engine refuses that, so she stays standing in the car, while the game takes her off the list of riders. (Read from code; the earlier text said she ends at infinity, which is wrong.) Now the Sim stands at the slot of the door, which the game hands in. This needs a landing with no free spot at all and was not seen in a run.
 
 ## Test
 
 `catjumpsafe-force`, `lostrescue-force` and `liftlanding-force`, in Sunset Valley, with own cats, an own woman and own chairs, all taken away again.
 
 - The cat jumps on and off an own seat three times with the game's orders: the landing left alone, made infinite, and set 5 cm above her. The last two are forced. The three jumps up and the first jump down must be left to the game: if the fix counts one of them, the check fails.
-- A cat of the played family and a cat without a home are set to a place that is no number. Then only the clock runs. Nothing is called. Exactly two may be fetched, without an error or a second try. If the game takes a cat out of the town meanwhile, the answer is SETUP.
-- The smallest free room of the home is filled with chairs until the game's own search finds nothing. Then the game's method for stepping out is called. There is no lift: the Sim is entered in the hidden extra place, for which the method asks nothing of the lift.
+- A cat of the played family and a cat without a home are set to a place that is no number, through the whole transform, and must still be there two frames later. Then only the clock runs. Nothing is called. Exactly two may be fetched, without an error or a second try. With the fix on, the check waits until both are counted as fetched, 10 sim-minutes at most, because the fix gives a real place first and counts a cat when she stands right. If the game takes a cat out of the town meanwhile, or a cat is back at a real place within the two frames, the answer is SETUP.
+- The smallest inside room with nobody in it and a free spot is taken: of the home, else of a community lot, else of any lot. The search for it ends after 60 seconds of real time; then the answer is SETUP, with the reason for the home and the number of lots gone through. The room is filled with chairs until the game's own search finds nothing. Then the game's method for stepping out is called. There is no lift: the Sim is entered in the hidden extra place, for which the method asks nothing of the lift.
+
+First run (2 January 2027, multi-29b):
+
+- `catjumpsafe-force` passed. Off: BROKEN, the jump never ends, twice. On: three times on the floor by the seat, one landing put right, one plain jump, no error, no ordinary jump called bad.
+- `lostrescue-force`: SETUP. The check used `SetPosition` with a place that is no number. The engine refuses it, so the cats never left. No fix of ours or of the game had fetched them. Now the check writes the whole transform, and says whether `SetPosition` was refused and, if a cat does not stay lost, her order, pose and walk.
+- `liftlanding-force`: SETUP, "no free room in the home". **Why is not known**; the check did not say. It took random points and kept one point for each room. Now it goes through the list of inside rooms, smallest first, tries up to 12 points in each, and goes on to other lots. It prints the rooms, the hidden and the occupied ones, the points tried, and what the search finds without having to stay in the room. The line for the home goes to the log as soon as the home has no free room. In the off arm "the method says moved, but she stands where she stood" now counts as BROKEN, because that is what the engine makes of the infinite place. The on arm is not easier: she must be at the door.
 
 Not tested: the far-away places other than by the rule itself, the one look after a load, a horse, and a real lift.

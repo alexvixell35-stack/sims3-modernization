@@ -23,8 +23,9 @@ namespace Ts3Fixes
     // Harness check of Nowhere.cs (docs/12778). make, force, clean run in a task of their own; ask the same step again until the answer is there. Own Sims, cats and furniture only.
     // catjumpsafe: an own cat of the played family jumps on and off an own seat with EA's orders; the landing kept by the seat is left alone, made infinite, or set above the cat (forced).
     // lostrescue: an own cat of the played family and an own cat without a home are set to a place that is no number (forced); then only the clock runs and the fix's own step must find them.
+    //   The engine refuses such a place in Objects.SetPosition, so it is written the way an animation writes it, through the whole transform (docs/12778).
     // liftlanding: EA's method on a lift part without a lift (stand-in; the Sim is in the hidden extra place, where the method asks nothing of the lift), at a point of the smallest free
-    //   room of the home, filled with own chairs until EA's own search finds nothing.
+    //   room of the home or, without one there, of another lot, filled with own chairs until EA's own search finds nothing.
     public static partial class Fixes
     {
         delegate string NwrtStep();
@@ -39,6 +40,7 @@ namespace Ts3Fixes
         static readonly int[] sNwrtPlain = new int[3], sNwrtLandings = new int[3];   // per round of jumps: bad jumps down the fix counted (either way), landings put right
         static int sNwrtOrdinary;   // ordinary jumps the fix called bad: every jump up, and the jump down with its landing left alone
         static Vector3 sNwrtDoor;
+        static string sNwrtRoom = "";
         static InteractionInstance sNwrtOrder;
 
         public static object CatJumpSafeCheck(string what) { return NwrtCheck("catjumpsafe", what, kNwrJump, NwrtJumpMake, NwrtJumpForce); }
@@ -88,7 +90,7 @@ namespace Ts3Fixes
             string bad = "";
             int n = sNwrtMade.Count + sNwrtThings.Count;
             for (int i = sNwrtMade.Count - 1; i >= 0; i--)
-                try { NwrtAway(sNwrtMade[i]); }
+                try { bad += NwrtAway(sNwrtMade[i]); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { bad += " " + sNwrtMade[i].FirstName + " " + e.GetType().Name; }
             bad += NwrtThingsAway(0);
@@ -97,14 +99,16 @@ namespace Ts3Fixes
             return "cleaned " + n + " test Sims and things" + (bad == "" ? ", failed 0" : ", failed:" + bad);
         }
 
-        static void NwrtAway(SimDescription d)
+        static string NwrtAway(SimDescription d)
         {
             Sim s = d.CreatedSim;
             sNwrSeen.Remove(d.SimDescriptionId); sNwrTodo.Remove(d.SimDescriptionId);
             MovedSims().Remove(d.FullName);
-            if (s != null && !s.HasBeenDestroyed && NwrLost(s.Position) && NwrtHome() != null) s.SetPosition(NwrEntry(NwrtHome()));
+            bool lost = s != null && !s.HasBeenDestroyed && NwrLost(s.Position);
+            if (lost && NwrtHome() != null) { s.SetPosition(NwrEntry(NwrtHome())); lost = NwrLost(s.Position); }
             if (d.Household != null) d.Household.Remove(d);
             if (s != null && !s.HasBeenDestroyed) s.Destroy();
+            return lost ? " " + d.FirstName + " was still at no place" : "";
         }
 
         // the own things from number `from` on
@@ -314,13 +318,22 @@ namespace Ts3Fixes
             for (t = NwrtNow(); !(NwrtSeen(0) && NwrtSeen(1)) && NwrtNow() - t < round; ) Simulator.Sleep(0u);
             string line = "the rule is right " + rule + ", both seen before by the round " + (NwrtSeen(0) && NwrtSeen(1));
             if (NwrtTaken(0) || NwrtTaken(1)) return line + NwrtTakenSay();
-            NwrtSim(0).SetPosition(new Vector3(nan, nan, nan));
-            NwrtSim(1).SetPosition(new Vector3(nan, nan, nan));
+            line += NwrtThrow(0) + NwrtThrow(1);
+            // two frames: an animation or a walk may write a real place again, and that would not be the fix
+            for (int i = 0; i < 2; i++) Simulator.Sleep(0u);
+            if (NwrtTaken(0) || NwrtTaken(1)) return line + NwrtTakenSay();
             bool gone = NwrtGone(0) && NwrtGone(1);
-            line += ", both at no place " + gone;
-            if (!gone) return line + "; verdict: SETUP";
+            line += ", both at no place two frames later " + gone;
+            if (!gone)
+            {
+                line += ": " + NwrtLostSay(0) + NwrtDoes(0) + ", " + NwrtLostSay(1) + NwrtDoes(1);
+                for (int i = 0; i < 2; i++) if (NwrtGone(i)) NwrtBack(i);
+                return line + "; verdict: SETUP";
+            }
             for (t = NwrtNow(); (NwrtGone(0) || NwrtGone(1)) && NwrtNow() - t < round + 8f; ) Simulator.Sleep(0u);
             float took = NwrtNow() - t;
+            // the fix gives a real place first and counts a cat when she stands right, one cat after the other
+            if (ShortcutOn("lostrescue")) for (t = NwrtNow(); PatchCounters()[kNwrLost + 1] < 2 && NwrtNow() - t < 10f; ) Simulator.Sleep(0u);
             NwrtWait(2f);
             line += "; after " + took.ToString("0") + " min: " + NwrtLostSay(0) + ", " + NwrtLostSay(1);
             bool a = NwrtGone(0), b = NwrtGone(1);
@@ -333,6 +346,27 @@ namespace Ts3Fixes
             int done = PatchCounters()[kNwrLost + 1], errors = PatchCounters()[kNwrLost + 2], again = PatchCounters()[kNwrLost + 3];
             return line + "; on the home lot " + home + ", a walk can be planned " + walk + ", fetched " + done + ", errors " + errors + ", tried again " + again
                 + (done > 2 ? "; more than the two cats were fetched, the log lines \"lostrescue:\" name them" : "") + (rule && home && walk && done == 2 && errors == 0 && again == 0 ? "; verdict: FIXED" : "; verdict: UNCLEAR");
+        }
+
+        // To the place of the finding. SetPosition first, to show what the engine does with it; then through the whole transform, which ends in the function that animations write with.
+        static string NwrtThrow(int i)
+        {
+            Sim s = NwrtSim(i);
+            s.SetPosition(new Vector3(float.NaN, float.NaN, float.NaN));
+            bool refused = !NwrLost(s.Position);
+            if (refused)
+            {
+                Matrix44 m = s.Transform;
+                m.pos.x = float.NaN; m.pos.y = float.NaN; m.pos.z = float.NaN;
+                s.Transform = m;
+            }
+            return ", " + sNwrtMade[i].FirstName + ": SetPosition refused " + refused + (s.Parent == null ? "" : " (held by " + s.Parent.GetType().Name + ")") + ", then at " + NwrAt(s.Position);
+        }
+
+        static string NwrtDoes(int i)
+        {
+            Sim s = NwrtSim(i);
+            return " (order " + (s.CurrentInteraction == null ? "none" : s.CurrentInteraction.GetType().Name) + ", pose " + (s.Posture == null ? "none" : s.Posture.GetType().Name) + ", walking " + s.IsRouting + ")";
         }
 
         static string NwrtTakenSay() { return "; the cat was taken away: " + sNwrtMade[0].FirstName + " " + NwrtTaken(0) + ", " + sNwrtMade[1].FirstName + " " + NwrtTaken(1) + "; verdict: SETUP"; }
@@ -372,33 +406,83 @@ namespace Ts3Fixes
             return "an own woman at the home of the played family " + (s != null) + "; ready " + (s != null);
         }
 
-        // A point in the room of the home that was hit least by 200 random points and has nobody in it: the smallest one, most likely.
+        // The smallest inside room with nobody in it and a free spot for her: of the home, else of a community lot, else of any lot. sNwrtRoom says which, or what stood in the way.
+        // Ends after a minute of real time: a search that finds nothing is slow, and the step that asks for the answer must get the reason.
         static bool NwrtSmallRoom()
         {
-            Lot lot = NwrtHome();
-            Dictionary<int, int> hits = new Dictionary<int, int>();
-            Dictionary<int, Vector3> points = new Dictionary<int, Vector3>();
-            for (int i = 0; i < 200; i++)
+            int start = System.Environment.TickCount;
+            List<Lot> lots = new List<Lot>();
+            foreach (Lot l in LotManager.AllLots) if (NwrRealLot(l) && l != NwrtHome() && l.IsCommunityLot) lots.Add(l);
+            foreach (Lot l in LotManager.AllLots) if (NwrRealLot(l) && l != NwrtHome() && !l.IsCommunityLot) lots.Add(l);
+            lots.Insert(0, NwrtHome());
+            string home = "";
+            int i = 0;
+            for (; i < lots.Count && !NwrtLate(start); i++)
             {
-                Vector3 at = lot.GetRandomPosition(true, false);
-                if (!NwrFinite(at)) continue;
-                int room = World.GetRoomId(at);
-                if (room == 0 || lot.IsRoomHidden(room)) continue;
-                int n;
-                hits.TryGetValue(room, out n);
-                hits[room] = n + 1;
-                points[room] = at;
+                if (NwrtRoomOf(lots[i], start)) { sNwrtRoom += i == 0 ? "" : " (home: " + home + ")"; return true; }
+                if (i == 0) { home = sNwrtRoom; DiagLine("liftlanding: no free room in the home: " + home); }
+                Simulator.Sleep(0u);
             }
-            foreach (Sim s in lot.GetAllActors()) hits.Remove(s.RoomId);
-            int best = int.MaxValue;
-            foreach (KeyValuePair<int, int> h in hits)
+            sNwrtRoom = (NwrtLate(start) ? "within " + kNwrtSearchS + " s, stopped after " + i : "in all") + " of " + lots.Count + " lots; home: " + home;
+            return false;
+        }
+
+        const int kNwrtSearchS = 60;
+        static bool NwrtLate(int start) { return System.Environment.TickCount - start > kNwrtSearchS * 1000; }
+
+        static bool NwrtSomebodyIn(Lot lot, int room)
+        {
+            foreach (Sim s in lot.GetAllActors()) if (s.RoomId == room) return true;
+            return false;
+        }
+
+        static bool NwrtRoomOf(Lot lot, int start)
+        {
+            List<int> rooms = new List<int>(), sizes = new List<int>();
+            int hidden = 0, busy = 0, points = 0, done = 0;
+            LotDisplayLevelInfo levels = World.LotGetDisplayLevelInfo(lot.LotId);
+            for (int level = levels.mMin; level <= levels.mMax; level++)
+                foreach (int room in World.GetInsideRoomsAtLevel(lot.LotId, level, eRoomDefinition.PlacementBlocking) ?? new int[0])
+                {
+                    if (lot.IsRoomHidden(room)) { hidden++; continue; }
+                    int size = (int)World.GetInformationAboutRoom(lot.LotId, room).roomData.sizeInTileQuadrants, at = 0;
+                    while (at < sizes.Count && sizes[at] <= size) at++;
+                    rooms.Insert(at, room); sizes.Insert(at, size);
+                }
+            string first = "";
+            for (; done < rooms.Count && !NwrtLate(start); done++)
             {
-                Vector3 at;
-                if (h.Value >= best || !NwrLandingFree(NwrtSim(0), points[h.Key], out at)) continue;
-                best = h.Value;
-                sNwrtDoor = points[h.Key];
+                if (done > 0) Simulator.Sleep(0u);
+                int i = done, tried = 0;
+                if (NwrtSomebodyIn(lot, rooms[i])) { busy++; continue; }
+                foreach (GameObject o in lot.GetObjectsInRoom<GameObject>(rooms[i]))
+                {
+                    if (tried >= 12) break;
+                    Vector3 p = World.SnapToFloor(o.Position), at;
+                    if (!NwrFinite(p) || World.GetRoomId(p) != rooms[i]) continue;
+                    tried++;
+                    if (NwrLandingFree(NwrtSim(0), p, out at) && World.GetRoomId(at) == rooms[i])
+                    {
+                        sNwrtDoor = p;
+                        sNwrtRoom = "room " + rooms[i] + " of " + lot.Name + ", " + sizes[i] + " quarter tiles";
+                        return true;
+                    }
+                    if (first == "") first = NwrtWhyNot(rooms[i], p);
+                }
+                points += tried;
             }
-            return best != int.MaxValue;
+            sNwrtRoom = lot.Name + ": inside rooms on levels " + levels.mMin + " to " + levels.mMax + ": " + (hidden + rooms.Count) + ", hidden " + hidden + ", gone through " + done + ", of these with somebody in them " + busy + ", points tried in the others " + points + first;
+            return false;
+        }
+
+        // What EA's search says at the same point without the wish to stay in the room.
+        static string NwrtWhyNot(int room, Vector3 p)
+        {
+            Vector3 at, facing;
+            World.FindGoodLocationParams any = new World.FindGoodLocationParams(p);
+            any.BooleanConstraints |= FindGoodLocationBooleans.Routable;
+            bool found = GlobalFunctions.FindGoodLocation(NwrtSim(0), any, out at, out facing);
+            return ", first at " + NwrAt(p) + " in room " + room + ", without staying in the room " + (found ? "found in room " + World.GetRoomId(at) + " at " + NwrAt(at) : "nothing found either");
         }
 
         // One chair on the spot EA's search finds. False: it finds none.
@@ -415,7 +499,7 @@ namespace Ts3Fixes
         }
 
         // EA's method for a Sim in the hidden extra place of a lift. Her place afterwards; she is taken back in the same moment.
-        static Vector3 NwrtStepOut(out bool said)
+        static Vector3 NwrtStepOut(out bool said, out bool stayed)
         {
             Sim s = NwrtSim(0);
             Vector3 before = s.Position;
@@ -425,6 +509,7 @@ namespace Ts3Fixes
             ((IDictionary)sNwrRiders.GetValue(lift)).Add(s.SimDescription, rider);
             said = lift.TeleportIfNecessary(s, false, sNwrtDoor);
             Vector3 after = s.Position;
+            stayed = !NwrLost(after) && (after - before).Length() < 0.01f;
             s.SetPosition(before);
             return after;
         }
@@ -433,24 +518,25 @@ namespace Ts3Fixes
         {
             if (NwrtSim(0) == null) return "no Sim, make first; verdict: SETUP";
             if (sNwrRiders == null) return "the list of riders was not found; verdict: SETUP";
-            if (!NwrtSmallRoom()) return "no free room in the home; verdict: SETUP";
-            bool said, full;
-            Vector3 first = NwrtStepOut(out said);
-            string line = "a landing with room: moved " + said + ", at a real place " + NwrFinite(first);
-            bool usual = said && NwrFinite(first) && PatchCounters()[kNwrLift + 1] == 0;
+            if (!NwrtSmallRoom()) return "no free room " + sNwrtRoom + "; verdict: SETUP";
+            bool said, stayed, full;
+            Vector3 first = NwrtStepOut(out said, out stayed);
+            string line = sNwrtRoom + "; a landing with room: said moved " + said + ", left where she stood " + stayed + ", at a real place " + NwrFinite(first);
+            bool usual = said && !stayed && NwrFinite(first) && PatchCounters()[kNwrLift + 1] == 0;
             int chairs = 0;
             while (chairs < 150 && NwrtFill()) { chairs++; Simulator.Sleep(1u); }
             Vector3 at;
             full = !NwrLandingFree(NwrtSim(0), sNwrtDoor, out at);
             line += "; the room filled with " + chairs + " chairs, no free spot " + full;
-            Vector3 second = full ? NwrtStepOut(out said) : sNwrtDoor;
+            Vector3 second = full ? NwrtStepOut(out said, out stayed) : sNwrtDoor;
             string bad = NwrtThingsAway(0);
             if (bad != "") line += ", not cleared:" + bad;
             if (!full) return line + "; verdict: SETUP";
             bool lost = NwrLost(second), door = !lost && (second - sNwrtDoor).Length() < 0.1f;
-            line += ": moved " + said + ", " + (lost ? "at " + NwrAt(second) : door ? "at the door" : (second - sNwrtDoor).Length().ToString("0.0") + " m from the door");
+            line += ": said moved " + said + ", " + (lost ? "at " + NwrAt(second) : stayed ? "left where she stood" : door ? "at the door" : (second - sNwrtDoor).Length().ToString("0.0") + " m from the door");
             if (!usual) return line + "; the usual case is not right; verdict: UNCLEAR";
-            if (lost) return line + "; verdict: BROKEN";
+            // the engine refuses the infinite place EA hands it: she is not on the landing, but EA's method says she is
+            if (lost || said && stayed) return line + "; verdict: BROKEN";
             if (!ShortcutOn("liftlanding")) return line + "; verdict: NOBUG";
             return line + (said && door && PatchCounters()[kNwrLift + 1] == 1 ? "; verdict: FIXED" : "; verdict: UNCLEAR");
         }
