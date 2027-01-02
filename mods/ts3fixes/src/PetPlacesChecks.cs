@@ -36,7 +36,7 @@ namespace Ts3Fixes
         static bool sPplcBallReal, sPplcLeft;
         static Vector3 sPplcHit, sPplcFirst;
         static float sPplcClosest;
-        static int sPplcRoams;
+        static int sPplcRoams, sPplcSmall;
 
         static object PplcAsk(string sw, int slot, string extra, string what, PplcWork work)
         {
@@ -179,6 +179,23 @@ namespace Ts3Fixes
             return PplcFlat(at, near) <= 1.5f && World.IsPositionOutside(at) && LotManager.GetLotAtPoint(at) == lot ? at : Vector3.Invalid;
         }
 
+        // Free places outdoors all over the lot, first where the pet is, then around the entry, then around the middle; at least 4 m apart.
+        static List<Vector3> PplcLawn(Sim s, Lot lot)
+        {
+            List<Vector3> list = new List<Vector3>();
+            Vector3 entry = lot.EntryPoint(), mid = lot.GetCenterPosition();
+            for (int i = 0; i < 158 && list.Count < 24; i++)
+            {
+                if (i % 20 == 19) Simulator.Sleep(0u);
+                Vector3 near = i == 0 ? s.Position : i == 1 ? entry : i < 50 ? entry + PplcTo((i - 2) * 30f) * (3f + 3f * ((i - 2) / 12)) : mid + PplcTo((i - 50) * 30f) * (4f * ((i - 50) / 12));
+                Vector3 v = PplcSpot(s, lot, near);
+                bool apart = v != Vector3.Invalid;
+                for (int k = 0; k < list.Count && apart; k++) if (PplcFlat(v, list[k]) < 4f) apart = false;
+                if (apart) list.Add(v);
+            }
+            return list;
+        }
+
         static void PplcPut(Sim s, Vector3 at)
         {
             s.InteractionQueue.CancelAllInteractions();
@@ -247,13 +264,18 @@ namespace Ts3Fixes
             if (lot != 0 && lot != ulong.MaxValue) World.SetPuddle(lot, l, wet);
         }
 
+        static int sPplcNoSpot, sPplcNoPuddle, sPplcNoWay;
+
         static int PplcLay(Sim s, Lot lot)
         {
             Vector3 mid = s.Position;
+            sPplcNoSpot = sPplcNoPuddle = sPplcNoWay = 0;
             for (int i = 0; i < 48 && sPplcWet.Count < 3; i++)
             {
                 Vector3 v = PplcSpot(s, lot, mid + PplcTo(i * 30f) * (4f + 4f * (i / 12)));
-                if (v == Vector3.Invalid || !Terrain.SplashInPuddle.IsPuddleValid(v, false, false) || !PplcPlan(s, v)) continue;
+                if (v == Vector3.Invalid) { sPplcNoSpot++; continue; }
+                if (!Terrain.SplashInPuddle.IsPuddleValid(v, false, false)) { sPplcNoPuddle++; continue; }
+                if (!PplcPlan(s, v)) { sPplcNoWay++; continue; }
                 bool apart = true;
                 foreach (Vector3 w in sPplcWet) if (PplcFlat(v, w) < 6f) apart = false;
                 if (!apart) continue;
@@ -275,13 +297,18 @@ namespace Ts3Fixes
             sPplcWet.Clear();
             PplcAway(ref bad);
             PplcTicks(5);
-            if (PplcSpot(s, lot, s.Position) == Vector3.Invalid || s.LotCurrent != lot)
+            List<Vector3> lawn = PplcLawn(s, lot);
+            if (lawn.Count == 0) return "no free place outdoors on the home lot, entry " + PplcSay(lot.EntryPoint()) + ", middle " + PplcSay(lot.GetCenterPosition()) + "; verdict: SETUP";
+            int most = 0;
+            string why = "";
+            for (int i = 0; i < lawn.Count && sPplcWet.Count < 3; i++)
             {
-                Vector3 door = PplcSpot(s, lot, lot.EntryPoint());
-                if (door == Vector3.Invalid) return "no free place at the entry of the home lot; verdict: SETUP";
-                PplcPut(s, door);
+                foreach (Vector3 v in sPplcWet) PplcWet(v, false);
+                sPplcWet.Clear();
+                PplcPut(s, lawn[i]);
+                if (PplcLay(s, lot) > most || why == "") { most = sPplcWet.Count; why = "not free " + sPplcNoSpot + ", no puddle allowed " + sPplcNoPuddle + ", no way " + sPplcNoWay; }
             }
-            if (PplcLay(s, lot) < 3) return "only " + sPplcWet.Count + " places for a puddle; verdict: SETUP";
+            if (sPplcWet.Count < 3) return "only " + most + " places for a puddle from " + lawn.Count + " starts, at the best one " + why + "; verdict: SETUP";
             List<Vector3> list = PplcPuddles(lot);
             int before = list.Count;
             if (before < 3) return "the game lists " + before + " puddles; verdict: SETUP";
@@ -289,10 +316,14 @@ namespace Ts3Fixes
             PplcRing(sPplcFirst);
             PplcTicks(10);
             Vector3 stand = Vector3.Invalid;
-            for (int i = 0; i < 24 && stand == Vector3.Invalid; i++)
+            for (int i = 0; i < 48 && stand == Vector3.Invalid; i++)
             {
-                stand = PplcSpot(s, lot, sPplcFirst + PplcTo(i * 15f) * 3.6f);
-                if (stand != Vector3.Invalid && PplcFlat(stand, sPplcFirst) < 2.9f) stand = Vector3.Invalid;
+                stand = PplcSpot(s, lot, sPplcFirst + PplcTo(i * 15f) * (i < 24 ? 3.6f : 4.6f));
+                if (stand == Vector3.Invalid) continue;
+                float far = PplcFlat(stand, sPplcFirst);
+                bool good = far >= 2.9f;
+                foreach (Vector3 w in list) if (w != sPplcFirst && PplcFlat(stand, w) <= far) good = false;   // the shut one must be the nearest
+                if (!good) stand = Vector3.Invalid;
             }
             if (stand == Vector3.Invalid) return "no place to stand before the ring; verdict: SETUP";
             PplcPut(s, stand);
@@ -335,6 +366,12 @@ namespace Ts3Fixes
 
         // ---- petrug: an own rug on the lawn, a chair on its middle in place of the table ----
 
+        static float sPplcShare;     // carpet in the cat's room before the rug lay there
+        static int sPplcShareRoom;
+        static bool sPplcRugCounts;  // seen once in this game: a rug made carpet out of none
+
+        static float PplcCarpetShare(Sim s) { return World.GetInformationAboutRoom(s.LotCurrent.LotId, s.RoomId, eRoomDefinition.PlacementBlocking).roomData.percentageOfCarpetedFloorTiles; }
+
         static string PplcRugMake(bool on)
         {
             string r = PplcMake(CASAgeGenderFlags.Cat);
@@ -355,6 +392,12 @@ namespace Ts3Fixes
             Vector3 at = Vector3.Invalid;
             for (int i = 0; i < 60 && at == Vector3.Invalid; i++) at = PplcSpot(rug, s.LotHome, s.LotHome.EntryPoint() + PplcTo(i * 30f) * (3f + 3f * (i / 12)));
             if (at == Vector3.Invalid) return "no place for the rug; ready False";
+            // the room's share of carpet before the rug, read through the cat standing there, as the fix and the force step read it
+            Vector3 from = s.Position;
+            PplcPut(s, at);
+            sPplcShareRoom = s.RoomId;
+            sPplcShare = PplcCarpetShare(s);
+            PplcPut(s, from);
             rug.SetPosition(at);
             rug.AddToWorld();
             sPplcRug = (IRug)rug;
@@ -393,11 +436,19 @@ namespace Ts3Fixes
             sPplcNotes.Clear();
             List<IRug> rugs = PplcRugs(s);
             bool mine = rugs != null && rugs.Count == 1 && rugs[0] == sPplcRug, taken = !PplcPlan(s, mid), carpet = PplcCarpet(s);
+            bool sameRoom = s.RoomId == sPplcShareRoom;
+            if (sameRoom && carpet && sPplcShare <= 0f) sPplcRugCounts = true;
+            bool rugCounts = carpet && sPplcRugCounts;   // then the share says nothing about the floor, also when the rug of the last arm still counts
             int open = 0;
             for (int i = 1; i < 9; i++) if (PplcPlan(s, PplcRugPlace(sPplcRug, i, side, front))) open++;
-            string line = "rugs where the cat is " + (rugs == null ? 0 : rugs.Count) + ", the test's own " + mine + ", carpet " + carpet + ", no way to the middle " + taken + ", a way to the free part " + (open > 0);
-            if (!mine || !taken || carpet || open == 0) return line + "; verdict: SETUP";
-            bool chose = PplcFollow(s, Sim.PetPlayOnCarpet.Singleton, typeof(Terrain.PlayOnCarpetInternal), 0.5f), toMid = PplcFlat(sPplcHit, mid) < 0.1f;
+            string line = "rugs where the cat is " + (rugs == null ? 0 : rugs.Count) + ", the test's own " + mine + ", carpet " + carpet + " (" + PplcCarpetShare(s).ToString("0.###") + ", before the rug " + sPplcShare.ToString("0.###") + ", same room " + sameRoom + "), no way to the middle " + taken + ", a way to the free part " + (open > 0);
+            if (!mine || !sameRoom || !taken || open == 0 || sPplcRugChance == null) return line + "; verdict: SETUP";
+            // Where there is carpet too the game throws dice between the two (kRugChance). For this one order the rug is sure, in both arms.
+            float chance = (float)sPplcRugChance.GetValue(null);
+            bool chose;
+            try { sPplcRugChance.SetValue(null, 101f); chose = PplcFollow(s, Sim.PetPlayOnCarpet.Singleton, typeof(Terrain.PlayOnCarpetInternal), 0.5f); }
+            finally { sPplcRugChance.SetValue(null, chance); }
+            bool toMid = PplcFlat(sPplcHit, mid) < 0.1f;
             bool got = sPplcClosest < 0.5f, onRug = PplcFlat(sPplcHit, mid) < (float)Math.Sqrt(side * side + front * front);
             line += "; the cat chose a place on the rug " + (chose && onRug) + ", the middle " + (chose && toMid) + ", got there " + got;
             if (!chose) return line + "; verdict: UNCLEAR";
@@ -411,121 +462,93 @@ namespace Ts3Fixes
             sPplcNotes.Clear();
             bool offer = PplcOffered(s, Sim.PetPlayOnCarpet.Singleton);
             sPplcNotes.Clear();
-            line += "; rug fully covered " + (left == 0) + ", still offered " + offer;
+            Vector3 soft;
+            bool finds = carpet && PplcCarpetPoint(s, out soft);   // only printed: whether the game's search tells a covered rug from carpet
+            line += "; rug fully covered " + (left == 0) + ", still offered " + offer + (rugCounts ? " (the rug itself counts as carpet)" : carpet ? " (rightly, for the carpet: the offer is not judged here)" : "") + (carpet ? ", the game's search finds a free place on carpet " + finds : "");
             if (left > 0) return line + "; verdict: SETUP";
-            return line + (toMid && !got && offer ? "; verdict: BROKEN" : !toMid && onRug && got && !offer ? "; verdict: FIXED" : "; verdict: UNCLEAR");
+            return line + (toMid && !got && offer ? "; verdict: BROKEN" : !toMid && onRug && got && !rugCounts && offer == carpet ? "; verdict: FIXED" : "; verdict: UNCLEAR");
         }
 
-        // ---- petcircle: a place on the home lot where one side is open and another leads off the lot or into the house ----
+        // ---- petcircle: a dog inside a ring of chairs, in place of a shut room: every point of the game's circle lies beyond it ----
 
-        static GameObject.RunAroundPathLengthTuning PplcDogCircle()
+        static GameObject.RunAroundPathLengthTuning PplcSize(string kind)
         {
-            return (GameObject.RunAroundPathLengthTuning)typeof(Sim.RunAround).GetField("kPathLengthTuningCircularDog", kPplcAll).GetValue(null);
+            return (GameObject.RunAroundPathLengthTuning)typeof(Sim.RunAround).GetField("kPathLengthTuningCircular" + kind, kPplcAll).GetValue(null);
         }
 
-        // Best and worst side at a place, and how many sides are bad (at most one point of the circle in the same room).
-        static int PplcSides(Lot lot, Vector3 at, out int best)
+        // How many of the circles asked for have a way, and of the last one: how far its legs reach from the dog, and their length in a straight line.
+        static int PplcCircles(Sim s, GameObject.RunAroundPathLengthTuning size, int times, out float reach, out float length)
         {
-            int points, bad = 0;
-            float step, radius = PplcRadius(PplcDogCircle(), out points, out step);
-            LotLocation here = default(LotLocation);
-            best = 0;
-            if (World.GetLotLocation(at, ref here) != lot.LotId) return 0;
-            for (int i = 0; i < 4; i++)
+            int ways = 0;
+            reach = length = 0f;
+            for (int i = 0; i < times; i++)
             {
-                int n = PplcGood(lot, at, here.mRoom, i, radius, points, step);
-                if (n > best) best = n;
-                if (n <= 1) bad++;
+                Route r = PplcCircle(s, size);
+                Simulator.Sleep(0u);
+                if (!PplcHasWay(r)) continue;
+                ways++;
+                Vector3 last = s.Position;
+                float l = 0f;
+                for (uint k = 0; k < r.GetNumPaths(); k++)
+                {
+                    Vector3 end = last;
+                    r.GetPathEndPoint(k, ref end);
+                    reach = Math.Max(reach, PplcFlat(end, s.Position));
+                    l += PplcFlat(end, last);
+                    last = end;
+                }
+                length = ways == 1 ? l : Math.Min(length, l);
             }
-            return bad;
+            return ways;
         }
 
-        // The ends of the legs of a route that lie off the lot or in another room than the dog.
-        static int PplcOutside(Sim s, Route r)
+        // How many of eight places around the dog, beyond the ring, it has a way to.
+        static int PplcOut(Sim s)
         {
-            LotLocation here = default(LotLocation), l = default(LotLocation);
-            World.GetLotLocation(s.Position, ref here);
             int n = 0;
-            for (uint i = 0; i < r.GetNumPaths() && i < 6; i++)
-            {
-                Vector3 end = Vector3.Zero;
-                r.GetPathEndPoint(i, ref end);
-                if (World.GetLotLocation(end, ref l) != s.LotCurrent.LotId || l.mRoom != here.mRoom) n++;
-            }
+            for (int i = 0; i < 8; i++) if (PplcPlan(s, s.Position + PplcTo(i * 45f) * 4.3f)) n++;
             return n;
         }
 
-        static Route PplcCircle(Sim s)
+        static Route PplcCircle(Sim s, GameObject.RunAroundPathLengthTuning size)
         {
-            return s.CreateCircularPath(PplcDogCircle(), null, 0uL, 0uL, s.PositionOnFloor, Vector3.Invalid, s.PositionOnFloor, Vector3.Invalid, 1, 0f, false);
-        }
-
-        // A place indoors where every side has fewer than 3 points.
-        static Vector3 PplcSmallRoom(Sim s)
-        {
-            int asked = 0;
-            foreach (GameObject o in s.LotHome.GetObjects<GameObject>())
-            {
-                if (asked > 80) break;
-                if (o is Sim || o.RoomId <= 0 || o.InInventory || o.Level < 0) continue;
-                Vector3 at, facing;
-                int best;
-                asked++;
-                if (!GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(o.PositionOnFloor), out at, out facing) || PplcFlat(at, o.Position) > 1.5f || Math.Abs(at.y - o.PositionOnFloor.y) > 0.5f) continue;
-                LotLocation l = default(LotLocation);
-                if (World.GetLotLocation(at, ref l) != s.LotHome.LotId || l.mRoom != o.RoomId || World.IsPositionOutside(at)) continue;
-                PplcSides(s.LotHome, at, out best);
-                if (best < kPplcGoodMin) return at;
-            }
-            return Vector3.Invalid;
+            return s.CreateCircularPath(size, null, 0uL, 0uL, s.PositionOnFloor, Vector3.Invalid, s.PositionOnFloor, Vector3.Invalid, 1, 0f, false);
         }
 
         static string PplcCircleForce(bool on)
         {
             Sim s = PplcPet();
             if (s == null || s.HasBeenDestroyed) return "no dog, make first; verdict: SETUP";
-            Lot lot = s.LotHome;
-            Vector3 mid = lot.GetCenterPosition(), place = Vector3.Invalid;
-            int most = 0, best;
-            for (int i = 0; i < 900 && most < 3; i++)
+            string bad = "";
+            List<Vector3> lawn = PplcLawn(s, s.LotHome);
+            if (lawn.Count == 0) return "no free place outdoors on the home lot; verdict: SETUP";
+            int open = 0, before = 0, outside = 8, tried = 0;
+            float reach = 0f, length = 0f;
+            for (int i = 0; i < lawn.Count && (before < 4 || outside > 0); i++)
             {
-                if (i % 30 == 29) Simulator.Sleep(0u);
-                Vector3 v = mid + new Vector3((i % 30 - 15) * 2f, 0f, (i / 30 - 15) * 2f);
-                v.y = World.GetTerrainHeight(v.x, v.z);
-                if (!World.IsPositionOutside(v) || LotManager.GetLotAtPoint(v) != lot) continue;
-                int bad = PplcSides(lot, v, out best);
-                if (best < 5 || bad <= most) continue;
-                Vector3 at = PplcSpot(s, lot, v);
-                if (at == Vector3.Invalid || (bad = PplcSides(lot, at, out best)) <= most || best < 5) continue;
-                most = bad; place = at;
+                PplcAway(ref bad);
+                PplcTicks(5);
+                PplcPut(s, lawn[i]);
+                tried++;
+                open = PplcOut(s);
+                before = open < 4 ? 0 : PplcCircles(s, PplcSize("Dog"), 4, out reach, out length);
+                if (before < 4) continue;
+                PplcRing(s.Position);
+                PplcTicks(10);
+                outside = PplcOut(s);
             }
-            if (place == Vector3.Invalid) return "no place on the home lot with an open and a shut side; verdict: SETUP";
-            PplcPut(s, place);
-            int wrong = 0, none = 0, fine = 0;
-            for (int i = 0; i < 12; i++)
-            {
-                Route r = PplcCircle(s);
-                if (r == null || !r.PlanResult.Succeeded()) none++;
-                else if (PplcOutside(s, r) >= 2) wrong++;
-                else fine++;
-                Simulator.Sleep(0u);
-            }
-            string line = "sides that lead off " + most + " of 4; 12 circles: through walls or off the lot " + (wrong > 0 ? "some" : "none") + " (" + wrong + "), no way " + none + ", fine " + fine;
-            Vector3 room = PplcSmallRoom(s);
-            string small = "no small room";
-            bool roamed = true;
-            if (room != Vector3.Invalid)
-            {
-                PplcPut(s, room);
-                int was = sPplcRoams, way = 0;
-                for (int i = 0; i < 4; i++) { Route r = PplcCircle(s); if (r != null && r.PlanResult.Succeeded()) way++; Simulator.Sleep(0u); }
-                roamed = sPplcRoams - was == 4;
-                small = "small room at " + PplcSay(room) + ": roaming instead " + roamed + ", ways found " + way + " of 4";
-                Vector3 door = PplcSpot(s, lot, lot.EntryPoint());
-                if (door != Vector3.Invalid) PplcPut(s, door);
-            }
-            line += "; " + small;
-            return line + (!on && wrong > 0 ? "; verdict: BROKEN" : on && wrong == 0 && fine >= 9 && roamed ? "; verdict: FIXED" : on && wrong > 1 ? "; verdict: BROKEN" : "; verdict: UNCLEAR");
+            string line = "place " + tried + " of " + lawn.Count + ": ways out before the ring " + open + " of 8, circles with a way " + before + " of 4; in the ring ways out " + outside;
+            if (before < 4 || outside > 0) return line + "; verdict: SETUP";
+            bool stands = PplcPlan(s, s.Position);
+            int small = sPplcSmall, roams = sPplcRoams, ways = PplcCircles(s, PplcSize("Dog"), 8, out reach, out length);
+            small = sPplcSmall - small; roams = sPplcRoams - roams;
+            // the same dog with the size of a cat's circle (three points): printed, not judged
+            float catReach, catLength;
+            int catRoams = sPplcRoams, catWays = PplcCircles(s, PplcSize("Cat"), 4, out catReach, out catLength);
+            catRoams = sPplcRoams - catRoams;
+            PplcAway(ref bad);
+            line += ", a way to its own place " + stands + "; 8 circles there: with a way " + ways + ", half the size " + small + ", roaming " + roams + ", reach " + reach.ToString("0.0") + " m, shortest " + length.ToString("0.0") + " m; of 4 circles of a cat's size (not judged) with a way " + catWays + ", roaming " + catRoams + ", reach " + catReach.ToString("0.0") + " m, shortest " + catLength.ToString("0.0") + " m";
+            return line + (ways == 0 ? "; verdict: BROKEN" : on && ways == 8 && small + roams == 8 && reach < 2.3f && length >= 1f ? "; verdict: FIXED" : "; verdict: UNCLEAR");
         }
 
         // ---- a question, not a check (bodies-1): the walk to the ball as DogBall.Chase plans it, at eight places; after a failure once with the ball ignored, once to the same point ----
@@ -547,8 +570,8 @@ namespace Ts3Fixes
             if (s == null || s.HasBeenDestroyed) return "no dog, make first; probe not done";
             string no = PplcBallMake();
             if (no != "") return no + "; probe not done";
-            Vector3 door = PplcSpot(s, s.LotHome, s.LotHome.EntryPoint());
-            if (door != Vector3.Invalid) PplcPut(s, door);
+            List<Vector3> lawn = PplcLawn(s, s.LotHome);
+            if (lawn.Count > 0) PplcPut(s, lawn[0]);
             GameObject jig = GlobalFunctions.CreateObjectOutOfWorld("dogBallLargeDogJig", ProductVersion.EP5) as GameObject;
             if (jig == null) return "no jig; probe not done";
             sPplcThings.Add(jig);

@@ -25,8 +25,8 @@ namespace Ts3Fixes
     //              is not offered to it (Sim+PlayInPuddle+Definition.Test). Drinking stays offered: its test lies in a generic base class, which we do not swap.
     //   petrug     Sim+PetPlayOnCarpet.Run and .CanGetCarpetLocation: the game sends the cat to the exact middle of a rug, under the table. Now the middle
     //              or a free place half way to an edge or corner, else another rug, else the carpet. The offer asks the same, kept 10 minutes per room.
-    //   petcircle  GameObject.CreateCircularPath for a pet running about: the game draws one of four circles. Now one with the most points in the pet's own
-    //              room, and with fewer than 3 of them a roaming run.
+    //   petcircle  GameObject.CreateCircularPath for a pet running about: the game leaves out the points of its circle it finds no way to, and when none
+    //              is left the pet gives up. Only then: the same circle half the size, else a roaming run. A circle the game finds is never touched.
     //   petpond    Terrain.DrinkFromPondHelper.RouteToDrinkLocation for an order of the game's own, and the offer: the game tries 6 places around the first spot
     //              of the lot's water. Now up to three spots, nearest first, then 24 places around the nearest. None: no offer there to this animal for 3 hours.
     // carpetfailmemo (CarpetFailMemo.cs) keeps its own hook on GetCarpetLocation; it only speaks for rooms without a rug, and those go the game's way here.
@@ -34,7 +34,7 @@ namespace Ts3Fixes
     {
         const int kPplcPuddle = 125840, kPplcRug = 125850, kPplcCircle = 125860, kPplcPond = 125870;
         const float kPplcShort = 10f, kPplcLong = 180f, kPplcStorey = 1.8f;
-        const int kPplcPlans = 3, kPplcGoodMin = 3;
+        const int kPplcPlans = 3;
         const BindingFlags kPplcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         static FieldInfo sPplcRoaming, sPplcRugChance;
@@ -411,60 +411,31 @@ namespace Ts3Fixes
             return new Vector3((float)Math.Cos(a), 0f, -(float)Math.Sin(a));
         }
 
-        // The game's own circle: its radius, and how many points it has.
-        static float PplcRadius(GameObject.RunAroundPathLengthTuning t, out int points, out float step)
-        {
-            float min, max;
-            t.GetValidatedSubPathLengths(out min, out max);
-            step = 180f - t.fSubPathDirectionChangeConeAngleDegrees;
-            points = t.fSubPathDirectionChangeConeAngleDegrees > 0f ? (int)(360f / step) : 8;
-            return (min + max) / 2f * 360f / ((float)Math.PI * 2f * step);
-        }
-
-        // Of the circle that leaves start towards one of the four sides: how many of its points lie in the room the pet is in.
-        static int PplcGood(Lot lot, Vector3 start, int room, int way, float radius, int points, float step)
-        {
-            Vector3 mid = start - PplcTo(90f * way) * radius;
-            int n = 0;
-            for (int i = 1; i < points; i++)
-            {
-                LotLocation l = default(LotLocation);
-                if (World.GetLotLocation(mid + PplcTo(90f * way + step * i) * radius, ref l) == lot.LotId && l.mRoom == room && !World.HasPool(lot.LotId, l)) n++;
-            }
-            return n;
-        }
-
-        // -1 = fewer than 3 good points each way, otherwise the way, drawn among the best. worst: the least good of the four.
-        static int PplcWay(Sim s, GameObject.RunAroundPathLengthTuning t, Vector3 start, out float radius, out int best, out int worst)
-        {
-            int points, way = -1, same = 0;
-            float step;
-            LotLocation here = default(LotLocation);
-            radius = PplcRadius(t, out points, out step);
-            best = -1; worst = int.MaxValue;
-            if (World.GetLotLocation(start, ref here) != s.LotCurrent.LotId) return -2;
-            for (int i = 0; i < 4; i++)
-            {
-                int n = PplcGood(s.LotCurrent, start, here.mRoom, i, radius, points, step);
-                if (n < worst) worst = n;
-                if (n > best) { best = n; way = i; same = 1; }
-                else if (n == best && RandomUtil.GetInt(same++) == 0) way = i;
-            }
-            return best < Math.Min(kPplcGoodMin, points - 1) ? -1 : way;
-        }
-
         static bool PplcRunsAbout(object o, Vector3 startDirection, int[] rooms, ulong options, ulong options2, bool smooth)
         {
             Sim s = o as Sim;
             return s != null && s.IsPet && rooms == null && options == 0 && options2 == 0 && !smooth && startDirection == Vector3.Invalid && s.LotCurrent != null && !s.LotCurrent.IsWorldLot;
         }
 
-        static Route PplcRoam(Sim s, Vector3 start)
+        static bool PplcHasWay(Route r) { return r != null && r.PlanResult.Succeeded(); }
+
+        static GameObject.RunAroundPathLengthTuning PplcHalfSize(GameObject.RunAroundPathLengthTuning t)
+        {
+            GameObject.RunAroundPathLengthTuning h = new GameObject.RunAroundPathLengthTuning();
+            h.fTotalLengthTarget = t.fTotalLengthTarget / 2f;
+            h.fSubPathLengthMin = t.fSubPathLengthMin / 2f;
+            h.fSubPathLengthMax = t.fSubPathLengthMax / 2f;
+            h.fSubPathDirectionChangeConeAngleDegrees = t.fSubPathDirectionChangeConeAngleDegrees;
+            return h;
+        }
+
+        // A run in place of the circle that had no way; counts it.
+        static Route PplcRan(Sim s, Route r, bool roams)
         {
             PatchCounters()[kPplcCircle + 1]++;
-            PatchCounters()[kPplcCircle + 3]++;
-            if (sPplcPet != null && s.SimDescription == sPplcPet) sPplcRoams++;   // for the check: its own pet only
-            return s.CreateRoamingPath((GameObject.RunAroundPathLengthTuning)sPplcRoaming.GetValue(null), null, 0uL, 0uL, start, Vector3.Invalid, s.ForwardVector, Vector3.Invalid);
+            if (roams) PatchCounters()[kPplcCircle + 3]++;
+            if (sPplcPet != null && s.SimDescription == sPplcPet) { if (roams) sPplcRoams++; else sPplcSmall++; }   // for the check: its own pet only
+            return r;
         }
 
         public class PplcCircleHook
@@ -472,28 +443,22 @@ namespace Ts3Fixes
             public Route CircleHook(GameObject.RunAroundPathLengthTuning tuning, int[] validRooms, ulong routeOptionAddFlags, ulong routeOption2AddFlags, Vector3 startPosition, Vector3 startDirection,
                 Vector3 endPosition, Vector3 endDir, int nLoops, float minDepth, bool bForceSmoothen, bool counterClockwise)
             {
-                int way = -2;
-                float radius = 0f;
+                Route r = CircleOrig(tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, startDirection, endPosition, endDir, nLoops, minDepth, bForceSmoothen, counterClockwise);
                 try
                 {
-                    if (PplcRunsAbout(this, startDirection, validRooms, routeOptionAddFlags, routeOption2AddFlags, bForceSmoothen))
-                    {
-                        int best, worst;
-                        way = PplcWay((Sim)(object)this, tuning, startPosition, out radius, out best, out worst);
-                        if (!ShortcutOn("petcircle")) { if (way == -1 || way >= 0 && worst < best) PatchCounters()[kPplcCircle]++; way = -2; }
-                        else if (way == -1 && sPplcRoaming == null) way = -2;
-                    }
+                    if (PplcHasWay(r) || !PplcRunsAbout(this, startDirection, validRooms, routeOptionAddFlags, routeOption2AddFlags, bForceSmoothen)) return r;
+                    if (!ShortcutOn("petcircle")) { PatchCounters()[kPplcCircle]++; return r; }
+                    Sim s = (Sim)(object)this;
+                    if (s.HasExitReason(ExitReason.Default)) return r;   // called away while the circle was planned
+                    Route other = CircleOrig(PplcHalfSize(tuning), null, 0uL, 0uL, startPosition, startDirection, endPosition, endDir, nLoops, minDepth, false, counterClockwise);
+                    if (PplcHasWay(other)) return PplcRan(s, other, false);
+                    if (sPplcRoaming == null || s.HasExitReason(ExitReason.Default)) return r;
+                    other = s.CreateRoamingPath((GameObject.RunAroundPathLengthTuning)sPplcRoaming.GetValue(null), null, 0uL, 0uL, startPosition, Vector3.Invalid, s.ForwardVector, Vector3.Invalid);
+                    if (PplcHasWay(other)) return PplcRan(s, other, true);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kPplcCircle + 2]++; way = -2; }
-                if (way == -1) return PplcRoam((Sim)(object)this, startPosition);
-                if (way >= 0)
-                {
-                    PatchCounters()[kPplcCircle + 1]++;
-                    startDirection = PplcTo(90f * way);   // with a direction given the game takes the start as the middle of the circle
-                    startPosition = startPosition - startDirection * radius;
-                }
-                return CircleOrig(tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, startDirection, endPosition, endDir, nLoops, minDepth, bForceSmoothen, counterClockwise);
+                catch (Exception) { PatchCounters()[kPplcCircle + 2]++; }
+                return r;
             }
             public Route CircleOrig(GameObject.RunAroundPathLengthTuning tuning, int[] validRooms, ulong routeOptionAddFlags, ulong routeOption2AddFlags, Vector3 startPosition, Vector3 startDirection,
                 Vector3 endPosition, Vector3 endDir, int nLoops, float minDepth, bool bForceSmoothen, bool counterClockwise) { return null; } // receives GameObject.CreateCircularPath (12 arguments)

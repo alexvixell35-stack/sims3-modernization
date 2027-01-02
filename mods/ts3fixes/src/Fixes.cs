@@ -3792,7 +3792,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "petpuddle": return Instantiator.kPetPuddle;  // PetPlaces.cs (docs/12783): a pet goes to the nearest puddle it can reach, ON
                 case "petrug": return Instantiator.kPetRug;  // PetPlaces.cs (docs/12783): a cat plays on the free part of a rug, ON
-                case "petcircle": return Instantiator.kPetCircle;  // PetPlaces.cs (docs/12783): a pet runs in circles where there is room, ON
+                case "petcircle": return Instantiator.kPetCircle;  // PetPlaces.cs (docs/12783): a shut-in pet whose circle has no way runs a smaller one, ON
                 case "petpond": return Instantiator.kPetPond;  // PetPlaces.cs (docs/12783): a thirsty animal tries the next bank or pond, ON
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;

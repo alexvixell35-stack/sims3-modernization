@@ -316930,7 +316930,7 @@
     "bug": "a pet always picks the same puddle, also one it cannot reach (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petpuddle (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. About 20 by 20 m of free lawn on the home lot. The puddles and the ring of chairs are made and taken away. Says SETUP when the home lot has no room for them or rain puddles of its own. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. Free lawn for three puddles 6 m apart on the home lot: up to 24 starting places all over the lot are tried. The puddles and the ring of chairs are made and taken away. Says SETUP, with the reasons counted, when the home lot has no room for them. First game run 2027-01-02 (multi-29c): SETUP, only the entry was looked at; repaired, not yet run again.",
     "expect": "A cat gets the game's order to play in a puddle; the first puddle of the game's list is shut in by chairs. off: it is sent to that one and does not get there, and that puddle is offered again after the try, BROKEN. on: it goes to another one and gets there, and with only the shut one left it is not offered after a try, FIXED.",
     "switches": [
       "petpuddle"
@@ -317369,8 +317369,8 @@
     "bug": "a cat wants to play on the middle of a rug under a table and gives up (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petrug (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. A rug in the town to take the model from, and no other rug on the lawn of the home lot. SIMULATED: a chair stands for the table. Built 2027-01-02 from code, not yet run in game.",
-    "expect": "A cat gets the game's order to play on a rug with its middle taken. off: it is sent to the middle and does not get there, and a fully covered rug is still offered, BROKEN. on: it plays on the free part, and the covered rug is not offered, FIXED.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. A rug in the town to take the model from, and no other rug on the lawn of the home lot. SIMULATED: a chair stands for the table, and the game's dice between rug and carpet (kRugChance) always give the rug for the one order. Where the ground had carpet before the rug lay there the offer of a covered rug is printed, not judged. When the rug itself counts as carpet the on arm says UNCLEAR, never FIXED. First game run 2027-01-02 (multi-29c): SETUP, because of carpet on the home lot; repaired, not yet run again.",
+    "expect": "A cat gets the game's order to play on a rug with its middle taken. off: it is sent to the middle and does not get there, and a fully covered rug is still offered, BROKEN. on: it plays on the free part, and the covered rug is not offered (not judged where the floor has carpet of its own), FIXED.",
     "switches": [
       "petrug"
     ],
@@ -317754,10 +317754,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "petrug force (switch off): rugs where the cat is 1, the test's own True, carpet False, no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle True, got there False; rug fully covered True, still offered True; verdict: BROKEN"
+          "petrug force (switch off): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle True, got there False; rug fully covered True, still offered True; verdict: BROKEN"
         ],
         "noMatch": [
-          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False, no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
+          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317770,10 +317770,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False, no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
+          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: FIXED"
         ],
         "noMatch": [
-          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False, no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: WRONG"
+          "petrug force (switch on): rugs where the cat is 1, the test's own True, carpet False (0, before the rug 0, same room True), no way to the middle True, a way to the free part True; the cat chose a place on the rug True, the middle False, got there True; rug fully covered True, still offered False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317805,11 +317805,11 @@
   },
   {
     "id": "petcircle-force",
-    "bug": "a pet wants to run in circles through a wall and gives up (docs/12783)",
+    "bug": "a pet in a shut room wants to run in circles and gives up (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petcircle (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. A place on the home lot near the house or the edge. The step \"ball\" is a probe for another fault and proves nothing here: it only has to come to its end. Built 2027-01-02 from code, not yet run in game.",
-    "expect": "The game is asked 12 times for a dog's circle at a place where some sides lead off the lot or into the house. off: some circles go there, BROKEN. on: none does, and in a small room the dog roams instead, FIXED.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. SIMULATED: a ring of 24 chairs on the lawn stands for the shut room. Judged for a big dog's circle only; a cat's size is asked for the same dog and printed. The step \"ball\" is a probe for another fault and proves nothing here: it only has to come to its end. First game run 2027-01-02 (multi-29c): UNCLEAR, the game's circle copes with walls on one side; fix and check rebuilt, not yet run again.",
+    "expect": "The game is asked 8 times for a dog's circle inside a ring of chairs, where it has no way out; 4 times before the ring, where all must have a way. off: no circle has a way, BROKEN. on: each of the 8 gives a run inside the ring, FIXED.",
     "switches": [
       "petcircle"
     ],
@@ -318289,10 +318289,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "petcircle force (switch off): sides that lead off 2 of 4; 12 circles: through walls or off the lot some (5), no way 1, fine 6; small room at 10.0 20.0: roaming instead False, ways found 2 of 4; verdict: BROKEN"
+          "petcircle force (switch off): place 1 of 9: ways out before the ring 8 of 8, circles with a way 4 of 4; in the ring ways out 0, a way to its own place True; 8 circles there: with a way 0, half the size 0, roaming 0, reach 0.0 m, shortest 0.0 m; of 4 circles of a cat's size (not judged) with a way 0, roaming 0, reach 0.0 m, shortest 0.0 m; verdict: BROKEN"
         ],
         "noMatch": [
-          "petcircle force (switch on): sides that lead off 2 of 4; 12 circles: through walls or off the lot none (0), no way 0, fine 12; small room at 10.0 20.0: roaming instead True, ways found 2 of 4; verdict: FIXED"
+          "petcircle force (switch on): place 1 of 9: ways out before the ring 8 of 8, circles with a way 4 of 4; in the ring ways out 0, a way to its own place True; 8 circles there: with a way 8, half the size 8, roaming 0, reach 1.6 m, shortest 5.2 m; of 4 circles of a cat's size (not judged) with a way 4, roaming 0, reach 1.5 m, shortest 3.0 m; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318305,10 +318305,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "petcircle force (switch on): sides that lead off 2 of 4; 12 circles: through walls or off the lot none (0), no way 0, fine 12; small room at 10.0 20.0: roaming instead True, ways found 2 of 4; verdict: FIXED"
+          "petcircle force (switch on): place 1 of 9: ways out before the ring 8 of 8, circles with a way 4 of 4; in the ring ways out 0, a way to its own place True; 8 circles there: with a way 8, half the size 8, roaming 0, reach 1.6 m, shortest 5.2 m; of 4 circles of a cat's size (not judged) with a way 4, roaming 0, reach 1.5 m, shortest 3.0 m; verdict: FIXED"
         ],
         "noMatch": [
-          "petcircle force (switch on): sides that lead off 2 of 4; 12 circles: through walls or off the lot none (0), no way 0, fine 12; small room at 10.0 20.0: roaming instead True, ways found 2 of 4; verdict: WRONG"
+          "petcircle force (switch on): place 1 of 9: ways out before the ring 8 of 8, circles with a way 4 of 4; in the ring ways out 0, a way to its own place True; 8 circles there: with a way 8, half the size 8, roaming 0, reach 1.6 m, shortest 5.2 m; of 4 circles of a cat's size (not judged) with a way 4, roaming 0, reach 1.5 m, shortest 3.0 m; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318351,7 +318351,7 @@
     "bug": "a thirsty pet always tries the same blocked bank of a pond (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petpond (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. A community lot with a pond or the sea, not frozen. SIMULATED: chairs block the six places the game tries, and the rest of three hours is set by hand. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The pet is made by the check, added to the played family, and taken away. Checks in PetPlacesChecks.cs. A community lot with a pond or the sea, not frozen. SIMULATED: chairs block the six places the game tries, and the rest of three hours is set by hand. Passed in the game on 2027-01-02 (multi-29c).",
     "expect": "A dog gets the game's order to drink from a pond whose first bank is blocked. off: it gives up, and the pond is still offered after a day without a way, BROKEN. on: it drinks at another place, and a pond without a way is not offered for a while, FIXED.",
     "switches": [
       "petpond"
