@@ -318,6 +318,11 @@ namespace Ts3Fixes
             for (t = NwrtNow(); !(NwrtSeen(0) && NwrtSeen(1)) && NwrtNow() - t < round; ) Simulator.Sleep(0u);
             string line = "the rule is right " + rule + ", both seen before by the round " + (NwrtSeen(0) && NwrtSeen(1));
             if (NwrtTaken(0) || NwrtTaken(1)) return line + NwrtTakenSay();
+            float waited;
+            bool rest = NwrtRest(out waited);
+            line += ", at rest " + rest + " after " + waited.ToString("0") + " min";
+            if (NwrtTaken(0) || NwrtTaken(1)) return line + NwrtTakenSay();
+            if (!rest) return line + ": " + NwrtLostSay(0) + NwrtDoes(0) + ", " + NwrtLostSay(1) + NwrtDoes(1) + "; verdict: SETUP";
             line += NwrtThrow(0) + NwrtThrow(1);
             // two frames: an animation or a walk may write a real place again, and that would not be the fix
             for (int i = 0; i < 2; i++) Simulator.Sleep(0u);
@@ -330,12 +335,14 @@ namespace Ts3Fixes
                 for (int i = 0; i < 2; i++) if (NwrtGone(i)) NwrtBack(i);
                 return line + "; verdict: SETUP";
             }
-            for (t = NwrtNow(); (NwrtGone(0) || NwrtGone(1)) && NwrtNow() - t < round + 8f; ) Simulator.Sleep(0u);
+            sNwrtCame[0] = sNwrtCame[1] = null;
+            for (t = NwrtNow(); (NwrtGone(0) || NwrtGone(1)) && NwrtNow() - t < round + 8f; ) { NwrtWatch(t); Simulator.Sleep(0u); }
+            NwrtWatch(t);
             float took = NwrtNow() - t;
             // the fix gives a real place first and counts a cat when she stands right, one cat after the other
             if (ShortcutOn("lostrescue")) for (t = NwrtNow(); PatchCounters()[kNwrLost + 1] < 2 && NwrtNow() - t < 10f; ) Simulator.Sleep(0u);
             NwrtWait(2f);
-            line += "; after " + took.ToString("0") + " min: " + NwrtLostSay(0) + ", " + NwrtLostSay(1);
+            line += "; after " + took.ToString("0") + " min: " + NwrtLostSay(0) + sNwrtCame[0] + ", " + NwrtLostSay(1) + sNwrtCame[1];
             bool a = NwrtGone(0), b = NwrtGone(1);
             if (a) NwrtBack(0);
             if (b) NwrtBack(1);
@@ -348,10 +355,39 @@ namespace Ts3Fixes
                 + (done > 2 ? "; more than the two cats were fetched, the log lines \"lostrescue:\" name them" : "") + (rule && home && walk && done == 2 && errors == 0 && again == 0 ? "; verdict: FIXED" : "; verdict: UNCLEAR");
         }
 
+        static readonly string[] sNwrtCame = new string[2];
+
+        // A walk that was planned before the throw can write real places again when it goes on: most likely why both cats were back with the switch off (multi-29e; not proven, docs/12778). The game sends an animal away by itself
+        // (Sim.RunIdleLogic, half a sim-minute after she has nothing to do) when she stands in the way, as she does in front of the door where she is made. So: nothing to do for two minutes on end.
+        static bool NwrtRest(out float waited)
+        {
+            float from = NwrtNow(), since = -1f;
+            bool rest = false;
+            while (!rest && NwrtNow() - from < 30f && !NwrtTaken(0) && !NwrtTaken(1))
+            {
+                if (!NwrtIdle(0) || !NwrtIdle(1)) since = -1f;
+                else if (since < 0f) since = NwrtNow();
+                else rest = NwrtNow() - since >= 2f;
+                if (!rest) Simulator.Sleep(0u);
+            }
+            waited = NwrtNow() - from;
+            return rest;
+        }
+
+        static bool NwrtIdle(int i) { Sim s = NwrtSim(i); return !s.IsRouting && s.InteractionQueue != null && s.InteractionQueue.GetHeadInteraction() == null; }
+
+        // What each cat was doing in the first frame back at a real place: names who brought her.
+        static void NwrtWatch(float from)
+        {
+            for (int i = 0; i < 2; i++)
+                if (sNwrtCame[i] == null && !NwrtTaken(i) && !NwrtGone(i)) sNwrtCame[i] = " (first back after " + (NwrtNow() - from).ToString("0.0") + " min at " + NwrAt(NwrtSim(i).Position) + NwrtDoes(i) + ")";
+        }
+
         // To the place of the finding. SetPosition first, to show what the engine does with it; then through the whole transform, which ends in the function that animations write with.
         static string NwrtThrow(int i)
         {
             Sim s = NwrtSim(i);
+            string from = NwrAt(s.Position);   // to tell a return to the old spot from a walk that went on
             s.SetPosition(new Vector3(float.NaN, float.NaN, float.NaN));
             bool refused = !NwrLost(s.Position);
             if (refused)
@@ -360,7 +396,7 @@ namespace Ts3Fixes
                 m.pos.x = float.NaN; m.pos.y = float.NaN; m.pos.z = float.NaN;
                 s.Transform = m;
             }
-            return ", " + sNwrtMade[i].FirstName + ": SetPosition refused " + refused + (s.Parent == null ? "" : " (held by " + s.Parent.GetType().Name + ")") + ", then at " + NwrAt(s.Position);
+            return ", " + sNwrtMade[i].FirstName + " (from " + from + "): SetPosition refused " + refused + (s.Parent == null ? "" : " (held by " + s.Parent.GetType().Name + ")") + ", then at " + NwrAt(s.Position);
         }
 
         static string NwrtDoes(int i)

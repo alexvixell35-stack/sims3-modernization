@@ -317369,8 +317369,8 @@
     "bug": "a Sim or pet who stands at no place is never fetched (docs/12778)",
     "fix": "ts3fixes NowhereChecks.cs: lostrescue (default on, EA bug fix), docs/12778",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Two own cats, one added to the played family for the test, one without a home, both taken away again. Time must run: 'force' takes up to 55 sim-minutes at normal speed. SIMULATED: both cats are set to a place that is no number, through the whole transform, because the engine refuses it in SetPosition; finding and fetching them is the fix's own step on the clock. Checks in NowhereChecks.cs. First game run 2 January 2027 (multi-29b): SETUP, repaired, not yet run again.",
-    "expect": "Two own cats are set to a place that is no number. off: still there after the whole round and eight minutes, BROKEN. on: both on the home lot, a walk can be planned, and nobody else was fetched, FIXED. SETUP: the game took a cat out of the town, or something put a cat back at a real place within two frames; the answer names her order, pose and walk.",
+    "note": "Pets installed. Sunset Valley. Two own cats, one added to the played family for the test, one without a home, both taken away again. Time must run: 'force' takes up to 85 sim-minutes at normal speed. SIMULATED: both cats are set to a place that is no number, through the whole transform, because the engine refuses it in SetPosition; finding and fetching them is the fix's own step on the clock. Checks in NowhereChecks.cs. First game run 2 January 2027 (multi-29b): SETUP. Second (multi-29e): NOBUG in the off arm, most likely because a walk begun before the throw carried the cats back (not proven); now both must have nothing to do for two minutes first. Repaired, not yet run again.",
+    "expect": "Two own cats are set to a place that is no number. off: still there after the whole round and eight minutes, BROKEN. on: both on the home lot, a walk can be planned, and nobody else was fetched, FIXED. SETUP: the cats found no rest in 30 sim-minutes, the game took a cat out of the town, or something put a cat back at a real place within two frames; the answer names her order, pose and walk.",
     "switches": [
       "lostrescue"
     ],
@@ -317754,10 +317754,11 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "lostrescue force (switch off): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 18 min: Minka at NaN,NaN,NaN, Mauzi at NaN,NaN,NaN; verdict: BROKEN"
+          "lostrescue force (switch off): the rule is right True, both seen before by the round True, at rest True after 6 min, Minka (from 514.6,40.1,386.2): SetPosition refused True, then at NaN,NaN,NaN, Mauzi (from 509.7,40.1,390.1): SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 18 min: Minka at NaN,NaN,NaN, Mauzi at NaN,NaN,NaN; verdict: BROKEN"
         ],
         "noMatch": [
-          "lostrescue force (switch on): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
+          "lostrescue force (switch off): the rule is right True, both seen before by the round True, at rest True after 6 min, Minka (from 1221.9,49.8,1191.5): SetPosition refused True, then at NaN,NaN,NaN, Mauzi (from 1218.1,49.8,1195.0): SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 0 min: Minka at 1219.9,49.8,1192.0 (first back after 0.1 min at 1219.9,49.8,1193.1 (order RouteAway, pose PetStandingPosture, walking True)), Mauzi at 1218.9,49.8,1193.7 (first back after 0.1 min at 1219.9,49.8,1193.1 (order RouteAway, pose PetStandingPosture, walking True)); verdict: NOBUG",
+          "lostrescue force (switch on): the rule is right True, both seen before by the round True, at rest True after 6 min, Minka (from 514.6,40.1,386.2): SetPosition refused True, then at NaN,NaN,NaN, Mauzi (from 509.7,40.1,390.1): SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0 (first back after 2.1 min at 512.0,40.1,388.0 (order none, pose PetStandingPosture, walking False)), Mauzi at 514.9,40.1,390.5 (first back after 2.6 min at 512.0,40.1,388.0 (order none, pose PetStandingPosture, walking False)); on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317770,10 +317771,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "lostrescue force (switch on): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
+          "lostrescue force (switch on): the rule is right True, both seen before by the round True, at rest True after 6 min, Minka (from 514.6,40.1,386.2): SetPosition refused True, then at NaN,NaN,NaN, Mauzi (from 509.7,40.1,390.1): SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0 (first back after 2.1 min at 512.0,40.1,388.0 (order none, pose PetStandingPosture, walking False)), Mauzi at 514.9,40.1,390.5 (first back after 2.6 min at 512.0,40.1,388.0 (order none, pose PetStandingPosture, walking False)); on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: FIXED"
         ],
         "noMatch": [
-          "lostrescue force (switch on): the rule is right True, both seen before by the round True, Minka: SetPosition refused True, then at NaN,NaN,NaN, Mauzi: SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0, Mauzi at 514.9,40.1,390.5; on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: WRONG"
+          "lostrescue force (switch on): the rule is right True, both seen before by the round True, at rest True after 6 min, Minka (from 514.6,40.1,386.2): SetPosition refused True, then at NaN,NaN,NaN, Mauzi (from 509.7,40.1,390.1): SetPosition refused True, then at NaN,NaN,NaN, both at no place two frames later True; after 3 min: Minka at 512.3,40.1,388.0 (first back after 2.1 min at 512.0,40.1,388.0 (order none, pose PetStandingPosture, walking False)), Mauzi at 514.9,40.1,390.5 (first back after 2.6 min at 512.0,40.1,388.0 (order none, pose PetStandingPosture, walking False)); on the home lot True, a walk can be planned True, fetched 2, errors 0, tried again 0; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317808,7 +317809,7 @@
     "bug": "who steps out of a lift onto a full landing stays standing in the lift (docs/12778)",
     "fix": "ts3fixes NowhereChecks.cs: liftlanding (default on, EA bug fix), docs/12778",
     "save": "any world",
-    "note": "Sunset Valley. Own woman; the smallest free room of the home, else of another lot, is filled with own chairs for a moment, all taken away again. SIMULATED: no lift stands there, the woman is entered in the hidden extra place of a lift part; the full room, the search and the method are the game's. Checks in NowhereChecks.cs. First game run 2 January 2027 (multi-29b): SETUP, repaired, not yet run again.",
+    "note": "Sunset Valley. Own woman; the smallest free room of the home, else of another lot, is filled with own chairs for a moment, all taken away again. SIMULATED: no lift stands there, the woman is entered in the hidden extra place of a lift part; the full room, the search and the method are the game's. Checks in NowhereChecks.cs. First game run 2 January 2027 (multi-29b): SETUP, then repaired. Second (multi-29e): passed.",
     "expect": "The game's method for stepping out of a lift is called in a room without a free spot. off: the method says she was moved, but she is left where she stood (the engine refuses the infinite place) or is at no place, BROKEN. on: at the point of the door, FIXED. SETUP: no free room was found within a minute, or the room could not be filled; the answer names what stood in the way.",
     "switches": [
       "liftlanding"
