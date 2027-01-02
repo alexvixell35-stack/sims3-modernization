@@ -24,7 +24,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Harness checks of SmallSlips.cs (docs/12650). Every reading is EA's own method, called directly; forced is only the state before it, put back in
+    // Harness checks of RopeAndHarp.cs (docs/12650). Every reading is EA's own method, called directly; forced is only the state before it, put back in
     // the same command (grave: by its reader, at the end).
     public static partial class Fixes
     {
@@ -162,7 +162,7 @@ namespace Ts3Fixes
         }
 
         // what: rope, harp, cheer, gate; "<one of them>-result" for its counters; clear.
-        public static object SmallSlipsCheck(string what)
+        public static object RopeAndHarpCheck(string what)
         {
             bool result = what.EndsWith("-result", StringComparison.Ordinal);
             string item = result ? what.Substring(0, what.Length - 7) : what, sw = null;

@@ -316928,7 +316928,7 @@
   {
     "id": "ropeoccultname-force",
     "bug": "the velvet ropes list occults without a name (docs/12650)",
-    "fix": "ts3fixes SmallSlips.cs: ropeoccultname (default on, EA bug fix), docs/12650",
+    "fix": "ts3fixes RopeAndHarp.cs: ropeoccultname (default on, EA bug fix), docs/12650",
     "save": "any world",
     "note": " Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2354c).",
     "expect": "The names of all kinds of Sims are asked. off: two are blank, BROKEN. on: none, FIXED.",
@@ -316974,7 +316974,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "clear"
           ]
@@ -316997,7 +316997,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "rope"
           ]
@@ -317010,7 +317010,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "rope-result"
           ]
@@ -317033,7 +317033,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "rope"
           ]
@@ -317046,7 +317046,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "rope-result"
           ]
@@ -317106,7 +317106,7 @@
   {
     "id": "harpwishdone-force",
     "bug": "a wish for a new laser harp piece although the Sim knows them all (docs/12650)",
-    "fix": "ts3fixes SmallSlips.cs: harpwishdone (default on, EA bug fix), docs/12650",
+    "fix": "ts3fixes RopeAndHarp.cs: harpwishdone (default on, EA bug fix), docs/12650",
     "save": "any world",
     "note": " Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2354c).",
     "expect": "A Sim who knows all pieces, and one piece less. off: the wish is offered in both cases, BROKEN. on: only when one is missing, FIXED.",
@@ -317152,7 +317152,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "clear"
           ]
@@ -317175,7 +317175,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "harp"
           ]
@@ -317188,7 +317188,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "harp-result"
           ]
@@ -317211,7 +317211,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "harp"
           ]
@@ -317224,7 +317224,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "harp-result"
           ]
@@ -317284,7 +317284,7 @@
   {
     "id": "cheermeasured-force",
     "bug": "the same Sim can be measured for cheerfulness again (docs/12650)",
-    "fix": "ts3fixes SmallSlips.cs: cheermeasured (default on, EA bug fix), docs/12650",
+    "fix": "ts3fixes RopeAndHarp.cs: cheermeasured (default on, EA bug fix), docs/12650",
     "save": "any world",
     "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2354c).",
     "expect": "The action is tested for a new Sim, the same one again and another. off: offered each time, BROKEN. on: greyed out for the same one, FIXED.",
@@ -317330,7 +317330,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "clear"
           ]
@@ -317353,7 +317353,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "cheer"
           ]
@@ -317366,7 +317366,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "cheer-result"
           ]
@@ -317389,7 +317389,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "cheer"
           ]
@@ -317402,7 +317402,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "cheer-result"
           ]
@@ -317462,7 +317462,7 @@
   {
     "id": "gaterideend-force",
     "bug": "a ride through the Dimensional Gate never ends after a household switch (docs/12650)",
-    "fix": "ts3fixes SmallSlips.cs: gaterideend (default on, EA bug fix), docs/12650",
+    "fix": "ts3fixes RopeAndHarp.cs: gaterideend (default on, EA bug fix), docs/12650",
     "save": "any world",
     "note": "Every choice is made to succeed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2354c).",
     "expect": "The three choices of a ride come for a Sim who cannot be selected. off: the ride stays at level 0, BROKEN. on: it gets to level 3, FIXED.",
@@ -317508,7 +317508,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "clear"
           ]
@@ -317531,7 +317531,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "gate"
           ]
@@ -317544,7 +317544,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "gate-result"
           ]
@@ -317567,7 +317567,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "gate"
           ]
@@ -317580,7 +317580,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "path": "Ts3Fixes.Fixes.RopeAndHarpCheck",
           "args": [
             "gate-result"
           ]

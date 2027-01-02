@@ -1,6 +1,6 @@
 # 12650. Four small slips (2026-12-31)
 
-Status: proven in game 2026-12-31 (forced run solo-2354c). Source `mods/ts3fixes/src/SmallSlips.cs`, checks in `SmallSlipsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2354c). Source `mods/ts3fixes/src/RopeAndHarp.cs`, checks in `RopeAndHarpChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |

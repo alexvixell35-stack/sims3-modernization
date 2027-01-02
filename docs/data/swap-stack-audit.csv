@@ -798,11 +798,11 @@ FtrUnicornHook.AddHook,UnicornCreator,AddCharacteristics,SimbotWater.cs,AddOrig,
 FtrMaidHook.InitHook,MaidSituation.HangAroundBeforeLeaving,Init,SimbotWater.cs,InitOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
 XmhHook.AddHook,OccultMermaid,OnAddition,SimbotWater.cs,AddOrig,?,not recomputed (no call graph here),---- 4. mermaidhydrophobic,"keep, stub remap (SavedStacks.cs)"
 XwgPoolHook.TestHook,pool,Test,SimbotWater.cs,TestOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
-RonHook.NameHook,OccultManager,GetPluralOccultName,SmallSlips.cs,NameOrig,yes,OccultManager::GetPluralOccultName > OccultManager::GetPluralOccultName > .. 9 .. > Simulator::Sleep,SmallSlips,"keep, stub remap (SavedStacks.cs)"
-HwdWishHook.CheckHook,DreamsAndPromisesDelegateFunctions,LearnANewLaserHarpCompositionCheckFunction,SmallSlips.cs,CheckOrig,no,no path to a yield in 1 overload(s),SmallSlips,keep
-HwdChallengeHook.CheckHook,ChallengeDelegateFunctions,LearnANewLaserHarpCompositionCheckFunction,SmallSlips.cs,CheckOrig,no,no path to a yield in 1 overload(s),SmallSlips,keep
-ChmHook.TestHook,Sim.MeasureCheerfulness.Definition,Test,SmallSlips.cs,TestOrig,no,no path to a yield in 1 overload(s),SmallSlips,keep
-GrdeHook.TriggerHook,sGreSpin,TriggerAdvantureEvent,SmallSlips.cs,TriggerOrig,?,not found in the index: sGreSpin::TriggerAdvantureEvent,SmallSlips,"keep, stub remap (SavedStacks.cs)"
+RonHook.NameHook,OccultManager,GetPluralOccultName,RopeAndHarp.cs,NameOrig,yes,OccultManager::GetPluralOccultName > OccultManager::GetPluralOccultName > .. 9 .. > Simulator::Sleep,RopeAndHarp,"keep, stub remap (SavedStacks.cs)"
+HwdWishHook.CheckHook,DreamsAndPromisesDelegateFunctions,LearnANewLaserHarpCompositionCheckFunction,RopeAndHarp.cs,CheckOrig,no,no path to a yield in 1 overload(s),RopeAndHarp,keep
+HwdChallengeHook.CheckHook,ChallengeDelegateFunctions,LearnANewLaserHarpCompositionCheckFunction,RopeAndHarp.cs,CheckOrig,no,no path to a yield in 1 overload(s),RopeAndHarp,keep
+ChmHook.TestHook,Sim.MeasureCheerfulness.Definition,Test,RopeAndHarp.cs,TestOrig,no,no path to a yield in 1 overload(s),RopeAndHarp,keep
+GrdeHook.TriggerHook,sGreSpin,TriggerAdvantureEvent,RopeAndHarp.cs,TriggerOrig,?,not found in the index: sGreSpin::TriggerAdvantureEvent,RopeAndHarp,"keep, stub remap (SavedStacks.cs)"
 SavGetHook.GetHook,ActionAvailabilityData,GetInternal,SocialAvail.cs,GetOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.KissHook,SocialTest,TestJuicedKiss,SocialAvail.cs,KissOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.MakeOutHook,SocialTest,TestJuicedMakeOut,SocialAvail.cs,MakeOutOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"

@@ -753,10 +753,10 @@ namespace Ts3Agent
             if (c.Length > 447) { r["venuememo_tuning_hits"] = c[440]; r["venuememo_tuning_misses"] = c[441]; r["venuememo_tuning_mismatches"] = c[442]; r["venuememo_clears"] = c[443]; r["venuememo_scores"] = c[444]; r["venuememo_passed"] = c[445]; r["venuememo_score_mismatches"] = c[446]; r["venuememo_score_checks"] = c[447]; } // VenueMemo.cs (docs/122 section 14.24)
             if (c.Length > 11952) { r["jazzparamremap_swapped"] = c[11950]; r["jazzparamremap_would"] = c[11951]; r["jazzparamremap_errors"] = c[11952]; } // JazzParamRemap.cs (docs/2211)
             if (c.Length > 12203) { r["designercookmetric_fixed"] = c[12200]; r["designercookmetric_would"] = c[12201]; r["designercookmetric_errors"] = c[12202]; r["designercookmetric_changed"] = c[12203]; } // DesignerCookMetric.cs (docs/2226)
-            if (c.Length > 121236) { r["ropeoccultname_would"] = c[121234]; r["ropeoccultname_done"] = c[121235]; r["ropeoccultname_errors"] = c[121236]; } // SmallSlips.cs (docs/12650)
-            if (c.Length > 121239) { r["harpwishdone_would"] = c[121237]; r["harpwishdone_done"] = c[121238]; r["harpwishdone_errors"] = c[121239]; } // SmallSlips.cs (docs/12650)
-            if (c.Length > 121245) { r["cheermeasured_would"] = c[121243]; r["cheermeasured_done"] = c[121244]; r["cheermeasured_errors"] = c[121245]; } // SmallSlips.cs (docs/12650)
-            if (c.Length > 121248) { r["gaterideend_would"] = c[121246]; r["gaterideend_done"] = c[121247]; r["gaterideend_errors"] = c[121248]; } // SmallSlips.cs (docs/12650)
+            if (c.Length > 121236) { r["ropeoccultname_would"] = c[121234]; r["ropeoccultname_done"] = c[121235]; r["ropeoccultname_errors"] = c[121236]; } // RopeAndHarp.cs (docs/12650)
+            if (c.Length > 121239) { r["harpwishdone_would"] = c[121237]; r["harpwishdone_done"] = c[121238]; r["harpwishdone_errors"] = c[121239]; } // RopeAndHarp.cs (docs/12650)
+            if (c.Length > 121245) { r["cheermeasured_would"] = c[121243]; r["cheermeasured_done"] = c[121244]; r["cheermeasured_errors"] = c[121245]; } // RopeAndHarp.cs (docs/12650)
+            if (c.Length > 121248) { r["gaterideend_would"] = c[121246]; r["gaterideend_done"] = c[121247]; r["gaterideend_errors"] = c[121248]; } // RopeAndHarp.cs (docs/12650)
             if (c.Length > 119105) { r["townmatch_would"] = c[119091]; r["townmatch_fixed"] = c[119092]; r["townmatch_errors"] = c[119095]; r["townjobs_would"] = c[119101]; r["townjobs_fixed"] = c[119102]; r["townjobs_errors"] = c[119104]; } // TownMatch.cs
             if (c.Length > 533) // WakePark.cs (docs/211): unseen wake-ups by class (seen/unseen x high/low LOD), park and poll
             {
