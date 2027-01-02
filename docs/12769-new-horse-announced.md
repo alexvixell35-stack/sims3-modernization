@@ -1,6 +1,6 @@
 # 12769. A bought horse, a cloned pet and a divorce by text (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/NewHorse.cs` and `NewHorseChecks.cs`. No tuning file changes.
+Status: proven in game 2027-01-02 (forced run multi-26a). Sources `mods/ts3fixes/src/NewHorse.cs` and `NewHorseChecks.cs`. No tuning file changes.
 Three bugs of the game: a second way to do the same thing leaves out what the first way does. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -32,3 +32,15 @@ Not covered: horses, clones and break-ups from before.
 ## Test
 
 `newhorse-force`, `clonedpet-force` and `textdivorce-force`, all in Sunset Valley. Each makes a family of its own (three grown, a child, a toddler, a dog), calls the game's step once and counts the events for that animal or pair. `newhorse-force` also shows that the horse is announced before the 20 minutes: the buyer does not yet like it as much as afterwards. A reset in that time is not played. Stand-ins: no walk, the horse picker is answered by the check (a small hook on `PetAdoption.BuyHorse` that does nothing else), and the text is put at the head of the sender's queue for the call. The wishes themselves are not looked at, since the game gives them to the played family only.
+
+## Result (2027-01-02, run multi-26a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `newhorse` | A horse bought at the equestrian center: nobody in the family is told of a new pet | The three grown Sims and the child are told once each, before the 20 minutes at the center end; the toddler is not, as with an adopted horse |
+| `clonedpet` | A dog cloned with the voucher: nobody is told, and the dog is not told of its young | The same four are told once each, and the dog too |
+| `textdivorce` | A marriage ended by text becomes Ex; the WooHoo of the two is forgotten and no break-up is told | It becomes Ex-spouse, the WooHoo is remembered, the break-up is told once. A couple that was not married becomes Ex as before, also remembered and told |
+
+Forced: the purchase, the voucher and the text were started by the check with a made-up family. That a wish is granted by the event was not played.

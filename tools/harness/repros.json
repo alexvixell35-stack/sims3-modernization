@@ -316930,7 +316930,7 @@
     "bug": "a horse bought at the equestrian center is not announced as a new pet, so the wishes for a new horse never come (docs/12769)",
     "fix": "ts3fixes NewHorseChecks.cs: newhorse (default on, EA bug fix), docs/12769",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all three; an equestrian center is not needed. The played family has a home. SIMULATED: no walk, and the picker is answered by the check; the 20 minutes end at once. Source NewHorse.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley, as for all three; an equestrian center is not needed. The played family has a home. SIMULATED: no walk, and the picker is answered by the check; the 20 minutes end at once. Source NewHorse.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-26a).",
     "expect": "A test family buys one horse through the game's own step and adopts another. off: three grown Sims and the child are told of the adopted horse, nobody of the bought one, BROKEN. on: of both, once each, of the bought one before the 20 minutes, and the toddler of none, FIXED.",
     "switches": [
       "newhorse"
@@ -317385,7 +317385,7 @@
     "bug": "a pet cloned with the voucher is not announced as a new pet (docs/12769)",
     "fix": "ts3fixes NewHorseChecks.cs: clonedpet (default on, EA bug fix), docs/12769",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all three, with its science lab. The played family has room for one more dog: the game asks there. SIMULATED: no walk and no voucher. A cloned dog brings no name window. Source NewHorse.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley, as for all three, with its science lab. The played family has room for one more dog: the game asks there. SIMULATED: no walk and no voucher. A cloned dog brings no name window. Source NewHorse.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-26a).",
     "expect": "The game's own step clones a test family's dog. off: nobody is told of the new pet and the dog not of its young, BROKEN. on: three grown Sims, the child and the dog once each, FIXED.",
     "switches": [
       "clonedpet"
@@ -317840,7 +317840,7 @@
     "bug": "a marriage ended by text becomes Ex instead of Ex-spouse, and WooHoo is forgotten (docs/12769)",
     "fix": "ts3fixes NewHorseChecks.cs: textdivorce (default on, EA bug fix), docs/12769",
     "save": "any world",
-    "note": "University Life installed. Sunset Valley, as for all three. SIMULATED: the text is put at the head of the sender's queue for the length of the call. ltrhistorybits stays on (default): it keeps the friendship mark in both arms. Source NewHorse.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life installed. Sunset Valley, as for all three. SIMULATED: the text is put at the head of the sender's queue for the length of the call. ltrhistorybits stays on (default): it keeps the friendship mark in both arms. Source NewHorse.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-26a).",
     "expect": "Two test Sims are married, then one sends the break-up text; the same with two who are only partners. off: both pairs Ex, WooHoo forgotten, nothing told, BROKEN. on: Ex-spouse and Ex, WooHoo remembered, told once each, nobody counted as a new friend, FIXED.",
     "switches": [
       "textdivorce"
