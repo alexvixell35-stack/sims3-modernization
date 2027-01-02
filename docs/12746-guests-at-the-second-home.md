@@ -1,6 +1,6 @@
 # 12746. Guests at the second home, a doctor at a show, alien repairs, graduation after a trip, and a fright without a bladder (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/GuestDoor.cs`, checks in `GuestDoorChecks.cs`. No tuning file changes.
+Status: proven in game 2027-01-02 (forced run multi-18a). Source `mods/ts3fixes/src/GuestDoor.cs`, checks in `GuestDoorChecks.cs`. No tuning file changes.
 Five bugs of the game. Mutation run: skipped.
 
 **Save relevant:** `tripgraduate` writes the day count of the Sim's age, and keeps the old high school until the graduation. The game saves both anyway, and without this mod such a save loads as usual. `guestsecondhome` adds the house to the guest household's list of greeted homes, as every visit does. Nothing else reaches a save.
@@ -38,3 +38,17 @@ The widely used core mod has the same rules in all five places. It also takes ov
 ## Test
 
 `guestsecondhome-force`, `doctorinside-force`, `alienrepair-force`, `tripgraduate-force` and `frightbladder-force`, all in Sunset Valley with its usual family. Each makes its own Sims and takes them away again. The stand-ins are named in each entry.
+
+## Result (2027-01-01, run multi-18a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `guestsecondhome` | At the second home the phoned guest and the one in the group are not greeted, neither order is in the menu, and a guest who may stay over cannot sleep there. Goodbye sends nobody home | Both are greeted, both orders are in the menu, the guest may sleep after the question and not before, and goodbye sends the guest home. At a house the family does not own nothing changes |
+| `doctorinside` | An emergency for the doctor inside a building, and a second doctor inside is listed | No emergency, and the second one is not listed. With the doctor outside it comes as before |
+| `alienrepair` | The alien repair is told only as an alien repair | It is told once as each. An ordinary repair is told once, as before |
+| `tripgraduate` | A teen of 9 days comes home as a young adult and graduates 0 times in three midnights | Graduates once, with the old school kept. A graduate, a town without a school and an older young adult: 0 |
+| `frightbladder` | A frightened mummy and PlantSim wet themselves | They do not. A plain Sim still does |
+
+Forced: the phone call, the walk to the house, the emergency's alarm and the trip are stand-ins; the three midnights run on the Sim's data only. Not shown: a guest who walks through the door, the graduation ceremony.

@@ -316930,7 +316930,7 @@
     "bug": "a friend phoned over to the family's second home stays outside the door (docs/12746)",
     "fix": "ts3fixes GuestDoorChecks.cs: guestsecondhome (default on, EA bug fix), docs/12746",
     "save": "any world",
-    "note": "Sunset Valley, as for all five. SIMULATED: a test Sim belongs to the played family for one step, an empty house is put on its list of properties without a payment, and the hours for staying over are all day for that step. The phone order's own end is called without the call and the way there. The two are made friends, and the guest's energy is set low. Source GuestDoor.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all five. SIMULATED: a test Sim belongs to the played family for one step, an empty house is put on its list of properties without a payment, and the hours for staying over are all day for that step. The phone order's own end is called without the call and the way there. The two are made friends, and the guest's energy is set low. Source GuestDoor.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a).",
     "expect": "A guest is phoned over, and a second one comes along in the host's group. First the house is not owned: nobody is greeted, in both arms. Then it is the second home. The two orders are looked for in the menu the game builds for a click on the guest. off: both stay ungreeted, neither order is in the menu, the guest who stays over is sent to the first home, may not sleep and is sent home from the group when tired, goodbye sends nobody home, BROKEN. on: all of it works, FIXED.",
     "switches": [
       "guestsecondhome"
@@ -317369,7 +317369,7 @@
     "bug": "a doctor who watches a show inside a building gets a medical emergency outside (docs/12746)",
     "fix": "ts3fixes GuestDoorChecks.cs: doctorinside (default on, EA bug fix), docs/12746",
     "save": "any world",
-    "note": "Sunset Valley, as for all five. Ambitions installed. SIMULATED: two test Sims with the job belong to the played family for one step, on an empty house lot, and get the game's own state for being inside without the walk. Source GuestDoor.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all five. Ambitions installed. SIMULATED: two test Sims with the job belong to the played family for one step, on an empty house lot, and get the game's own state for being inside without the walk. Source GuestDoor.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a).",
     "expect": "The alarm goes off with both doctors outside, with the second one inside, and with the first one inside. off: an emergency each time, and the second doctor is listed while inside, BROKEN. on: none for the doctor inside, and the second one is not listed, FIXED. With both outside it starts in both arms.",
     "switches": [
       "doctorinside"
@@ -317808,7 +317808,7 @@
     "bug": "an alien repairs the object of a repair opportunity, and the opportunity stays open (docs/12746)",
     "fix": "ts3fixes GuestDoorChecks.cs: alienrepair (default on, EA bug fix), docs/12746",
     "save": "any world",
-    "note": "Sunset Valley, as for all five. Seasons installed. SIMULATED: the alien's repair order is the current one of a test Sim without its dance; the repair is the game's. Source GuestDoor.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all five. Seasons installed. SIMULATED: the alien's repair order is the current one of a test Sim without its dance; the repair is the game's. Source GuestDoor.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a).",
     "expect": "A stereo is broken and repaired twice. off: the second repair, by the alien order, is not told as a repair, BROKEN. on: it is told once as both, FIXED. The ordinary repair is told once in both arms.",
     "switches": [
       "alienrepair"
@@ -318247,7 +318247,7 @@
     "bug": "a teen who becomes a young adult on a trip never graduates (docs/12746)",
     "fix": "ts3fixes GuestDoorChecks.cs: tripgraduate (default on, EA bug fix), docs/12746",
     "save": "any world",
-    "note": "Sunset Valley, as for all five. Generations installed, no trip needed. SIMULATED: the copy from the trip is a made Sim; the merge and the three midnights are the game's own code. The ceremony is not held. off arm without the widely used core mod: a town without a school ends with None. Source GuestDoor.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all five. Generations installed, no trip needed. SIMULATED: the copy from the trip is a made Sim; the merge and the three midnights are the game's own code. The ceremony is not held. off arm without the widely used core mod: a town without a school ends with None. Source GuestDoor.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a).",
     "expect": "A teen of 9 days comes home as a young adult. off: 9 days, on no list of graduates in three midnights, BROKEN. on: 0 days, on the list once, the old school kept, FIXED. A graduate, a town without a school and a Sim who was grown up before stay as they are.",
     "switches": [
       "tripgraduate"
@@ -318686,7 +318686,7 @@
     "bug": "a frightened mummy or PlantSim wets itself without a bladder need (docs/12746)",
     "fix": "ts3fixes GuestDoorChecks.cs: frightbladder (default on, EA bug fix), docs/12746",
     "save": "any world",
-    "note": "Sunset Valley, as for all five. Mummies need World Adventures, PlantSims University Life. SIMULATED: the chance of an accident is 100 % for one step; the fright's reaction is the game's. Source GuestDoor.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, as for all five. Mummies need World Adventures, PlantSims University Life. SIMULATED: the chance of an accident is 100 % for one step; the fright's reaction is the game's. Source GuestDoor.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a).",
     "expect": "A plain Sim, a mummy and a PlantSim are terrified. off: all three wet themselves, BROKEN. on: only the plain Sim, FIXED.",
     "switches": [
       "frightbladder"
