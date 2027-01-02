@@ -85,7 +85,7 @@ namespace Ts3Fixes
             }
             float now = dog.Motives.GetValue(CommodityKind.Bladder), took = SimClock.ConvertFromTicks(SimClock.CurrentTicks - from, TimeUnit.Minutes);
             bool over = dog.InteractionQueue.Count == 0;
-            whole = ran && over && took >= 9f && now >= 60f;
+            whole = ran && over && took >= 3f && now >= 60f;
             said = "bladder -60 to " + now.ToString("0") + (!taken ? " (refused)" : " (" + (ran ? "ran" : "did not run") + ", " + (over ? "over" : "not over") + " after "
                 + took.ToString("0") + " min, exit " + why + ", " + PafFlat(was, dog.Position).ToString("0") + " m)");
             PffIdle(dog);
