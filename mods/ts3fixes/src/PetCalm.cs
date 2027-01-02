@@ -8,7 +8,6 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
-using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.PetSystems;
@@ -20,16 +19,13 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // petcalmfood, petcalm, bathpick (docs/12781), ON by default (EA bugs). No tuning change, nothing new in a save, nobody is moved.
-    // petcalmfood: PreparedFood.AddDisgustedBuff is held back by the moodlet Disgusted, which is for people only. An animal near spoiled food gets the order to look at it
-    //   every 19 minutes, also out of its sleep. Here: once per stay near the plate, and not while it sleeps, eats, drinks or relieves itself.
-    // petcalm: all the other places give the same three orders (ReactNeutralPet, ReactNegativePet, ReactPositivePet) without asking what the animal does. All of them come
+    // petcalm, bathpick (docs/12781), ON by default (EA bugs). No tuning change, nothing new in a save, nobody is moved.
+    // petcalm: smells, songs, noise and the like all give the same three orders (ReactNeutralPet, ReactNegativePet, ReactPositivePet) without asking what the animal does. All of them come
     //   through InteractionQueue.AddInteraction. Here: not while the animal rests or fills a low need, and the same source once in 3 hours. Danger and the noise of a pet fight always count.
-    // bathpick: a Sim's own idea to bathe a pet at the tub asks neither which pet nor whether one is dirty. Here: EA's own limit for large dogs, and the dirtiest pet that is not
+    // bathpick: a Sim's own idea to bathe a pet at the tub asks neither which pet nor whether one is dirty. Here: EA's own limit for large dogs (the tuning says hygiene -60, the code alone says -40), and the dirtiest pet that is not
     //   asleep or busy with a need.
     public static partial class Fixes
     {
-        const int kPcmFood = 125760;  // reactions again and again (off) / left out (on) / errors
         const int kPcmAll = 125770;   // reactions in the way (off) / left out (on) / errors / asleep or filling a need / the same source again
         const int kPcmBath = 125780;  // baths nobody needs or that come to nothing (off) / left out or given the dirtiest pet (on) / errors
         const float kPcmTired = 50f;  // energy below which an animal is left asleep
@@ -47,7 +43,6 @@ namespace Ts3Fixes
 
         static void ApplyPetCalm()
         {
-            Patch(typeof(PreparedFood), "AddDisgustedBuff", new Type[] { typeof(Sim), typeof(ReactionBroadcaster) }, typeof(PcmFoodHook), "SmellHook", "SmellOrig");
             if (sPcmBathPet == null || sPcmBathList == null) { AppliedLog().Add("bathpick: not found: Bathtub.BathePet.Definition members"); return; }
             Patch(sPcmBathDef, "Test", new Type[] { typeof(Sim), typeof(Bathtub), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(PcmTubHook), "TestHook", "TestOrig");
             Patch(typeof(Bathtub.BathePet), "Run", Type.EmptyTypes, typeof(PcmBathHook), "RunHook", "RunOrig");
@@ -105,30 +100,6 @@ namespace Ts3Fixes
             if (s.CurrentInteraction is Sim.FightPet) return true;  // the noise of a pet fight
             if (s.Service != null && s.Service.ServiceType == ServiceType.Burglar) return true;
             return s.BuffManager != null && s.BuffManager.HasAnyElement(BuffNames.OnFire, BuffNames.Zombie, BuffNames.PermaZombie);
-        }
-
-        // ---- petcalmfood ---------------------------------------------------------------------------------------------------------
-
-        static bool PcmFoodStops(Sim s, ReactionBroadcaster rb)
-        {
-            try
-            {
-                if (s == null || !s.IsPet || rb == null) return false;
-                PreparedFood food = rb.BroadcastingObject as PreparedFood;
-                if (food == null || food.IsInFridge() || !food.IsSpoiled) return false;  // the game does nothing then
-                if (rb.IsFirstTime(s) && !PcmKeeps(s, true)) return false;
-                bool on = ShortcutOn("petcalmfood");
-                PatchCounters()[on ? kPcmFood + 1 : kPcmFood]++;
-                return on;
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kPcmFood + 2]++; return false; }
-        }
-
-        public class PcmFoodHook
-        {
-            public void SmellHook(Sim s, ReactionBroadcaster rb) { if (!PcmFoodStops(s, rb)) SmellOrig(s, rb); }  // the moodlet after it is refused for animals anyway
-            public void SmellOrig(Sim s, ReactionBroadcaster rb) { } // receives PreparedFood.AddDisgustedBuff
         }
 
         // ---- petcalm -------------------------------------------------------------------------------------------------------------

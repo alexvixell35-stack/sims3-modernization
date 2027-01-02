@@ -25,8 +25,8 @@ namespace Ts3Fixes
 {
     // Harness checks of PetCalm.cs (docs/12781). "make" makes a woman, a dog and a cat and, for the time of the test, puts them into the played family (the reactions and the
     // tub are allowed on the own lot only). "force" does everything in one go, no time passes: own plates of spoiled food, the game's own callbacks and order code, and it counts
-    // the orders that reach the queue. SIMULATED: the sleep (the flag), the meal (an order set at the head of the queue) and the second pulse (the mark of the ring).
-    // Each part has a plate of its own, so that petcalm and petcalmfood do not answer for each other.
+    // the orders that reach the queue. SIMULATED: the sleep (the flag) and the meal (an order set at the head of the queue).
+    // Each part has a plate of its own, so that the 3 hours of one part do not answer for another.
     public static partial class Fixes
     {
         delegate void PcmSmell(Sim s, ReactionBroadcaster rb);
@@ -39,10 +39,8 @@ namespace Ts3Fixes
         static bool sPcmBusy;
 
         static readonly FieldInfo sPcmSleep = typeof(Sim).GetField("mIsSleeping", kInstAll), sPcmList = typeof(InteractionQueue).GetField("mInteractionList", kInstAll),
-            sPcmHead = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kInstAll), sPcmRing = typeof(PreparedFood).GetField("mDisgustedBroadcaster", kInstAll),
-            sPcmMarks = typeof(ReactionBroadcaster).GetField("SimsAlreadyConsidered", kInstAll);
+            sPcmHead = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kInstAll), sPcmRing = typeof(PreparedFood).GetField("mDisgustedBroadcaster", kInstAll);
 
-        public static object PetCalmFoodCheck(string what) { return PcmCheck("petcalmfood", what, kPcmFood, PcmFoodForce); }
         public static object PetCalmCheck(string what) { return PcmCheck("petcalm", what, kPcmAll, PcmAllForce); }
         public static object BathPickCheck(string what) { return PcmCheck("bathpick", what, kPcmBath, PcmBathForce); }
 
@@ -119,7 +117,7 @@ namespace Ts3Fixes
             string old = PcmClean();
             if (old.IndexOf("failed:", StringComparison.Ordinal) >= 0) return "earlier things " + old + "; ready False";
             if (!GameUtils.IsInstalled(ProductVersion.EP5)) return "needs Pets; ready False";
-            if (sPcmSleep == null || sPcmList == null || sPcmHead == null || sPcmRing == null || sPcmMarks == null) return "a field of the game was not found; ready False";
+            if (sPcmSleep == null || sPcmList == null || sPcmHead == null || sPcmRing == null) return "a field of the game was not found; ready False";
             if (Sim.ActiveActor == null || Sim.ActiveActor.Household.LotHome == null) return "no played family with a home; ready False";
             string bad = PcmJoin(Genetics.MakeSim(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue), "Pam");
             if (bad == "") bad = PcmJoin(GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.LittleDog), "Dot");
@@ -182,12 +180,6 @@ namespace Ts3Fixes
             return null;
         }
 
-        static void PcmMark(ReactionBroadcaster rb, Sim pet)
-        {
-            IDictionary marks = (IDictionary)sPcmMarks.GetValue(rb);
-            if (!marks.Contains(pet.ObjectId)) marks.Add(pet.ObjectId, Activator.CreateInstance(sPcmMarks.FieldType.GetGenericArguments()[1], true));
-        }
-
         // How many of the reactions to this object wait in the pet's queue. They are taken out again.
         static int PcmTake(Sim pet, IGameObject source)
         {
@@ -241,27 +233,6 @@ namespace Ts3Fixes
             pet.InteractionQueue.CancelAllInteractions();
             for (int i = 0; i < 200 && pet.InteractionQueue.Count > 0; i++) Simulator.Sleep(0u);
             return pet.InteractionQueue.Count > 0 ? "the pet has orders of its own, queue " + pet.InteractionQueue.Count : "";
-        }
-
-        static MethodInfo PcmFoodCall() { return typeof(PreparedFood).GetMethod("AddDisgustedBuff", kInstAll); } // bind-ok
-        static PcmSmell PcmFoodOf(ReactionBroadcaster rb) { return (PcmSmell)Bind(typeof(PcmSmell), rb.BroadcastingObject, PcmFoodCall()); }
-
-        static string PcmFoodForce()
-        {
-            Sim dog = PcmSim(1);
-            string not = PcmReady(dog);
-            if (not != "") return not + "; verdict: SETUP";
-            try
-            {
-                ReactionBroadcaster a = PcmPlate(dog), b = PcmPlate(dog), c = PcmPlate(dog), d = PcmPlate(dog);
-                if (a == null || b == null || c == null || d == null) return "no spoiled plate made; verdict: SETUP";
-                int first = PcmPart(dog, a, PcmFoodOf(a), 0, 0f);
-                PcmMark(b, dog);
-                int again = PcmPart(dog, b, PcmFoodOf(b), 0, 0f), asleep = PcmPart(dog, c, PcmFoodOf(c), 1, 90f), meal = PcmPart(dog, d, PcmFoodOf(d), 2, 70f);
-                return "orders to look at the plate: awake on arrival " + first + ", 19 minutes later " + again + ", asleep " + asleep + ", at " + sPcmMeal + " " + meal + "; verdict: "
-                    + (first != 1 ? "SETUP" : again + asleep + meal == 3 ? "BROKEN" : again + asleep + meal == 0 ? (ShortcutOn("petcalmfood") ? "FIXED" : "NOBUG") : "WRONG");
-            }
-            finally { PcmPlatesGone(); }
         }
 
         // A reaction to this source while the animal sleeps and is very tired. Answers the number of orders.
@@ -391,6 +362,9 @@ namespace Ts3Fixes
             Bathtub tub = null;
             foreach (Bathtub t in pam.LotHome.GetObjects<Bathtub>()) if (!t.InUse && (t.Repairable == null || !t.Repairable.Broken)) { tub = t; break; }
             if (tub == null) return "no free bathtub on the home lot; verdict: SETUP";
+            // The limit is a tuning value: the tuning says -60, the code alone -40. Both pets have to be dirty by it.
+            float limit = Sim.PushBathOnLargeDog.kHygieneLevelToAllowAutonomousWash, catAt = limit - 20f, dogAt = limit - 5f;
+            if (catAt < -100f) return "the game's limit " + limit + " leaves no room for two dirty pets; verdict: SETUP";
             Dictionary<Sim, float> was = new Dictionary<Sim, float>();
             foreach (Sim p in pam.LotHome.GetAnimals()) if (p.Motives != null && p.Motives.HasMotive(CommodityKind.Hygiene)) was[p] = p.Motives.GetValue(CommodityKind.Hygiene);
             if (!was.ContainsKey(dog) || !was.ContainsKey(cat)) return "the test pets are not among the animals of the lot; verdict: SETUP";
@@ -398,15 +372,15 @@ namespace Ts3Fixes
             {
                 foreach (Sim p in was.Keys) p.Motives.SetValue(CommodityKind.Hygiene, 90f);
                 bool byPlayer = PcmMay(Bathtub.BathePet.Singleton, tub, pam, false), idle = PcmMay(Bathtub.BathePet.Singleton, tub, pam, true), cleanCat = PcmMay(Sim.PushBathOnSmallPet.Singleton, cat, pam, true);
-                cat.Motives.SetValue(CommodityKind.Hygiene, -80f);
-                dog.Motives.SetValue(CommodityKind.Hygiene, -50f);
+                cat.Motives.SetValue(CommodityKind.Hygiene, catAt);
+                dog.Motives.SetValue(CommodityKind.Hygiene, dogAt);
                 bool dirty = PcmMay(Bathtub.BathePet.Singleton, tub, pam, true), dirtyCat = PcmMay(Sim.PushBathOnSmallPet.Singleton, cat, pam, true);
                 string bath = PcmBathFor(pam, tub, dog, cat);
                 sPcmSleep.SetValue(cat, true);
                 string awake = PcmBathFor(pam, tub, dog, cat);
                 dog.Motives.SetValue(CommodityKind.Hygiene, 90f);
                 bool sleeper = PcmMay(Bathtub.BathePet.Singleton, tub, pam, true);
-                string line = "both clean: offered to the player " + byPlayer + ", own idea " + idle + ", own idea to bathe the clean cat " + cleanCat + "; cat at -80 and dog at -50: own idea " + dirty + ", dirty cat " + dirtyCat
+                string line = "the game's limit " + limit + "; both clean: offered to the player " + byPlayer + ", own idea " + idle + ", own idea to bathe the clean cat " + cleanCat + "; cat at " + catAt + " and dog at " + dogAt + ": own idea " + dirty + ", dirty cat " + dirtyCat
                     + ", bath ordered for " + bath + ", with the cat asleep for " + awake + "; only the sleeping cat dirty: own idea " + sleeper;
                 if (!byPlayer || !dirty || !dirtyCat) return line + "; verdict: SETUP";
                 return line + "; verdict: " + (idle && cleanCat && sleeper && bath == "nobody" && awake == "nobody" ? "BROKEN" : !idle && !cleanCat && !sleeper && bath == "the cat" && awake == "the dog" ? (ShortcutOn("bathpick") ? "FIXED" : "NOBUG") : "WRONG");

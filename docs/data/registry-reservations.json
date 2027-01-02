@@ -17520,7 +17520,7 @@
       "from": 12781,
       "to": 12781,
       "by": "petcalm",
-      "what": "petcalmfood, petcalm, bathpick",
+      "what": "petcalm, bathpick",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 125760,
       "to": 125799,
       "by": "petcalm",
-      "what": "petcalmfood 125760-125762, petcalm 125770-125772, bathpick 125780-125782",
+      "what": "petcalm 125770-125774, bathpick 125780-125782",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     }
