@@ -1,6 +1,6 @@
 # 12790. A family that looks after its animals (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29d, Sunset Valley). `eatbeforesleep` and `horsedighungry` passed with the switch off and on. `petlonely` and `petbowlneeded` were not tested in it, because their checks stopped while setting up; the checks are repaired and NOT YET RUN again (see Test). Source `mods/ts3fixes/src/PetCare.cs`, checks in `PetCareChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29d, Sunset Valley). `eatbeforesleep` and `horsedighungry` passed with the switch off and on. `petlonely` and `petbowlneeded` were not tested in it, because their checks stopped while setting up; with the repaired checks they PASSED the same day, off and on (run multi-29e). Source `mods/ts3fixes/src/PetCare.cs`, checks in `PetCareChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -53,3 +53,12 @@ Not covered: another animal of the family as company when nobody is free. Waking
 - `petbowlneeded-force`. Known from the game's files: the key 0x98AD3B is `hayStorage` of Pets, an object without a script, which cannot be made this way. The check now makes the square hay bale of the base game (`hayBaleSquare`). If no bale can be made or placed, it says why, and the bowl is tested all the same. The number for the hay is printed and does not decide the verdict.
 
 The fixes themselves were not changed.
+
+## Second run (2027-01-02, multi-29e)
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petlonely` | Nobody comes to a lonely cat or horse, and a request that failed three times is lost | A free woman talks to each of them and their Social rises. Somebody asleep, busy with your order or in need is left alone |
+| `petbowlneeded` | Filling the bowl counts the same for a full and a hungry dog | Three times as much with a hungry dog and an empty bowl, the same for hay |
