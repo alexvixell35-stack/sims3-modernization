@@ -222,7 +222,7 @@ namespace Ts3Fixes
             where.BooleanConstraints |= FindGoodLocationBooleans.AllowOnSlopes;
             where.MaximumSearchRadius = kNclNear;
             Vector3 pos, fwd;
-            if (!GlobalFunctions.FindGoodLocation(horse, where, out pos, out fwd)) return "no place";
+            if (!GlobalFunctions.FindGoodLocation(horse, where, out pos, out fwd)) { pos = field; fwd = Vector3.UnitZ; }  // the field was chosen as open ground; the search for a way below decides
             if ((pos - field).Length() > kNclNear + 5f || !NclOpen(pos, World.GetTerrainExtents())) return "place too far off";
             if (!FarFromViewers(pos) || !UfGoalUnseen(pos)) return "in view";
             PlaceSim(horse, pos, fwd);
