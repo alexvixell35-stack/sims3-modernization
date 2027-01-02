@@ -598,6 +598,7 @@ namespace Ts3Fixes
                 case "lightcustom": return EpLive(typeof(B12LcHook), 2);
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 1), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 1));
+                case "litehome": return EpJoin(EpJoin(EpLive(typeof(NhmLotHook), 1), EpLive(typeof(NhmMiniHook), 1)), EpLive(typeof(NhmSimHook), 1));
                 case "litterboxnausea": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "litterboxnauseahh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "littercap": return EpLive(typeof(LitterCapHook), 1);
