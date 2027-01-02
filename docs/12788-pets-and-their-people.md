@@ -1,6 +1,6 @@
 # 12788. Pets and their people (2027-01-02)
 
-Status: three game runs on 2 January 2027 in Sunset Valley. `petcompany-force` PASSED in the second one (run multi-29e), switch off and on. `petwelcome-force` has NOT PASSED yet: switch off as expected; switch on WRONG in the third run (multi-29f), because a pet's greeting was stopped by somebody who wanted to talk to it. The fix was repaired after that and is built, but not yet run in the game. See "Third game run" below. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
+Status: four game runs on 2 January 2027 in Sunset Valley. `petcompany-force` PASSED in the second one (run multi-29e), switch off and on. `petwelcome-force` has NOT PASSED yet: switch off as expected; switch on WRONG in the third run (multi-29f), because a pet's greeting was stopped by somebody who wanted to talk to it. The fix was repaired after that and is built, but not yet run in the game. See "Third game run" below. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -153,3 +153,7 @@ What is known and what is a guess:
 - The follow order was accepted and did not begin within five minutes. Why is not known. Both the dog and the woman had just been put in their places, and the woman still moved 0.4 m. The check now waits a minute, takes away what they have been given to do, and waits until neither walks. In the second run that was enough.
 
 Both checks now print what decides it: the orders, posture and room of the dog, the name of the game's test result, and whether its own order was refused, dropped or kept waiting. For the arrival they print the changes in what the dog outdoors does and whether it counts as free; once the woman is indoors, the result of the greeting's test (as the pet's own idea and as the game orders it), whether the dog may be in her room, and the result of the route plan; then the counters, the greetings dropped before they began and why, and who greeted the second time. What counts as FIXED or BROKEN is unchanged.
+
+## Fourth game run
+
+2 January 2027, run multi-29j. `petwelcome-force` gave no verdict (SETUP) before the switch was on: the stricter places put the dog or the horse into the fenced yard of the house. Such a yard is outdoors but has a room number. The game's own round greets from there by itself (it leaves out pets in room 0 only), so it is no place to show the fault. The check now wants room 0 for outdoors and a room under a roof for indoors, and looks at more places. The same mix-up was in the fix at one place: a pet in a fenced yard that does not like her was not left alone. Corrected, built, not yet run.

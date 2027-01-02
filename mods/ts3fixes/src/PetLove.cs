@@ -360,7 +360,7 @@ namespace Ts3Fixes
                 if (!PlvFree(pet)) { busy++; continue; }
                 if (PlvGreetedLately(pet, me) || !Sim.PetGreetSim.Definition.ShouldRun(pet)) continue;
                 float likes = PlvLikes(pet, me);
-                if (pet.RoomId == 0 && likes < 0f) continue;
+                if ((pet.RoomId == 0 || pet.IsOutside) && likes < 0f) continue;  // a fenced yard has a room number too
                 int at = 0;
                 while (at < chosen.Count && PlvLikes(chosen[at], me) >= likes) at++;
                 chosen.Insert(at, pet);

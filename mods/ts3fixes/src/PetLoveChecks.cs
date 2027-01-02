@@ -115,13 +115,13 @@ namespace Ts3Fixes
             Vector3 away = door != null ? from - door.Position : s.LotHome.GetCenterPosition() - from;
             away.y = 0f;
             away = away.Normalize();
-            for (int i = 0; i < 50; i++)
+            for (int i = 0; i < 120; i++)
             {
-                float turn = new float[] { 0f, 0.8f, -0.8f, 1.5f, -1.5f }[i % 5], far = 1.5f * (1 + i / 5), cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
+                float turn = new float[] { 0f, 0.8f, -0.8f, 1.5f, -1.5f, 2.3f, -2.3f, 3.1f }[i % 8], far = 1.5f * (1 + i / 8), cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
                 Vector3 near = from + new Vector3(away.x * cos + away.z * sin, 0f, away.z * cos - away.x * sin) * far;
                 near.y = World.GetTerrainHeight(near.x, near.z);
                 if (LotManager.GetLotAtPoint(near) != s.LotHome) continue;
-                if (!GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(near), out at, out facing) || !World.IsPositionOutside(at) || LotManager.GetLotAtPoint(at) != s.LotHome || PlvByDoor(at, 3f) || PlvNearEnd(ends, at, stairs)) continue;
+                if (!GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(near), out at, out facing) || !World.IsPositionOutside(at) || World.GetRoomId(at) != 0 || LotManager.GetLotAtPoint(at) != s.LotHome || PlvByDoor(at, 3f) || PlvNearEnd(ends, at, stairs)) continue;
                 if (dog != null && (PlvFlat(at, dog.Position) < kPlvApart || PlvFlat(at, from) > kPlvHorseFar - 5f || PlvInWay(at, dog.Position, ends, door != null ? door.Position : from))) continue;
                 s.SetPosition(at);
                 return true;
@@ -270,12 +270,15 @@ namespace Ts3Fixes
             for (int i = 0; i < 30000 && SimClock.CurrentTicks < until; i++) Simulator.Sleep(0u);
         }
 
+        // A fenced yard is outdoors but has a room number, and the game greets from there by itself: outdoors here means room 0, indoors a room under a roof.
+        static bool PlvUnder(Sim s) { return s.RoomId != 0 && !s.IsOutside; }
+
         // The game notes the room a moment after SetPosition. Waits for it and answers whether the Sim is indoors (or outdoors) as asked.
         static bool PlvRoomIs(Sim s, bool indoors)
         {
             PlvPass(0.1f);
-            for (int k = 0; k < 20 && (s.RoomId != 0) != indoors; k++) PlvPass(0.1f);
-            return (s.RoomId != 0) == indoors;
+            for (int k = 0; k < 20 && !(indoors ? PlvUnder(s) : s.RoomId == 0); k++) PlvPass(0.1f);
+            return indoors ? PlvUnder(s) : s.RoomId == 0;
         }
 
         // "" or why this test Sim is not ready. Takes its orders away and waits until they are gone. Asked again each time: PetGreetSim asks before
@@ -539,7 +542,7 @@ namespace Ts3Fixes
             }
             foreach (InteractionInstance i in cat.InteractionQueue.InteractionList) if (i is Sim.PetGreetSim && i.Target == ada) sPlvCatCalled = true;
             foreach (InteractionInstance i in horse.InteractionQueue.InteractionList) if (i is Sim.HorseWinny) sPlvWhinnies = true;
-            sPlvIn |= ada.LotCurrent == ada.LotHome && ada.RoomId != 0;
+            sPlvIn |= ada.LotCurrent == ada.LotHome && PlvUnder(ada);
             bool talk = PlvTalk(dog);
             // The fix chooses who may greet once, when she comes onto the lot.
             if (!sPlvArrived && PatchCounters()[kPlvWelcome + 5] != sPlvCame)
@@ -621,7 +624,7 @@ namespace Ts3Fixes
             if (!PlvOntoLot(horse, dog, kPlvStairs)) return "no free place outdoors for the horse, away from doors, stairs and the way of the dog at " + PlvAt(dog) + "; verdict: SETUP";
             not = PlvPetIn(cat);
             if (not == "") not = PlvPetIn(pip);
-            if (not == "" && (!PlvRoomIs(dog, false) || !PlvRoomIs(horse, false))) not = "the dog or the horse is not outdoors";
+            if (not == "" && (!PlvRoomIs(dog, false) || !PlvRoomIs(horse, false))) not = "the dog or the horse is not outdoors: dog at " + PlvAt(dog) + " in room " + dog.RoomId + ", horse at " + PlvAt(horse) + " in room " + horse.RoomId;
             // Being put somewhere can give a pet something to do, and the fix leaves a busy pet alone.
             if (not == "") PlvPass(1f);
             for (int i = 1; i < 5 && not == ""; i++) not = PlvCalm(i, true);
