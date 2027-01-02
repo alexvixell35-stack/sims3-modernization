@@ -441,6 +441,21 @@ namespace Ts3Fixes
         // The first toilet must be the nearer one by 2 m or more.
         static bool PafNearer(Sim s) { return (sPafThings[0].Position - s.Position).Length() + 2f <= (sPafThings[1].Position - s.Position).Length() && sPafThings[0].Level == s.Level && sPafThings[1].Level == s.Level; }
 
+        // null when the game lets this Sim use this toilet by itself, else the game's own word for the refusal.
+        static string PafMayUse(Toilet t, Sim s)
+        {
+            string use;
+            if (BwUse(t, s, out use) != null) return null;
+            foreach (InteractionObjectPair iop in t.Interactions)
+            {
+                if (iop == null || iop.InteractionDefinition == null || iop.InteractionDefinition.GetType().FullName.IndexOf("UseToilet", StringComparison.Ordinal) < 0) continue;
+                InteractionInstanceParameters p = new InteractionInstanceParameters(iop, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
+                GreyedOutTooltipCallback cb = null;
+                return iop.InteractionDefinition.Test(ref p, ref cb).ToString();
+            }
+            return use;
+        }
+
         static string PafToiletStep(string what)
         {
             if (what == "make")
@@ -454,6 +469,7 @@ namespace Ts3Fixes
                 }
                 if (like == null) return "no toilet in town to copy, ready False";
                 int free = 0, noSim = 0, off = 0, order = 0;
+                string why = "";
                 foreach (Lot l in PafLots(false))
                 {
                     if (sPafStop) return "stopped, ready False";
@@ -481,10 +497,13 @@ namespace Ts3Fixes
                     if (!PafNearer(PafSim(0))) sPafThings.Reverse();
                     if (!PafNearer(PafSim(0))) { order++; continue; }
                     foreach (GameObject o in sPafThings) if (!o.Repairable.Broken) o.Repairable.BreakObject(null, false);
+                    if (l.IsResidentialLot) PafSim(0).GreetSimOnLot(l);
+                    string told = PafMayUse((Toilet)sPafThings[0], PafSim(0));
+                    if (told != null) { if (why.IndexOf(told) < 0) why += " " + told; continue; }
                     sPafLot = l;
                     return "ready True, two toilets on " + l.Name + ", clogged " + sPafThings[0].Repairable.Broken + " " + sPafThings[1].Repairable.Broken;
                 }
-                return "no free ground on a lot without a toilet: " + free + " lots without one, no place for the Sim " + noSim + ", off the lot " + off + ", distance " + order + ", ready False";
+                return "no free ground on a lot without a toilet: " + free + " lots without one, no place for the Sim " + noSim + ", off the lot " + off + ", distance " + order + ", the game refuses the toilet:" + why + ", ready False";
             }
             Sim s = PafSim(0);
             if (s == null || sPafLot == null || sPafThings.Count < 2) return "Sim or toilets gone; verdict: SETUP";
