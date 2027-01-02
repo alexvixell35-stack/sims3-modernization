@@ -587,6 +587,11 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+ObwReapHook.BackHook,GrimReaperSituation.ReapSoul,EventCallbackResurrectSim,OwnBowl.cs,BackOrig,yes,GrimReaperSituation+ReapSoul::EventCallbackResurrectSim > GameObject::FadeOut > .. 2 .. > Simulator::Sleep,OwnBowl,"keep, stub remap (SavedStacks.cs)"
+ObwKillHook.EndHook,Urnstone.KillSim,Cleanup,OwnBowl.cs,EndOrig,yes,Urnstone+KillSim::Cleanup > InteractionInstance::Cleanup > .. 2 .. > StateMachineClient::RequestState,OwnBowl,"keep, stub remap (SavedStacks.cs)"
+ObwLoadHook.LoadHook,RoommateManager,FixUp,OwnBowl.cs,LoadOrig,yes,RoommateManager::FixUp > RoommateManager::StopAlarm > .. 5 .. > StateMachineClient::RequestState,OwnBowl,"keep, stub remap (SavedStacks.cs)"
+ObwSnackHook.DrawHook,MiniFridge.HaveSnack,ConfigureInteraction,OwnBowl.cs,DrawOrig,no,no path to a yield in 1 overload(s),OwnBowl,keep
+ObwFeedHook.FeedHook,PetBowl.FeedPet,Run,OwnBowl.cs,FeedOrig,yes,PetBowl+FeedPet::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,OwnBowl,"keep, stub remap (SavedStacks.cs)"
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
