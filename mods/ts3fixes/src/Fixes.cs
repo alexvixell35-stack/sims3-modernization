@@ -322,6 +322,7 @@ namespace Ts3Fixes
             ApplySpOccultPick();   // docs/588 B10 §9
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
             ApplySpJobAtWork();   // docs/588 B10 §10
+            ApplyModMagic();   // docs/2326 (ModMagic.cs)
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
             ApplyHhCleanupDup();   // docs/588 B10 §13
@@ -3787,6 +3788,9 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "spellfail": return Instantiator.kSpellFail;  // ModMagic.cs, docs/2326: NRaas Hybrid: a spell can fail and backfire as in the game
+                case "spellduel": return Instantiator.kSpellDuel;  // ModMagic.cs, docs/2326: NRaas Hybrid: a duel starts with a tired witch or a beginner too
+                case "earlyholiday": return Instantiator.kEarlyHoliday;  // ModMagic.cs, docs/2326: NRaas Tempest: a holiday on day 1 or 2 of a season comes
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

@@ -330011,6 +330011,287 @@
     "cleanup": []
   },
   {
+    "id": "modmagic-force",
+    "bug": "NRaas mods: a witch never fails a spell, a fairy always does, a duel with a beginner ends without a word (Hybrid). A holiday on day 1 or 2 never comes (Tempest).",
+    "expect": "off: 'verdict: BROKEN' four times. on: 'verdict: FIXED' four times.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "all",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "two adults join the household",
+        "until": {
+          "cmd": "modmagic_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "all",
+          "op": "witches"
+        },
+        "max": 900,
+        "waitS": 8
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spellfail": false,
+          "spellduel": false,
+          "earlyholiday": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "fairy",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a fairy who knows more than the spell asks for",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "cast",
+          "op": "calm"
+        },
+        "max": 900,
+        "waitS": 8
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "cast",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "one real spell that cannot succeed",
+        "until": {
+          "cmd": "modmagic_force",
+          "args": {
+            "case": "cast",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "cast",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "duel",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "a duel with a beginner",
+        "until": {
+          "cmd": "modmagic_force",
+          "args": {
+            "case": "duel",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "duel",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 8,
+        "note": "the duel",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "holiday",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a season starts, its holiday is on day 1, 2, 3, 5",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spellfail": true,
+          "spellduel": true,
+          "earlyholiday": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "fairy",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a fairy who knows more than the spell asks for",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "cast",
+          "op": "calm"
+        },
+        "max": 900,
+        "waitS": 8
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "cast",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "one real spell that cannot succeed",
+        "until": {
+          "cmd": "modmagic_force",
+          "args": {
+            "case": "cast",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "cast",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "duel",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "a duel with a beginner",
+        "until": {
+          "cmd": "modmagic_force",
+          "args": {
+            "case": "duel",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "duel",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 8,
+        "note": "the duel",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modmagic_force",
+        "args": {
+          "case": "holiday",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a season starts, its holiday is on day 1, 2, 3, 5",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
