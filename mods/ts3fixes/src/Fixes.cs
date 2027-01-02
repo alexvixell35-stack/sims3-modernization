@@ -3787,6 +3787,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "savestackown": return Instantiator.kSaveStackOwn;  // SaveStackHooks.cs, docs/2321: a Sim that waits inside one of our fixes keeps its action in a save
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

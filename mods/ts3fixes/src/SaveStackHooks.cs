@@ -172,6 +172,7 @@ namespace Ts3Fixes
                 try { SaveFailure += watch.OnFail; } catch (Exception) { }  // savefail detector (docs/1041): read-only, no switch
                 sSmSave = s;
                 sSmWriting = true;
+                if (!nested) sSmEmptied = 0;
                 try { WriteOrig(writer, s == null ? pw : new SmWriter(pw, s)); }
                 finally
                 {
@@ -179,6 +180,7 @@ namespace Ts3Fixes
                     sSmWriting = nested;
                     try { SaveFailure -= watch.OnFail; } catch (Exception) { }
                     watch.Log();
+                    if (!nested && sSmEmptied > 0) DiagLine("savestackown: " + sSmEmptied + " values of ours written empty");
                     if (s != null) SmLog();
                 }
             }
@@ -316,6 +318,9 @@ namespace Ts3Fixes
                 bool ok = ContextOrig(id, methodsOnly, out c);
                 if (ok && sSmWriting && !methodsOnly)
                 {
+                    if (c.mFrames != null)
+                        foreach (TaskFrame f in c.mFrames)
+                            for (int k = 0; f.mEvalStack != null && k < f.mEvalStack.Length; k++) f.mEvalStack[k] = SmForSave(f.mEvalStack[k]);
                     Fixes.SaveStackDump(id, ref c);  // Fixes.: check-live-map.ts finds the switch there
                     if (sSmSave != null) SmMap(sSmSave, id, ref c);
                 }
@@ -328,7 +333,7 @@ namespace Ts3Fixes
             {
                 SaveStackMap.Result p = SmPlan(id, r.mFrameIndex);
                 if (p != null) r.mFrameIndex = p.Kept[r.mFrameIndex];
-                return ValueOrig(id, r);
+                return SmForSave(ValueOrig(id, r));
             }
 
             public static bool ResolveOrig(ulong id, ref TaskFieldReference r) { return false; }  // receives EA's ResolveFieldReference
@@ -343,6 +348,17 @@ namespace Ts3Fixes
                 r = to;
                 return true;
             }
+        }
+
+        static int sSmEmptied;  // values of ours written empty in the running save
+
+        // savestackown (docs/2321): the game cannot write an object of a class of ours and then drops the Sim's whole task, so the Sim forgets what it was doing.
+        // It is written as null instead; the running task keeps its value. Structs of ours can be written and stay.
+        static object SmForSave(object v)
+        {
+            if (v == null || v is ValueType || !sSmWriting || !SmOurs(v) || !ShortcutOn("savestackown")) return v;
+            sSmEmptied++;
+            return null;
         }
 
         static SaveStackMap.Result SmPlan(ulong id, int frame)
