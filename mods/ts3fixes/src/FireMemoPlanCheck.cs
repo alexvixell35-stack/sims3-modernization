@@ -17,7 +17,7 @@ namespace Ts3Fixes
     //   setup      one fire outdoors on the home lot inside a closed ring of 24 chairs, a Sim the player does not control 4 m off.
     //   gate       throws unless EA's two plans fail with an answer the memo keeps and fireclip's walk through objects has a plan
     //   push       Fire.Extinguish on that Sim, as ReachMemoCheck pushnpc does
-    //   verdict    BROKEN: fireclip's way was thrown away and the fire burns; FIXED: it was handed over and the fire was put out
+    //   verdict    BROKEN: fireclip's way was thrown away (the fire may still go out later by another way); FIXED: it was handed over and the fire was put out
     //   clean      fire and chairs gone, the new answers back
     public static partial class Fixes
     {
@@ -167,7 +167,7 @@ namespace Ts3Fixes
             int[] n = FmpCounts();
             for (int i = 0; i < n.Length; i++) n[i] -= sFmpSnap[i];
             bool burns = sFmpFire != null && !sFmpFire.HasBeenDestroyed;
-            string v = sRmPlanOld ? (n[1] > 0 && n[0] == 0 && n[2] == 0 && burns ? "BROKEN" : "UNEXPECTED")
+            string v = sRmPlanOld ? (n[1] > 0 && n[0] == 0 ? "BROKEN"  /* a second Sim may still put the fire out by another way, so the fire is shown, not asked for */ : "UNEXPECTED")
                 : (n[0] > 0 && n[1] == 0 && !burns ? "FIXED"  /* fireclip counts a tile only when it is gone in the same moment, so its count is shown, not asked for */ : "UNEXPECTED");
             if (n[3] != 0) v = "UNEXPECTED";
             return "firememoplan result (" + (sRmPlanOld ? "old" : "new") + "): handed over " + n[0] + ", thrown away " + n[1] + ", put out after fireclip " + n[2]

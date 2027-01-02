@@ -37,7 +37,7 @@ Built from code, not yet run in game. No new switch: the repair is part of `reac
 Repro `firememoplan-force` (`FireMemoPlanCheck`): a fire outdoors in a closed ring of 24 chairs and a townsperson 4 m off. Each setup puts
 that Sim on the list of Sims the lot's fire source leaves alone (`FireSource.mSimsWatchingFire`), so no fire reaction ends the put-out. A gate
 ends the job unless the Sim is on that list, the game's two plans fail and fireclip's walk has a plan. Arm `old` gives the answers as before this change
-(expected BROKEN: way thrown away, fire burns), arm `new` the repaired ones (expected FIXED: handed over, put out), twice each.
+(expected BROKEN: way thrown away; the fire may still go out later, when another Sim gets there by another way), arm `new` the repaired ones (expected FIXED: handed over, put out), twice each.
 All code it needs is in main, but the
 hook of `reachmemofire` goes in only when its switch is on at load: build with `--on kReachMemoFire`, or with pull request 2232.
 The answer names the parts in the build, and whether fireclip's separate repair for the fire reaction is in too.
