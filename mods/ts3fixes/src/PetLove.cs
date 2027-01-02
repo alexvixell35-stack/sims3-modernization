@@ -25,16 +25,17 @@ namespace Ts3Fixes
     //   that are free. Those the game leaves out are sent when the person is indoors, because PetGreetSim drops the joy before that. One horse near her whinnies.
     //   PetGreetSim asks the room of her order's target. For GoHome that is the lot, whose point is its middle on the ground: on a home with no room there, the game's own order always
     //   ends without joy while GoHome runs. There everybody waits until she is indoors.
+    //   PetGreetSim asks before the joy only about the person. Stopped on its way, a pet would be glad where it stands, behind the wall. Ours is glad only beside her, else it is sent again.
     public static partial class Fixes
     {
         const int kPlvCompany = 126030;  // own follows of EA's length (off) / shaped (on) / errors / ended beside a person who stays / lay-downs ordered / begging held / failed walks noted / offers held back
-        const int kPlvWelcome = 126040;  // greetings missed or given to a busy pet (off) / greetings added that began (on) / errors / whinnies / busy pets left alone / arrivals / given up: she did not get indoors, or no greeting began in the looks after that
+        const int kPlvWelcome = 126040;  // greetings missed or given to a busy pet (off) / greetings added that began (on) / errors / whinnies / busy pets left alone / arrivals / given up: she did not get indoors, or no greeting came about in the looks after that / our greetings that ended without joy and are asked again
         const float kPlvFollow = 20f, kPlvFollowLong = 30f, kPlvFollowShort = 8f;  // minutes
         const float kPlvPause = 3f, kPlvPauseShort = 1f, kPlvFailedHours = 2f;     // hours
         const float kPlvStay = 1.5f, kPlvStayMinutes = 5f, kPlvBeside = 3f, kPlvDoor = 1.5f;
         const float kPlvNeed = -20f, kPlvHungry = -50f;
-        const float kPlvGreetHours = 6f, kPlvHorseFar = 25f, kPlvHorseLiking = 50f;
-        const int kPlvGreeters = 2, kPlvTries = 5, kPlvLooks = 10, kPlvLooksAll = 40;  // looks (one a minute) while she is not on her way, and altogether; kPlvTries: looks after she is indoors, for a pet that is busy just then or whose greeting was dropped
+        const float kPlvGreetHours = 6f, kPlvHorseFar = 25f, kPlvHorseLiking = 50f, kPlvNear = 5f;  // kPlvNear: the greeting's route ends up to 4 m from her
+        const int kPlvGreeters = 2, kPlvTries = 5, kPlvBusy = 15, kPlvLooks = 10, kPlvLooksAll = 40, kPlvLooksEnd = 180;  // kPlvTries: greetings of ours per pet that ended without joy; kPlvBusy: looks (one a minute) at a pet that is busy; kPlvLooks: looks while she is not on her way; kPlvLooksAll: after these nothing new is sent, one that runs is still watched; kPlvLooksEnd: over in any case
         const string kPlvRow = "Sims3.Gameplay.Actors.Sim+PetFollowSimAround+FollowSimDefinition";
 
         sealed class PlvFollow
@@ -51,8 +52,9 @@ namespace Ts3Fixes
         {
             public Sim Me;
             public readonly List<Sim> Pets = new List<Sim>();             // still to be asked
-            public readonly List<PlvGreeting> Sent = new List<PlvGreeting>();  // ordered, not begun yet
-            public int Looks, All, Tries, Inside;
+            public readonly List<PlvGreeting> Sent = new List<PlvGreeting>();  // ordered; the game's own until they begin, ours until they are over
+            public readonly Dictionary<Sim, int> Tries = new Dictionary<Sim, int>(), Busy = new Dictionary<Sim, int>();  // by pet
+            public int Looks, All, Inside, Ever;
             public bool HorseDone;
         }
 
@@ -60,7 +62,7 @@ namespace Ts3Fixes
         {
             public Sim Pet;
             public InteractionInstance Order;
-            public bool Ours;
+            public bool Ours, Begun, Joy;
         }
 
         static readonly Type sPlvAround = typeof(Sim).GetNestedType("PetFollowSimAround", BindingFlags.Public | BindingFlags.NonPublic);
@@ -83,6 +85,7 @@ namespace Ts3Fixes
         static bool sPlvLooking;
         static int sPlvDrops;              // greetings that left the queue before they began, and the last of them in words
         static string sPlvDrop = "";
+        static string sPlvJoy = "";        // the joys of ours: who, how far from her, in which room (for the check)
 
         static void ApplyPetLove()
         {
@@ -90,6 +93,7 @@ namespace Ts3Fixes
             else Patch(typeof(Sim.PetFollow), "LoopDelegate", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(PlvLoopHook), "LoopHook", "LoopOrig");
             Patch(typeof(Sim), "RunPetGreetBehavior", new Type[] { typeof(bool), typeof(bool) }, typeof(PlvGreetHook), "GreetHook", "GreetOrig");
             Patch(typeof(Sim.PetGreetSim.Definition), "ShouldRun", new Type[] { typeof(Sim) }, typeof(PlvRollHook), "RollHook", "RollOrig");
+            Patch(typeof(Sim.PetGreetSim), "ShouldCancelInteraction", Type.EmptyTypes, typeof(PlvJoyHook), "JoyHook", "JoyOrig");
             PlvScoreIn();
             World.OnWorldLoadStartedEventHandler -= PlvLoad;
             World.OnWorldLoadStartedEventHandler += PlvLoad;
@@ -322,7 +326,7 @@ namespace Ts3Fixes
             foreach (InteractionInstance i in pet.InteractionQueue.InteractionList)
             {
                 if (i == null) continue;
-                if (i.GetPriority().Level >= InteractionPriorityLevel.UserDirected || !i.Autonomous || i is Sim.PetGreetSim || i is Sim.HorseWinny) return false;
+                if (i.GetPriority().Level >= InteractionPriorityLevel.UserDirected || !i.Autonomous || i is Sim.PetGreetSim || i is Sim.HorseWinny || i is SocialInteractionB) return false;
                 if (PlvFills(i)) return false;
             }
             InteractionInstance now = pet.InteractionQueue.GetHeadInteraction();
@@ -371,25 +375,31 @@ namespace Ts3Fixes
             return null;
         }
 
-        // A queue takes an order without its test. That and the route are asked when its turn comes, and an order that fails there is gone without a word. So a pet is noted only when
-        // its greeting has begun (StandardEntry stands after the route plan), and one whose order was dropped is asked again. A greeting the player took away is left at that.
+        // A queue takes an order without a route plan. That is asked when its turn comes, and an order that fails there is gone without a word. So a pet is noted only when the game's
+        // greeting has begun (StandardEntry stands after the route plan), or at the joy of ours (PlvJoyHook). One whose order was dropped, or stopped on the way, is asked again. A greeting
+        // the player took away is left at that.
         static void PlvSettle(PlvWait w)
         {
             for (int i = w.Sent.Count - 1; i >= 0; i--)
             {
                 PlvGreeting g = w.Sent[i];
                 bool gone = g.Pet == null || g.Pet.HasBeenDestroyed || g.Pet.InteractionQueue == null;
-                if (!gone && g.Order.StandardEntryCalled)
+                if (!gone && !g.Begun && g.Order.StandardEntryCalled)
                 {
-                    PlvGreetedNow(g.Pet, w.Me);
-                    if (g.Ours) PatchCounters()[kPlvWelcome + 1]++;
+                    g.Begun = true;
+                    if (g.Ours) PatchCounters()[kPlvWelcome + 1]++; else PlvGreetedNow(g.Pet, w.Me);
                 }
-                else if (!gone && g.Pet.InteractionQueue.HasInteraction(g.Order)) continue;
-                else if (!gone && !(g.Order.Cancelled && g.Order.CancelledReason == ExitReason.UserCanceled))
+                if (!gone && (g.Ours || !g.Begun) && g.Pet.InteractionQueue.HasInteraction(g.Order)) continue;
+                if (!gone && !g.Joy && (g.Ours || !g.Begun))
                 {
-                    sPlvDrops++;
-                    sPlvDrop = g.Pet.FirstName + (g.Ours ? ", our order" : ", the game's order") + (g.Order.Cancelled ? ", cancelled: " + g.Order.CancelledReason : ", not cancelled: its test or its route failed");
-                    w.Pets.Add(g.Pet);
+                    if (g.Order.Cancelled && g.Order.CancelledReason == ExitReason.UserCanceled) { if (g.Begun) PlvGreetedNow(g.Pet, w.Me); }
+                    else
+                    {
+                        if (g.Begun) PatchCounters()[kPlvWelcome + 7]++; else sPlvDrops++;
+                        sPlvDrop = g.Pet.FirstName + (g.Ours ? ", our order" : ", the game's order") + (g.Begun ? ", begun but without joy" : "") + (g.Order.Cancelled ? ", cancelled: " + g.Order.CancelledReason : g.Begun ? ", not cancelled: she was elsewhere or it did not get to her" : ", not cancelled: its test or its route failed");
+                        if (g.Ours) PlvCount(w.Tries, g.Pet);
+                        w.Pets.Add(g.Pet);
+                    }
                 }
                 w.Sent.RemoveAt(i);
             }
@@ -481,28 +491,45 @@ namespace Ts3Fixes
             PlvArm();
         }
 
-        // True: nothing left to wait for.
+        static int PlvCount(Dictionary<Sim, int> d, Sim pet)
+        {
+            int n;
+            d.TryGetValue(pet, out n);
+            return d[pet] = n + 1;
+        }
+
+        static void PlvGiveUp(PlvWait w, int i)
+        {
+            PatchCounters()[kPlvWelcome + 6]++;
+            w.Pets.RemoveAt(i);
+        }
+
+        // True: nothing left to wait for. A greeting of ours that still runs is waited for, also past the limits: PlvJoyHook knows it only by this note.
         static bool PlvLookAt(PlvWait w)
         {
             Sim me = w.Me;
             if (me == null || me.HasBeenDestroyed || me.LotHome == null) return true;
+            if (++w.Ever >= kPlvLooksEnd) return true;
             PlvSettle(w);
-            if (me.LotCurrent != me.LotHome) return true;
+            bool home = me.LotCurrent == me.LotHome, inside = home && PlvInside(me), last;
+            if (!home) { w.Pets.Clear(); w.HorseDone = true; }
             if (!w.HorseDone) w.HorseDone = PlvWhinny(me);
-            if (PlvInside(me))
+            if (inside) last = ++w.Inside >= kPlvLooksAll;
+            else
             {
-                if (w.Pets.Count > 0 && ++w.Tries > kPlvTries)
-                {
-                    PatchCounters()[kPlvWelcome + 6]++;
-                    w.Pets.Clear();
-                }
-                for (int i = w.Pets.Count - 1; i >= 0; i--) if (PlvSend(w, w.Pets[i])) w.Pets.RemoveAt(i);
-                return (w.Pets.Count == 0 && w.Sent.Count == 0) || ++w.Inside >= kPlvLooksAll;
+                if (!PlvOnHerWay(me)) w.Looks++;
+                last = ++w.All >= kPlvLooksAll || w.Looks >= kPlvLooks;
             }
-            if (!PlvOnHerWay(me)) w.Looks++;
-            if (++w.All < kPlvLooksAll && w.Looks < kPlvLooks) return w.Pets.Count == 0 && w.Sent.Count == 0 && w.HorseDone;
-            if (w.Pets.Count > 0) PatchCounters()[kPlvWelcome + 6]++;
-            return true;
+            for (int i = w.Pets.Count - 1; i >= 0; i--)
+            {
+                Sim pet = w.Pets[i];
+                int tries;
+                if (last || (w.Tries.TryGetValue(pet, out tries) && tries >= kPlvTries)) PlvGiveUp(w, i);
+                else if (!inside) continue;
+                else if (PlvSend(w, pet)) w.Pets.RemoveAt(i);
+                else if (PlvCount(w.Busy, pet) >= kPlvBusy) PlvGiveUp(w, i);
+            }
+            return w.Pets.Count == 0 && w.Sent.Count == 0 && (inside || last || w.HorseDone);
         }
 
         // Still coming in from the edge of the lot: in the car, walking, or with the order that brought her home.
@@ -524,7 +551,13 @@ namespace Ts3Fixes
         // Just above free will, so that it does not wait behind the pet's own ideas; every order of the player goes first.
         static InteractionPriority PlvMild() { return new InteractionPriority(InteractionPriorityLevel.Autonomous, 1f); }
 
-        static InteractionInstance PlvGreetOrder(Sim pet, Sim me, bool own) { return new Sim.PetGreetSim.Definition(null).CreateInstance(me, pet, PlvMild(), own, true); }
+        // The greeting stands one step higher, still below the player. When somebody talks to a pet of their own accord, the game gives the pet's part NonCriticalNPCBehavior
+        // (SocialInteraction.CreateSocialB) and keeps the score of the talk as its value. In the pet's queue that stops everything lower before it, and the walking along after the
+        // joy is refused. No score reaches this value. The game's own greeting has (UserDirected, -1), but that level would make ours an order of the player for everything that
+        // leaves such orders alone.
+        static InteractionPriority PlvGreetFirst() { return new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior, float.MaxValue); }
+
+        static InteractionInstance PlvGreetOrder(Sim pet, Sim me, bool own) { return new Sim.PetGreetSim.Definition(null).CreateInstance(me, pet, PlvGreetFirst(), own, true); }
 
         static void PlvSent(PlvWait w, Sim pet, InteractionInstance order, bool ours)
         {
@@ -583,6 +616,37 @@ namespace Ts3Fixes
                 return RollOrig(pet);
             }
             public static bool RollOrig(Sim pet) { return false; }  // Sim.PetGreetSim.Definition.ShouldRun
+        }
+
+        static PlvGreeting PlvOurs(InteractionInstance order)
+        {
+            foreach (PlvWait w in sPlvWaits) foreach (PlvGreeting g in w.Sent) if (g.Ours && g.Order == order) return g;
+            return null;
+        }
+
+        static bool PlvNear(Sim pet, Sim me) { return pet.LotCurrent == me.LotCurrent && pet.RoomId == me.RoomId && pet.GetDistanceToObject(me) <= kPlvNear; }
+
+        public class PlvJoyHook
+        {
+            // True: no joy. Asked right before it. Only our greetings, which have no door to wait at: the pet has to be beside her.
+            public bool JoyHook()
+            {
+                if (JoyOrig()) return true;
+                try
+                {
+                    if (!ShortcutOn("petwelcome")) return false;
+                    Sim.PetGreetSim order = (Sim.PetGreetSim)(object)this;
+                    PlvGreeting g = PlvOurs(order);
+                    if (g == null) return false;
+                    if (!PlvNear(order.Actor, order.Target)) return true;
+                    if (!g.Joy) sPlvJoy = (sPlvJoy == "" || sPlvJoy.Length > 200 ? "" : sPlvJoy + "; ") + order.Actor.FirstName + " " + order.Actor.GetDistanceToObject(order.Target).ToString("0.0") + " m from her, both in room " + order.Target.RoomId;
+                    g.Joy = true;
+                    PlvGreetedNow(order.Actor, order.Target);
+                }
+                catch (Exception e) { PlvError("petwelcome", kPlvWelcome, e); }
+                return false;
+            }
+            public bool JoyOrig() { return false; }  // Sim.PetGreetSim.ShouldCancelInteraction
         }
     }
 }

@@ -1,11 +1,11 @@
 # 12788. Pets and their people (2027-01-02)
 
-Status: two game runs on 2 January 2027 in Sunset Valley. `petcompany-force` PASSED in the second one (run multi-29e), switch off and on. `petwelcome-force` has NOT PASSED yet: switch off as expected, switch on no verdict (SETUP); the check was repaired after it and not yet run again. See "Second game run" below. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
+Status: three game runs on 2 January 2027 in Sunset Valley. `petcompany-force` PASSED in the second one (run multi-29e), switch off and on. `petwelcome-force` has NOT PASSED yet: switch off as expected; switch on WRONG in the third run (multi-29f), because a pet's greeting was stopped by somebody who wanted to talk to it. The fix was repaired after that and is built, but not yet run in the game. See "Third game run" below. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
 | `petcompany` | on | 126030-126037: own follows of the game's length (off) / shaped (on) / errors / ended beside a person who stays / lay-downs ordered / begging held / failed walks noted / offers held back |
-| `petwelcome` | on | 126040-126046: greetings missed or given to a busy pet (off) / greetings added that began (on) / errors / whinnies / busy pets left alone / arrivals / given up, because the person did not get indoors or no greeting began in the looks after that |
+| `petwelcome` | on | 126040-126047: greetings missed or given to a busy pet (off) / greetings added that began (on) / errors / whinnies / busy pets left alone / arrivals / given up, because the person did not get indoors or the pet stayed busy or was not glad in five greetings of ours / our greetings that ended without joy and are asked again |
 
 The counters of offers held back count every time a pet searches, so they are higher than the number of follows.
 
@@ -43,7 +43,8 @@ The counters of offers held back count every time a pet searches, so they are hi
 - Who greets stays the game's rule: its list of traits and its draw, never shy or independent pets.
 - A pet that sleeps, eats, drinks, relieves itself, is ridden, is busy with somebody or has an order of the player is left alone, also by the game's own greeting.
 - At most two dogs or cats per arrival, those that like the person most, and each greets the same person once in 6 hours.
-- The ones the game gives no order get the same greeting (`PetGreetSim`) when the person is indoors. Before that the game drops the joy. On homes where the game's own order would end without joy (see the table) nobody gets that order, and all chosen pets are sent this way. We look once a minute. A queue takes an order without testing it; the test and the route plan come when its turn is there, and an order that fails them is gone without a word. So a pet is noted as having greeted only when its greeting has begun, and a chosen pet that is busy, or whose greeting was dropped, the game's own or ours, is asked again, at up to five looks with her indoors. A greeting the player takes away is not repeated. Looks while she is still on her way in do not count; we give up after 10 others, or 40 altogether. This greeting stands just above free will, so every order of the player goes first.
+- The ones the game gives no order get the same greeting (`PetGreetSim`) when the person is indoors. Before that the game drops the joy. On homes where the game's own order would end without joy (see the table) nobody gets that order, and all chosen pets are sent this way. We look once a minute. The route is planned only when the order's turn comes, and an order that fails there is gone without a word. So a pet is noted as having greeted only when the game's greeting has begun, or at the joy of ours. A chosen pet whose greeting was dropped (the game's own or ours), or whose greeting by us ended without joy, is asked again, until five greetings of ours have ended that way. A chosen pet that is busy is waited for, at up to 15 looks. A greeting the player takes away is not repeated. Looks while she is still on her way in do not count; nothing new is sent after 10 others, or 40 altogether, or 40 with her indoors. A greeting of ours that runs then is still watched to its end, because only then is the joy asked about the place of the pet. This greeting stands above free will and above every talk that somebody begins with the pet of their own accord, and below every order of the player. A pet that somebody is about to talk to is not sent.
+- Our greeting is glad only beside her: in the same room and within 5 m. The game asks before the joy only about the person, so a pet whose walk was broken off would be glad where it happens to stand, also outside behind the wall. Now it ends without joy and the pet is asked again.
 - Our greeting stays marked as the pet's own idea, so the game also asks whether the pet may be in that room. The game's own order skips that question, but it would count as an order of the player for everything that leaves such orders alone, and so would the walking along after it.
 - One horse or foal within 25 m that likes her (50 or more) whinnies where it stands, unless it is ridden, in a stall, or whinnied a short while ago (the game's own test). It is noted when the order is given, as it does not have to walk.
 
@@ -62,8 +63,49 @@ Not covered:
 `petcompany-force` and `petwelcome-force`, in Sunset Valley with Pets. Each makes its own Sims, puts them into the played family for the time of the test and takes them away again.
 
 - `petcompany-force` asks the scoring function for a favourite and a second woman, for a playful and for a loyal dog, reads the length of a follow the player ordered and of the dog's own, lets a hungry dog beg once, and then watches a follow beside a woman who stays where she is, outdoors and away from doors (no pet lies down by a door).
-- `petwelcome-force` puts the woman on the road and gives her the game's order to go home. One dog and the horse are outdoors, a second dog is awake behind the front door, and the cat sleeps there (simulated: the flag). The pets get a minute to settle after they are put there, and the dog outdoors has to be free when the woman sets off; otherwise the answer is SETUP. With the switch on she comes home a second time. The watch ends 15 minutes after she is indoors, but a greeting still under way then is watched to its end, 30 minutes more at most. Before the second arrival the check ends what the dogs and the horse are doing, also the walking along that the game orders after the joy.
+- `petwelcome-force` puts the woman on the road and gives her the game's order to go home. One dog and the horse are outdoors, a second dog is awake behind the front door, and the cat sleeps there (simulated: the flag). The dog and the horse are put at least 4 m from every end of the stairs, and the horse at least 6 m from the dog and 3 m from its way to the stairs and the front door. The pets get a minute to settle after that. The answer is SETUP when an animal stands at the stairs then, or when one of the two dogs is not free when the woman sets off. With the switch on she comes home a second time. The watch ends 15 minutes after she is indoors, but a greeting still under way then, or one the fix will ask for again, is watched to its end, 30 minutes more at most. FIXED needs the joy of the dog outdoors to begin beside her. SETUP, not WRONG, when that dog was never sent because somebody talked to it as she came home, or all the time she was indoors. The second arrival counts only when the fix was told of it and both dogs were free as she came onto the lot; otherwise the answer is SETUP, because a busy dog is passed over before the six hours are asked. Before the second arrival the check ends what the dogs and the horse are doing, also the walking along that the game orders after the joy.
 - Not tested in game: the failed walk, the follow of a cat or a horse, the limit of two greeters, and ways home other than Go Home.
+
+## Third game run
+
+2 January 2027, run multi-29f, in Sunset Valley, together with other checks in one game.
+
+| Check | Switch | Answer |
+|---|---|---|
+| `petwelcome-force` | off | BROKEN, as expected |
+| `petwelcome-force` | on | WRONG: the dog outdoors greets her but "is glad False". The horse whinnied, the sleeping cat was left alone, the dog indoors greeted and was glad, nobody greeted at the second arrival |
+
+Proven by the log and the code:
+
+- The dog's greeting was ours. It began about a minute after the woman was indoors and walked. 5 minutes into it somebody of the home wanted to talk to the dog, and the dog got its part of the talk (`SocialInteractionB`) into its queue. Who it was the log does not say.
+- The game raises that part to `NonCriticalNPCBehavior` (`SocialInteraction.CreateSocialB`). Our greeting had `Autonomous`, one step lower, and the queue cancels what ranks lower than an order behind it (`RemoveLowerPriorityInteractions`, exit reason `HigherPriorityNext`). Two minutes later the dog no longer walked. It was in room 0, outdoors, from the start of the greeting to its end. She was in the house all that time.
+- The order to walk along, by which the check knows the joy, was refused for the same reason: `AddNextIfPossible` takes it only when it ranks above the next order in the queue, and that was the talk.
+- The game asks before the joy only about the person. After the walk was broken off the greeting lasted 6 more minutes.
+
+So the check was right that the greeting was not a good one. Most likely, but not shown by the log: in those 6 minutes the dog played its joy outdoors, with the wall between them, and then did not follow her. The exit reason itself was not printed either; it follows from the code and the order of events.
+
+Repaired in the fix:
+
+- Our greeting now has `NonCriticalNPCBehavior` with the highest value there is. The level alone is not enough: `CreateSocialB` keeps the score of the talk as its value, the queue compares values when the levels are equal, and scores of 9.8 and 19.6 were seen for other ideas of a pet's own. (A first repair with value 1, never run, would have failed there.) A talk somebody begins of their own accord no longer stops the greeting, and the walking along is accepted in front of the talk, which waits meanwhile or gives up, as with the game's own greeting indoors. Orders of the player still go first. The score of the talk in this run is not known; the answer printed only the level.
+- The joy only beside her, and the pet is asked again when its greeting ended without joy (see "The fix").
+- Waiting for a busy pet no longer uses up the five tries, and a greeting of ours that still runs is no longer forgotten when the looks are over.
+
+Repaired in the check; nothing that was WRONG becomes FIXED by it:
+
+- FIXED also needs the joy of the dog outdoors to begin beside her.
+- The places of the dog and the horse keep clear of the stairs (see "Test").
+- SETUP instead of a verdict when the fix was not told of the second arrival, when a dog was busy at that moment, or when the dog outdoors was never sent because of somebody's talk.
+- The watch also waits for a greeting that will be asked for again, and goes by the game's clock (its minutes were counted by hand and a fifth too short: 17 counted, 13.7 real).
+- The changes now show the value of each order, where the dog and the horse are, how far the dog is from her, its exit reason, and who stands at the stairs while it walks. A long walk is noted every 2 minutes.
+
+The second arrival went as intended in its answer (nobody greeted), but in this run that says little: the dog outdoors was spoken to again when the woman was indoors, and may have been left alone for that reason.
+
+Open:
+
+- The repaired fix has not run in the game.
+- Why the dog was still outdoors after almost 7 minutes of walking, 5 of them undisturbed.
+  - Proven by the log: just as the woman came in, and again in the second round, a Sim or an animal blocked one of the two lanes at the foot of the stairs to the front door, 2 m from the dog. With the switch off and in run multi-29e both lanes were free. The dog stood at 1221.0, 1196.6 before its greeting and at 1220.8, 1197.1 in the second round, so it ended up no nearer to the door.
+  - Guess: it was the horse. The check put the dog and the horse one after the other at the nearest free places in front of the door and did not look at the stairs. The log does not name who stood there, and the second lane was free, so this alone may not explain it.
 
 ## Second game run
 
@@ -104,7 +146,7 @@ What is known and what is a guess:
 - The limit of two greeters is almost certainly not the cause (by code): the two test dogs fit into it, the cat slept, the horse is not counted, and another pet of the home would push a test dog out only if it liked the woman more than 80. The check now prints how many other pets the home has.
 - Proven by code, two holes, both repaired. A chosen pet was asked only once, at the first look with the woman indoors; when it was busy at that moment, its greeting was lost. And a greeting was noted for six hours as soon as it was in the queue, although the game tests the order and plans the route only later; when one of these failed, the pet was never asked again.
 - Not known: whether one of these holes is what happened to the dog outdoors. The repair may not be for the cause of this run. (In the second run the dog did greet.)
-- From the log: in the whole part with the switch on there is no start of a walk for the dog outdoors, neither at the first nor at the second arrival. The other greetings that walked have such a line. So at the second arrival either the check ended before the walk began, or the greeting was queued and then dropped.
+- Corrected after the third run: that the log has no start of a walk for the dog outdoors proves nothing. Those lines are written only for orders that are not a Sim's own idea (`RouteFailLog.cs`), and our greeting is marked as the pet's own idea. The game's own greetings have them.
 - First candidate, busy: a pet that was sent was noted and not sent again, so a second greeting by this dog fits a dog that was never sent the first time. But with the switch off, the same set-up counted two missed or wrong greetings (126040=2), which fits one for the sleeping cat and one for this dog, free and chosen. That makes "already busy on arrival" less likely, without ruling it out. If it was busy on arrival, it is not chosen, as intended, and the repair does not help.
 - Second candidate, queued but dropped at its start (room test, another test, or no route). If the reason lasts, asking five times does not help and the check will still say WRONG.
 - The old answer did not say who was greeting the second time; it could also have been the horse. The check now says it.

@@ -813,7 +813,7 @@ namespace Ts3Fixes
                 case "petsaveorphan": return EpLive(typeof(PsoClearHook), 1);
                 case "petstartleskip": return EpLive(typeof(PetStartleSkipHook), 1);
                 case "petwakebed": return EpLive(typeof(PwCleanupHook), 1, "sPwBed", sPwBed, null);
-                case "petwelcome": return EpJoin(EpJoin(EpLive(typeof(PlvGreetHook), 0), EpLive(typeof(PlvLoopHook), 0)), EpLive(typeof(PlvRollHook), 1));
+                case "petwelcome": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PlvGreetHook), 0), EpLive(typeof(PlvJoyHook), 1)), EpLive(typeof(PlvLoopHook), 0)), EpLive(typeof(PlvRollHook), 1));
                 case "phonecallrearm": return EpLive(typeof(PhCallRearmHook), 0, "sPhInterval", sPhInterval, typeof(int), "sPhInterval", sPhInterval, "static");
                 case "phonecallschedule": return EpLive(typeof(PhCallScheduleHook), 0, "sPhWindow", sPhWindow, typeof(int), "sPhWindow", sPhWindow, "static", "sPhAlarm", sPhAlarm, null);
                 case "phonedatecooldown": return EpLive(typeof(DfPhoneHook), 1);
