@@ -330015,8 +330015,8 @@
     "bug": "an unseen horse gallops for hours, because the gallop waits for a need that stands still (docs/12800)",
     "fix": "ts3fixes NeedClockChecks.cs: needclock (default on), docs/12800",
     "save": "any world with pets",
-    "note": "Any town with two unseen houses far apart. A test horse at an unseen house, exercise -50, gets the game's own gallop. Source NeedClock.cs. Built 2027-01-02 from code, not yet run in game.",
-    "expect": "off: she still gallops after 75 sim-minutes, BROKEN. on: the gallop is over after about 45 sim-minutes and the need is full, FIXED.",
+    "note": "A town with two unseen houses far apart and open land between the lots. A test horse on an unseen field, exercise 25, gets the game's own gallop. Before the order the check asks the game's own search for a way three times; a field that fails is skipped (40 looked at, 8 gallops at most). The game also ends a gallop when it finds no way on or the horse is hungry, thirsty or tired; such a try is listed with exit reason, need and moodlets, and the next field is taken. Source NeedClock.cs. First game run 2 January 2027 (multi-29i), off arm: SETUP, the gallop at a house was over after 1 sim-minute with the need unchanged; the check had not noted why. On arm never run. Fix and check repaired after it, not yet run again.",
+    "expect": "off: she still gallops after 75 sim-minutes, with at least 120 m behind her and 20 m of them in the last 15 minutes, BROKEN. on: the fix ends the gallop after about 36 sim-minutes and the need is full, FIXED. SETUP: on no field a gallop lasted or ended with a full need, or the camera stays on the land between the lots.",
     "switches": [
       "needclock"
     ],
@@ -330137,7 +330137,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 300,
+          "maxS": 900,
           "hollow": "\"force\" gave no answer in time"
         }
       },
@@ -330150,7 +330150,18 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 1500,
+        "regexCases": {
+          "\\(switch off\\).*verdict: BROKEN": {
+            "match": [
+              "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, would end 38; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN"
+            ],
+            "noMatch": [
+              "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, seen False, over True after 1 sim-min, exercise -50; verdict: SETUP",
+              "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 0; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN"
+            ]
+          }
+        },
+        "max": 4000,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -330296,7 +330307,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 300,
+          "maxS": 900,
           "hollow": "\"force\" gave no answer in time"
         }
       },
@@ -330309,7 +330320,18 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 1500,
+        "regexCases": {
+          "\\(switch on\\).*verdict: FIXED": {
+            "match": [
+              "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over True after 37 sim-min and 300 m (0 m in the last 15), exit StageComplete, exercise 100, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 1; tries before it 0; fields 40, looked at 1, skipped 0; verdict: FIXED"
+            ],
+            "noMatch": [
+              "needclock force (switch on): gallop of an unseen horse, autonomous True, ran True, way found True, seen False, over False after 75 sim-min and 600 m (120 m in the last 15), exit None, exercise 25, stressed False then False, due after 36 sim-min, the order's own time 900, ended by the fix 0; tries before it 0; fields 40, looked at 3, skipped 2 (no way); verdict: BROKEN",
+              "needclock force (switch off): gallop of an unseen horse, autonomous True, ran True, seen False, over True after 1 sim-min, exercise -50; verdict: SETUP"
+            ]
+          }
+        },
+        "max": 4000,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -330381,7 +330403,7 @@
     "bug": "unseen raccoons, deer and visiting horses walk across the town for hours (docs/12800)",
     "fix": "ts3fixes NeedClockChecks.cs: petlonghomeall (default on), docs/12800",
     "save": "any world with pets",
-    "note": "A town with two unseen houses more than 210 m apart. SIMULATED for the horse: the question before her visit is called directly. The raccoon has the game's own GoToLot. SIMULATED too: the watchdog's question about a stray cat, and an order of a played Sim on each animal. Source NeedClock.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "A town with two unseen houses more than 210 m apart. SIMULATED for the horse: the question before her visit is called directly. The raccoon has the game's own GoToLot. SIMULATED too: the watchdog's question about a stray cat, and an order of a played Sim on each animal. Source NeedClock.cs. PASSED in game on 2 January 2027 (multi-29i, Sunset Valley, goal 750 m away): off BROKEN, on FIXED, every case that must be refused was refused.",
     "expect": "off: after 8 sim-minutes the raccoon is still on its way, the horse was not set down and the stray is still there, BROKEN. on: both are at the house and the stray is gone, FIXED. Both arms, or MIXED: a horse with company, animals a played Sim has an order on, a raccoon sent by the player and a second placing within 6 hours are refused.",
     "switches": [
       "petlonghomeall"

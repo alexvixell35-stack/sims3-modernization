@@ -15,7 +15,7 @@ namespace Ts3Fixes
     // docs/12800. needclock (kNeedClock, ON, EA bug fix) and petlonghomeall (kPetLongHomeAll, ON, widens petlonghome).
     // needclock: gallop, trough, pond, water jump, hay, naps and the sleep of cats end when CommodityStage.IsComplete says that the need is full. It reads the need itself. For a Sim in
     // low detail only Autonomy.RunAutonomy updates the needs, and that runs between orders, so during the order the need stands still and the answer stays no.
-    // CommodityStage works out at its start how long it takes (TotalTime). When that time is over and nobody sees the animal, the stage is done. The need is set to
+    // CommodityStage works out at its start how long it takes (TotalTime). For a gallop that is wrong, see NclMinutes. When the time is over and nobody sees the animal, the stage is done. The need is set to
     // full, so that the stage and EA's own question agree. That does not last: at the next decision the need follows the game's day curve again (Motive.AutoSatisfyMotive), as it does for everybody in low detail.
     // petlonghomeall: petlonghome asks only for owned pets on the way home and for wild horses. PlaBefore asks the same for raccoons and deer (GoToLot, GoToCommunityLot) and for an owned
     // animal that visits a house (VisitLot). An animal in a group, or with an order of a played Sim on it, is left alone. PlaStray ends the walk of a stray that was seen at the start and is unseen now, as virtualhome does at the start.
@@ -27,11 +27,14 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sNclStart = typeof(CommodityStage).GetField("mStartingTime", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo sNclKind = typeof(CommodityStage).GetField("mKind", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sNclGain = typeof(CommodityStage).GetField("mGainRate", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sNclLeast = typeof(CommodityStage).GetField("mMinStageTime", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sNclPace = typeof(Motive).GetField("kHorseExerciseIncreaseGalloping", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly Dictionary<ulong, long> sPlaLast = new Dictionary<ulong, long>();
 
         static void ApplyNeedClock()
         {
-            if (sNclStart == null || sNclKind == null) { AppliedLog().Add("needclock: the fields of CommodityStage not found, not patched"); return; }
+            if (sNclStart == null || sNclKind == null || sNclGain == null || sNclLeast == null || sNclPace == null) { AppliedLog().Add("needclock: the fields of CommodityStage or Motive not found, not patched"); return; }
             Patch(typeof(CommodityStage), "IsComplete", new Type[] { typeof(InteractionInstance) }, typeof(NclStageHook), "CompleteHook", "CompleteOrig");
         }
 
@@ -39,6 +42,17 @@ namespace Ts3Fixes
         {
             public bool CompleteHook(InteractionInstance instance) { return CompleteOrig(instance) || NclTimeUp(this, instance); }
             public bool CompleteOrig(InteractionInstance instance) { return false; }  // receives CommodityStage.IsComplete's original header
+        }
+
+        // How long the order takes when somebody looks. For a gallop TotalTime counts only the 5 an hour of the order itself, which is 30 hours from -50. What fills the need is
+        // Motive.UpdateMotiveWithDecay: 2 more at each update of a galloping horse, and there is at most one a minute. That is 72 minutes from -50.
+        static float NclMinutes(CommodityStage stage, CommodityKind kind)
+        {
+            float total = stage.TotalTime();
+            if (kind != CommodityKind.HorseExercise) return total;
+            float gain = (float)sNclGain.GetValue(stage), pace = 60f * (float)sNclPace.GetValue(null);
+            if (gain <= 0f || pace <= 0f) return total;
+            return Math.Max((float)sNclLeast.GetValue(stage), total * gain / (gain + pace));
         }
 
         // Cheap tests first: this is asked for every Sim with such a stage, about once a minute.
@@ -49,12 +63,12 @@ namespace Ts3Fixes
                 Sim s = ii == null ? null : ii.InstanceActor;
                 if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.IsPet || s.Autonomy == null || s.Motives == null) return false;
                 if (!ii.Autonomous || ii.GetPriority().Level >= InteractionPriorityLevel.UserDirected) return false;
-                float total = stage.TotalTime();
+                CommodityKind kind = (CommodityKind)sNclKind.GetValue(stage);
+                float total = NclMinutes(stage, kind);
                 if (float.IsNaN(total) || float.IsInfinity(total) || total <= 0f) return false;  // an order that does not fill its need: no time to go by
                 if (SimClock.ElapsedTime(TimeUnit.Minutes, (DateAndTime)sNclStart.GetValue(stage)) < total) return false;
                 if (HouseholdExempt(s) || IsPlayerSim(s) || UfHeld(s) || s.Autonomy.IsSufficientlyOnScreenForHighLODSimulation) return false;
                 if (!ShortcutOn("needclock")) { PatchCounters()[kNeedClockSlot]++; return false; }
-                CommodityKind kind = (CommodityKind)sNclKind.GetValue(stage);
                 float max = s.Motives.GetMax(kind);
                 if (s.Motives.GetValue(kind) < max) s.Motives.SetValue(kind, max);
                 PatchCounters()[kNeedClockSlot + 1]++;

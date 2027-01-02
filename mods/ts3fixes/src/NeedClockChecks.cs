@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -22,7 +23,13 @@ namespace Ts3Fixes
         delegate void NclAsk();
 
         const string kNclName = "Ncltester";
-        const int kNclGallopMinutes = 75;  // need -50 to 100 at 200 an hour is 45 minutes
+        const int kNclGallopMinutes = 75;  // from 25 to 100 the need takes 36 minutes at the pace of a gallop somebody sees (NclMinutes)
+        const float kNclGallopNeed = 25f;
+        const int kNclFields = 40, kNclTries = 8, kNclLastTry = 240;  // places looked at; gallops that ran; no new gallop after this many sim-minutes
+        const float kNclMoved = 120f, kNclMovedLate = 20f;  // metres in the whole time (two gallops of 60 m) and in the last 15 minutes: a horse that stands stuck shows nothing
+        const float kNclNear = 15f;  // the horse is set down this close to the chosen place
+        const float kNclStep = 20f, kNclGrid = 60f, kNclAway = 300f, kNclApart = 150f;  // a leg of the game's gallop is 20 m at most
+        const int kNclOpenLeast = 3, kNclOpenMost = 8;  // steps of 20 m in each of eight directions
         const int kNclWalkMinutes = 8;
         static readonly List<SimDescription> sNclMade = new List<SimDescription>();
         static Lot sNclFrom, sNclTo;
@@ -62,10 +69,12 @@ namespace Ts3Fixes
             return sNclTo != null && far > Instantiator.kPetLongHomeMeters + 60f;
         }
 
-        static bool NclPut(Sim s, Lot lot)
+        static bool NclPut(Sim s, Lot lot) { return NclPut(s, lot.EntryPoint()); }
+
+        static bool NclPut(Sim s, Vector3 at)
         {
             Vector3 pos, fwd;
-            if (!GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(lot.EntryPoint()), out pos, out fwd)) return false;
+            if (!GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(at), out pos, out fwd)) return false;
             PlaceSim(s, pos, fwd);
             return true;
         }
@@ -108,34 +117,213 @@ namespace Ts3Fixes
             return s.InteractionQueue.Add(ii) ? ii : null;
         }
 
-        // The game's own gallop of a horse nobody sees. Judged by the order and the need.
+        static Vector3 NclGround(float x, float z) { return new Vector3(x, World.GetTerrainHeight(x, z, false), z); }
+
+        // Open land between the lots: there GameObject.ValidRoamingPathPoint finds no lot's edge and no water to stop a gallop.
+        static bool NclOpen(Vector3 p, Rect town)
+        {
+            if (p.x < town.TopLeft.x || p.x > town.BottomRight.x || p.z < town.TopLeft.y || p.z > town.BottomRight.y) return false;
+            TerrainType ground = World.GetTerrainType(p);
+            if (ground == TerrainType.WorldSea || ground == TerrainType.WorldPond) return false;
+            Lot lot = LotManager.GetLotAtPoint(p);
+            return lot != null && lot.IsWorldLot;
+        }
+
+        // Open steps in all eight directions together; 0 when one of them is too short.
+        static int NclRoom(Vector3 from, Rect town)
+        {
+            int sum = 0;
+            for (int d = 0; d < 8; d++)
+            {
+                float dx = (float)Math.Cos(d * Math.PI / 4), dz = (float)Math.Sin(d * Math.PI / 4), y = from.y;
+                int n = 0;
+                while (n < kNclOpenMost)
+                {
+                    Vector3 p = NclGround(from.x + dx * kNclStep * (n + 1), from.z + dz * kNclStep * (n + 1));
+                    if (Math.Abs(p.y - y) > 5f || !NclOpen(p, town)) break;
+                    y = p.y;
+                    n++;
+                }
+                if (n < kNclOpenLeast) return 0;
+                sum += n;
+            }
+            return sum;
+        }
+
+        // The widest unseen fields of the town, the widest first.
+        static List<Vector3> NclFields()
+        {
+            List<Vector3> all = new List<Vector3>(), best = new List<Vector3>();
+            List<int> rooms = new List<int>();
+            Rect town = World.GetTerrainExtents();
+            Sim played = Sim.ActiveActor;
+            for (float x = town.TopLeft.x + kNclGrid; x < town.BottomRight.x; x += kNclGrid)
+            {
+                for (float z = town.TopLeft.y + kNclGrid; z < town.BottomRight.y; z += kNclGrid)
+                {
+                    Vector3 p = NclGround(x, z);
+                    if (!NclOpen(p, town) || !FarFromViewers(p) || !UfGoalUnseen(p)) continue;
+                    if (played != null && (played.Position - p).Length() < kNclAway) continue;
+                    int room = NclRoom(p, town), at = 0;
+                    if (room == 0) continue;
+                    while (at < rooms.Count && rooms[at] >= room) at++;
+                    rooms.Insert(at, room);
+                    all.Insert(at, p);
+                }
+                Simulator.Sleep(0u);
+            }
+            foreach (Vector3 p in all)
+            {
+                bool near = false;
+                foreach (Vector3 q in best) near |= (p - q).Length() < kNclApart;
+                if (!near) best.Add(p);
+                if (best.Count == kNclFields) break;
+            }
+            return best;
+        }
+
+        // A Sim on the active lot counts as seen, and the active lot can be the land between the lots, where the horse stands. Then the camera goes to the played house.
+        static bool NclWorldActive()
+        {
+            Lot home = Household.ActiveHouseholdLot;
+            for (int i = 0; i < 20; i++)
+            {
+                if (LotManager.ActiveLot == null || !LotManager.ActiveLot.IsWorldLot) return false;
+                if (i == 0 && home != null) Camera.FocusOnGivenPosition(home.Position, 1f);
+                Simulator.Sleep(30);
+            }
+            return true;
+        }
+
+        // The game's own search for a way, three times from where the horse stands.
+        static bool NclWays(Sim horse, GameObject.RunAroundPathLengthTuning legs)
+        {
+            Vector3 f = horse.ForwardVector;
+            Vector3[] ahead = { f, new Vector3(-f.x, f.y, -f.z), new Vector3(f.z, f.y, -f.x) };
+            foreach (Vector3 dir in ahead)
+            {
+                Route way = horse.CreateRoamingPath(legs, null, 0uL, 0uL, horse.PositionOnFloor, Vector3.Invalid, dir, Vector3.Invalid);
+                bool ok = way != null && way.PlanResult.Succeeded();
+                if (way != null) way.Dispose();
+                if (!ok || horse.HasBeenDestroyed) return false;
+            }
+            return true;
+        }
+
+        // Sets the horse down on the field. Null: ready for the gallop, else why this field shows nothing.
+        static string NclReady(Sim horse, Vector3 field, GameObject.RunAroundPathLengthTuning legs)
+        {
+            horse.InteractionQueue.CancelAllInteractions();
+            DateAndTime asked = SimClock.CurrentTime();
+            while (!horse.HasBeenDestroyed && horse.InteractionQueue.Count > 0 && SimClock.ElapsedTime(TimeUnit.Minutes, asked) < 10f) Simulator.Sleep(10);
+            if (horse.HasBeenDestroyed) return "horse gone";
+            if (horse.InteractionQueue.Count > 0) return "old order does not end";
+            World.FindGoodLocationParams where = new World.FindGoodLocationParams(field);
+            where.BooleanConstraints |= FindGoodLocationBooleans.AllowOnSlopes;
+            where.MaximumSearchRadius = kNclNear;
+            Vector3 pos, fwd;
+            if (!GlobalFunctions.FindGoodLocation(horse, where, out pos, out fwd)) return "no place";
+            if ((pos - field).Length() > kNclNear + 5f || !NclOpen(pos, World.GetTerrainExtents())) return "place too far off";
+            if (!FarFromViewers(pos) || !UfGoalUnseen(pos)) return "in view";
+            PlaceSim(horse, pos, fwd);
+            for (int i = 0; i < 6 && !horse.HasBeenDestroyed && (horse.LotCurrent == null || !horse.LotCurrent.IsWorldLot); i++) Simulator.Sleep(5);
+            if (horse.HasBeenDestroyed) return "horse gone";
+            if (horse.LotCurrent == null || !horse.LotCurrent.IsWorldLot) return "not on open land";
+            if (!NclWays(horse, legs)) return horse.HasBeenDestroyed ? "horse gone" : "no way";
+            Simulator.Sleep(70);  // the game keeps its answer about high detail for 60 ticks
+            if (horse.HasBeenDestroyed) return "horse gone";
+            return horse.Autonomy.IsSufficientlyOnScreenForHighLODSimulation ? "high detail" : null;
+        }
+
+        // The game's own gallop of a horse nobody sees, on open land. The game also ends a gallop when it finds no way on; such a try shows nothing and the next field is taken.
+        // Judged by the order and the need, in the first try that lasted or that ended with a full need.
         static string NclGallopForce()
         {
             string miss = NclMissing();
             if (miss != null) return miss;
+            FieldInfo f = typeof(Sim.GallopAround).GetField("kPathLengthTuning", BindingFlags.Static | BindingFlags.NonPublic);
+            GameObject.RunAroundPathLengthTuning legs = f == null ? null : f.GetValue(null) as GameObject.RunAroundPathLengthTuning;
+            if (legs == null) return "the lengths of a gallop were not found; verdict: SETUP";
+            if (NclWorldActive()) return "active lot is world, every horse on open land counts as seen; verdict: SETUP";
             Sim horse = NclSim(1);
-            if (!NclPut(horse, sNclFrom)) return "no place for the horse; verdict: SETUP";
-            Simulator.Sleep(5);
-            horse.Motives.SetValue(CommodityKind.HorseExercise, -50f);
-            InteractionInstance ii = NclOrder(Sim.GallopAround.Singleton as InteractionDefinition, horse, horse);
-            if (ii == null) return "the gallop was not taken; verdict: SETUP";
-            DateAndTime start = SimClock.CurrentTime();
-            bool ran = false, over = false, seen = false;
-            float passed = 0f;
-            while (passed < kNclGallopMinutes && !over)
+            List<Vector3> fields = NclFields();
+            Dictionary<string, int> skipped = new Dictionary<string, int>();
+            DateAndTime begin = SimClock.CurrentTime();
+            string tries = "";
+            int ran = 0, looked = 0;
+            while (looked < fields.Count && ran < kNclTries && SimClock.ElapsedTime(TimeUnit.Minutes, begin) < kNclLastTry)
             {
-                Simulator.Sleep(10);
-                if (horse.HasBeenDestroyed) return "the horse is gone; verdict: SETUP";
+                string line, no = NclReady(horse, fields[looked], legs);
+                looked++;
+                if (no == "horse gone") return "the horse is gone" + tries + "; verdict: SETUP";
+                if (no != null)
+                {
+                    int n;
+                    skipped.TryGetValue(no, out n);
+                    skipped[no] = n + 1;
+                    continue;
+                }
+                int end = NclGallopTry(horse, out line);
+                if (end < 0) return line + tries + "; verdict: SETUP";
+                if (end > 0) return line + "; tries before it " + ran + tries + NclSkipped(fields.Count, looked, skipped) + "; verdict: " + (end == 1 ? "BROKEN" : ShortcutOn("needclock") ? "FIXED" : "NOBUG");
+                ran++;
+                tries += "; try " + ran + ": " + line;
+            }
+            return "no gallop of an unseen horse lasted, tries " + ran + NclSkipped(fields.Count, looked, skipped) + tries + "; verdict: SETUP";
+        }
+
+        static string NclSkipped(int fields, int looked, Dictionary<string, int> skipped)
+        {
+            string line = "; fields " + fields + ", looked at " + looked + ", skipped";
+            if (skipped.Count == 0) return line + " 0";
+            foreach (KeyValuePair<string, int> k in skipped) line += " " + k.Value + " (" + k.Key + ")";
+            return line;
+        }
+
+        // 1: still galloping after the whole time, 2: over with a full need, 0: shows nothing, -1: the horse is gone
+        static int NclGallopTry(Sim horse, out string line)
+        {
+            CommodityKind[] calm = { CommodityKind.Hunger, CommodityKind.HorseThirst, CommodityKind.Energy };  // a hungry, thirsty or tired horse ends its gallop
+            foreach (CommodityKind k in calm) horse.Motives.SetValue(k, horse.Motives.GetMax(k));
+            horse.Motives.SetValue(CommodityKind.HorseExercise, kNclGallopNeed);
+            bool on = ShortcutOn("needclock"), stress = Sim.GallopAround.HorseHasStressBuffs(horse);
+            int slot = on ? kNeedClockSlot + 1 : kNeedClockSlot, before = PatchCounters()[slot];
+            InteractionInstance ii = NclOrder(Sim.GallopAround.Singleton as InteractionDefinition, horse, horse);
+            if (ii == null) { line = "the gallop was not taken, stressed " + stress; return 0; }
+            DateAndTime start = SimClock.CurrentTime();
+            bool ran = false, over = false, seen = false, way = false;
+            float passed = 0f, metres = 0f, early = 0f, game = 0f, due = 0f, age = 0f, need = kNclGallopNeed;
+            ExitReason why = ExitReason.None;
+            Vector3 last = horse.Position;
+            while (passed < kNclGallopMinutes && !over && !seen)
+            {
+                Simulator.Sleep(5);
+                if (horse.HasBeenDestroyed) { line = "the horse is gone"; return -1; }
                 passed = SimClock.ElapsedTime(TimeUnit.Minutes, start);
+                seen = horse.Autonomy.IsSufficientlyOnScreenForHighLODSimulation;
+                over = !horse.InteractionQueue.HasInteraction(ii);
+                metres += (horse.Position - last).Length();
+                last = horse.Position;
+                if (passed <= kNclGallopMinutes - 15) early = metres;
                 bool now = horse.CurrentInteraction == ii;
                 ran |= now;
-                seen |= horse.Autonomy.IsSufficientlyOnScreenForHighLODSimulation;
-                over = ran && !now;
+                // Also in the pass in which the order is gone: it ends right after its last exit reason, and that stays until the next order starts.
+                if (now || over) { why |= horse.ExitReason; need = horse.Motives.GetValue(CommodityKind.HorseExercise); }
+                CommodityStage stage = ii.ActiveStage as CommodityStage;
+                if (!now || stage == null) continue;
+                way = true;
+                game = stage.TotalTime();
+                due = NclMinutes(stage, CommodityKind.HorseExercise);
+                age = SimClock.ElapsedTime(TimeUnit.Minutes, (DateAndTime)sNclStart.GetValue(stage));
             }
-            float need = horse.Motives.GetValue(CommodityKind.HorseExercise);
-            string line = "gallop of an unseen horse, autonomous " + ii.Autonomous + ", ran " + ran + ", seen " + seen + ", over " + over + " after " + (int)passed + " sim-min, exercise " + (int)need;
-            if (!ran || seen || (over && (passed < 30f || need < 90f))) return line + "; verdict: SETUP";
-            return line + "; verdict: " + (!over ? "BROKEN" : ShortcutOn("needclock") ? "FIXED" : "NOBUG");
+            int asked = PatchCounters()[slot] - before;
+            bool full = need >= 90f;
+            line = "gallop of an unseen horse, autonomous " + ii.Autonomous + ", ran " + ran + ", way found " + way + ", seen " + seen + ", over " + over + " after " + (int)passed + " sim-min and " + (int)metres
+                + " m (" + (int)(metres - early) + " m in the last 15), exit " + why + ", exercise " + (int)need + ", stressed " + stress + " then " + Sim.GallopAround.HorseHasStressBuffs(horse)
+                + ", due after " + (int)due + " sim-min, the order's own time " + (int)game + ", " + (on ? "ended by the fix " : "would end ") + asked;
+            if (!ran || !way || seen) return 0;
+            if (!over) return !full && age > due && metres >= kNclMoved && metres - early >= kNclMovedLate ? 1 : 0;
+            return full && passed >= 30f && (!on || asked > 0) ? 2 : 0;
         }
 
         // An order of a played Sim on an animal. It stands in the queue while one question is asked and is taken out again before anything else runs.
