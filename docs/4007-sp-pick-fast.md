@@ -74,5 +74,18 @@ heap growth are reported (the last two for information). Off must raise `would` 
 inside EA's filters and more than one distinct pick, errors 37673 at 0. In a build that also has
 pull request 2085 the same step builds 20 `Move In Household` actions (none is executed) and `homelesskin` must be asked
 20 times in both arms; without 2085 the line says `homelesskin not in this build` and this part proves nothing. The
-hand-over to `occultreason` (2086) has no forced check here. Built from code, not yet run in game; the
+hand-over to `occultreason` (2086) has no forced check here. Run in game 2 January 2027 (see the end); the
 saving is not measured in game yet.
+
+## Run of 2 January 2027, multi-29n: together with the fixes it clashed with
+
+Sunset Valley, off and on.
+
+| Build with #2085 and #2086 | Off | On |
+|---|---|---|
+| Time for 600 picks | 86 ms | 74 ms |
+| Picks outside the game's own filters | 0 | 0 |
+| Move-ins handed to `homelesskin` | yes | yes |
+| New occults handed to `occultreason` | yes | yes |
+
+The test passes only when `homelesskin` is asked all 20 times. `occultreason-force` of #2086 passed in the same game: of 60 choices for a new vampire, 2 were a fan or friend of one without it and 60 with it. `homelesskin-force` of #2085 could not start: this town had no homeless family with relatives in town.
