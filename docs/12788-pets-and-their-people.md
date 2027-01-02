@@ -1,6 +1,6 @@
 # 12788. Pets and their people (2027-01-02)
 
-Status: four game runs on 2 January 2027 in Sunset Valley. `petcompany-force` PASSED in the second one (run multi-29e), switch off and on. `petwelcome-force` has NOT PASSED yet: switch off as expected; switch on WRONG in the third run (multi-29f), because a pet's greeting was stopped by somebody who wanted to talk to it. The fix was repaired after that and is built, but not yet run in the game. See "Third game run" below. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
+Status: five game runs on 2 January 2027 in Sunset Valley. `petcompany-force` PASSED (run multi-29e) and `petwelcome-force` PASSED (run multi-29l), both with the switch off and on. Source `mods/ts3fixes/src/PetLove.cs`, checks in `PetLoveChecks.cs`. No tuning file changes, nothing new in a save, nobody is teleported. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -157,3 +157,17 @@ Both checks now print what decides it: the orders, posture and room of the dog, 
 ## Fourth game run
 
 2 January 2027, run multi-29j. `petwelcome-force` gave no verdict (SETUP) before the switch was on: the stricter places put the dog or the horse into the fenced yard of the house. Such a yard is outdoors but has a room number. The game's own round greets from there by itself (it leaves out pets in room 0 only), so it is no place to show the fault. The check now wants room 0 for outdoors and a room under a roof for indoors, and looks at more places. The same mix-up was in the fix at one place: a pet in a fenced yard that does not like her was not left alone. Corrected, built, not yet run.
+
+## Fifth game run
+
+2 January 2027, run multi-29l. `petwelcome-force` PASSED.
+
+| | Off | On |
+|---|---|---|
+| Dog outdoors | takes no notice | walks in, greets her, glad 1.9 m from her in the same room |
+| Dog indoors, awake | greets, glad | greets, glad |
+| Horse | silent | whinnies |
+| Sleeping cat | called | left asleep |
+| Comes home again soon after | not tried | nobody greets again |
+
+Counters with the switch on: done 1, errors 0. The dog needed about 9 sim-minutes for the 9 to 10 m with the stairs, with nothing in its way. So the almost 7 minutes of the third run were the normal pace of a small dog and need no other cause.
