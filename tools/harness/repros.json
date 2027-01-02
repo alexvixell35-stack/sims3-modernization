@@ -316930,7 +316930,7 @@
     "bug": "a companion walks on alone for hours after the group trip is over (docs/12768)",
     "fix": "ts3fixes SlowFriendChecks.cs: lonelywalk (default on, EA bug fix), docs/12768",
     "save": "any world",
-    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour without news is not waited for, the trips are ended by the call the alarm makes, and one leader is put on the goal lot. Source SlowFriend.cs. First run 2 Jan 2027: off arm seen BROKEN; the on arm failed by a fault of the check. The repaired check has not run in game yet.",
+    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour without news is not waited for, the trips are ended by the call the alarm makes, and one leader is put on the goal lot. Source SlowFriend.cs. First run 2 Jan 2027: off arm seen BROKEN; the on arm failed by a fault of the check. The repaired check passed the same day (multi-28a).",
     "expect": "Two pairs of test Sims set out on foot for another family's home and both trips end on the way. One leader stays behind, the other is on the lot. Five minutes later, off: the companion of the one who stayed behind still walks there, BROKEN. on: she was set free, and the other companion walked on or has arrived, FIXED.",
     "switches": [
       "lonelywalk"
@@ -317419,7 +317419,7 @@
     "bug": "a carried toddler keeps its waiting order after the trip (docs/12768)",
     "fix": "ts3fixes SlowFriendChecks.cs: putdowntoddler (default on, EA bug fix), docs/12768",
     "save": "any world",
-    "note": "Sunset Valley, as for all three, any hour. The game's own ending sometimes works; then the check gives the same order once more after the trip and says so. Source SlowFriend.cs. First run 2 Jan 2027: the set-up failed, no verdict. The repaired check has not run in game yet.",
+    "note": "Sunset Valley, as for all three, any hour. The game's own ending sometimes works; then the check gives the same order once more after the trip and says so. Source SlowFriend.cs. First run 2 Jan 2027: the set-up failed, no verdict. The repaired check passed the same day (multi-27b).",
     "expect": "A test Sim with a toddler in her arms goes along on a short trip. Six minutes after it, off: the toddler still waits, BROKEN. on: no longer, and is still in the arms, FIXED.",
     "switches": [
       "putdowntoddler"
@@ -317908,7 +317908,7 @@
     "bug": "a family that has arrived waits a second hour for one slow companion (docs/12768)",
     "fix": "ts3fixes SlowFriendChecks.cs: nolatefriend (default on, EA bug fix), docs/12768",
     "save": "any world",
-    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour of waiting; the first try is ended by the call the alarm makes. In the last part the leader gets the exit reason of a failed way, and the game's own order ends the try. Source SlowFriend.cs. First run 2 Jan 2027: no verdict, the slow one came too early. The repaired check has not run in game yet.",
+    "note": "Sunset Valley, as for all three, any hour. SIMULATED: the hour of waiting; the first try is ended by the call the alarm makes. In the last part the leader gets the exit reason of a failed way, and the game's own order ends the try. Source SlowFriend.cs. First run 2 Jan 2027: no verdict, the slow one came too early. The repaired check passed the same day (multi-27b).",
     "expect": "Three test Sims visit a home, one starts far away. Two are there when the first try fails. off: the second try waits for the third again, BROKEN. on: the visit goes on and the third keeps walking, FIXED. Then the first try ends because the leader's own way fails: the third, whose walk is being cancelled, is called again, FIXED. Last, the slow one carries a toddler who visits too: neither of the two is called again, FIXED.",
     "switches": [
       "nolatefriend"
