@@ -316927,11 +316927,11 @@
   },
   {
     "id": "hairslices-force",
-    "bug": "the search for new hair at a birthday walks through all clothes again for each outfit category without a pause (docs/12772)",
+    "bug": "a birthday looks for new hair and clothes by walking through all clothes once per kind of part and outfit category, and does all walks of one outfit in one picture (docs/12772)",
     "fix": "ts3fixes HairSlicesChecks.cs: hairslices (default on, EA bug fix), docs/12772",
     "save": "any world",
-    "note": "Any town; Sunset Valley will do. Makes no Sims, changes nothing in the town. The game's kept lists are taken out for the test and put back. Checks in HairSlicesChecks.cs. Built 2027-01-02 from code, not yet run in game.",
-    "expect": "Six new lists of a teenage girl's hair. off: six walks without a pause, and of two tasks that ask for one new list the later one throws, BROKEN. on: one walk with pauses and at most half of the longest time without a picture, the other five lists at once, the lists of twelve kinds of parts all kept for the second round, both tasks get the list, FIXED. In both arms every list is the same as the game's own, part by part.",
+    "note": "Any town; Sunset Valley will do. Makes the description of one child without a home and throws it away again, changes nothing in the town. The game's kept lists are taken out for the test and put back. Checks in HairSlicesChecks.cs. First run 2027-01-02: one walk 9 ms and not 120, two tasks threw 1; the check then measured one walk only. Now it measures whole outfits; that version is not yet run in game.",
+    "expect": "Two outfits with twelve kinds of parts each, like a birthday. off: twelve walks without a pause for each outfit, and of two tasks that ask for one new list the later one throws, BROKEN. on: a pause after each walk, at most half of the longest time without a picture, no walk for the second outfit, both tasks get the list, FIXED. In both arms every list is the same as the game's own, part by part. A child's real birthday step is timed as well and only noted.",
     "switches": [
       "hairslices"
     ],
@@ -317025,7 +317025,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 1500,
+        "max": 2000,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -317117,7 +317117,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 1500,
+        "max": 2000,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -317181,10 +317181,11 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "hairslices force (switch off): the game's own walk 125 ms, longest time without a picture 155 ms; 6 outfit categories: first list 125 ms with 0 pauses, the other five 620 ms with 0 pauses, longest time without a picture 160 ms; 12 kinds of parts: lists kept 0, first round 0 ms, second round 0 ms; 42 lists with 5000 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 1, threw 1, equal False; verdict: BROKEN"
+          "hairslices force (switch off): the game itself, one outfit with 12 kinds of parts: first time 92 ms, again 90 ms, longest time without a picture 124 ms; through the hook: first outfit 91 ms with 0 pauses, second outfit 90 ms with 0 pauses, longest time without a picture 124 ms, lists kept 0; a child's birthday: Everyday 6 new lists, 70 ms with 0 pauses, longest time without a picture 101 ms, then Formalwear 6 new lists, 70 ms with 0 pauses, longest time without a picture 101 ms; 42 lists with 4087 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 1, threw 1, equal False; verdict: BROKEN"
         ],
         "noMatch": [
-          "hairslices force (switch on): the game's own walk 125 ms, longest time without a picture 155 ms; 6 outfit categories: first list 190 ms with 6 pauses, the other five 8 ms with 0 pauses, longest time without a picture 45 ms; 12 kinds of parts: lists kept 12, first round 2280 ms, second round 12 ms; 42 lists with 5000 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 2, threw 0, equal True; verdict: FIXED"
+          "hairslices force (switch on): the game itself, one outfit with 12 kinds of parts: first time 92 ms, again 90 ms, longest time without a picture 124 ms; through the hook: first outfit 420 ms with 12 pauses, second outfit 4 ms with 0 pauses, longest time without a picture 44 ms, lists kept 12; a child's birthday: Everyday 6 new lists, 250 ms with 6 pauses, longest time without a picture 60 ms, then Formalwear 6 new lists, 25 ms with 0 pauses, longest time without a picture 58 ms; 42 lists with 4087 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 2, threw 0, equal True; verdict: FIXED",
+          "hairslices force (switch off): the game itself, one outfit with 12 kinds of parts: first time 92 ms, again 90 ms, longest time without a picture 124 ms; through the hook: first outfit 91 ms with 0 pauses, second outfit 90 ms with 0 pauses, longest time without a picture 124 ms, lists kept 0; a child's birthday: Everyday 6 new lists, 70 ms with 0 pauses, longest time without a picture 101 ms, then Formalwear 6 new lists, 70 ms with 0 pauses, longest time without a picture 101 ms; 42 lists with 4087 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 1, threw 1, equal False; verdict: SETUP (the walks of one outfit are too short here to measure)"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317197,10 +317198,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "hairslices force (switch on): the game's own walk 125 ms, longest time without a picture 155 ms; 6 outfit categories: first list 190 ms with 6 pauses, the other five 8 ms with 0 pauses, longest time without a picture 45 ms; 12 kinds of parts: lists kept 12, first round 2280 ms, second round 12 ms; 42 lists with 5000 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 2, threw 0, equal True; verdict: FIXED"
+          "hairslices force (switch on): the game itself, one outfit with 12 kinds of parts: first time 92 ms, again 90 ms, longest time without a picture 124 ms; through the hook: first outfit 420 ms with 12 pauses, second outfit 4 ms with 0 pauses, longest time without a picture 44 ms, lists kept 12; a child's birthday: Everyday 6 new lists, 250 ms with 6 pauses, longest time without a picture 60 ms, then Formalwear 6 new lists, 25 ms with 0 pauses, longest time without a picture 58 ms; 42 lists with 4087 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 2, threw 0, equal True; verdict: FIXED"
         ],
         "noMatch": [
-          "hairslices force (switch on): the game's own walk 125 ms, longest time without a picture 155 ms; 6 outfit categories: first list 190 ms with 6 pauses, the other five 8 ms with 0 pauses, longest time without a picture 45 ms; 12 kinds of parts: lists kept 12, first round 2280 ms, second round 12 ms; 42 lists with 5000 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 2, threw 0, equal True; verdict: WRONG"
+          "hairslices force (switch on): the game itself, one outfit with 12 kinds of parts: first time 92 ms, again 90 ms, longest time without a picture 124 ms; through the hook: first outfit 420 ms with 12 pauses, second outfit 4 ms with 0 pauses, longest time without a picture 44 ms, lists kept 12; a child's birthday: Everyday 6 new lists, 250 ms with 6 pauses, longest time without a picture 60 ms, then Formalwear 6 new lists, 25 ms with 0 pauses, longest time without a picture 58 ms; 42 lists with 4087 parts compared with the game's own walk, different 0; the game's random pick in the list; two tasks for one list: back 2, threw 0, equal True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317214,7 +317215,7 @@
       },
       "failed 0": {
         "match": [
-          "hairslices clean (switch off): failed 0"
+          "hairslices clean (switch off): the game's lists that the check took out are back, the teenagers' lists it made are gone, failed 0"
         ],
         "noMatch": [
           "hairslices clean (switch off): not found"

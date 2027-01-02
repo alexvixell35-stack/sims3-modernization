@@ -9,7 +9,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // Harness check of HairSlices.cs (docs/12772). Makes no Sims. "force" takes the lists it needs out of EA's store, asks EA's own (hooked) methods for them again, and then puts
+    // Harness check of HairSlices.cs (docs/12772). Makes one Sim description without a home and throws it away again. "force" takes the lists it needs out of EA's store, asks EA's own (hooked) methods for them again, and then puts
     // the store back as it was. It runs in a task of its own, because it sleeps: ask again until the answer is there. A second task counts the pictures meanwhile.
     public static partial class Fixes
     {
@@ -18,13 +18,13 @@ namespace Ts3Fixes
 
         static readonly uint[] kBhsCats = { (uint)OutfitCategories.Everyday, (uint)OutfitCategories.Formalwear, (uint)OutfitCategories.Sleepwear, (uint)OutfitCategories.Swimwear, (uint)OutfitCategories.Athletic, (uint)OutfitCategories.Career };
         static readonly List<object> sBhsTaken = new List<object>(), sBhsWas = new List<object>();  // keys the check took out, and the list EA had there (or null)
-        // Twelve kinds of parts that one birthday may have to replace. The other steps use one or two.
+        // Twelve kinds of parts that one birthday may have to replace.
         static readonly BodyTypes[] kBhsWorn = { BodyTypes.Hair, BodyTypes.FullBody, BodyTypes.UpperBody, BodyTypes.LowerBody, BodyTypes.Shoes, BodyTypes.Socks, BodyTypes.Gloves, BodyTypes.Glasses, BodyTypes.Necklace, BodyTypes.Earrings, BodyTypes.Bracelet, BodyTypes.Ring };
         static bool sBhsBusy, sBhsTicking;
-        static string sBhsSaid = "", sBhsAsked = "", sBhsPick = "";
+        static string sBhsSaid = "", sBhsAsked = "", sBhsPick = "", sBhsReal = "";
         static StopWatch sBhsClock;
-        static uint sBhsLast, sBhsLongest, sBhsFirstMs, sBhsMoreMs, sBhsEaMs, sBhsEaLongest, sBhsBest, sBhsRound1, sBhsRound2;
-        static int sBhsTicks, sBhsFirstSleeps, sBhsMoreSleeps, sBhsLists, sBhsPartCount, sBhsWrong, sBhsBack, sBhsThrew, sBhsLeft, sBhsStill;
+        static uint sBhsLast, sBhsLongest, sBhsEaNew, sBhsEaMs, sBhsEaLongest, sBhsBest, sBhsRound1, sBhsRound2;
+        static int sBhsTicks, sBhsPauses1, sBhsPauses2, sBhsLists, sBhsPartCount, sBhsWrong, sBhsBack, sBhsThrew, sBhsLeft, sBhsStill;
         static CASPart[] sBhsOne, sBhsTwo;
 
         const CASAgeGenderFlags kBhsGirl = CASAgeGenderFlags.Teen | CASAgeGenderFlags.Female | CASAgeGenderFlags.Human, kBhsBoy = CASAgeGenderFlags.Teen | CASAgeGenderFlags.Male | CASAgeGenderFlags.Human;
@@ -48,12 +48,12 @@ namespace Ts3Fixes
 
         static void BhsPutBack()
         {
+            BhsForget(0, 0u);  // first our own lists, so that one EA had for "any category" comes back after it
             IDictionary d = BhsStore();
             for (int i = 0; i < sBhsTaken.Count; i++)
                 if (sBhsWas[i] == null) d.Remove(sBhsTaken[i]); else d[sBhsTaken[i]] = sBhsWas[i];
             sBhsTaken.Clear();
             sBhsWas.Clear();
-            BhsForget(0, 0u);
         }
 
         // One tick per picture. The longest time between two ticks is the longest stretch in which nothing else could run.
@@ -70,39 +70,8 @@ namespace Ts3Fixes
             }
         }
 
-        // EA's own walk in one go, in this same run: what the times of the hooked method are measured against. The first one is not timed, because it may still load the parts.
-        static void BhsEaWalk()
-        {
-            BhsTake(kBhsGirl, BodyTypes.Hair, kBhsCats[0]);
-            BhsHook.WholeOrig(kBhsGirl, BodyTypes.Hair, kBhsCats[0]);
-            Simulator.Sleep(0u);
-            Simulator.Sleep(0u);
-            sBhsLongest = 0;
-            BhsTake(kBhsGirl, BodyTypes.Hair, kBhsCats[0]);
-            uint t = sBhsClock.GetElapsedTime();
-            BhsHook.WholeOrig(kBhsGirl, BodyTypes.Hair, kBhsCats[0]);
-            sBhsEaMs = sBhsClock.GetElapsedTime() - t;
-            Simulator.Sleep(0u);
-            Simulator.Sleep(0u);
-            sBhsEaLongest = sBhsLongest;
-        }
-
-        // Six new lists of the same hair through the hooked method.
-        static void BhsSix()
-        {
-            sBhsFirstMs = sBhsMoreMs = 0;
-            sBhsFirstSleeps = sBhsMoreSleeps = 0;
-            for (int i = 0; i < kBhsCats.Length; i++) BhsTake(kBhsGirl, BodyTypes.Hair, kBhsCats[i]);
-            BhsTake(kBhsGirl, BodyTypes.Hair, 0u);
-            Simulator.Sleep(0u);
-            sBhsLongest = 0;
-            for (int i = 0; i < kBhsCats.Length; i++) { BhsTime(i); Simulator.Sleep(0u); }
-            Simulator.Sleep(0u);
-            if (sBhsLongest < sBhsBest) sBhsBest = sBhsLongest;
-        }
-
-        // A birthday with many kinds of parts to replace, in the game's order: all kinds for one outfit category, then all again for the next. The second round must not walk again.
-        static void BhsManyKinds()
+        // Takes the lists of the twelve kinds out of the store: two outfit categories, and "any category".
+        static void BhsTakeWorn()
         {
             for (int i = 0; i < kBhsWorn.Length; i++)
             {
@@ -110,31 +79,110 @@ namespace Ts3Fixes
                 BhsTake(kBhsBoy, kBhsWorn[i], kBhsCats[0]);
                 BhsTake(kBhsBoy, kBhsWorn[i], kBhsCats[1]);
             }
-            sBhsRound1 = BhsRound(kBhsCats[0]);
-            for (int i = 0; i < kBhsWorn.Length; i++) if (BhsHas(kBhsBoy, kBhsWorn[i], 0u)) sBhsStill++;
-            sBhsRound2 = BhsRound(kBhsCats[1]);
-        }
-        static uint BhsRound(uint category)
-        {
-            uint ms = 0;
-            for (int i = 0; i < kBhsWorn.Length; i++)
-            {
-                uint t = sBhsClock.GetElapsedTime();
-                BhsWhole(kBhsBoy, kBhsWorn[i], category);
-                ms += sBhsClock.GetElapsedTime() - t;
-                Simulator.Sleep(0u);
-            }
-            return ms;
         }
 
-        static void BhsTime(int i)
+        // One outfit of a birthday, in the game's order: all kinds of parts for one outfit category, with no pause of our own in between, like OutfitUtils.MakePartsAgeAppropriate.
+        static uint BhsRound(uint category, bool ea)
         {
             uint t = sBhsClock.GetElapsedTime();
+            for (int i = 0; i < kBhsWorn.Length; i++)
+                if (ea) BhsHook.WholeOrig(kBhsBoy, kBhsWorn[i], category); else BhsWhole(kBhsBoy, kBhsWorn[i], category);
+            return sBhsClock.GetElapsedTime() - t;
+        }
+
+        // What the game itself needs for one outfit, in this same run. Done twice, and the second time counts. The first time is only a cold reading of the
+        // parts when nothing in this game has searched before (every walk reads all parts, whatever it looks for), so never in the second arm; the same number twice proves nothing about a cold reading.
+        static void BhsEaOutfit()
+        {
+            BhsTakeWorn();
+            sBhsEaNew = BhsRound(kBhsCats[0], true);
+            BhsTakeWorn();
+            Simulator.Sleep(0u);
+            Simulator.Sleep(0u);
+            sBhsLongest = 0;
+            sBhsEaMs = BhsRound(kBhsCats[0], true);
+            Simulator.Sleep(0u);
+            Simulator.Sleep(0u);
+            sBhsEaLongest = sBhsLongest;
+        }
+
+        // Two outfits through the hooked method. The second must not walk again.
+        static void BhsTwoOutfits()
+        {
+            BhsTakeWorn();
+            Simulator.Sleep(0u);
+            Simulator.Sleep(0u);
+            sBhsLongest = 0;
+            sBhsStill = 0;
             int n = sBhsTicks;
-            BhsWhole(kBhsGirl, BodyTypes.Hair, kBhsCats[i]);
+            sBhsRound1 = BhsRound(kBhsCats[0], false);
+            sBhsPauses1 = sBhsTicks - n;
+            for (int i = 0; i < kBhsWorn.Length; i++) if (BhsHas(kBhsBoy, kBhsWorn[i], 0u)) sBhsStill++;
+            Simulator.Sleep(0u);
+            n = sBhsTicks;
+            sBhsRound2 = BhsRound(kBhsCats[1], false);
+            sBhsPauses2 = sBhsTicks - n;
+            Simulator.Sleep(0u);
+            Simulator.Sleep(0u);
+            if (sBhsLongest < sBhsBest) sBhsBest = sBhsLongest;
+        }
+
+        // The game's own step for a birthday, with a girl of our own who turns from child to teen. Noted only: how many kinds do not fit depends on the clothes she got.
+        static void BhsBirthday()
+        {
+            SimDescription d = null;
+            SimBuilder b = null;
+            sBhsReal = "not done";
+            try
+            {
+                d = Genetics.MakeSim(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Formalwear);
+                if (d == null || d.GetOutfit(OutfitCategories.Everyday, 0) == null || d.GetOutfit(OutfitCategories.Formalwear, 0) == null) { sBhsReal = "no girl with two outfits"; return; }
+                b = new SimBuilder();
+                sBhsReal = BhsAgeOutfit(b, d, OutfitCategories.Everyday);
+                sBhsReal += ", then " + BhsAgeOutfit(b, d, OutfitCategories.Formalwear);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { sBhsReal += ", failed: " + ex.GetType().Name + " " + ex.Message; }
+            finally
+            {
+                if (b != null) b.Dispose();
+                if (d != null) d.Dispose();
+            }
+        }
+
+        static string BhsAgeOutfit(SimBuilder b, SimDescription d, OutfitCategories category)
+        {
+            BhsGirlLists((uint)category, true);
+            b.Clear();
+            OutfitUtils.SetOutfit(b, d.GetOutfit(category, 0), null);
+            b.Age = CASAgeGenderFlags.Teen;
+            Simulator.Sleep(0u);
+            Simulator.Sleep(0u);
+            sBhsLongest = 0;
+            int n = sBhsTicks;
+            uint t = sBhsClock.GetElapsedTime();
+            OutfitUtils.MakeAgeAppropriate(b, category, d);
             t = sBhsClock.GetElapsedTime() - t;
             n = sBhsTicks - n;
-            if (i == 0) { sBhsFirstMs = t; sBhsFirstSleeps = n; } else { sBhsMoreMs += t; sBhsMoreSleeps += n; }
+            Simulator.Sleep(0u);
+            Simulator.Sleep(0u);
+            return category + " " + BhsGirlLists((uint)category, false) + " new lists, " + t + " ms with " + n + " pauses, longest time without a picture " + sBhsLongest + " ms";
+        }
+
+        // Takes the teenage girl's lists for this category out of the store, or counts those that are there now. Those that are new then are noted without an old list, so that BhsPutBack removes them.
+        static int BhsGirlLists(uint category, bool take)
+        {
+            int n = 0;
+            for (int type = 1; type < 64; type++)
+                for (int k = 0; k < 2; k++)
+                {
+                    uint c = k == 0 ? category : category | 0x200000u;
+                    if (!BhsHas(kBhsGirl, (BodyTypes)type, c)) continue;
+                    if (take) BhsTake(kBhsGirl, (BodyTypes)type, c);
+                    else if (!sBhsTaken.Contains(BhsKey(kBhsGirl, (BodyTypes)type, c))) { sBhsTaken.Add(BhsKey(kBhsGirl, (BodyTypes)type, c)); sBhsWas.Add(null); }
+                    n++;
+                }
+            return n;
         }
 
         // The hooked method's answer to a new question against EA's own walk, part by part.
@@ -218,7 +266,7 @@ namespace Ts3Fixes
 
         static void BhsForce()
         {
-            sBhsLongest = sBhsRound1 = sBhsRound2 = 0;
+            sBhsLongest = 0;
             sBhsBest = uint.MaxValue;
             sBhsTicks = sBhsStill = sBhsLists = sBhsPartCount = sBhsWrong = 0;
             sBhsPick = "";
@@ -229,12 +277,13 @@ namespace Ts3Fixes
             Simulator.AddObject(new LoopTask(BhsTicker));
             Simulator.Sleep(0u);
             Simulator.Sleep(0u);
-            BhsEaWalk();
-            // With the fix up to three times, and the best counts: something else in the town may hold up a picture once, a piece of the walk that cannot be split does it every time.
-            for (int i = 0; i < (ShortcutOn("hairslices") ? 3 : 1) && sBhsBest * 2 > sBhsEaLongest; i++) BhsSix();
+            BhsEaOutfit();
+            // With the fix up to three times, and the best counts: something else in the town may hold up a picture once, walks without a pause between them do it every time.
+            for (int i = 0; i < (ShortcutOn("hairslices") ? 3 : 1) && sBhsBest * 2 > sBhsEaLongest; i++) BhsTwoOutfits();
+            BhsForget(0, 0u);
+            BhsBirthday();
             sBhsTicking = false;
             Simulator.Sleep(0u);
-            if (ShortcutOn("hairslices")) BhsManyKinds();
             BhsRandom();
             BhsCompareAll();
             BhsRace();
@@ -244,13 +293,13 @@ namespace Ts3Fixes
         {
             bool race = sBhsLeft == 0 && sBhsBack + sBhsThrew == 2;
             bool equal = sBhsOne != null && sBhsTwo != null && sBhsOne.Length == sBhsTwo.Length && sBhsOne.Length > 0;
-            bool slow = sBhsFirstSleeps == 0 && sBhsMoreSleeps == 0 && sBhsMoreMs > sBhsEaMs * 2;
-            bool quick = sBhsFirstSleeps > 0 && sBhsMoreMs * 2 < sBhsEaMs && sBhsBest * 2 <= sBhsEaLongest, kept = sBhsStill == kBhsWorn.Length && sBhsRound2 * 2 < sBhsRound1;
-            string s = "the game's own walk " + sBhsEaMs + " ms, longest time without a picture " + sBhsEaLongest + " ms; 6 outfit categories: first list " + sBhsFirstMs + " ms with " + sBhsFirstSleeps + " pauses, the other five " + sBhsMoreMs + " ms with " + sBhsMoreSleeps + " pauses, longest time without a picture " + sBhsBest
-                + " ms; 12 kinds of parts: lists kept " + sBhsStill + ", first round " + sBhsRound1 + " ms, second round " + sBhsRound2 + " ms; " + sBhsLists + " lists with " + sBhsPartCount + " parts compared with the game's own walk, different " + sBhsWrong + "; the game's random pick " + sBhsPick
+            bool slow = sBhsPauses1 == 0 && sBhsPauses2 == 0 && sBhsRound1 * 2 > sBhsEaMs && sBhsRound2 * 2 > sBhsEaMs;
+            bool quick = sBhsPauses1 >= kBhsWorn.Length - 2 && sBhsBest * 2 <= sBhsEaLongest, kept = sBhsStill == kBhsWorn.Length && sBhsRound2 * 2 < sBhsEaMs;
+            string s = "the game itself, one outfit with 12 kinds of parts: first time " + sBhsEaNew + " ms, again " + sBhsEaMs + " ms, longest time without a picture " + sBhsEaLongest + " ms; through the hook: first outfit " + sBhsRound1 + " ms with " + sBhsPauses1 + " pauses, second outfit " + sBhsRound2 + " ms with " + sBhsPauses2 + " pauses, longest time without a picture " + sBhsBest
+                + " ms, lists kept " + sBhsStill + "; a child's birthday: " + sBhsReal + "; " + sBhsLists + " lists with " + sBhsPartCount + " parts compared with the game's own walk, different " + sBhsWrong + "; the game's random pick " + sBhsPick
                 + "; two tasks for one list: back " + sBhsBack + ", threw " + sBhsThrew + ", equal " + equal + "; verdict: ";
             if (sBhsPartCount == 0 || sBhsTicks == 0 || !race) return s + "SETUP (no parts, no ticks or the two tasks did not end)";
-            if (sBhsEaMs < 40) return s + "SETUP (the walk is too short here to measure)";
+            if (sBhsEaMs < 40) return s + "SETUP (the walks of one outfit are too short here to measure)";
             if (sBhsWrong > 0) return s + "WRONG";
             if (slow) return s + (sBhsThrew == 1 ? "BROKEN" : "SETUP (the two tasks did not meet)");
             if (quick && kept && sBhsThrew == 0 && equal) return s + (PatchCounters()[kBhs + 3] > 0 ? "FIXED" : "SETUP (the two tasks did not meet)");
@@ -269,7 +318,7 @@ namespace Ts3Fixes
                 DiagLine(line);
                 return line;
             }
-            if (what == "clean") { sBhsTicking = false; BhsPutBack(); sBhsSaid = ""; return head + "the game's lists are back as they were, failed 0"; }
+            if (what == "clean") { sBhsTicking = false; BhsPutBack(); sBhsSaid = ""; return head + "the game's lists that the check took out are back, the teenagers' lists it made are gone, failed 0"; }
             if (what != "force") return head + "unknown word; verdict: SETUP";
             if (sBhsSaid.Length > 0 && sBhsAsked == key) return head + sBhsSaid;
             sBhsBusy = true;

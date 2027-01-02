@@ -10,14 +10,16 @@ using Sims3.SimIFace.CAS;
 namespace Ts3Fixes
 {
     // hairslices (docs/12772), ON by default (speed fault of EA). No tuning change, nothing new in a save.
-    // When a Sim has a birthday and the hair does not fit the new age, OutfitUtils looks for another one in each outfit category. Each category is a new question, and the
-    // version of GetCachedParts without a time limit walks through all clothes of all packs for it, about 0.12 s each, in one go. Its sibling with a time limit sleeps in between.
-    // Here the sibling is asked once per age, gender, species and body type for "any category" (0), and each category is picked from that list in the same order.
+    // When a Sim has a birthday, OutfitUtils looks for a new part for every worn kind (hair, clothes, shoes, ...) that does not fit the new age, and does so again in each outfit category.
+    // Each pair of kind and category is a new question, for which GetCachedParts walks through all clothes of all packs. One walk is short (7 to 9 ms measured), but one outfit needs a
+    // walk per kind and does them all in one picture: about 0.12 s in the log, once per outfit.
+    // Here its sibling with a time limit is asked once per age, gender, species and body type for "any category" (0), and each category is picked from that list in the same order.
+    // After each walk comes one pause. The time limit alone would not do: it is counted from the start of each walk, and a single walk does not reach it.
     // The sibling also stores its answer with Add after it has slept. When a second task asks for the same list meanwhile, the later one throws. Here the later one takes the list that is there.
     public static partial class Fixes
     {
         const int kBhs = 125490;     // lists that took a walk of their own in one go (off) / lists picked from the one walk (on) / errors / [3] two tasks made the same list
-        const uint kBhsSlice = 20;   // ms in one go
+        const uint kBhsSlice = 20;   // ms in one go, for a walk that takes longer than that
         // Lists for "any category" that are kept. A birthday needs one for each worn kind of part that does not fit the new age (hair, clothes, shoes, socks, jewellery, ...),
         // and comes back to all of them in each outfit category. So lists of the Sim kind that asks now are never dropped, also above this number; there are 59 body types at most.
         const int kBhsMost = 32;
@@ -69,6 +71,9 @@ namespace Ts3Fixes
         // A caller that may not sleep, and Create A Sim, get the walk in one go as before.
         static uint BhsLimit() { return MayYield() && !GameStates.IsCasState ? kBhsSlice : uint.MaxValue; }
 
+        // After a walk: lets the other tasks run, so that the walks of one outfit do not all fall into one picture.
+        static void BhsPause() { if (BhsLimit() == kBhsSlice) Simulator.Sleep(0u); }
+
         // EA's version with a time limit. May sleep.
         static CASPart[] BhsAsk(CASAgeGenderFlags who, BodyTypes type, uint category, uint ms)
         {
@@ -105,7 +110,12 @@ namespace Ts3Fixes
             public static CASPart[] WholeHook(CASAgeGenderFlags ageGenderSpecies, BodyTypes type, uint category)
             {
                 CASPart[] r = null;
-                if (BhsOurs(ageGenderSpecies, type, category)) r = BhsPick(BhsAsk(ageGenderSpecies, type, 0u, BhsLimit()), ageGenderSpecies, type, category);
+                if (BhsOurs(ageGenderSpecies, type, category))
+                {
+                    bool walks = !BhsHas(ageGenderSpecies, type, 0u);
+                    r = BhsPick(BhsAsk(ageGenderSpecies, type, 0u, BhsLimit()), ageGenderSpecies, type, category);
+                    if (walks) BhsPause();
+                }
                 return r ?? WholeOrig(ageGenderSpecies, type, category);
             }
             public static CASPart[] WholeOrig(CASAgeGenderFlags ageGenderSpecies, BodyTypes type, uint category) { return null; } // receives OutfitUtils.GetCachedParts (no time limit)
