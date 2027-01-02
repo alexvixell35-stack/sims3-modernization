@@ -595,6 +595,13 @@ PfSniffHook.SniffHook,SocialCallback,LetSniffHandProcAfter,PetFix.cs,SniffOrig,?
 PfTreatHook.TreatHook,SocialCallback,FeedTreatAfterCallback,PetFix.cs,TreatOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfNauseaHook.MultHook,PetManager,GetSkittishPetNausousMultiplier,PetFix.cs,MultOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfLazyHook.AddHook,Racing,OnSkillAddition,PetFix.cs,AddOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
+PplcPuddleHook.PoolHook,puddle,Run,PetPlaces.cs,PoolOrig,?,not found in the index: puddle::Run,PetPlaces,"keep, stub remap (SavedStacks.cs)"
+PplcPuddleOfferHook.PlayHook,playTest,Test,PetPlaces.cs,PlayOrig,?,not found in the index: playTest::Test,PetPlaces,"keep, stub remap (SavedStacks.cs)"
+PplcRugHook.RugHook,Sim.PetPlayOnCarpet,Run,PetPlaces.cs,RugOrig,yes,Sim+PetPlayOnCarpet::Run > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,PetPlaces,"keep, stub remap (SavedStacks.cs)"
+PplcRugOfferHook.OfferHook,Sim.PetPlayOnCarpet,CanGetCarpetLocation,PetPlaces.cs,OfferOrig,no,no path to a yield in 1 overload(s),PetPlaces,keep
+PplcCircleHook.CircleHook,GameObject,CreateCircularPath,PetPlaces.cs,CircleOrig,yes,GameObject::CreateCircularPath > GameObject::CreateCircularPath > Simulator::Sleep,PetPlaces,"keep, stub remap (SavedStacks.cs)"
+PplcPondHook.WaterHook,Terrain.DrinkFromPondHelper,RouteToDrinkLocation,PetPlaces.cs,WaterOrig,yes,Terrain+DrinkFromPondHelper::RouteToDrinkLocation > GameObject::DoRoute > .. 2 .. > StateMachineClient::RequestState,PetPlaces,"keep, stub remap (SavedStacks.cs)"
+PplcPondOfferHook.TestHook,pond,Test,PetPlaces.cs,TestOrig,?,not found in the index: pond::Test,PetPlaces,"keep, stub remap (SavedStacks.cs)"
 PhCheckHook.CheckHook,CaregiverRoutingMonitor.ChildPlaceholder,CheckForCaregiver,PlaceholderUnseen.cs,CheckOrig,yes,CaregiverRoutingMonitor+ChildPlaceholder::CheckForCaregiver > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,fakemetaseen / placeholderunseen (docs/854),"keep, stub remap (SavedStacks.cs)"
 RhHhCarpoolDbgHook.RunHook,t,Run,CloudedRabbitHoleHousehold.cs,RunOrig,?,not found in the index: t::Run,debug carpool cheat (Terrain DEBUG_Carpool.Run -> ScheduleCarpoolDebug reads,"keep, stub remap (SavedStacks.cs)"
 RhHhBegHook.BegHook,Sims3.Gameplay.Socializing.SocialCallback,BeggedForJobBack,CloudedRabbitHoleHousehold.cs,BegOrig,yes,SocialCallback::BeggedForJobBack > Sim::AcquireOccupation > .. 4 .. > Simulator::Sleep,beg for job back: EA re-hires at the target's (the boss's) location only when it is,"keep, stub remap (SavedStacks.cs)"
