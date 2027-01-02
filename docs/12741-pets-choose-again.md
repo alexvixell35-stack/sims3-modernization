@@ -45,4 +45,6 @@ Sunset Valley, simler90's core installed, in one game together with other pull r
 | `horsefloor` | A horse has found no way to one woman upstairs and may still choose the next one there | It leaves that floor alone. Your orders, people, a woman down in the yard and a horse that is up there itself are not affected |
 | `petbedroom` | A kitten has failed to reach its favourite place, and tries again within the hour | It lies down where it is. The favourite place stays stored and is used again after the hour |
 
+The zombie part of `foallabour` was proven on 2027-01-02 (run multi-23a): off, the foal still asks a zombie, who refuses; on, it leaves her alone, and an order still works. She was only marked as a zombie for the step.
+
 Forced: the labour moodlet was given by the test; the horse's first walk was an order where the room is shut to horses; the kitten's favourite place was on a floor it cannot reach, not behind a locked door.
