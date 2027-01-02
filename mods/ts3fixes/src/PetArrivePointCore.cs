@@ -6,12 +6,13 @@ namespace Ts3Fixes
     // door), or validates it now, and only then falls back to the mailbox and PlanToLotEx. An animal the front door does not
     // let through (EA's CommonDoor.IsAllowedThrough: horses through any non-barn door, strays on a lot they were not greeted
     // on, a door locked for pets) cannot reach that inside point, so the plan fails PortalLocked, and when the animal is the
-    // first to ask, EA clears the lot's point for every later Sim too. Skip = run EA's mailbox / PlanToLotEx tail only.
+    // first to ask, EA clears the lot's point for every later Sim too. Skip = run EA's mailbox / PlanToLotEx tail only; the caller
+    // does so only when the animal gets into the room behind the front door no other way (PapOtherWay, HorseHome.cs).
     public static class PetArrivePointCore
     {
         public const int kEa = 0, kSkip = 1, kExempt = 2, kNothing = 3;
 
-        // animal: not human; exempt: household, selected or unknown scope; apartments: lot with virtual residential slots (its
+        // animal: not human; exempt: always false in the game since docs/12785, every animal counts; apartments: lot with virtual residential slots (its
         // point is found per actor through portals, not the front door); frontDoor: FindFrontDoor() found one; allowed: EA's
         // IsAllowedThrough(actor) on it; validated / hasPoint: the lot's cache state.
         public static int Decide(bool animal, bool exempt, bool worldLot, bool apartments, bool frontDoor, bool allowed, bool validated, bool hasPoint)

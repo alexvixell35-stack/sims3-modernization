@@ -116946,7 +116946,7 @@
   {
     "id": "lotentrypet-check",
     "bug": "A horse's or pet's failed door plan validates Lot.PlanRouteIntoLot's cache, so every later Sim plans to the mailbox (household-visible) (docs/500)",
-    "fix": "ts3fixes EaBugs500.cs: lotentrypet (default off), docs/500",
+    "fix": "ts3fixes EaBugs500.cs: lotentrypet (default on), docs/500",
     "save": "any world (pure check)",
     "note": "LotEntryPetCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
@@ -117010,7 +117010,7 @@
       {
         "cmd": "patches",
         "args": {
-          "lotentrypet": false
+          "lotentrypet": true
         },
         "note": "back to the default"
       }
@@ -117019,7 +117019,7 @@
       {
         "cmd": "patches",
         "args": {
-          "lotentrypet": false
+          "lotentrypet": true
         }
       }
     ]
@@ -128559,7 +128559,7 @@
   {
     "id": "pet-arrive-point",
     "bug": "docs/656 §3.1: an NPC animal's GoHome first plans to the lot's cached point just inside the front door (Lot.PlanRouteIntoLot); horses (any non-barn door), strays (ungreeted lot) and pets at a pet-locked door cannot pass it, so that full-length plan fails PortalLocked (routecause GoHome PortalLocked 65 lines, 'locked doors 0', OFF runs 2026-11-15..19), and an animal that validates a lot first clears the point for every Sim after it",
-    "fix": "ts3fixes petarrivepoint (PetArrivePoint.cs): for a non-exempt NPC animal the front door refuses (EA's CommonDoor.IsAllowedThrough), PlanRouteIntoLot runs only EA's mailbox / PlanToLotEx tail; 4170 skipped, 4171 of those on an unvalidated lot, 4172 exempt, 4173 errors",
+    "fix": "ts3fixes petarrivepoint (PetArrivePoint.cs): for an animal the front door refuses and that gets into the room behind it no other way (EA's CommonDoor.IsAllowedThrough), PlanRouteIntoLot runs only EA's mailbox / PlanToLotEx tail; 4170 skipped, 4171 of those on an unvalidated lot, 4172 exempt, 4173 errors",
     "save": "Baseline-BP",
     "note": "Forced, built by the step. pet_repro mode arrive picks an owned NPC pet whose home lot (no apartment slots) has a front door that refuses it: a horse first (any non-barn door), else a cat or dog whose front door gets EA's Pets lock (restored at the end of the window or on stop). The lot's arrival point is marked unvalidated (EA's public BestRouteIntoLotLocationValidated) so the pet validates it; it is set down 40-145 m from home (under petlonghome's 150 m) and only then EA's GoHome is pushed and the timer starts. routecauselog is on in both arms. Works in BP and Appaloosa Plains (ranch horses). No pick = not triggered: N/A, not FAIL. Needs Pets (EP5).",
     "steps": [
@@ -128608,6 +128608,15 @@
         "args": {
           "enabled": true
         }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petarrivepoint": true,
+          "routecauselog": false
+        },
+        "waitS": 1,
+        "note": "back to the defaults"
       }
     ]
   },
@@ -316921,6 +316930,1371 @@
           "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=2",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lotentrypet-force",
+    "bug": "an animal that comes home first and finds no way in leaves everyone's way home at the mailbox (docs/12785)",
+    "fix": "ts3fixes EaBugs500.cs: lotentrypet (default on, EA bug fix), docs/12785",
+    "save": "any world",
+    "note": "SIMULATED: the lot's note about its way in is emptied as after Build/Buy, and put back; the routes are planned, not walked. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A house on a raised floor. The woman alone finds the way in; then the note is emptied, the kitten plans first and the woman after her. off: the woman ends outside at the mailbox, BROKEN. on: inside, FIXED.",
+    "switches": [
+      "lotentrypet"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotentrypet": false
+        },
+        "mustMatch": "\"lotentrypet\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotentrypet": true
+        },
+        "mustMatch": "\"lotentrypet\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryFirstCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotentrypet": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "lotentrypet force (switch off): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: outside, 0.6 m from the mailbox; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lotentrypet result (switch off): would 125930=1, done 125931=0, errors 125932=0"
+        ],
+        "noMatch": [
+          "lotentrypet result (switch off): would 125930=0, done 125931=0, errors 125932=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lotentrypet force (switch on): Sample House, floor 1: woman first: inside, 14.2 m from the mailbox; kitten first: outside, 0.6 m from the mailbox; woman after the kitten: inside, 14.2 m from the mailbox; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "lotentrypet result (switch on): would 125930=0, done 125931=1, errors 125932=0"
+        ],
+        "noMatch": [
+          "lotentrypet result (switch on): would 125930=0, done 125931=1, errors 125932=2",
+          "lotentrypet result (switch on): would 125930=0, done 125931=0, errors 125932=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "lotentrypet make (switch off): ready True"
+        ],
+        "noMatch": [
+          "lotentrypet make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "lotentrypet clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "lotentrypet clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petarrivepoint-force",
+    "bug": "each horse first plans a way to a front door that refuses it (docs/12785)",
+    "fix": "ts3fixes PetArrivePoint.cs: petarrivepoint (default on, EA bug fix), docs/12785",
+    "save": "any world",
+    "note": "SIMULATED: a mark in the yard is noted as the lot's way in, and put back, because a plan that fails leaves no trace; before that the real place behind the door is asked and must be refused. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A house where the horse cannot get into the room behind the front door; one with a pool or a closed room (a stable) it may enter is tried first. The answer names the kind of each other room; a fenced yard or none there shows the plain case only. off: the horse's first plan goes to the noted place, BROKEN. on: straight to the mailbox, where it also ends with the real note, FIXED.",
+    "switches": [
+      "petarrivepoint"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petarrivepoint": false
+        },
+        "mustMatch": "\"petarrivepoint\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetArriveCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetArriveCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetArriveCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petarrivepoint": true
+        },
+        "mustMatch": "\"petarrivepoint\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetArriveCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetArriveCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetArriveCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetArriveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petarrivepoint": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petarrivepoint force (switch off): houses passed over for another way in: 1 (Sample Ranch by BarnDoor); other rooms open to the horse there: pool by PoolLadder; Sample House: way behind the front door alone: DestinationPortalLocked, mark in the yard True; horse ends 4.2 m from the mailbox; with the mark it ends 2.1 m from the mark, 18.0 m from the mailbox, useless plan made True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petarrivepoint force (switch on): houses passed over for another way in: 1 (Sample Ranch by BarnDoor); other rooms open to the horse there: pool by PoolLadder; Sample House: way behind the front door alone: DestinationPortalLocked, mark in the yard True; horse ends 4.2 m from the mailbox; with the mark it ends 17.6 m from the mark, 4.2 m from the mailbox, useless plan made False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petarrivepoint result (switch off): would 125940=1, done 125941=0, errors 125942=0"
+        ],
+        "noMatch": [
+          "petarrivepoint result (switch off): would 125940=0, done 125941=0, errors 125942=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petarrivepoint force (switch on): houses passed over for another way in: 1 (Sample Ranch by BarnDoor); other rooms open to the horse there: pool by PoolLadder; Sample House: way behind the front door alone: DestinationPortalLocked, mark in the yard True; horse ends 4.2 m from the mailbox; with the mark it ends 17.6 m from the mark, 4.2 m from the mailbox, useless plan made False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petarrivepoint force (switch on): houses passed over for another way in: 1 (Sample Ranch by BarnDoor); other rooms open to the horse there: pool by PoolLadder; Sample House: way behind the front door alone: DestinationPortalLocked, mark in the yard True; horse ends 4.2 m from the mailbox; with the mark it ends 17.6 m from the mark, 4.2 m from the mailbox, useless plan made False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petarrivepoint result (switch on): would 125940=0, done 125941=1, errors 125942=0"
+        ],
+        "noMatch": [
+          "petarrivepoint result (switch on): would 125940=0, done 125941=1, errors 125942=2",
+          "petarrivepoint result (switch on): would 125940=0, done 125941=0, errors 125942=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petarrivepoint make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petarrivepoint make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petarrivepoint clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petarrivepoint clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "horsehomespot-force",
+    "bug": "a horse on a long trip is never set down on lots whose front door stands on a porch (docs/12785)",
+    "fix": "ts3fixes HorseHome.cs: horsehomespot (default on, EA bug fix), docs/12785",
+    "save": "any world",
+    "note": "The camera must be at the home lot. The check prints for each lot the height of the place over the ground and the answer from each start. The horse is set down on a far unseen lot first. If no community lot refuses it, the search alone is asked at a home. The lots of the logs (The Painted Lady, Park Vista, Turnkey Trot, Playa Vista) are asked first where the town has them; they are in Appaloosa Plains, so the cause at those lots needs one run there. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Source HorseHomeChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A lot where the usual start is refused and another start is good. off: the visiting horse is not set down there, BROKEN. on: it is, FIXED. NOBUG in the off arm: no lot was refused, or none where another start helps.",
+    "switches": [
+      "horsehomespot"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsehomespot": false
+        },
+        "mustMatch": "\"horsehomespot\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsehomespot": true
+        },
+        "mustMatch": "\"horsehomespot\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseHomeSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsehomespot": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "horsehomespot force (switch off): looked at 6 lots; Sample Hall: usual start 1.2 m up refused, mailbox 0.0 m up good; horse 412 m away visits Sample Hall, set down there False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "horsehomespot force (switch on): looked at 6 lots; Sample Hall: usual start 1.2 m up refused, mailbox 0.0 m up good; horse 412 m away visits Sample Hall, set down there True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horsehomespot result (switch off): would 125920=1, done 125921=0, errors 125922=0"
+        ],
+        "noMatch": [
+          "horsehomespot result (switch off): would 125920=0, done 125921=0, errors 125922=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "horsehomespot force (switch on): looked at 6 lots; Sample Hall: usual start 1.2 m up refused, mailbox 0.0 m up good; horse 412 m away visits Sample Hall, set down there True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "horsehomespot force (switch on): looked at 6 lots; Sample Hall: usual start 1.2 m up refused, mailbox 0.0 m up good; horse 412 m away visits Sample Hall, set down there True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "horsehomespot result (switch on): would 125920=0, done 125921=1, errors 125922=0"
+        ],
+        "noMatch": [
+          "horsehomespot result (switch on): would 125920=0, done 125921=1, errors 125922=2",
+          "horsehomespot result (switch on): would 125920=0, done 125921=0, errors 125922=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "horsehomespot make (switch off): ready True"
+        ],
+        "noMatch": [
+          "horsehomespot make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "horsehomespot clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "horsehomespot clean (switch off): not found"
         ]
       }
     }

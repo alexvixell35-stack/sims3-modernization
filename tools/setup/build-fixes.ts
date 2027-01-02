@@ -507,6 +507,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUnseenBoatGenBoat value="True" />
     <kPetLongHome value="True" />
     <kPetLongVisit value="True" />
+    <kPetArrivePoint value="True" />
     <kUnseenBoatWide value="False" />
     <kUnseenBoatLand value="False" />
     <kUnseenBoatLandRatio value="0.5" />
@@ -907,7 +908,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPerformerNoShow value="True" />
     <kPerformerNoShowHh value="True" />
     <kSaveStaleFlag value="True" />
-    <kLotEntryPet value="False" />
+    <kLotEntryPet value="True" />
     <kHorseLotEntry value="False" />
     <kSocialRuleTies value="False" />
     <kSocialRuleTiesHh value="False" />
@@ -1154,6 +1155,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
+    <kHorseHomeSpot value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

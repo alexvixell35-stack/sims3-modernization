@@ -121,7 +121,7 @@ namespace Ts3Fixes
                 if (!spot && petUnseen && goalUnseen && !remembered)
                 {
                     if (nsLife > 0) sPlh.Begin(nsKey, now);
-                    try { spot = SafeSpot(sim, lot, entry, out pos, out fwd, "petlonghome", true) && UfGoalUnseen(pos); }
+                    try { spot = HhsSpot(sim, lot, entry, out pos, out fwd) && UfGoalUnseen(pos); }
                     finally { if (nsLife > 0) sPlh.End(nsKey); }
                     now = SimClock.CurrentTicks;
                     if (spot && nsLife > 0) sPlh.GoodNote(nsKey, now, nsLife, pos.x, pos.y, pos.z, fwd.x, fwd.y, fwd.z);
