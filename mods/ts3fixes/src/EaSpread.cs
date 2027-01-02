@@ -277,7 +277,7 @@ namespace Ts3Fixes
                     else book.FadeOut(false, true);
                 }
             }
-            if (item is IDestroyOnMagicalCleanup) item.FadeOut(false, true);
+            if (item is IDestroyOnMagicalCleanup || PbfNightly(item)) item.FadeOut(false, true);  // PbfNightly: oilpuddle (PuddleBuffet.cs)
         }
 
         // The game's per-object body of Lot.RepairAllObjects.

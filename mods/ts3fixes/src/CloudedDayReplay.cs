@@ -92,7 +92,7 @@ namespace Ts3Fixes
                         else { book.FadeOut(false, true); gone++; }
                     }
                 }
-                if (item is IDestroyOnMagicalCleanup) { item.FadeOut(false, true); gone++; }
+                if (item is IDestroyOnMagicalCleanup || PbfNightly(item)) { item.FadeOut(false, true); gone++; }  // PbfNightly: oilpuddle (PuddleBuffet.cs)
             }
             if (!lot.IsWorldLot) lot.RepairAllObjects();
             return "runs=" + runs + " objects=" + n + " removed=" + gone + (books > 0 ? " household-books-left=" + books : "");

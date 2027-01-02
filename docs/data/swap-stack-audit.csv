@@ -756,6 +756,12 @@ DoorShareLotHook.HiddenHook,Lot,WorldBuilderSetHiddenRoom,DoorShare.cs,HiddenOri
 DoorShareLotHook.MarkersHook,Lot,UpdateRoomMarkers,DoorShare.cs,MarkersOrig,no,no path to a yield in 1 overload(s),DoorShare,keep
 DcHook.RemoveHook,DreamsAndPromisesManager,RemoveActiveNode,DreamCleanup.cs,RemoveOrig,yes,DreamsAndPromisesManager::RemoveActiveNode > DreamsAndPromisesManager::RemoveActiveNode > .. 9 .. > Simulator::Sleep,dreamcleanup (docs/580 §18): unfile a removed pet-subject wish node from the clean-up index,"keep, stub remap (SavedStacks.cs)"
 PreferredServiceHook.RemoveHook,Service,RemovePreferredSim,EaFixes.cs,RemoveOrig,no,no path to a yield in 1 overload(s),EaFixes,"keep, stub remap (SavedStacks.cs)"
+PbfDirtHook.DirtHook,Lot,DoesObjectNeedCleaning,PuddleBuffet.cs,DirtOrig,yes,Lot::DoesObjectNeedCleaning > Lot::DoesObjectNeedCleaning > .. 4 .. > StateMachineClient::RequestState,PuddleBuffet,"keep, stub remap (SavedStacks.cs)"
+PbfNightHook.NightHook,Lot,MagicallyCleanUp,PuddleBuffet.cs,NightOrig,yes,Lot::MagicallyCleanUp > Lot::MagicallyCleanUp > .. 2 .. > StateMachineClient::RequestState,PuddleBuffet,"keep, stub remap (SavedStacks.cs)"
+VgbMoreHook.MoreHook,ResortBuffetTable,ConsumeMoreFood,PuddleBuffet.cs,MoreOrig,yes,ResortBuffetTable::ConsumeMoreFood > InteractionQueue::PushAsContinuation > .. 7 .. > StateMachineClient::RequestState,PuddleBuffet,"keep, stub remap (SavedStacks.cs)"
+VgbDineHook.RunHook,sVgbDine,Run,PuddleBuffet.cs,RunOrig,?,not found in the index: sVgbDine::Run,PuddleBuffet,"keep, stub remap (SavedStacks.cs)"
+GnnPlanHook.PlanHook,MagicGnomeBase,ScheduleTrickery,PuddleBuffet.cs,PlanOrig,no,no path to a yield in 1 overload(s),PuddleBuffet,keep
+GnnLaterHook.LaterHook,MagicGnomeBase,RescheduleTrickery,PuddleBuffet.cs,LaterOrig,no,no path to a yield in 1 overload(s),PuddleBuffet,keep
 RxVampHook.EnterHook,OccultVampire,VampireOnEnterCallback,Reactions.cs,EnterOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxVampHook.ExitHook,OccultVampire,VampireOnExitCallback,Reactions.cs,ExitOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxShyHook.EnvHook,SimUpdate,CalculateSimEnvironmentBuffs,Reactions.cs,EnvOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
