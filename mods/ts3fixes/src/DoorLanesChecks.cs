@@ -294,7 +294,7 @@ namespace Ts3Fixes
             sDwlPlan = "no plan";
             sDwlPlanFar = -1f;
             string bad = DwlAskBy(person, 3);
-            return bad.Length > 0 ? bad : sDwlPlanFar > 0.7f ? "" : sDwlPlan;
+            return bad.Length > 0 ? bad : sDwlPlanFar > kDwlStep ? "" : sDwlPlan;
         }
 
         static float sDwlPlanFar;
@@ -335,10 +335,11 @@ namespace Ts3Fixes
             string line = "idle person on the horse's end, " + off.ToString("0.0") + " m from a person's end, orders " + person.InteractionQueue.Count + ", end " + b + ", stands " + DwlFlat(person.Position, spot).ToString("0.0") + " m off, may be asked " + RoutingComponent.IsSimPushable(horse, person);
             if (off <= kDwlEnd + 0.1f || b != BlockedStatus.BlockedBySim || person.InteractionQueue.Count > 0 || DwlFlat(person.Position, spot) > 0.3f || !RoutingComponent.IsSimPushable(horse, person)) return line + "; verdict: SETUP";
             // Asking aside waits with an idle of the horse, and EA lets only her own task start that: the horse does it by an order.
+            Vector3 stood = person.Position;
             string bad = DwlAskBy(horse, 1);
             if (bad.Length > 0) return line + "; " + bad + "; verdict: SETUP";
             bool got = sDwlAskGot;
-            bool moved = DwlGone(person, spot);
+            bool moved = DwlGone(person, stood);
             line += ", lane " + sDwlAskLane + " of 0 and 1";
             line += "; horse got a lane " + got + ", the person stepped aside " + moved;
             // Control: EA asks a Sim who stands on a person's end when a person comes.
@@ -347,6 +348,7 @@ namespace Ts3Fixes
             horse.SetPosition(sDwlDoor.GetPositionOfSlot(entry, kind, false));
             person.SetPosition(mine);
             Simulator.Sleep(30);
+            mine = person.Position;
             sDwlWatch = person; sDwlFrom = mine; sDwlFar = 0f; sDwlBefore = sDwlPushed = ""; sDwlPushSeen = null; sDwlPushEnd = ""; sDwlPushAt = System.Environment.TickCount;
             bool can;
             InteractionQueue hers = person.InteractionQueue;
@@ -493,13 +495,16 @@ namespace Ts3Fixes
 
         static uint DwlLaneOf(Sim s) { PortalComponent.LaneInfo li; return sDwlDoor.PortalComponent.GetLaneInfo(s, out li) ? li.mLaneIndex : 9u; }
 
+        // The game asks a Sim to go 0.6 to 2.5 m aside. 0.6 as the limit missed the shortest step (run multi-29a, 2 Jan 2027).
+        const float kDwlStep = 0.5f;
+
         static bool DwlGone(Sim s, Vector3 from)
         {
             int t = System.Environment.TickCount;
             while (unchecked(System.Environment.TickCount - t) < 15000)
             {
                 DwlWatchStep();
-                if (DwlFlat(s.Position, from) > 0.6f) return true;
+                if (DwlFlat(s.Position, from) > kDwlStep) return true;
                 Simulator.Sleep(10);
             }
             return false;
