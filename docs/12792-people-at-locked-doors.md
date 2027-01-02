@@ -1,6 +1,6 @@
 # 12792. People at a locked door (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PeopleDoors.cs` and `PeopleDoorsChecks.cs`, two lines in `RouteBackoff.cs`. No tuning changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game on 2 January 2027 (run multi-29f, Sunset Valley), off and on. Sources `mods/ts3fixes/src/PeopleDoors.cs` and `PeopleDoorsChecks.cs`, two lines in `RouteBackoff.cs`. No tuning changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -47,3 +47,11 @@ Homes the Sim is not greeted at are not touched by this: `preplancbgreet` keeps 
 ## Test
 
 `peopledoorlist-force`. A grown Sim of the family stands at the edge of the home lot. The only door of a room is locked for everybody, and the Sim is told to walk into the room. Off: no door in the list, the Sim does not go there, BROKEN. On: the locked door is in the list, the Sim ends within 3.5 m of it and did not get into the room, FIXED. The reaction itself is not read: the game plays it only on screen; the line prints whether the Sim was on screen and how long it was near the door. The worker may turn a search down; then the game searches itself and the list is as in the plain game. Both arms then ask again, up to four walks, and answer SETUP if it stays so. FIXED needs "kept by the fix True": the doors of this very walk were put back by this fix. One-way doors are not used, because changing the lock ends their direction. The limit for townspeople has no test in the game.
+
+## Run of 2 January 2027, multi-29f
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `peopledoorlist` | No door is in the list, the Sim stays 22 m away | The locked door is in the list, the Sim walks to it, from 17 m to 1 m, and stays near it for about 5 minutes. It does not get in, as it should be |

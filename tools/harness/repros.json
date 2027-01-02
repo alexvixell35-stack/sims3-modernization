@@ -330015,7 +330015,7 @@
     "bug": "a Sim stopped by a locked door turns on the spot and does not go to the door (docs/12792)",
     "fix": "ts3fixes PeopleDoors.cs: peopledoorlist (default on, bug fix), docs/12792",
     "save": "any world",
-    "note": "The played family's home needs a room with one door, as in Sunset Valley. asyncroute on (the default): without it the off arm cannot show the bug and says SETUP. One door of the home is locked while the Sim walks and opened again. The walk and what follows are the game's. Up to two game hours per walk. Source PeopleDoors.cs. Built 2027-01-02 from code, not run.",
+    "note": "The played family's home needs a room with one door, as in Sunset Valley. asyncroute on (the default): without it the off arm cannot show the bug and says SETUP. One door of the home is locked while the Sim walks and opened again. The walk and what follows are the game's. Up to two game hours per walk. Source PeopleDoors.cs. Built 2027-01-02 from code. Run multi-29f, 2 January 2027: PASS.",
     "expect": "A grown Sim of the family is told to walk into a locked room of the home. off: no door is in the list after the search and the Sim does not go to the door, BROKEN. on: the locked door is in the list, the Sim ends at it and does not get in, FIXED.",
     "switches": [
       "peopledoorlist"
