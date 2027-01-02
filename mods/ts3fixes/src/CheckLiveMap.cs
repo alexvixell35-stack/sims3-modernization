@@ -179,6 +179,7 @@ namespace Ts3Fixes
                 case "castquick": return EpLive(typeof(CastFillHook), 1);
                 case "catchpreyodds": return EpLive(typeof(B12CpHook), 1, "sCpSkill", sCpSkill, null, "sCpAdjust", sCpAdjust, 2, "sCpChance", sCpChance, null, "sCpChance", sCpChance, "static");
                 case "catgymwatch": return EpLive(typeof(BCgHook), 1);
+                case "catjumpsafe": return EpJoin(EpJoin(EpLive(typeof(NwrJumpHook), 1), EpLive(typeof(NwrJumpOffHook), 1)), EpLive(typeof(NwrLiftHook), 1));
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
                 case "catpresentlot": return EpLive(typeof(CtpHook), 1, "sCtpSim", sCtpSim, null, "sCtpChance", sCtpChance, typeof(float), "sCtpChance", sCtpChance, "static");
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);
@@ -595,6 +596,7 @@ namespace Ts3Fixes
                 case "lifeguardrelist": return EpJoin(EpJoin(EpLive(typeof(LgrCandHook), 1, "sLgrPushed", sLgrPushed, null), EpLive(typeof(LgrInjuryHook), 1)), EpLive(typeof(LgrPanicHook), 1));
                 case "lifeguardsurvey": return EpLive(typeof(BLgHook), 1, "sLgAlarm", sLgAlarm, null, "sLgRemove", sLgRemove, 0);
                 case "lifespantext": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
+                case "liftlanding": return EpJoin(EpJoin(EpLive(typeof(NwrJumpHook), 1), EpLive(typeof(NwrJumpOffHook), 1)), EpLive(typeof(NwrLiftHook), 1));
                 case "lightcustom": return EpLive(typeof(B12LcHook), 2);
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 1), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 1));
@@ -608,6 +610,7 @@ namespace Ts3Fixes
                 case "lonerroom": return EpLive(typeof(LrHook), 1);
                 case "lookatcopy": return EpLive(typeof(B12LaHook), 1);
                 case "lostfriendorigin": return EpLive(typeof(LtuHook), 0);
+                case "lostrescue": return EpJoin(EpJoin(EpLive(typeof(NwrJumpHook), 1), EpLive(typeof(NwrJumpOffHook), 1)), EpLive(typeof(NwrLiftHook), 1));
                 case "lotentrypet": return EpLive(typeof(E500LotEntryHook), 0);
                 case "lotmgrcallbacks": return EpLive(typeof(LmcLoadHook), 2);
                 case "lotprune": return EpLive(typeof(B12LpHook), 1, "sLpMap", sLpMap, null, "sLpMap", sLpMap, "static", "sLpCount", sLpCount, "get");
