@@ -1,6 +1,6 @@
 # 12791. A family can adopt back the pets the social worker took (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetPoolKeep.cs`, checks `PetPoolKeepChecks.cs`. No tuning file changes. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-29d). Source `mods/ts3fixes/src/PetPoolKeep.cs`, checks `PetPoolKeepChecks.cs`. No tuning file changes. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -45,3 +45,14 @@ The dropping itself stays the game's `RandomRemovePet` and `ClearAllPets`; `petp
 ## Test
 
 `petpoolkeep-force` and `petpoolnight-force`. The second one also plays a load within the 5 days: a cat without a note, last talk 9 days ago, whose human was banned 4 days ago by the game's own call. The ban and its alarm are taken back at once. Each makes its own cats without bodies and puts a pool of its own in the place of the town's cat pool for one moment, so no real pet is touched. The game's own methods do the work, and its own `IsAdoptablePet` says what is offered. SIMULATED: no social worker comes, the pool has two places in the first test, and the game's draw is set to the family's cat, so that the result does not depend on luck.
+
+## Result (2027-01-02, run multi-29d)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petpoolkeep` | The list is full (2 places in the test). When a second cat of the family is taken, the first one is dropped | The town cat makes room, and both cats of the family are offered. With only taken cats in the list, the one that waited longest goes |
+| `petpoolnight` | At the nightly change the town cat and both cats of the family are dropped | Only the town cat goes. After 9 days the family cats may go too. A cat loaded from a save within the 5 days also stays |
+
+Forced: the cats were put in the list and the nightly change was called by the test. The social worker did not come, and nobody adopted a cat back in the test.

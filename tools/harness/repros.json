@@ -316930,7 +316930,7 @@
     "bug": "a pet the social worker has just taken is dropped from the full adoption pool by the next one (docs/12791)",
     "fix": "ts3fixes PetPoolKeepChecks.cs: petpoolkeep (default on, EA bug fix), docs/12791",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family. Sunset Valley, as for both. The cats have no bodies and belong to the check; the town's own cat pool is out of the game's table only within the step and put back. Checks in PetPoolKeepChecks.cs. SIMULATED: no social worker comes, the pool has two places, and the game's draw is set to the family's cat. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family. Sunset Valley, as for both. The cats have no bodies and belong to the check; the town's own cat pool is out of the game's table only within the step and put back. Checks in PetPoolKeepChecks.cs. SIMULATED: no social worker comes, the pool has two places, and the game's draw is set to the family's cat. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-29d).",
     "expect": "A pool with two places holds a town cat and a cat of the family; a second cat of the family is taken. off: the first one is dropped, BROKEN. on: the town cat makes room, both are offered, FIXED.",
     "switches": [
       "petpoolkeep"
@@ -317281,7 +317281,7 @@
     "bug": "the nightly change of the adoption pool drops the pets the social worker took (docs/12791)",
     "fix": "ts3fixes PetPoolKeepChecks.cs: petpoolnight (default on, EA bug fix), docs/12791",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family. Sunset Valley, as for both. The cats have no bodies and belong to the check; the town's own cat pool is out of the game's table only within the step and put back. Checks in PetPoolKeepChecks.cs. SIMULATED: no social worker comes; the game's nightly change is called for the cats, with 3, the most the tuning allows. The second cat's note is erased, as after a load. A third cat has no note and an old talk, and its human is under the game's own adoption ban, which is taken back. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a played family. Sunset Valley, as for both. The cats have no bodies and belong to the check; the town's own cat pool is out of the game's table only within the step and put back. Checks in PetPoolKeepChecks.cs. SIMULATED: no social worker comes; the game's nightly change is called for the cats, with 3, the most the tuning allows. The second cat's note is erased, as after a load. A third cat has no note and an old talk, and its human is under the game's own adoption ban, which is taken back. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-29d).",
     "expect": "A town cat and two cats of the family are in the pool at the nightly change. Then a third cat of the family, loaded within the 5 days, last talk 9 days ago, its human banned. off: all of them go, BROKEN. on: the family's two stay, and may go after 9 days; the third stays by the ban and over its end, FIXED.",
     "switches": [
       "petpoolnight"
