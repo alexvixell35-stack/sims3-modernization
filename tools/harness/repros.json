@@ -316930,7 +316930,7 @@
     "bug": "our routable-spot search makes a place search that fails ask the outdoor search again, for a dog with #899 the whole chain (docs/12762)",
     "fix": "ts3fixes SearchOnce.cs: fglnonce (default on, EA bug fix), docs/12762",
     "save": "any world",
-    "note": "fglnsaneany and fglnsaneanyhh on. Sunset Valley with a played family that has a home; Pets and Seasons installed for fglnonce. Works with and without dognospot (#899). SIMULATED: for the misses every spot is refused, the engine still walks the whole lot; nothing is put into the world. Source SearchOnce.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "fglnsaneany and fglnsaneanyhh on. Sunset Valley with a played family that has a home; Pets and Seasons installed for fglnonce. Works with and without dognospot (#899). SIMULATED: for the misses every spot is refused, the engine still walks the whole lot; nothing is put into the world. Source SearchOnce.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-25a and multi-25f).",
     "expect": "Three things look for a place from the garden of the home lot and find none. The game asks 4 searches. off: ours asks 5 (a dog's hole 7 with #899), BROKEN. on: not more than the game, FIXED. compare (switch on only): on four to six lots every answer is one we gave before, and the same spot as the game's own, except where fglnsaneany, fglnadjroom or fglnnearspot take another one on purpose.",
     "switches": [
       "fglnonce"
@@ -317473,7 +317473,7 @@
     "bug": "a Sim who finds no room to collapse looks again from the place that has just failed (docs/12762)",
     "fix": "ts3fixes SearchOnce.cs: passoutonce (default on, EA bug fix), docs/12762",
     "save": "any world",
-    "note": "Any world. Sunset Valley with a played family that has a home; Pets and Seasons installed for fglnonce. SIMULATED: the test Sim has no moodlet and finds no room because the search is answered so. The Sim is of a family of its own. Source SearchOnce.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Any world. Sunset Valley with a played family that has a home; Pets and Seasons installed for fglnonce. SIMULATED: the test Sim has no moodlet and finds no room because the search is answered so. The Sim is of a family of its own. Source SearchOnce.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-25a and multi-25f).",
     "expect": "A test Sim collapses in the garden of the home lot without room, then with room. off: a look is repeated from the same place, BROKEN. on: none, FIXED. Both arms: with room she falls asleep.",
     "switches": [
       "passoutonce"

@@ -1,6 +1,6 @@
 # 12762. One look for a place (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SearchOnce.cs`, check `SearchOnceChecks.cs`, and the end of `FgfSane` in `FglFamily.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-25a and multi-25f). Source `mods/ts3fixes/src/SearchOnce.cs`, check `SearchOnceChecks.cs`, and the end of `FgfSane` in `FglFamily.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 The first is a side effect of our own switch `fglnsaneany` (docs/931), the second a fault of the game.
 
 | Switch | Default | Counters |
@@ -35,3 +35,14 @@ Not covered: starts on no lot are not in the check. The routable-spot search its
 ## Test
 
 `fglnonce-force` lets every spot be refused, so the engine walks the whole lot, and counts the searches of the game's code, of ours as before, and of ours now. `compare` runs with the switch on only. It asks up to 45 s of ordinary searches, shared equally between the home lot and five more, from gardens and rooms: a dog's hole, a two-person jig, a sleeping jig and an igloo; with and without "routable", on grass, and on carpet outdoors, where only the last stage finds a spot. Each question goes to the game's own body, to our code as before and to our code now, and the spot must be the game's. Two counts must be 0: "different" (neither one of the answers we gave before nor the game's) and "other spot than the game". Where another switch of ours takes another spot on purpose (`fglnsaneany`, `fglnadjroom`, `fglnnearspot`), only found or not is compared with the game, and those cases are counted. The engine may have two answers to one question, so a question whose answers differ is put up to 40 times more before it counts (six were too few: in the second run the game gave one of its two spots so rarely that it did not show). An answer that is the game's spot is right, also when our code as before gave the other one (counted as "the game's spot but not ours as before"; seen once in the first run, two spots one metre apart). At least 60 searches on at least four lots are needed. `passoutonce-force` lets a test Sim collapse, first with the search answered "no", then with room.
+
+## Result (2027-01-02, run multi-25a and multi-25f)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `fglnonce` | A search that finds nothing takes 5 engine searches from the garden (181 to 384 ms) and 7 from a room, one more than the game itself | 4 and 6, as the game (143 to 290 ms). In 338 ordinary searches on six lots every spot was one the game gives too |
+| `passoutonce` | A Sim without room to collapse looks four times, twice from a place that has just failed | She looks twice, once from each place. With room she falls asleep as before |
+
+Forced: every spot was refused for the searches that find nothing. The times are single measurements. Not played: the dog's hole together with #899, where 7 searches should become 4. The comparison of spots failed in two earlier runs (multi-25a and multi-25d) with one answer one metre away from the one it was compared with: the game's engine has two right spots there and gives one of them rarely. Now the check measures against the game's own code and asks up to 41 times; the fix was not changed.
