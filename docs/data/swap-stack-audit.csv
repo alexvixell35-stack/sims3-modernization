@@ -587,6 +587,11 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+PcmFoodHook.SmellHook,PreparedFood,AddDisgustedBuff,PetCalm.cs,SmellOrig,yes,PreparedFood::AddDisgustedBuff > Sim::PlayReaction > .. 3 .. > StateMachineClient::RequestState,PetCalm,"keep, stub remap (SavedStacks.cs)"
+PcmTubHook.TestHook,sPcmBathDef,Test,PetCalm.cs,TestOrig,?,not found in the index: sPcmBathDef::Test,PetCalm,"keep, stub remap (SavedStacks.cs)"
+PcmBathHook.RunHook,Bathtub.BathePet,Run,PetCalm.cs,RunOrig,yes,Bathtub+BathePet::Run > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,PetCalm,"keep, stub remap (SavedStacks.cs)"
+PcmSmallHook.TestHook,Sim.PushBathOnSmallPet.Definition,Test,PetCalm.cs,TestOrig,no,no path to a yield in 1 overload(s),PetCalm,keep
+PcmQueueHook.AddHook,InteractionQueue,AddInteraction,PetCalm.cs,AddOrig,yes,InteractionQueue::AddInteraction > InteractionQueue::InsertInteraction > .. 4 .. > StateMachineClient::RequestState,"`this` is the game's InteractionQueue. Every order that is added comes through here, so the type is asked","keep, stub remap (SavedStacks.cs)"
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"

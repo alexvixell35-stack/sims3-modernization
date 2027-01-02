@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12781",
+      "kind": "doc",
+      "from": 12781,
+      "to": 12781,
+      "by": "petcalm",
+      "what": "petcalmfood, petcalm, bathpick",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-125760",
+      "kind": "fixes",
+      "from": 125760,
+      "to": 125799,
+      "by": "petcalm",
+      "what": "petcalmfood 125760-125762, petcalm 125770-125772, bathpick 125780-125782",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
