@@ -32,7 +32,7 @@ namespace Ts3Agent
 
         static readonly string[] kMwfSwitch = { "mermaidwash", "mermaidseaplay" };
         static readonly int[] kMwfWould = { 59000, 59003 };
-        const BindingFlags kMwfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const BindingFlags kMwshAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sMwfBase;
         static bool sMwfSet;
         // An adult NPC on a lot without an occult; made a mermaid for the test (as a reward, so EA rolls no Evil trait; no outfits are made).
@@ -105,7 +105,7 @@ namespace Ts3Agent
             {
                 m.SetValue(CommodityKind.MermaidDermalHydration, -70f);
                 object def = Shower.TakeShower.Singleton;
-                System.Reflection.MethodInfo t = def.GetType().GetMethod("Test", kMwfAll, null, new Type[] { typeof(Sim), typeof(IShowerable), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
+                System.Reflection.MethodInfo t = def.GetType().GetMethod("Test", kMwshAll, null, new Type[] { typeof(Sim), typeof(IShowerable), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
                 if (t == null) throw new McpException("mermaidwash_force: TakeShower.Definition.Test not found");
                 GreyedOutTooltipCallback cb = null;
                 sMwfBug = !((MwafTest)Delegate.CreateDelegate(typeof(MwafTest), def, t))(sMwfSim, sMwfShower, true, ref cb);  // bind-ok: EA's concrete method
@@ -116,7 +116,7 @@ namespace Ts3Agent
             InteractionInstance i = Terrain.PlayInOcean.Singleton.CreateInstance(Terrain.Singleton, sMwfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             InteractionInstance.LoopData ld = new InteractionInstance.LoopData();
             ld.mDeltaTime = 30f;
-            ((MwafLoop)Delegate.CreateDelegate(typeof(MwafLoop), i, typeof(Terrain.PlayInOcean).GetMethod("PlaySoloDelegate", kMwfAll)))(null, ld);  // bind-ok: EA's concrete method
+            ((MwafLoop)Delegate.CreateDelegate(typeof(MwafLoop), i, typeof(Terrain.PlayInOcean).GetMethod("PlaySoloDelegate", kMwshAll)))(null, ld);  // bind-ok: EA's concrete method
             sMwfTo = m.GetValue(CommodityKind.MermaidDermalHydration);
             sMwfBug = sMwfTo <= sMwfFrom;
         }
