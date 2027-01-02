@@ -1,6 +1,6 @@
 # 12783. Pets pick a place they can get to (2027-01-02)
 
-Status: the puddles behind shut doors (section "Puddles behind a shut door") are built, not yet run in game. The rest: three game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petpond-force` passed in the first and was not part of the second. `petcircle-force` passed in the second, after it was rebuilt. `petpuddle-force` and `petrug-force` stopped in the off arm there; repaired, both PASSED in the third run (multi-29f). Source `mods/ts3fixes/src/PetPlaces.cs`, checks `PetPlacesChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: the puddles behind shut doors (section "Puddles behind a shut door") are built; the first game run (multi-29t) stopped in the off arm of both checks at SETUP, the checks are repaired and have to run again. The rest: three game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petpond-force` passed in the first and was not part of the second. `petcircle-force` passed in the second, after it was rebuilt. `petpuddle-force` and `petrug-force` stopped in the off arm there; repaired, both PASSED in the third run (multi-29f). Source `mods/ts3fixes/src/PetPlaces.cs`, checks `PetPlacesChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -57,7 +57,7 @@ Not covered:
 
 `petpuddle-force`: three puddles on the lawn of the home lot, the first of the game's list inside a ring of 24 chairs, an own cat before the ring. It gets the game's own order to play in a puddle, started beside the queue as the game does, with the reason of an earlier order still on it. Then only the shut puddle is left, and after one try the offer is asked. `petrug-force`: an own rug on the lawn with a chair on its middle, which stands for the table; then the whole rug is covered and the offer is asked. `petcircle-force`: a dog on the lawn is asked for 4 circles, which must have a way, then a ring of 24 chairs is put around it and 8 more are asked for. The ring stands for the shut room. Only the plans are looked at, the dog does not run them. Only the big dog's circle is judged. The same dog is then asked for 4 circles of a cat's size, and their reach and length are printed: half of a cat's circle is about 1.2 m with three points that may each move 2 m, and whether that gives a real run or a step on the spot is not measured yet (the full size gave a reach of 1.7 and 1.8 m and at least 2.7 m of way). `petpond-force`: a dog by the water of a community lot, with chairs on the places the game tries. The rest of 3 hours is set by hand there, and the offer is asked with and without it. That a second animal is still offered the water is not tested: the check has one dog.
 
-Two more, built and not yet run in game. Both keep the switch on and compare with the first version of the fix, which a flag of the check brings back, because the game itself never looks for a second puddle:
+Two more, not yet passed in game (see multi-29t below). Both keep the switch on and compare with the first version of the fix, which a flag of the check brings back, because the game itself never looks for a second puddle:
 
 - `petpuddle-rooms-force`: the cat of the family outdoors, three puddles in a room whose doors are locked, one farther off on the lawn. Counted are the plans without a way: one order; two orders in the same tick; a new puddle in the locked room; a new one on the lawn; another order between two plans (a walk to the lawn: SETUP when the queue does not take it or the search goes on all the same); an old "no way" note that must be taken back. For the new version only: a "busy" note nobody takes back, which must hold at once and be over after 11 minutes; and a search that is killed, after which the cat must be free again within 11 minutes. Whether the game stops a task that ends itself is not known; when the search goes on, the check says "kill had no effect" and SETUP.
 - `petpuddle-stray-force`: a stray cat nobody let in, three puddles indoors, two orders in the same tick, then one more puddle on the lawn, then the stray is let in. At each of the three stages our own rule is asked directly whether the pet is held off. The offer of the game is asked as well, but the tuning may refuse a stray made by hand; then the line says "offer not tested" and the offer counts as no proof.
@@ -90,3 +90,22 @@ Sunset Valley, in one game together with other pull requests. Verdicts off BROKE
 | `petrug` | The cat is sent to the taken middle of the rug and does not get there | It goes to a free part of the rug and gets there |
 
 The quick point test that the fix uses and a full route plan agreed on all places (6 of 8 free, the same 6 with a way). Still not judged: whether a fully covered rug is offered, because that lot has carpet of its own.
+
+## Run of 2 January 2027, multi-29t
+
+`petpuddle-force` passed again. `petpuddle-rooms-force` and `petpuddle-stray-force` stopped with SETUP in the arm with the first version, so the arm with the fix did not run. Both answers show the old faults: three plans into the same locked room and never the lawn; four and six plans for two orders at once; a stray with six plans and three more.
+
+What was missing: one puddle did not count at the end of each check. What is known about it:
+
+- Proven in the code: the count leaves out a puddle whose tile holds an object that is not a ceiling or wall thing (`IsPuddleValid`).
+- Very likely, from the callers: a Sim on the tile does not count there. A pet that plays or drinks stands on the puddle while the game asks `IsPuddleValid` again and again, and `CanMopPuddle` needs a second search to find Sims. The list itself (`World.GetObjects`) is native and was not read.
+- Rooms check: all four puddles were laid again five ticks before the count, so mopping or drying is unlikely and a thing on the tile fits. A guess: the invisible jig of a social. Two of the family had planned a pillow fight and another social one metre from the first puddle in the locked room. With that puddle out, the last look at the old note counted one puddle instead of two and said "not held off".
+- Stray's check: nothing was laid again before the count, so the puddle was either mopped or had a thing on it. The log does not say which. Hardly the cat: the check cancels its order when it gets there, and the game dries a puddle only after play that ran to its end.
+
+Repaired in the checks only, the fix is the same:
+
+- Everybody else on the lot is held in place for the time of the check (own choosing off, orders cancelled) and let go afterwards. Orders they get meanwhile are cancelled before each part, which should also take away the jigs of their socials.
+- Before each part the pet goes back to its place, exactly the puddles of that part are laid and others are dried. When one still does not count after eight tries, the answer is SETUP and names the puddle and the thing on it with the nearest Sim, or, for a dry one, who is near or mopping.
+- After each part the check looks again. A puddle that is missing then is printed, and it only makes the answer SETUP when the arm did not show what it has to show.
+- The count at the very end is gone. Puddles that lay on the lot before are dried instead of ending the check; only rain ends it.
+- The parts that live on one 10-minute note are timed, and a slow game gives SETUP instead of BROKEN.

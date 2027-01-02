@@ -317369,7 +317369,7 @@
     "bug": "our petpuddle planned three puddles behind the same locked door, twice at once, and never tried the one on the lawn (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petpuddle (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family whose home has a closed room with free floor for three puddles, one free place on the lawn farther off, and no puddle on the lot. Sunset Valley. Built 2027-01-02, not yet run in game. The doors of that room are locked for everybody and put back afterwards. The old arm runs the first version of the fix (a flag only the check sets), because the game itself never looks for a second puddle. SETUP when the home has no such room, with the reasons counted.",
+    "note": "Pets (EP5) installed, a played family whose home has a closed room with free floor for three puddles, one free place on the lawn farther off, and no rain. Sunset Valley. Run multi-29t stopped at SETUP in the old arm, one of the puddles did not count at the end; a thing on its tile, perhaps the invisible jig of a social (a guess). The check was repaired and has to run again. Everybody else on the lot is held in place meanwhile, and a puddle that does not count is named in the answer, with the thing on it or the Sims near it. The doors of that room are locked for everybody and put back afterwards. The old arm runs the first version of the fix (a flag only the check sets), because the game itself never looks for a second puddle. SETUP when the home has no such room, with the reasons counted.",
     "expect": "A cat outdoors, three puddles in a locked room, one farther off on the lawn. old: three plans without a way, the cat never goes to the lawn, two orders at once plan twice, a new puddle in the locked room starts it again, BROKEN. new: one plan, the cat goes to the lawn; two orders make one plan; a new puddle in that room none; another order in between, an older note or a killed search does not spoil it, FIXED. SETUP when the other order was not taken or the kill had no effect.",
     "switches": [
       "petpuddle"
@@ -317496,7 +317496,7 @@
           ]
         },
         "mustMatch": "first version: .*verdict: BROKEN",
-        "max": 1800,
+        "max": 4000,
         "timeoutS": 60,
         "note": "old arm"
       },
@@ -317536,7 +317536,7 @@
           ]
         },
         "mustMatch": "now: .*verdict: FIXED",
-        "max": 1800,
+        "max": 4000,
         "timeoutS": 60,
         "note": "new arm"
       },
@@ -317664,7 +317664,7 @@
     "bug": "our petpuddle made strays plan again and again for puddles inside a house that lets them through no door (docs/12783)",
     "fix": "ts3fixes PetPlaces.cs: petpuddle (default on, EA bug fix), docs/12783",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family whose home has a closed room with free floor for three puddles, one free place on the lawn farther off, and no puddle on the lot. Sunset Valley. Built 2027-01-02, not yet run in game. The stray is made by the check, put into the pool of stray cats and taken away again; whether the home lot had let strays in is put back. Its orders run without the test before them, because the tuning may refuse a pet made by hand; then the line says offer not tested, and our own rule is judged alone. The old arm runs the first version of the fix. SETUP when the town has all its stray cats.",
+    "note": "Pets (EP5) installed, a played family whose home has a closed room with free floor for three puddles, one free place on the lawn farther off, and no rain. Sunset Valley. Run multi-29t stopped at SETUP in the old arm, one of the puddles did not count at the end; mopped up or a thing on its tile, which of the two is not known. The check was repaired and has to run again. Everybody else on the lot is held in place meanwhile, and a puddle that does not count is named in the answer, with the thing on it or the Sims near it. The stray is made by the check, put into the pool of stray cats and taken away again; whether the home lot had let strays in is put back. Its orders run without the test before them, because the tuning may refuse a pet made by hand; then the line says offer not tested, and our own rule is judged alone. The old arm runs the first version of the fix. SETUP when the town has all its stray cats.",
     "expect": "A stray cat nobody let in stands outdoors, three puddles indoors. old: two orders at once make six plans without a way, and with a puddle on the lawn it still plans the three indoors, BROKEN. new: no plan and no offer; with a puddle on the lawn it goes there at once; once it is let in, the puddles indoors count again, FIXED.",
     "switches": [
       "petpuddle"
@@ -317751,7 +317751,7 @@
           ]
         },
         "mustMatch": "first version: .*verdict: BROKEN",
-        "max": 1800,
+        "max": 4000,
         "timeoutS": 60,
         "note": "old arm"
       },
@@ -317791,7 +317791,7 @@
           ]
         },
         "mustMatch": "now: .*verdict: FIXED",
-        "max": 1800,
+        "max": 4000,
         "timeoutS": 60,
         "note": "new arm"
       },
