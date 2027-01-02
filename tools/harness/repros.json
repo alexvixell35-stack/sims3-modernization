@@ -316930,7 +316930,7 @@
     "bug": "a roommate who is saved from death counts as a played Sim from then on (docs/12755)",
     "fix": "ts3fixes OwnBowlChecks.cs: roommatestays (default on, EA bug fix), docs/12755",
     "save": "any world",
-    "note": "University Life installed. Sunset Valley, as for all three. The played family has a home and room for one more. SIMULATED: the reaper is a test Sim without his walk and talk, and the mark an old save has lost is taken off by hand. Source OwnBowl.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life installed. Sunset Valley, as for all three. The played family has a home and room for one more. SIMULATED: the reaper is a test Sim without his walk and talk, and the mark an old save has lost is taken off by hand. Source OwnBowl.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-22a).",
     "expect": "A test Sim becomes a roommate, is saved by the reaper, has a death broken off and is loaded without his mark. off: a played Sim each time, BROKEN. on: a roommate each time, FIXED. In both arms he is a played Sim once he belongs to the family.",
     "switches": [
       "roommatestays"
@@ -317369,7 +317369,7 @@
     "bug": "a Sim at a mini fridge takes the snack another Sim chose (docs/12755)",
     "fix": "ts3fixes OwnBowlChecks.cs: ownsnack (default on, EA bug fix), docs/12755",
     "save": "any world",
-    "note": "University Life and a pack with vampires installed. Sunset Valley, as for all three. The home lot needs a garden; the check puts a mini fridge of its own there and takes it away. SIMULATED: the orders are made as the game makes them, but nobody walks. Source OwnBowl.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life and a pack with vampires installed. Sunset Valley, as for all three. The home lot needs a garden; the check puts a mini fridge of its own there and takes it away. SIMULATED: the orders are made as the game makes them, but nobody walks. Source OwnBowl.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-22a).",
     "expect": "A snack is drawn for a Sim, then for a vampire until it is plasma. off: the first Sim's order is now plasma too, BROKEN. on: it still has its own snack, FIXED.",
     "switches": [
       "ownsnack"
@@ -317808,7 +317808,7 @@
     "bug": "the order to feed one pet calls another one (docs/12755)",
     "fix": "ts3fixes OwnBowlChecks.cs: ownbowl (default on, EA bug fix), docs/12755",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all three. The home lot needs a garden; the check puts two bowls of its own there and takes them away. SIMULATED: the owners of the two bowls are set by hand, and the other bowl's menu is the game's test of its order. Source OwnBowl.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley, as for all three. The home lot needs a garden; the check puts two bowls of its own there and takes them away. SIMULATED: the owners of the two bowls are set by hand, and the other bowl's menu is the game's test of its order. Source OwnBowl.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-22a).",
     "expect": "A test Sim walks to Rex's bowl; on the way the order of Luna's bowl is tested. off: Luna is called to Rex's bowl, BROKEN. on: Rex is, FIXED.",
     "switches": [
       "ownbowl"

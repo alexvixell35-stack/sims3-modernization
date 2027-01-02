@@ -1,6 +1,6 @@
 # 12755. A saved roommate becomes a played Sim, and two orders share one record (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OwnBowl.cs`, check `OwnBowlChecks.cs`. No tuning file changes, nothing of ours in a save.
+Status: proven in game 2027-01-02 (forced run multi-22a). Source `mods/ts3fixes/src/OwnBowl.cs`, check `OwnBowlChecks.cs`. No tuning file changes, nothing of ours in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -47,3 +47,15 @@ Not covered: a roommate who comes back from the dead in another way, such as the
 - `roommatestays`: a test Sim becomes a roommate of the played family, is saved by the reaper, has a death broken off, and loads with the mark missing. Then he joins the family, is saved again and must be a played Sim. The reaper's walk and talk are left out.
 - `ownsnack`: a snack is drawn for a Sim, then for a vampire until it is plasma, and the first order is read again. Nobody walks.
 - `ownbowl`: a real walk to the first of two bowls. On the way the game's own test of the other bowl's order is asked. Read is which dog gets the order to eat.
+
+## Result (2027-01-02, run multi-22a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `roommatestays` | A roommate saved by the Reaper, or whose death is broken off, counts as a played Sim, also after a load | Stays a roommate each time, and an old save is put right. A family member saved the same way is still played |
+| `ownsnack` | A Sim on the way to a mini fridge ends up with the plasma drawn for a vampire afterwards | The Sim keeps the own snack |
+| `ownbowl` | Rex's bowl is filled, and Luna is called to it | Rex is called. Both bowls keep their owners |
+
+Forced: a test roommate, two dogs with two bowls and a mini fridge made for the check. The load step is called by itself, and for the fridge only the orders are read; nobody eats.
