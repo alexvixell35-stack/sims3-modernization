@@ -322,6 +322,7 @@ namespace Ts3Fixes
             ApplySpOccultPick();   // docs/588 B10 §9
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
             ApplySpJobAtWork();   // docs/588 B10 §10
+            ApplyStuckRoutines();   // docs/2323 (StuckRoutines.cs)
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
             ApplyHhCleanupDup();   // docs/588 B10 §13
@@ -3787,6 +3788,9 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "busowner": return Instantiator.kBusOwner;  // StuckRoutines.cs, docs/2323: the school bus takes the other pupils after the first one left the school on a snow day
+                case "graveghoststay": return Instantiator.kGraveGhostStay;  // StuckRoutines.cs, docs/2323: a ghost out of its grave at night does not drive away
+                case "boardwaitfree": return Instantiator.kBoardWaitFree;  // StuckRoutines.cs, docs/2323: a pupil whose boarding school car failed does not wait for ever
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

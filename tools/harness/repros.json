@@ -330011,6 +330011,326 @@
     "cleanup": []
   },
   {
+    "id": "stuckroutines-force",
+    "bug": "three routines go wrong and stay wrong: the school bus takes nobody after the pupil who came first left the school on a snow day, night ghosts drive away from their graves, a pupil waits for ever after the boarding school car failed (docs/2323)",
+    "fix": "ts3fixes StuckRoutines.cs: busowner, graveghoststay, boardwaitfree (default on), docs/2323",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "busowner",
+      "graveghoststay",
+      "boardwaitfree"
+    ],
+    "expect": "off: 'verdict: BROKEN' three times. on: 'verdict: FIXED' three times.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 8,
+        "timeoutS": 120
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "bus",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "two teens join the household",
+        "until": {
+          "cmd": "stuckroutines_force",
+          "args": {
+            "case": "bus",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "busowner": false,
+          "graveghoststay": false,
+          "boardwaitfree": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "bus",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "the first pupil leaves on a snow day, next morning",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "board",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a boarding school car comes",
+        "until": {
+          "cmd": "stuckroutines_force",
+          "args": {
+            "case": "board",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "board",
+          "op": "fail"
+        },
+        "max": 900,
+        "waitS": 40,
+        "note": "the driver is reset"
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "board",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 15,
+        "note": "what the pupil does",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23
+        },
+        "waitS": 3,
+        "timeoutS": 120
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "ghost",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "ghosts come out of their graves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "stuckroutines_force",
+          "args": {
+            "case": "ghost",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "ghost",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "which ghosts left",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 8,
+        "timeoutS": 120
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "busowner": true,
+          "graveghoststay": true,
+          "boardwaitfree": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "bus",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "the first pupil leaves on a snow day, next morning",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "board",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a boarding school car comes",
+        "until": {
+          "cmd": "stuckroutines_force",
+          "args": {
+            "case": "board",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "board",
+          "op": "fail"
+        },
+        "max": 900,
+        "waitS": 40,
+        "note": "the driver is reset"
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "board",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 15,
+        "note": "what the pupil does",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23
+        },
+        "waitS": 3,
+        "timeoutS": 120
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "ghost",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "ghosts come out of their graves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "stuckroutines_force",
+          "args": {
+            "case": "ghost",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "stuckroutines_force",
+        "args": {
+          "case": "ghost",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "which ghosts left",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 8,
+        "timeoutS": 120
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
