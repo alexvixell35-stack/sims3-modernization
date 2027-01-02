@@ -670,4 +670,4 @@ reachmemofirehh
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
 # petlonely, eatbeforesleep, petbowlneeded, horsedighungry (docs/12790), built 2026-12-31: default ON, so not listed.
-# petfriend, petwarned (docs/12797), built 2027-01-02: default ON, so not listed.
+# petfriend, petwarned (docs/12797), built 2027-01-02: default ON, so not listed. petfriend proven in multi-29i, petwarned not yet.

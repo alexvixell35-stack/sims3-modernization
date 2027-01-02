@@ -1,6 +1,6 @@
 # 12797. Animals keep each other company, and a family that hurries (2027-01-02)
 
-Status: built, not yet run in game. Source `mods/ts3fixes/src/PetFriend.cs`, checks in `PetFriendChecks.cs`. It builds on `petlonely` (docs/12790, `PetCare.cs`), which goes first. No tuning file changes, no hook of its own, nothing new in a save. Mutation run: skipped.
+Status: `petfriend` proven in game 2027-01-02 (run multi-29i, one run). `petwarned` built, not proven: its check stopped at its own set-up in that run with the switch off, the check is repaired and has to run again. Source `mods/ts3fixes/src/PetFriend.cs`, checks in `PetFriendChecks.cs`. It builds on `petlonely` (docs/12790, `PetCare.cs`), which goes first. No tuning file changes, no hook of its own, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -32,4 +32,18 @@ Not covered: a hungry pet. Filling a bowl costs money, so nobody is sent to do i
 
 ## Test
 
-`petfriend-force` and `petwarned-force`, Sunset Valley. Each makes its own people and animals in the played family on the home lot and takes them away. `petfriend` is off in both arms of `petwarned-force` and of `petlonely-force` (docs/12790), else the two animals there could keep each other company and the rise would not be by a person; with it on, both checks answer SETUP. `petlonely-force` was proven in game before this change and has to run again. The sleep of the cat is simulated (the game's own mark and an endless wait in its queue, which the check ends itself), and so is the link of a snuggling pet, so the getting up from a real bed is not tested.
+`petfriend-force` and `petwarned-force`, Sunset Valley. Each makes its own people and animals in the played family on the home lot and takes them away. `petfriend` is off in both arms of `petwarned-force` and of `petlonely-force` (docs/12790), else the two animals there could keep each other company and the rise would not be by a person; with it on, both checks answer SETUP. `petlonely-force` was proven in game before this change and passed again with it (multi-29i). The sleep of the cat is simulated (the game's own mark and an endless wait in its queue, which the check ends itself), and so is the link of a snuggling pet, so the getting up from a real bed is not tested.
+
+Run multi-29i, 2 January 2027, Sunset Valley:
+
+| Check | Off | On |
+|---|---|---|
+| `petfriend-force` | BROKEN: nobody sent, Social did not rise in 15 s | FIXED: sent, Social rose by 15 or more, no errors |
+| `petlonely-force` | BROKEN | FIXED |
+| `petwarned-force` | SETUP: "the women are not busy with one thing each" | not reached |
+
+- **Why SETUP, proven in the log and the code.** The `WaitToBeTalkedTo` in both queues was the check's own order (`PfrWait`), not a talk between the women. They were still at Energy and Fun -70 from the step before. With the switch off the limit of a person is -60, so `LptPersonRank` said -1, "too tired", and the 1 the check waits for could never come. The fix itself is not touched by this.
+- **Repaired.** The women have full needs for that one question, in both arms, and the order, the count and the look follow each other without a wait, so no talk can come in between. The waking of the cat is asked right after the sending; the cases in which nobody may be woken come last, and a SETUP there still prints the answers before it. The repeating look is held during the sleeps (`sPwnHold`, only set by the check), else it could wake the cat between two steps. The sleep counts only when it is really the running order, as the fix reads that one. A SETUP line now also says why a woman is refused.
+- **A pass that was too easy, found by reading the code, not seen in a run.** When both women get something of their own just before a look, nobody is woken for that reason, and the check would have read it as a guard that held, or blamed the fix for the waking. Now a look in the urgent way that wakes nobody while nobody is free, or after the cat's sleep has ended, answers SETUP with what both women and the cat are doing. This covers the waking, the second sleep within six hours, the sleep on an order and the snuggling. With the switch off no look is urgent, so nothing changes there.
+- In the log of a check, a member of the family who is no test Sim now reads "not in this check". It said "free will is off", which was never looked up for them. So it is not known whether one of them could have talked to a test animal in the meantime.
+- **Open.** `petwarned` with the switch on has never run: two people at once, the waking, the talk after it.

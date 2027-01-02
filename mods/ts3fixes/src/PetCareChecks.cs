@@ -76,7 +76,7 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { sLptText = "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
-            finally { sLptRaw = false; sLptOnly = null; }
+            finally { sLptRaw = false; sLptOnly = null; sPwnHold = false; }
             sLptSaid = sLptText;
             sLptSaidTo = key;
             DiagLine(head + sLptText);
@@ -270,7 +270,9 @@ namespace Ts3Fixes
 
         static string LptDoing(Sim s, Sim cat)
         {
-            string r = s.FirstName + " rank " + LptPersonRank(s, cat) + ", " + (s.Posture == null ? "no posture" : s.Posture.GetType().Name) + ", queue";
+            int n;
+            string why = s.IsHuman ? LptPersonWhy(s, cat, out n) : LptPetWhy(s, null);
+            string r = s.FirstName + " rank " + LptPersonRank(s, cat) + (why == null ? "" : " (" + why + ")") + ", " + (s.Posture == null ? "no posture" : s.Posture.GetType().Name) + ", queue";
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
                 r += " [" + i.GetType().FullName.Replace("Sims3.Gameplay.", "") + (i.Autonomous ? " own" : " ordered") + " " + i.GetPriority().Level + (s.InteractionQueue.IsRunning(i, true) ? " running" : " waiting")
                     + " at " + (i.Target == null ? "nothing" : i.Target.GetType().Name) + "]";

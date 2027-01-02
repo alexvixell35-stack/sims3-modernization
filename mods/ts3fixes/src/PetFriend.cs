@@ -36,6 +36,7 @@ namespace Ts3Fixes
         static Sim sPwnUp;           // just woken, on its feet in a moment
         static int sPwnTries;
         static string sLptLastSaid = "";  // the last line of the log, for the check
+        static bool sPwnHold;        // check only: the look of every 10 minutes waits, the check looks itself
 
         static void PfrForget()
         {

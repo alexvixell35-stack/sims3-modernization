@@ -146,41 +146,54 @@ namespace Ts3Fixes
             int sent = (sLptTalk != null ? 1 : 0) + (sPwnSecond != null ? 1 : 0), wait = sent > 0 ? 90000 : 10000;
             string said = sLptLastSaid;
             bool catRose = PfrRose(2, -85f, wait), dogRose = PfrRose(3, -85f, wait);
+            LptCalm();
 
-            no = PfrReady(me, 4);
-            if (no != null) return no;
-            bool ordered = PwnSleeper(cat, dog, true) != null && PwnLookWakes();
-            no = PwnSleepEnds(me);
-            if (no != null) return no;
-            InteractionInstance sleep = PwnSleeper(cat, dog, false);
-            if (sleep == null) return "the cat did not take its sleep; verdict: SETUP";
-            bool snuggled, busy;
-            // SIMULATED: the link that two snuggling pets have, to an order that nobody was given
-            sleep.LinkedInteractionInstance = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(cat, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            try { snuggled = PwnLookWakes(); }
-            finally { sleep.LinkedInteractionInstance = null; }
-            no = PwnBusyWomen(cat, out busy);
-            if (no != null) return no;
-            for (int i = 0; i < 2; i++) LptSimAt(i).Motives.SetValue(CommodityKind.Energy, -90f);
-            dog.Motives.SetValue(CommodityKind.Energy, -90f);
-            bool alone = PwnLookWakes();  // nobody is free
-            PwnTired();
-            bool woken = PwnLookWakes(), came = false;
+            string main = "cat and dog at Social -85, two women at Energy and Fun -70: sent at once " + sent + ", the cat's Social rose " + catRose + ", the dog's " + dogRose;
+            sPwnHold = true;  // from here on only the looks of this check, LptRun takes it back
+            no = PfrReady(me, 4) ?? PwnSleeper(cat, dog, false);
+            if (no != null) return main + "; before the waking: " + no;
+            bool woken, came = false;
+            no = PwnLook(cat, out woken);
+            if (no != null) return main + "; at the waking: " + no;
+            string after = "";
             if (woken)
             {
                 cat.AddExitReason(ExitReason.CanceledByScript);  // the wait that stands for the sleep knows only this reason, a real sleep ends by the one of a click
                 for (int i = 0; i < 600 && cat.InteractionQueue.Count > 0; i++) Simulator.Sleep(1u);
                 sLptSleeping.SetValue(cat, false);
                 came = PfrRose(2, -85f, 90000);
+                if (!came) after = " (" + LptDoing(LptSimAt(0), cat) + "; " + LptDoing(LptSimAt(1), cat) + "; " + LptDoing(cat, cat) + ")";
+                LptCalm();
             }
-            no = PwnSleepEndsKept();
-            if (no != null) return no;
-            if (PwnSleeper(cat, dog, false) == null) return "the cat did not take its second sleep; verdict: SETUP";
-            bool again = woken && PwnLookWakes();
-            PwnSleepEndsKept();
+            main += "; cat asleep by its own choice woken " + woken + ", its Social rose " + came + after;
+            no = PwnSleepEndsKept(me) ?? PwnSleeper(cat, dog, false);
+            if (no != null) return main + "; before its second sleep: " + no;
+            bool again = false;
+            if (woken) no = PwnLook(cat, out again);
+            if (no != null) return main + "; at its second sleep: " + no;
+
+            // The cases in which nobody may be woken come last: a fault in their set-up does not hide the answers above.
+            no = PwnSleepEnds(me) ?? PwnSleeper(cat, dog, true);
+            if (no != null) return main + "; before its sleep on an order: " + no;
+            bool ordered, snuggled, busy;
+            no = PwnLook(cat, out ordered);
+            if (no != null) return main + "; at its sleep on an order: " + no;
+            no = PwnSleepEnds(me) ?? PwnSleeper(cat, dog, false);
+            if (no != null) return main + "; before the snuggling: " + no;
+            InteractionInstance sleep = cat.InteractionQueue.GetCurrentInteraction();
+            // SIMULATED: the link that two snuggling pets have, to an order that nobody was given
+            sleep.LinkedInteractionInstance = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(cat, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            try { no = PwnLook(cat, out snuggled); }
+            finally { sleep.LinkedInteractionInstance = null; }
+            if (no != null) return main + "; at the snuggling: " + no;
+            no = PwnBusyWomen(cat, out busy);
+            if (no != null) return main + "; " + no;
+            for (int i = 0; i < 2; i++) LptSimAt(i).Motives.SetValue(CommodityKind.Energy, -90f);
+            bool alone = PwnLookWakes();  // nobody is free
+            no = PwnSleepEnds(me);
+            if (no != null) return main + "; at the end: " + no;
             bool right = !ordered && !snuggled && !busy && !alone && !again;
-            return "cat and dog at Social -85, two women at Energy and Fun -70: sent at once " + sent + ", the cat's Social rose " + catRose + ", the dog's " + dogRose
-                + "; cat asleep by its own choice woken " + woken + ", its Social rose " + came + "; woken on an order of the player " + ordered + ", with nobody free " + alone + ", with busy people only " + busy + ", snuggled up with another pet " + snuggled + ", twice in six hours " + again
+            return main + "; woken on an order of the player " + ordered + ", with nobody free " + alone + ", with busy people only " + busy + ", snuggled up with another pet " + snuggled + ", twice in six hours " + again
                 + "; log line: " + (said.Length == 0 ? "none" : said.Length > 160 ? said.Substring(0, 160) : said)
                 + LptVerdict(right && sent == 0 && !catRose && !dogRose && !woken, right && sent == 2 && catRose && dogRose && woken && came);
         }
@@ -191,37 +204,51 @@ namespace Ts3Fixes
             for (int i = 0; i < 2; i++) { LptSimAt(i).Motives.SetValue(CommodityKind.Energy, -70f); LptSimAt(i).Motives.SetValue(CommodityKind.Fun, -70f); }
         }
 
-        // SIMULATED: the game's own mark of a sleep, and a wait in the queue that ends as a sleep does when it is broken off.
-        static InteractionInstance PwnSleeper(Sim cat, Sim dog, bool player)
+        // SIMULATED: the game's own mark of a sleep, and a wait in the queue that ends as a sleep does when it is broken off. null: the cat sleeps.
+        static string PwnSleeper(Sim cat, Sim dog, bool player)
         {
             PwnTired();
             cat.Motives.MaxEverything();
-            cat.Motives.SetValue(CommodityKind.Social, -85f);
             InteractionInstance sleep = PfrWait(cat, dog, player);
-            if (sleep == null) return null;
-            for (int i = 0; i < 300 && !cat.InteractionQueue.IsRunning(sleep, true); i++) Simulator.Sleep(1u);
+            for (int i = 0; sleep != null && i < 300 && !object.ReferenceEquals(cat.InteractionQueue.GetCurrentInteraction(), sleep); i++) Simulator.Sleep(1u);
+            if (sleep == null || !object.ReferenceEquals(cat.InteractionQueue.GetCurrentInteraction(), sleep)) return "the cat did not take its sleep (" + LptDoing(cat, cat) + "); verdict: SETUP";
             sLptSleeping.SetValue(cat, true);
+            cat.Motives.SetValue(CommodityKind.Social, -85f);
             LptTick();
-            return sleep;
+            return null;
         }
 
-        // Both women have one thing of their own to do: nobody is woken for them. Afterwards they are free again.
+        // Both women have one thing of their own to do: nobody is woken for them. Afterwards they are free again. Their needs are full here: with the switch off somebody at -70 is refused for
+        // the need, which says nothing about the thing she does (run multi-29i). Orders, count and look follow each other without a wait, so no talk can come in between.
         static string PwnBusyWomen(Sim cat, out bool woken)
         {
             woken = false;
             Sim a = LptSimAt(0), b = LptSimAt(1);
+            string no = PwnWomenFree(a, b, cat);
+            if (no != null) return no;
             if (PfrWait(a, b, false) == null || PfrWait(b, a, false) == null || LptPersonRank(a, cat) != 1 || LptPersonRank(b, cat) != 1)
                 return "the women are not busy with one thing each (" + LptDoing(a, cat) + "; " + LptDoing(b, cat) + "); verdict: SETUP";
             woken = PwnLookWakes();
-            a.InteractionQueue.CancelAllInteractions();
-            b.InteractionQueue.CancelAllInteractions();
+            return PwnWomenFree(a, b, cat);
+        }
+
+        static string PwnWomenFree(Sim a, Sim b, Sim cat)
+        {
+            a.Motives.MaxEverything();
+            b.Motives.MaxEverything();
             for (int k = 0; k < 900; k++)
             {
                 if (LptPersonRank(a, cat) == 0 && LptPersonRank(b, cat) == 0) return null;
-                if (k == 300) { a.AddExitReason(ExitReason.CanceledByScript); b.AddExitReason(ExitReason.CanceledByScript); }
+                if (k % 150 == 0)
+                    foreach (Sim s in new Sim[] { a, b })
+                    {
+                        if (s.InteractionQueue.Count == 0) continue;
+                        s.InteractionQueue.CancelAllInteractions();
+                        s.AddExitReason(ExitReason.CanceledByScript);  // the only reason our own wait ends by
+                    }
                 Simulator.Sleep(1u);
             }
-            return "the women are not free again (" + LptDoing(a, cat) + "; " + LptDoing(b, cat) + "); verdict: SETUP";
+            return "the women are not free (" + LptDoing(a, cat) + "; " + LptDoing(b, cat) + "); verdict: SETUP";
         }
 
         static bool PwnLookWakes()
@@ -231,19 +258,28 @@ namespace Ts3Fixes
             return PatchCounters()[kPwnWarned + 3] > was;
         }
 
+        // For the looks at which somebody has to be free for the cat. When nobody was woken because the women had got something to do, or because the cat slept no longer, the look says
+        // nothing about its guard: SETUP. With the switch off no look is an urgent one (sPwnNow), and nobody is woken whatever the women do.
+        static string PwnLook(Sim cat, out bool woken)
+        {
+            woken = PwnLookWakes();
+            if (woken || !sPwnNow || cat.IsSleeping && cat.InteractionQueue.Count > 0 && PwnCompanyFree(cat)) return null;
+            return "nobody was free for the cat, or it slept no longer (" + LptDoing(LptSimAt(0), cat) + "; " + LptDoing(LptSimAt(1), cat) + "; " + LptDoing(cat, cat) + "); verdict: SETUP";
+        }
+
         static string PwnSleepEnds(Sim me)
         {
-            sLptSleeping.SetValue(LptSimAt(2), false);
+            Sim cat = LptSimAt(2);
+            if (cat == null) return "the cat is gone; verdict: SETUP";
+            sLptSleeping.SetValue(cat, false);
             return PfrReady(me, 4);
         }
 
         // As PfrReady, but the memory of who was woken stays.
-        static string PwnSleepEndsKept()
+        static string PwnSleepEndsKept(Sim me)
         {
             Dictionary<ulong, long> woken = new Dictionary<ulong, long>(sPwnWokenUntil);
-            Sim cat = LptSimAt(2);
-            if (cat == null) return "the cat is gone; verdict: SETUP";
-            string no = PwnSleepEnds(Sim.ActiveActor);
+            string no = PwnSleepEnds(me);
             foreach (KeyValuePair<ulong, long> w in woken) sPwnWokenUntil[w.Key] = w.Value;
             return no;
         }

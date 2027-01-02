@@ -90,7 +90,7 @@ namespace Ts3Fixes
                 if (AlarmManager.Global == null) return;
                 if (sLptAlarm != AlarmHandle.kInvalidHandle && object.ReferenceEquals(sLptAlarmOwner, AlarmManager.Global)) AlarmManager.Global.RemoveAlarm(sLptAlarm);
                 sLptAlarmOwner = AlarmManager.Global;
-                sLptAlarm = AlarmManager.Global.AddAlarmRepeating(kLptEvery, TimeUnit.Minutes, delegate { LptLook(); PfrLook(); }, kLptEvery, TimeUnit.Minutes, "Ts3Fixes.PetCare", AlarmType.NeverPersisted, null);
+                sLptAlarm = AlarmManager.Global.AddAlarmRepeating(kLptEvery, TimeUnit.Minutes, delegate { if (sPwnHold) return; LptLook(); PfrLook(); }, kLptEvery, TimeUnit.Minutes, "Ts3Fixes.PetCare", AlarmType.NeverPersisted, null);
             }
             catch (Exception ex) { LptError("petlonely", kLptLonely, ex); }
         }
@@ -212,7 +212,8 @@ namespace Ts3Fixes
             if (p.InteractionQueue == null || p.Posture == null || p.IsInRidingPosture || !p.Posture.AllowsNormalSocials()) return "cannot talk in " + (p.Posture == null ? "no posture" : p.Posture.GetType().Name);
             if (p.SimRoutingComponent == null || p.SimRoutingComponent.IsInCarSequence()) return "in a car";
             if (FirefighterSituation.IsSimOnFire(p) || p.BuffManager.HasElement(BuffNames.BabyIsComing)) return "burning or in labour";
-            if (sLptOnly == null ? !AutonomyRestrictions.IsAnyAutonomyEnabled(p) || AutonomyRestrictions.sDisableAutonomyForSelectedSim && p == Sim.ActiveActor : !sLptOnly.Contains(p)) return "free will is off";
+            if (sLptOnly != null) { if (!sLptOnly.Contains(p)) return "not in this check"; }
+            else if (!AutonomyRestrictions.IsAnyAutonomyEnabled(p) || AutonomyRestrictions.sDisableAutonomyForSelectedSim && p == Sim.ActiveActor) return "free will is off";
             string need = PwnNeedTooLow(p);
             if (need != null) return need;
             foreach (InteractionInstance i in p.InteractionQueue.InteractionList)
