@@ -41,6 +41,7 @@
  "PkgLock": ["pkglock.cpp"],
  "PkgProbe": ["pkgprobe.cpp"],
  "AudioStateDup": ["audiodup.cpp"],
+ "CacheFlush": ["cacheflush.cpp"],
  "LotPool": ["lptrim.cpp"],
  "Compaction": ["compaction.cpp"],
  "SaveCompress": ["savecompress.cpp"],

@@ -1573,6 +1573,17 @@ Separate append-only struct of `LONG` for the second Mono thread (M5 build, docs
 | v8 | 0.36.262-monogc1 (docs/30 §18; read by agent.js) | 0xBC-0xC7 | `workerAllocs` (+0xBC; allocation entries on the worker at hook depth 0), `workerAllocsTyped` (+0xC0; of those `GC_malloc_explicitly_typed`), `workerAllocMaxJob` (+0xC4; most in one job) |
 | **v9** | next | 0xC8- | reserve here (the MtProbe job and Verify fields of docs/30 §7: `mtMismatches`, stress list) |
 
+## ts3native `ts3native_cacheflush` export (`CacheFlushCounters` in `native/ts3native/cacheflush.cpp`)
+
+Separate struct of `LONG`, not versioned (`[CacheFlush]`, docs/12761). Append fields at the end only. The `ts3native_counters` layout is unchanged.
+
+| Offsets | Fields |
+|---|---|
+| 0x00-0x0B | live settings `mode` (0 measure, 1 leave the flush out until the file is closed), `testDelayMs` (TEST ONLY); `on` (all hooks installed) |
+| 0x0C-0x1B | `opened` (caches opened for writing), `markers` (written), `keptCaches`, `droppedCaches` (marker found: used as it is / deleted after a new system start) |
+| 0x1C-0x2B | real flushes right before the close: `closeFlushes`, `closeUs`, `closeMaxUs`, `closeFails` (the marker stays) |
+| 0x2C, 0x5C | two blocks `CacheFlushMode` of 0x30 bytes, one for mode 0 and one for mode 1: `calls`, `real`, `skipped`, `realUs`, `realMaxUs`, `fails`, `waits` (1 ms or more behind a flush, other threads), `waitUs`, `waitMaxUs`, `waits20`, `waits20Sim`, `noMarker` (mode 1: real because there is no marker on the disk) |
+
 ## ts3native `ts3native_autshadow` export (`Ts3nAutShadow` in `native/ts3native/autshadow.cpp`)
 
 Separate append-only struct of `LONG` for the autonomy shadow pilot (docs/122 §13, `[AutShadow]`), like `ts3native_mtprobe`. `version` (offset 0) as above. Read by `tools/probe/agent.js` `nativeCounters` into `/native` as `autshadow: {...}` (v1 names, `auditMis` as an array, `abort` as `{reason: n}`, v2 names when `version` >= 2); a new version appends its names there. Abort reasons `abort[20]` in this order: `row`, `pos`, `memo`, `rng`, `slotpos`, `attach`, `query`, `ic`, `sf`, `privacy`, `roomcache`, `simstale`, `exc`, `stop`, `fmt`, `desirefn`, `punish`, `ref`, `list`, `other` (docs/122 §5.3's 16 plus F2/H5/H6's three and `ref`, `list`; `other` keeps anything else).
