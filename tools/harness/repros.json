@@ -316926,6 +316926,776 @@
     }
   },
   {
+    "id": "petreactstay-force",
+    "bug": "a pet's reaction runs after its target through the whole town (docs/12764)",
+    "fix": "ts3fixes ReactChase.cs: petreactstay (default on, EA bug fix), docs/12764",
+    "save": "any world",
+    "note": "Pets installed. Sunset Valley. Needs two ordinary community lots less than 300 m apart. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A test dog reacts to a test Sim. In both arms she is reached when she stays. Then she leaves the lot and keeps ahead. off: the dog still follows 35 minutes after that, BROKEN. on: it stops and the reaction ends, FIXED.",
+    "switches": [
+      "petreactstay"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petreactstay": false
+        },
+        "mustMatch": "\"petreactstay\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petreactstay": true
+        },
+        "mustMatch": "\"petreactstay\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetReactStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petreactstay": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petreactstay force (switch off): rule: a target 200 m away can be reached True, a chase without end is over after 16 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); target leaves: taken True, target left the lot True, over False 35.0 min after that, went 212 m in 41.0 min, 8 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petreactstay force (switch on): rule: a target 200 m away can be reached True, a chase without end is over after 16 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); target leaves: taken True, target left the lot True, over True 0.3 min after that, went 34 m in 6.5 min, 13 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petreactstay result (switch off): would 125240=1, done 125241=0, errors 125242=0"
+        ],
+        "noMatch": [
+          "petreactstay result (switch off): would 125240=0, done 125241=0, errors 125242=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petreactstay force (switch on): rule: a target 200 m away can be reached True, a chase without end is over after 16 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); target leaves: taken True, target left the lot True, over True 0.3 min after that, went 34 m in 6.5 min, 13 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petreactstay force (switch on): rule: a target 200 m away can be reached True, a chase without end is over after 16 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); target leaves: taken True, target left the lot True, over True 0.3 min after that, went 34 m in 6.5 min, 13 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petreactstay result (switch on): would 125240=0, done 125241=1, errors 125242=0"
+        ],
+        "noMatch": [
+          "petreactstay result (switch on): would 125240=0, done 125241=1, errors 125242=2",
+          "petreactstay result (switch on): would 125240=0, done 125241=0, errors 125242=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petreactstay make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petreactstay make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petreactstay clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petreactstay clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "followlimit-force",
+    "bug": "a Sim who only reacts to somebody follows them through the whole town (docs/12764)",
+    "fix": "ts3fixes ReactChase.cs: followlimit (default on, EA bug fix), docs/12764",
+    "save": "any world",
+    "note": "Base game. The order tried is Ask to Behave, one of 27. Sunset Valley. Needs two ordinary community lots less than 300 m apart. SIMULATED: the target does not walk, it is set further on towards the other lot whenever the follower comes near. The order, its walk and what follows are the game's. Source ReactChase.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A test Sim is sent to ask another to behave. In both arms she is reached when she stays, and the same order from the player keeps following. Then she leaves the lot and keeps ahead. off: he still follows 35 minutes after that, BROKEN. on: he stops, FIXED.",
+    "switches": [
+      "followlimit"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "followlimit": false
+        },
+        "mustMatch": "\"followlimit\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "followlimit": true
+        },
+        "mustMatch": "\"followlimit\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowLimitCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "followlimit": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "followlimit force (switch off): rule: a target 200 m away can be reached True, a chase without end is over after 31 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); the player's order follows True (taken True, target left the lot True, over False 5.0 min after that, went 31 m in 14.2 min, 9 m apart at the end); target leaves: taken True, target left the lot True, over False 35.0 min after that, went 212 m in 41.0 min, 8 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "followlimit force (switch on): rule: a target 200 m away can be reached True, a chase without end is over after 31 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); the player's order follows True (taken True, target left the lot True, over False 5.0 min after that, went 31 m in 14.2 min, 9 m apart at the end); target leaves: taken True, target left the lot True, over True 0.3 min after that, went 34 m in 6.5 min, 13 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "followlimit result (switch off): would 125250=1, done 125251=0, errors 125252=0"
+        ],
+        "noMatch": [
+          "followlimit result (switch off): would 125250=0, done 125251=0, errors 125252=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "followlimit force (switch on): rule: a target 200 m away can be reached True, a chase without end is over after 31 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); the player's order follows True (taken True, target left the lot True, over False 5.0 min after that, went 31 m in 14.2 min, 9 m apart at the end); target leaves: taken True, target left the lot True, over True 0.3 min after that, went 34 m in 6.5 min, 13 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "followlimit force (switch on): rule: a target 200 m away can be reached True, a chase without end is over after 31 min True, a way round is no reason True; target stays: reached True (3.1 m, walks looked at 1); the player's order follows True (taken True, target left the lot True, over False 5.0 min after that, went 31 m in 14.2 min, 9 m apart at the end); target leaves: taken True, target left the lot True, over True 0.3 min after that, went 34 m in 6.5 min, 13 m apart at the end, ended for lot/distance/time 1/0/0, errors of unknown orders in the town 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "followlimit result (switch on): would 125250=0, done 125251=1, errors 125252=0"
+        ],
+        "noMatch": [
+          "followlimit result (switch on): would 125250=0, done 125251=1, errors 125252=2",
+          "followlimit result (switch on): would 125250=0, done 125251=0, errors 125252=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "followlimit make (switch off): ready True"
+        ],
+        "noMatch": [
+          "followlimit make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "followlimit clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "followlimit clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
