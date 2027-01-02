@@ -31,10 +31,16 @@ namespace Ts3Fixes
         static InteractionInstance sPrqOrder;
         static readonly List<GameObject> sPrqThings = new List<GameObject>();  // petlierest: pet house, pet bed (from "bed" on), then the floor places of the pets; wildgraze: plant, picked food, soil
         static readonly InteractionInstance[] sPrqRests = new InteractionInstance[2];  // the dog's in the house, the cat's in the bed
-        static readonly AlarmHandle[] sPrqAlarms = new AlarmHandle[2];
-        static readonly bool[] sPrqSeen = new bool[2];
-        static readonly float[] sPrqLeft = new float[2];
+        static readonly PrqNote[] sPrqNotes = { new PrqNote(), new PrqNote() };  // what happened to these two, written down by the orders themselves
+        static readonly List<Sim> sPrqCalm = new List<Sim>();  // others on the lot, without their own wishes while the two lie
         static readonly string[] kPrqPlaces = { "pet house", "pet bed" };
+
+        sealed class PrqNote
+        {
+            public bool Ran, Inside, Hour, Rang, Over, Done;
+            public float From, Lasted, Need;
+            public string Why = "", Queue = "";
+        }
 
         static object PrqCheck(string sw, string what, int slot, PrqStep step)
         {
@@ -123,7 +129,9 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e) { bad += " " + o.GetType().Name + " " + e.GetType().Name; }
             sPrqThings.Clear();
-            for (int i = 0; i < 2; i++) { sPrqRests[i] = null; sPrqAlarms[i] = AlarmHandle.kInvalidHandle; sPrqSeen[i] = false; sPrqLeft[i] = 0f; }
+            for (int i = 0; i < 2; i++) { sPrqRests[i] = null; sPrqNotes[i] = new PrqNote(); }
+            foreach (Sim s in sPrqCalm) if (!s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sPrqCalm.Clear();
             sPrqOrder = null; sPrqAnswer = ""; sPrqAsked = "";
             return "cleaned " + n + " test animals" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
         }
@@ -215,6 +223,15 @@ namespace Ts3Fixes
 
         static float PrqScore(Sim s, InteractionDefinition d) { return s.Autonomy.CalculateScoreForObjectInteraction(new InteractionObjectPair(d, s)); }
 
+        // Waits for the next tick of the game's clock. Within one tick the fix desireslope (on by default) keeps how much a Sim wants each need, so a need changed by hand
+        // does not count until the clock has moved on.
+        static bool PrqTick()
+        {
+            long was = SimClock.CurrentTicks;
+            for (int i = 0; i < 300 && SimClock.CurrentTicks == was; i++) Simulator.Sleep(1u);
+            return SimClock.CurrentTicks != was;
+        }
+
         static void PrqContent(Sim s, float lie)
         {
             s.Motives.MaxEverything();
@@ -271,12 +288,19 @@ namespace Ts3Fixes
             if (!need || dog.LotCurrent != dog.LotHome || cat.LotCurrent != cat.LotHome) return "the need is there " + need + ", at home " + (dog.LotCurrent == dog.LotHome && cat.LotCurrent == cat.LotHome) + "; verdict: SETUP";
             // Both pets are kept out of the rain, so this step gives no verdict on PrqWet; the answer names places and weather.
             if (PrqWet(dog) || PrqWet(cat)) return "no free place indoors on the home lot: " + spots + "; verdict: SETUP";
+            bool clock = PrqTick();
+            PrqContent(dog, -80f); PrqContent(cat, -80f);
             float d1 = PrqScore(dog, lie), c1 = PrqScore(cat, lie);
+            clock &= PrqTick();
             PrqContent(dog, 100f);
             float d2 = PrqScore(dog, lie);
+            clock &= PrqTick();
+            if (!clock) return "the game's clock stands still; verdict: SETUP";
             PrqContent(dog, -80f);
             dog.Motives.SetValue(CommodityKind.Hunger, -70f);
+            int kept = PatchCounters()[kPrqRest + 4];
             float d3 = PrqScore(dog, lie);
+            bool held = PatchCounters()[kPrqRest + 4] > kept;  // it wanted to, and the hunger held it back
             PrqContent(dog, -100f);
             bool start = on && PrqStart(dog) && dog.Motives.GetValue(CommodityKind.LieDown) > -99f;
             PrqContent(dog, -80f);
@@ -289,9 +313,9 @@ namespace Ts3Fixes
             }
             int[] c = PatchCounters();
             bool calm = d2 < 5f && d3 <= 0.01f;
-            return "tired of standing, needs fine: dog wants to lie down " + (d1 > 50f) + ", cat " + (c1 > 50f) + "; a rested dog " + (d2 >= 5f) + ", a hungry one " + (d3 > 0.01f)
+            return "tired of standing, needs fine: dog wants to lie down " + (d1 > 50f) + ", cat " + (c1 > 50f) + "; a rested dog " + (d2 >= 5f) + ", a hungry one " + (d3 > 0.01f) + " (held back " + held + ")"
                 + "; listed for the need " + inList + "; old save given a start " + start + "; " + spots + "; rain rule not tested; verdict: "
-                + (c[kPrqRest + 2] != 0 || !inList ? "WRONG" : !on && never && calm && c[kPrqRest] > 0 ? "BROKEN" : on && wants && calm && start && c[kPrqRest + 1] > 0 ? "FIXED" : "WRONG");
+                + (c[kPrqRest + 2] != 0 || !inList ? "WRONG" : !on && never && calm && c[kPrqRest] > 0 ? "BROKEN" : on && wants && calm && held && start && c[kPrqRest + 1] > 0 ? "FIXED" : "WRONG");
         }
 
         static string PrqRestLook(Sim dog)
@@ -308,9 +332,72 @@ namespace Ts3Fixes
 
         // ---- petlierest: bed, bedlook: the offers of the pet house and the pet bed, and the end of a rest there ------------
 
+        static PrqNote PrqNoteOf(InteractionInstance i)
+        {
+            for (int k = 0; k < 2; k++) if (sPrqRests[k] != null && object.ReferenceEquals(sPrqRests[k], i)) return sPrqNotes[k];
+            return null;
+        }
+
+        // The order has begun and its hour runs. For the two orders of this check the alarm is set forward to ring in three minutes.
         static void PrqTimed(InteractionInstance i, AlarmHandle h)
         {
-            for (int k = 0; k < 2; k++) if (sPrqRests[k] != null && object.ReferenceEquals(sPrqRests[k], i)) sPrqAlarms[k] = h;
+            PrqNote n = PrqNoteOf(i);
+            if (n == null) return;
+            n.Ran = true;
+            n.From = SimClock.ElapsedTime(TimeUnit.Minutes);
+            n.Inside = i.InstanceActor.Posture != null && i.InstanceActor.Posture.Container == i.Target;
+            float left = AlarmManager.Global.GetTimeLeft(h, TimeUnit.Minutes);
+            n.Hour = left > 0f && left <= kPrqRestMinutes;
+            AlarmManager.Global.SetNewAlarmTime(h, 3f, TimeUnit.Minutes);
+        }
+
+        static void PrqRang(InteractionInstance i)
+        {
+            PrqNote n = PrqNoteOf(i);
+            if (n != null) n.Rang = true;
+        }
+
+        // Right after the game's own method: why it ended and who waited.
+        static void PrqOver(InteractionInstance i, bool done)
+        {
+            PrqNote n = PrqNoteOf(i);
+            if (n == null) return;
+            try
+            {
+                Sim s = i.InstanceActor;
+                n.Done = done;
+                n.Lasted = SimClock.ElapsedTime(TimeUnit.Minutes) - n.From;
+                n.Need = s.Motives.GetValue(CommodityKind.LieDown);
+                n.Why = s.ExitReason.ToString();
+                n.Queue = PrqWaiting(s, i);
+                n.Over = true;
+                DiagLine("petlierest rest over: " + s.FirstName + " after " + PrqN(n.Lasted) + " min, done " + done + ", reason " + n.Why + ", our alarm rang " + n.Rang + ", waiting: " + n.Queue);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { PrqError("petlierest", kPrqRest, e); }
+        }
+
+        // The other orders in the queue, "nothing" when there is none.
+        static string PrqWaiting(Sim s, InteractionInstance but)
+        {
+            string line = "";
+            foreach (InteractionInstance q in s.InteractionQueue.InteractionList)
+                if (!object.ReferenceEquals(q, but)) line += (line.Length == 0 ? "" : " + ") + (q.InteractionDefinition == null ? "?" : q.InteractionDefinition.GetType().FullName);
+            return line.Length == 0 ? "nothing" : line;
+        }
+
+        // Any second order ends a rest in a pet bed (the game's own rule, LieDownPet.LoopFunc), and a Sim who comes to pet the cat gives her one. So nobody else on the lot
+        // follows a wish of its own until PrqAway.
+        static void PrqQuiet(Lot home, Sim dog, Sim cat)
+        {
+            foreach (Sim s in new List<Sim>(home.GetAllActors()))
+            {
+                if (s == dog || s == cat || s.HasBeenDestroyed || s.Autonomy == null || sPrqCalm.Contains(s)) continue;
+                s.Autonomy.IncrementAutonomyDisabled();
+                sPrqCalm.Add(s);
+                InteractionInstance now = s.CurrentInteraction;
+                if (now != null && (now.Target == dog || now.Target == cat)) s.InteractionQueue.CancelAllInteractions();
+            }
         }
 
         static string PrqBedOrder(Sim dog, Sim cat, Lot home)
@@ -350,6 +437,7 @@ namespace Ts3Fixes
             if (hooks.Length != 0 || !listed) return line + "WRONG";
             if (!on) return line + (never ? "BROKEN" : "WRONG");
             if (!wants) return line + "WRONG";
+            PrqQuiet(home, dog, cat);
             for (int i = 0; i < 2; i++)
             {
                 InteractionInstance order = lies[i].InteractionDefinition.CreateInstance(sPrqThings[i], pets[i], new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
@@ -360,32 +448,36 @@ namespace Ts3Fixes
             return line + "FIXED";
         }
 
-        // First each pet must lie there with the hour running; then its alarm is set to ring in a minute, and the order must be over.
+        // Judged by what the orders wrote down themselves, as an order can begin and end between two looks. Each pet must have lain in its place by the offered order with the
+        // need filled. The game's own rule may end the rest in the bed early, when something else waits in the queue; the answer says so. At least one rest must have been ended by
+        // the alarm of this fix, otherwise that part is not shown.
         static string PrqBedLook(Sim dog, Sim cat)
         {
             if (!ShortcutOn("petlierest")) return "no rest in a pet house or a pet bed without the offer; verdict: BROKEN";
             Sim[] pets = { dog, cat };
             string line = "";
-            bool all = true, hour = true;
+            bool wait = false, never = false, wrong = false;
+            int rang = 0;
             for (int i = 0; i < 2; i++)
             {
                 if (sPrqRests[i] == null) return "no order was given; verdict: SETUP";
-                bool now = object.ReferenceEquals(pets[i].CurrentInteraction, sPrqRests[i]);
-                if (!sPrqSeen[i] && now && sPrqAlarms[i] != AlarmHandle.kInvalidHandle && pets[i].Posture != null && pets[i].Posture.Container == sPrqThings[i])
+                PrqNote n = sPrqNotes[i];
+                bool inside = pets[i].Posture != null && pets[i].Posture.Container == sPrqThings[i], filled = n.Need > 60f;
+                line += (i == 0 ? "" : ", ") + kPrqPlaces[i] + ": ";
+                if (n.Over)
                 {
-                    sPrqLeft[i] = AlarmManager.Global.GetTimeLeft(sPrqAlarms[i], TimeUnit.Minutes);
-                    sPrqSeen[i] = true;
-                    AlarmManager.Global.SetNewAlarmTime(sPrqAlarms[i], 1f, TimeUnit.Minutes);
+                    bool second = i == 1 && !n.Rang && n.Queue != "nothing";
+                    line += "lay there " + n.Inside + ", need filled " + filled + ", hour set " + n.Hour + ", over after " + PrqN(n.Lasted) + " min by " + (n.Rang ? "the alarm" : second ? "the game's rule, another order waited" : "something else")
+                        + " (" + n.Why + "; queue " + n.Queue + ")";
+                    if (n.Rang) rang++;
+                    if (!n.Inside || !filled || !n.Hour || !n.Done || !n.Rang && !second) wrong = true;
+                    continue;
                 }
-                bool gone = !now && !pets[i].InteractionQueue.HasInteraction(sPrqRests[i]), ended = sPrqSeen[i] && gone;
-                if (gone && !sPrqSeen[i]) return "the order for the " + kPrqPlaces[i] + " ended before the pet lay there, in use by " + (sPrqThings[i].InUse ? sPrqThings[i].ActorsUsingMe[0].FirstName : "nobody") + "; verdict: SETUP";
-                if (!ended) all = false;
-                if (sPrqSeen[i] && (sPrqLeft[i] <= 0f || sPrqLeft[i] > kPrqRestMinutes)) hour = false;
-                line += (i == 0 ? "" : ", ") + kPrqPlaces[i] + ": lay there " + sPrqSeen[i] + ", over when the alarm rang " + ended;
+                if (pets[i].InteractionQueue.HasInteraction(sPrqRests[i]) || object.ReferenceEquals(pets[i].CurrentInteraction, sPrqRests[i])) { wait = true; line += n.Ran ? "lies there" : "on its way"; continue; }
+                never = true;  // gone from the queue: never begun, or broken off by a reset
+                line += (n.Ran ? "the rest was broken off without an end" : "the order was dropped before the pet lay down") + ", it is in there " + inside + ", queue " + PrqWaiting(pets[i], null);
             }
-            line += "; the alarm was set within the hour " + hour + "; verdict: ";
-            if (!hour) return line + "WRONG";
-            return line + (all ? "FIXED" : "WAIT");
+            return line + "; verdict: " + (wrong ? "WRONG" : never ? "SETUP" : wait ? "WAIT" : rang > 0 ? "FIXED" : "SETUP");
         }
 
         public static object PetLieRestCheck(string what) { return PrqCheck("petlierest", what, kPrqRest, PrqRestStep); }
@@ -404,7 +496,7 @@ namespace Ts3Fixes
         }
 
         // First the game's search, for an object in the world already as the game's own spawner of plants has it; when it finds nothing, set down at the lot's entry without a
-        // search. Nobody walks to these things: they are only scored, and the score of these two orders does not ask for a way there.
+        // search. Nobody walks to these things, but the score counts the way: it is the wish * 1 hour / (1 hour + distance / speed), and a grown horse is put beside each of them.
         static string PrqSetDown(GameObject o, Lot home)
         {
             o.AddToWorld();
@@ -432,29 +524,49 @@ namespace Ts3Fixes
             if (plant != null) sPrqThings.Insert(0, plant);  // goes before its soil
             no = "plant made " + (plant != null) + ", tomato made " + (food != null);
             if (plant == null || food == null) return null;
+            plant.SetGrowthState(PlantGrowthState.Mature);  // a fresh seed is refused to a horse
             return where + ", tomato " + PrqSetDown(food, home);
         }
 
-        // What the game's own scoring says for the plant and the picked tomato, first at ease, then hungry. Null when one of them is gone.
-        static float[] PrqFoodScores(Sim horse)
+        static InteractionObjectPair PrqEatOf(int i)
         {
-            float[] v = new float[4];
+            GameObject o = i < sPrqThings.Count ? sPrqThings[i] : null;
+            InteractionTuning t = PrqTuning(kPrqFood[i]);
+            if (o == null || o.HasBeenDestroyed || o.LotCurrent == null || t == null) return null;
+            foreach (InteractionObjectPair p in o.Interactions) if (object.ReferenceEquals(p.Tuning, t)) return p;
+            return null;
+        }
+
+        static InteractionTestResult PrqAllows(InteractionObjectPair eat, Sim horse)
+        {
+            InteractionInstanceParameters p = new InteractionInstanceParameters(eat, horse, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            GreyedOutTooltipCallback why = null;
+            return eat.InteractionDefinition.Test(ref p, ref why);
+        }
+
+        // What the game's own scoring says for the plant (0) or the picked tomato (1): at ease, then very hungry, where the game's own curve wants food (it is flat above -36).
+        // The clock moves on before each, see PrqTick. Null when it stands still.
+        static float[] PrqFoodScores(Sim horse, InteractionObjectPair eat)
+        {
+            float[] v = new float[2];
             for (int i = 0; i < 2; i++)
             {
-                GameObject o = i < sPrqThings.Count ? sPrqThings[i] : null;
-                if (o == null || o.HasBeenDestroyed || o.LotCurrent == null) return null;
-                InteractionTuning t = PrqTuning(kPrqFood[i]);
-                InteractionObjectPair eat = null;
-                foreach (InteractionObjectPair p in o.Interactions) if (t != null && object.ReferenceEquals(p.Tuning, t)) eat = p;
-                if (eat == null) return null;
+                if (!PrqTick()) return null;
                 horse.Motives.MaxEverything();
-                horse.Motives.SetValue(CommodityKind.RoleWildHorse, 0f);  // where the game keeps it; does nothing without the need
+                if (i == 1) horse.Motives.SetValue(CommodityKind.Hunger, -70f);
                 v[i] = horse.Autonomy.CalculateScoreForObjectInteraction(eat);
-                horse.Motives.SetValue(CommodityKind.Hunger, -50f);
-                v[i + 2] = horse.Autonomy.CalculateScoreForObjectInteraction(eat);
             }
             horse.Motives.MaxEverything();
             return v;
+        }
+
+        // Beside the plant or the tomato, where there is room.
+        static void PrqBeside(Sim horse, GameObject o)
+        {
+            Vector3 pos = o.Position, fwd = Vector3.UnitZ;
+            if (!GlobalFunctions.FindGoodLocationNearby(horse, ref pos, ref fwd)) return;
+            horse.SetPosition(pos);
+            horse.SetForward(fwd);
         }
 
         static string PrqWildStep(string what, Sim me)
@@ -481,12 +593,26 @@ namespace Ts3Fixes
             wild.Motives.SetValue(CommodityKind.RoleWildHorse, 0f);  // where the game keeps it: it neither sinks nor fills
             wild.Motives.SetValue(CommodityKind.BeHorse, 100f); own.Motives.SetValue(CommodityKind.BeHorse, 100f);
             float w = PrqScore(wild, graze), o = PrqScore(own, graze);
-            float[] food = PrqFoodScores(wild);
-            if (born) wild.Motives.RemoveMotive(CommodityKind.RoleWildHorse);  // as in a save from before
-            float[] bare = PrqFoodScores(wild);  // as without the fix
-            if (food == null || bare == null) return "the plant or the tomato is gone or cannot be eaten; verdict: SETUP";
-            bool eats = bare[2] > 1f && bare[3] > 1f, spared = true;
-            for (int i = 0; i < 4; i++) if (Math.Abs(food[i] - bare[i]) > 0.01f) spared = false;
+            string[] names = { "garden plant", "picked tomato" };
+            string foods = "", log = "";
+            bool spared = true;
+            for (int i = 0; i < 2; i++)
+            {
+                InteractionObjectPair eat = PrqEatOf(i);
+                if (eat == null) return "the " + names[i] + " is gone or does not offer to be eaten; verdict: SETUP";
+                PrqBeside(wild, sPrqThings[i]);
+                if (born && !wild.Motives.HasMotive(CommodityKind.RoleWildHorse)) wild.Motives.CreateMotive(CommodityKind.RoleWildHorse);  // taken away below for the first of the two
+                InteractionTestResult may = PrqAllows(eat, wild);
+                float[] with = PrqFoodScores(wild, eat);
+                wild.Motives.RemoveMotive(CommodityKind.RoleWildHorse);  // as without the fix
+                float[] bare = PrqFoodScores(wild, eat);
+                if (with == null || bare == null) return "the game's clock stands still; verdict: SETUP";
+                // The need would add 12 or more to either score, when it still counted for food.
+                bool eats = bare[1] > 1f, same = Math.Abs(with[0] - bare[0]) <= 0.01f && Math.Abs(with[1] - bare[1]) <= 1f;
+                if (!same) spared = false;
+                foods += "; " + names[i] + " wanted as without the need " + (same ? eats && (may == InteractionTestResult.Pass || may == InteractionTestResult.PassWithoutCustomTest) ? "True" : "not tested (hungry horse wants it " + eats + ", the game's test says " + may + ")" : "False");
+                log += "; " + names[i] + " " + PrqN(wild.GetDistanceToObject(sPrqThings[i])) + " m away, at ease " + PrqN(with[0]) + ", without the need " + PrqN(bare[0]) + ", hungry " + PrqN(with[1]) + ", without " + PrqN(bare[1]);
+            }
             PrqWild(wild);
             bool again = wild.Motives.HasMotive(CommodityKind.RoleWildHorse);
             bool left = PetPoolManager.RemovePet(PetPoolType.WildHorse, wd);  // as the adoption does
@@ -496,13 +622,12 @@ namespace Ts3Fixes
             me.Household.Remove(wd);
             bool rejoined = PrqPool(wd), joined = wild.Motives.HasMotive(CommodityKind.RoleWildHorse);  // in the world already, as a ghost brought back to life
             DiagLine("wildgraze scores: at ease the wild horse wants to graze " + PrqN(w) + ", the family's " + PrqN(o)
-                + "; plant and tomato at ease " + PrqN(food[0]) + " " + PrqN(food[1]) + ", without the need " + PrqN(bare[0]) + " " + PrqN(bare[1]) + "; hungry " + PrqN(food[2]) + " " + PrqN(food[3]) + ", without " + PrqN(bare[2]) + " " + PrqN(bare[3]));
-            if (!eats) return "a hungry wild horse wants neither plant nor tomato, nothing to compare; verdict: SETUP";
+                + log);
             if (!rejoined) return "the horse could not join the pool a second time; verdict: SETUP";
             bool more = w > 10f && w > o * 5f, on = ShortcutOn("wildgraze");
             int[] c = PatchCounters();
             return "a wild horse has its own need " + born + ", given to one that is there already " + again + ", at ease it wants to graze much more than the family's horse " + more + "; the family's horse has the need "
-                + ownHas + "; adopted (" + left + "): still has it " + (after || family) + "; joins the pool again (" + rejoined + "): has it " + joined + "; garden plant and picked tomato wanted as without the need " + spared + "; verdict: "
+                + ownHas + "; adopted (" + left + "): still has it " + (after || family) + "; joins the pool again (" + rejoined + "): has it " + joined + foods + "; verdict: "
                 + (c[kPrqWild + 2] != 0 || ownHas || !left || after || family || !spared ? "WRONG" : !on && !born && !again && !joined && !more && c[kPrqWild] > 0 ? "BROKEN" : on && born && again && joined && more && c[kPrqWild + 1] > 0 ? "FIXED" : "WRONG");
         }
 

@@ -288,19 +288,19 @@ namespace Ts3Fixes
 
         static void PrqBedEnd(Sim s, InteractionInstance i)
         {
-            if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null && object.ReferenceEquals(s.CurrentInteraction, i)) s.AddExitReason(ExitReason.Finished);
+            if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null && object.ReferenceEquals(s.CurrentInteraction, i)) { PrqRang(i); s.AddExitReason(ExitReason.Finished); }
         }
 
-        // No locals in these two: the game's own method waits.
+        // No locals in these two: the game's own method waits. PrqOver only takes notes for the check.
         public class PrqBedHook
         {
-            public bool RunHook() { PrqBedTime((InteractionInstance)(object)this); return RunOrig(); }
+            public bool RunHook() { PrqBedTime((InteractionInstance)(object)this); if (!RunOrig()) { PrqOver((InteractionInstance)(object)this, false); return false; } PrqOver((InteractionInstance)(object)this, true); return true; }
             public bool RunOrig() { return false; }  // receives PetBed.LieDownPet.Run
         }
 
         public class PrqHouseHook
         {
-            public bool RunHook() { PrqBedTime((InteractionInstance)(object)this); return RunOrig(); }
+            public bool RunHook() { PrqBedTime((InteractionInstance)(object)this); if (!RunOrig()) { PrqOver((InteractionInstance)(object)this, false); return false; } PrqOver((InteractionInstance)(object)this, true); return true; }
             public bool RunOrig() { return false; }  // receives PetHouse.LieDown.Run
         }
 

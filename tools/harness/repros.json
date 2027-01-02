@@ -316930,7 +316930,7 @@
     "bug": "a dog or cat that is not lazy never lies down just to rest (docs/12774)",
     "fix": "ts3fixes PetRestChecks.cs: petlierest (default on, EA bug fix), docs/12774",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for both. The dog and the cat are made by the check, without traits, and taken away. The pet house and the pet bed are made on the home lot in the step \"bed\" and taken away too. Any weather: the pets are put indoors, and back there when they walked out. SETUP only when it rains, hails or snows and the home has no free place indoors. So the rain rule of the fix gets no verdict here; the answers name the weather. SIMULATED: the values of the needs, the moment of the choice (the game's own scoring is asked, and the pets then get the order it scored), and the hour of a rest: its alarm is set forward. Says NOBUG when a tuning mod offers the need already. Source PetRest.cs. Built 2026-12-31. Run 2027-01-02: off arm BROKEN as expected, on arm SETUP (counted as standing in the rain); rule and check changed since, not yet run again.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for both. The dog and the cat are made by the check, without traits, and taken away. The pet house and the pet bed are made on the home lot in the step \"bed\" and taken away too. Any weather: the pets are put indoors, and back there when they walked out. SETUP only when it rains, hails or snows and the home has no free place indoors. So the rain rule of the fix gets no verdict here; the answers name the weather. SIMULATED: the values of the needs, the moment of the choice (the game's own scoring is asked, and the pets then get the order it scored), and the hour of a rest: its alarm is set forward. Says NOBUG when a tuning mod offers the need already. Source PetRest.cs. Built 2026-12-31. Second run 2027-01-02 (multi-28c, Sunset Valley): off arm BROKEN in every step; on arm FIXED for lying down on the floor and for wanting pet house and pet bed; the rest in the bed gave SETUP, as the check missed it between two looks. The check now takes notes in the orders themselves, and the step with the hungry dog waits for the clock; both not yet run again. While the two pets lie, nobody else on the lot follows a wish of its own.",
     "expect": "A test dog and cat have the need low and all others full. off: lying down scores nothing, BROKEN. on: both want it, not when rested or hungry, and the dog lies down with the need filled, away from doors. Then it lies in a pet house and the cat in a pet bed, and both rests end when their alarm rings, FIXED.",
     "switches": [
       "petlierest"
@@ -317571,16 +317571,16 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "petlierest force (switch off): tired of standing, needs fine: dog wants to lie down False, cat False; a rested dog False, a hungry one False; listed for the need True; old save given a start False; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: BROKEN",
+          "petlierest force (switch off): tired of standing, needs fine: dog wants to lie down False, cat False; a rested dog False, a hungry one False (held back False); listed for the need True; old save given a start False; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: BROKEN",
           "petlierest look (switch off): never lies down just to rest, need still low True; verdict: BROKEN",
           "petlierest bed (switch off): pet house wanted False, pet bed wanted False; listed for the need True; hooks in place; verdict: BROKEN",
           "petlierest bedlook (switch off): no rest in a pet house or a pet bed without the offer; verdict: BROKEN"
         ],
         "noMatch": [
-          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False; listed for the need True; old save given a start True; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: FIXED",
+          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False (held back True); listed for the need True; old save given a start True; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: FIXED",
           "petlierest look (switch on): lies on the floor True, need filled True, away from doors and stairs True; verdict: FIXED",
           "petlierest bed (switch on): pet house wanted True, pet bed wanted True; listed for the need True; hooks in place; verdict: FIXED",
-          "petlierest bedlook (switch on): pet house: lay there True, over when the alarm rang True, pet bed: lay there True, over when the alarm rang True; the alarm was set within the hour True; verdict: FIXED"
+          "petlierest bedlook (switch on): pet house: lay there True, need filled True, hour set True, over after 3 min by the alarm (Finished; queue nothing), pet bed: lay there True, need filled True, hour set True, over after 3 min by the alarm (Finished; queue nothing); verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317593,16 +317593,16 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False; listed for the need True; old save given a start True; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: FIXED",
+          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False (held back True); listed for the need True; old save given a start True; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: FIXED",
           "petlierest look (switch on): lies on the floor True, need filled True, away from doors and stairs True; verdict: FIXED",
           "petlierest bed (switch on): pet house wanted True, pet bed wanted True; listed for the need True; hooks in place; verdict: FIXED",
-          "petlierest bedlook (switch on): pet house: lay there True, over when the alarm rang True, pet bed: lay there True, over when the alarm rang True; the alarm was set within the hour True; verdict: FIXED"
+          "petlierest bedlook (switch on): pet house: lay there True, need filled True, hour set True, over after 3 min by the alarm (Finished; queue nothing), pet bed: lay there True, need filled True, hour set True, over after 3 min by the alarm (Finished; queue nothing); verdict: FIXED"
         ],
         "noMatch": [
-          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False; listed for the need True; old save given a start True; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: WRONG",
+          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False (held back True); listed for the need True; old save given a start True; dog indoors (room 3, level 0, roof or floor above True), cat indoors (room 3, level 0, roof or floor above False), weather Rain; rain rule not tested; verdict: WRONG",
           "petlierest look (switch on): lies on the floor True, need filled True, away from doors and stairs True; verdict: WRONG",
           "petlierest bed (switch on): pet house wanted True, pet bed wanted True; listed for the need True; hooks in place; verdict: WRONG",
-          "petlierest bedlook (switch on): pet house: lay there True, over when the alarm rang True, pet bed: lay there True, over when the alarm rang True; the alarm was set within the hour True; verdict: WRONG"
+          "petlierest bedlook (switch on): pet house: lay there True, need filled True, hour set True, over after 3 min by the alarm (Finished; queue nothing), pet bed: lay there True, need filled True, hour set True, over after 3 min by the alarm (Finished; queue nothing); verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317637,8 +317637,8 @@
     "bug": "wild horses at ease do not graze or drink as they are meant to (docs/12774)",
     "fix": "ts3fixes PetRestChecks.cs: wildgraze (default on, EA bug fix), docs/12774",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for both. Both horses, a tomato plant and a picked tomato are made by the check and taken away. SIMULATED: the adoption, with the two calls the game makes for it, and the return to the pool. The scoring is the game's; nobody walks to the plant or the tomato, so they are set down at the lot's entry when the game's search finds no place. Source PetRest.cs. Built 2026-12-31. Run 2027-01-02: SETUP, no place for the plant, nothing tested; check changed since, not yet run again.",
-    "expect": "A test horse joins the wild pool, another one the family, all needs full. off: no need, and no more wish to graze than the family's horse, BROKEN. on: it has the need and wants to graze far more, loses the need when adopted and has it again when it joins the pool a second time, FIXED. In both arms the wish to eat a garden plant or a picked tomato is the same with and without the need.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for both. Both horses, a tomato plant and a picked tomato are made by the check and taken away. SIMULATED: the adoption, with the two calls the game makes for it, and the return to the pool. The scoring is the game's; nobody walks to the plant or the tomato; the wild horse is put beside each of them. The plant is set to fully grown. Source PetRest.cs. Built 2026-12-31. Second run 2027-01-02 (multi-28c, Sunset Valley): SETUP in the off arm, every score for food came out as 0, as the check changed the hunger and asked again within one tick of the clock, for which desireslope keeps the first answer. The check now waits for the clock; not yet run again.",
+    "expect": "A test horse joins the wild pool, another one the family, all needs full. off: no need, and no more wish to graze than the family's horse, BROKEN. on: it has the need and wants to graze far more, loses the need when adopted and has it again when it joins the pool a second time, FIXED. In both arms the wish to eat a garden plant or a picked tomato is the same with and without the need; when a hungry horse does not want one or may not eat it, the answer says not tested for that one.",
     "switches": [
       "wildgraze"
     ],
@@ -318022,10 +318022,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "wildgraze force (switch off): a wild horse has its own need False, given to one that is there already False, at ease it wants to graze much more than the family's horse False; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it False; garden plant and picked tomato wanted as without the need True; verdict: BROKEN"
+          "wildgraze force (switch off): a wild horse has its own need False, given to one that is there already False, at ease it wants to graze much more than the family's horse False; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it False; garden plant wanted as without the need True; picked tomato wanted as without the need True; verdict: BROKEN"
         ],
         "noMatch": [
-          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant and picked tomato wanted as without the need True; verdict: FIXED"
+          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant wanted as without the need True; picked tomato wanted as without the need True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318038,10 +318038,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant and picked tomato wanted as without the need True; verdict: FIXED"
+          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant wanted as without the need True; picked tomato wanted as without the need True; verdict: FIXED"
         ],
         "noMatch": [
-          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant and picked tomato wanted as without the need True; verdict: WRONG"
+          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant wanted as without the need True; picked tomato wanted as without the need True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
