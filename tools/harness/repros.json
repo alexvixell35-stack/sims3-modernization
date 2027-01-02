@@ -330011,6 +330011,267 @@
     "cleanup": []
   },
   {
+    "id": "questrelic-force",
+    "bug": "World Adventures: a quest chest that still holds an old relic never gets the new one, one Sim's cancel empties it for the other, and a Sim sent home early loses the quest's item (docs/2327)",
+    "expect": "off: 'verdict: BROKEN' four times. on: 'verdict: FIXED' four times.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "all",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "two adults join the household",
+        "until": {
+          "cmd": "questrelic_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 8
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "egypt",
+          "days": 3,
+          "clear_recovery": true
+        },
+        "waitS": 150,
+        "timeoutS": 300
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "until": {
+          "cmd": "questrelic_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questchest": false,
+          "questearly": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "again",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the same quest a second time",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "two",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "two Sims with the same quest",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "reject",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the second Sim cancels",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "cancel",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "control: one Sim alone cancels"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "early",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "both go home early",
+        "until": {
+          "cmd": "questrelic_force",
+          "args": {
+            "case": "early",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "early",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 5,
+        "note": "the end of the trip brings them back",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questchest": true,
+          "questearly": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "again",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the same quest a second time",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "two",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "two Sims with the same quest",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "reject",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the second Sim cancels",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "cancel",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "control: one Sim alone cancels"
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "early",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "both go home early",
+        "until": {
+          "cmd": "questrelic_force",
+          "args": {
+            "case": "early",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "questrelic_force",
+        "args": {
+          "case": "early",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 5,
+        "note": "the end of the trip brings them back",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
