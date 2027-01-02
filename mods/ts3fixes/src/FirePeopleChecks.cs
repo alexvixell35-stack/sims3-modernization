@@ -328,6 +328,19 @@ namespace Ts3Fixes
 
         static bool FpeWay(Sim s) { return FpReach(sPafLot, new FpBlaze(), s, new FpMan()) != null; }
 
+        // A way to every flame, not only to one of the nearest three: in multi-29u and 29w one of the four could not be reached at all.
+        static bool FpeWayAll(Sim s)
+        {
+            foreach (Fire f in sPafLot.GetObjects<Fire>())
+            {
+                if (f == null || f.HasBeenDestroyed) continue;
+                Route way = s.CreateRoute();
+                way.PlanToPointRadialRange(f.Position, 0.5f, 3f, RouteDistancePreference.NoPreference, RouteOrientationPreference.TowardsObject, sPafLot.LotId, new int[] { f.RoomId });
+                if (!way.PlanResult.Succeeded()) return false;
+            }
+            return true;
+        }
+
         static string FpeManyMake()
         {
             sFpTestHome = null;
@@ -354,7 +367,7 @@ namespace Ts3Fixes
                         open++;
                         foreach (CommonDoor d in l.GetObjects<CommonDoor>()) if (d.LockType == CommonDoor.tLock.Anybody) { sFpeDoors.Add(d); d.SetLockType(CommonDoor.tLock.Nobody); }
                         Simulator.Sleep(10);
-                        if (!FpeWay(him) && FpeWay(her)) return "four flames at '" + l.Name + "', " + sFpeDoors.Count + " doors locked, a way before for both, now only for her, ready True";
+                        if (!FpeWay(him) && FpeWayAll(her)) return "four flames at '" + l.Name + "', " + sFpeDoors.Count + " doors locked, a way before for both, now only for her, to every flame, ready True";
                         FpeUnlock();
                     }
                 }
