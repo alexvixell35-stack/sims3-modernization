@@ -427,6 +427,7 @@ namespace Ts3Fixes
                 him.InteractionQueue.CancelAllInteractions();
                 bool sent = FpSentAt(her, kFpFightMin + 1f);
                 DateAndTime start = SimClock.CurrentTime(), called = start;
+                string gone = "";
                 Fire left = FpeBurning();
                 while (left != null && !sPafStop && FpMinutes(start) < (sent ? 240f : 20f))
                 {
@@ -435,21 +436,28 @@ namespace Ts3Fixes
                     if (left == null || FpMinutes(called) < 3f) continue;
                     called = SimClock.CurrentTime();
                     sPafFlame = left;
-                    FpCall(her);  // as the fire does every 3 minutes
+                    // the game or another mod (NRaas Overwatch) may make a Sim new in the middle: take who is there now
+                    if (!FpeHere(her)) { her = PafSim(0); gone += " her after " + FpMinutes(start).ToString("0"); }
+                    if (!FpeHere(him)) { him = PafSim(1); gone += " him after " + FpMinutes(start).ToString("0"); }
+                    if (FpeHere(her)) FpCall(her);  // as the fire does every 3 minutes
+                    if (!FpeHere(him)) continue;
                     FpCall(him);
                     himSent |= FpPutsOut(him);
+                    shut = shut && !him.IsOutside;
                 }
                 float took = FpMinutes(start);
-                shut = shut && !him.IsOutside;
+                if (gone != "") DiagLine("firefamilyfightmany: not there any more:" + gone);
                 int n = 0;
                 string rest = "";
                 foreach (Fire f in sPafLot.GetObjects<Fire>()) if (f != null && !f.HasBeenDestroyed) { n++; rest += " " + FpAt(f.Position) + " room " + f.RoomId; }
-                if (sent && n > 0) DiagLine("firefamilyfightmany: left:" + rest + "; she is at " + FpAt(her.Position) + ", way now " + FpeWay(her) + ", ways planned " + sFpBlazes[sPafLot.LotId].Plans + ", her current order " + (her.InteractionQueue.GetCurrentInteraction() == null ? "none" : her.InteractionQueue.GetCurrentInteraction().GetType().Name));
+                if (sent && n > 0 && FpeHere(her)) DiagLine("firefamilyfightmany: left:" + rest + "; she is at " + FpAt(her.Position) + ", way now " + FpeWay(her) + ", ways planned " + sFpBlazes[sPafLot.LotId].Plans + ", her current order " + (her.InteractionQueue.GetCurrentInteraction() == null ? "none" : her.InteractionQueue.GetCurrentInteraction().GetType().Name));
                 return "held by the fire " + held + ", he is shut in " + shut + ", held too " + himHeld + ", his way was asked " + asked + ", he is sent " + himSent + ", she is sent " + sent + ", flames left " + n + " after " + took.ToString("0") + " min"
                     + PafVerdict("firefamilyfight", kFpFight, held && shut && asked && !himSent && !sent && n == 4, held && shut && asked && !himSent && sent && n == 0);
             }
-            finally { sFpTestHome = null; her.InteractionQueue.CancelAllInteractions(); him.InteractionQueue.CancelAllInteractions(); }
+            finally { sFpTestHome = null; if (FpeHere(her)) her.InteractionQueue.CancelAllInteractions(); if (FpeHere(him)) him.InteractionQueue.CancelAllInteractions(); }
         }
+
+        static bool FpeHere(Sim s) { return s != null && !s.HasBeenDestroyed && s.InteractionQueue != null; }
 
         static string FpeManyRun(string what)
         {
