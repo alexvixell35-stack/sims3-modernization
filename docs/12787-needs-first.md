@@ -1,6 +1,6 @@
 # 12787. Animals that choose by their needs (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29d): `pettired` passed, `foalsupper` is half shown, `petgetup` gave no result. Both checks were repaired and have not been run again. Source `mods/ts3fixes/src/PetNeedsWise.cs`, checks in `PetNeedsWiseChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29d): `pettired` passed, `foalsupper` was half shown, `petgetup` gave no result. Both checks were repaired and PASSED the same day, both arms (run multi-29e). Source `mods/ts3fixes/src/PetNeedsWise.cs`, checks in `PetNeedsWiseChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -50,3 +50,12 @@ Both failures are of the set-up. They say nothing for or against the two fixes.
 - `petgetup-force` also lets an animal lie down again that was pushed up by another one walking past, and gives no result when one stands up while it is measured. In the log that dog was pushed aside by the cat.
 
 What counts as passed was not changed. `foalsupper-force` and `petgetup-force` have not been run again since.
+
+## Second run (2027-01-02, multi-29e)
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `foalsupper` | A hungry foal wants a sleeping woman, a busy one and a free one alike, and wants the bottle when it is full too | Only the free one, eight times as much when very hungry, and no bottle when it is full |
+| `petgetup` | A dog and a cat that lie down do not want the full bowl for the rest of the hour, hungry or not | Both get up when hungry or when they have to go out. Without a need they stay, and a dog you sent to lie down is as before |
