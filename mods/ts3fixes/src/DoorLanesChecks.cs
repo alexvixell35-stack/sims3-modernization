@@ -24,6 +24,8 @@ namespace Ts3Fixes
     // horsepush: a barn door without a wall on free ground of a community lot, and EA's LockRoutingLane, the call every walker makes at a door. A horse has ends of her own
     // only where the door has a portal with them: when the engine has laid none for a door without a wall, the check lays it from the door's own slots with the calls of
     // NonAnimatedDoor.AddPortals, and says so ("laid here"). The two exit slots are swapped against EA's order on purpose, see DwlHorseEnds.
+    // A place counts only where the game's own plan for stepping aside finds a goal from both ends she is put on. With the switch off she is not asked; the horse gets the other
+    // lane when that one is free, so the scene does not show a walk through her.
     // freelane: a real two-lane opening in a wall of the family's home or a community lot. One test Sim holds the planned lane from the other side, another really walks
     // through, by an order of her own; noted are the lane she holds, the lane she is in when she passes the opening, and every part of her walk with its end.
     // No door, clock, weather or setting of the game is changed.
@@ -120,7 +122,7 @@ namespace Ts3Fixes
             sDwlMade.Clear();
             sDwlFamily = null;
             if (sDwlDoor != null && !sDwlDoor.HasBeenDestroyed) { sDwlDoor.Destroy(); n++; }
-            sDwlDoor = null; sDwlGate = null; sDwlWalkEnd = ""; sDwlTrace = ""; sDwlLay = ""; sDwlOther = null;
+            sDwlDoor = null; sDwlGate = null; sDwlWalkEnd = ""; sDwlTrace = ""; sDwlLay = ""; sDwlPlan = ""; sDwlOther = null; sDwlPushSeen = null;
             return "cleaned " + n + " test Sims and things" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
         }
 
@@ -186,10 +188,12 @@ namespace Ts3Fixes
             if (horse == null || person == null) return "horse " + (horse != null) + ", person " + (person != null) + "; verdict: SETUP";
             int tried = 0;
             string last = "no free ground";
-            for (int k = 0; k < lots.Count * 5 && tried < 20; k++)
+            int began = System.Environment.TickCount;
+            // The middle of every lot first, then the corners: what is wrong with one place is often wrong with the whole lot.
+            for (int k = 0; k < lots.Count * 5 && tried < 20 && unchecked(System.Environment.TickCount - began) < 300000; k++)
             {
-                Lot l = lots[k / 5];
-                int i = k % 5;
+                Lot l = lots[k % lots.Count];
+                int i = k / lots.Count;
                 Vector3 mid = l.GetCenterPosition(), at, aside, far;
                 if (i > 0) mid = new Vector3((mid.x + l.Corners[i - 1].x) * 0.5f, 0f, (mid.z + l.Corners[i - 1].z) * 0.5f);
                 if (!DwlSpot(l, horse, mid, out at)) continue;
@@ -207,7 +211,8 @@ namespace Ts3Fixes
                 last = DwlEnds(horse, person, l);
                 if (last == "") last = DwlHorseEnds(horse);
                 if (last == "") last = DwlEnds(horse, person, l);
-                if (last == "") return "ready True, barn door on " + l.CommercialLotSubType + ", places tried " + tried + ", " + sDwlLay;
+                if (last == "") last = DwlPlans(horse, person, aside, far);
+                if (last == "") return "ready True, barn door on " + l.CommercialLotSubType + ", places tried " + tried + ", " + sDwlLay + ", " + sDwlPlan;
             }
             return "last of " + tried + " places: " + last + ", " + sDwlLay + "; verdict: SETUP";
         }
@@ -259,6 +264,59 @@ namespace Ts3Fixes
             return "";
         }
 
+        // Does the game's own plan for stepping aside find a goal from both ends she will stand on? Empty = yes. Both Sims stand as in "force".
+        static string DwlPlans(Sim horse, Sim person, Vector3 aside, Vector3 far)
+        {
+            CASAgeGenderFlags kind = horse.SimDescription.AgeGenderSpecies;
+            string said = "";
+            for (int e = 0; e < 2; e++)
+            {
+                if (e == 1) horse.SetPosition(sDwlDoor.GetPositionOfSlot(Door.RoutingSlots.Door0_Front, kind, false));
+                person.SetPosition(e == 0 ? sDwlDoor.GetPositionOfSlot(Door.RoutingSlots.Door0_Rear, kind, true) : sDwlDoor.GetPositionOfSlot(Door.RoutingSlots.Door0_Rear));
+                Simulator.Sleep(30);
+                string bad = DwlPlanPush(person), end = e == 0 ? "the horse's end" : "the person's end";
+                if (bad.Length > 0) return "no stepping aside from " + end + ": " + bad;
+                said += (e == 0 ? "" : ", ") + "step aside from " + end + " " + sDwlPlan;
+            }
+            if (!DwlQuiet(person)) return "the person did not come to rest";
+            horse.SetPosition(aside);
+            person.SetPosition(far);
+            Simulator.Sleep(30);
+            sDwlPlan = said;
+            return "";
+        }
+
+        static string sDwlPlan = "";  // the last plan for stepping aside: result, goal, distance
+
+        // Asks the plan in her own task, where BePushed asks it. Empty = a goal far enough away for DwlGone to see the walk.
+        static string DwlPlanPush(Sim person)
+        {
+            sDwlPlan = "no plan";
+            sDwlPlanFar = -1f;
+            string bad = DwlAskBy(person, 3);
+            return bad.Length > 0 ? bad : sDwlPlanFar > 0.7f ? "" : sDwlPlan;
+        }
+
+        static float sDwlPlanFar;
+        delegate Route DwlPlanFn(Sim pushee, Sim pusher, float min, float max);
+
+        static void DwlPlanRun(Sim person)
+        {
+            MethodInfo m = typeof(SimRoutingComponent).GetMethod("PlanRouteForPush", BindingFlags.Static | BindingFlags.NonPublic);
+            if (m == null) { sDwlAskErr = "the game's plan for stepping aside was not found"; return; }
+            Route r = ((DwlPlanFn)Bind(typeof(DwlPlanFn), null, m))(person, DwlSim(0), SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax);
+            RoutePlanResult p = r.PlanResult;
+            sDwlPlan = p.ToString();
+            Vector3 goal;
+            if (p.Succeeded() && r.GetDestPoint(out goal))
+            {
+                sDwlPlanFar = DwlFlat(goal, person.Position);
+                sDwlPlan += " to " + DwlAt(goal) + ", " + sDwlPlanFar.ToString("0.0") + " m";
+            }
+            else sDwlPlan += ", points tried " + p.mNumCandidatePointsGenerated + ", good " + p.mNumAcceptedPoints + ", blocked by " + p.mBlockerType;
+            sDwlPlan += " (room " + person.RoomId + ")";
+        }
+
         static bool DwlReady() { return sDwlDoor != null && !sDwlDoor.HasBeenDestroyed && sDwlDoor.PortalComponent != null && DwlSim(0) != null && DwlSim(1) != null; }
 
         static string DwlForcePush()
@@ -289,27 +347,106 @@ namespace Ts3Fixes
             horse.SetPosition(sDwlDoor.GetPositionOfSlot(entry, kind, false));
             person.SetPosition(mine);
             Simulator.Sleep(30);
-            bad = DwlAskBy(horse, 2);
+            sDwlWatch = person; sDwlFrom = mine; sDwlFar = 0f; sDwlBefore = sDwlPushed = ""; sDwlPushSeen = null; sDwlPushEnd = ""; sDwlPushAt = System.Environment.TickCount;
+            bool can;
+            InteractionQueue hers = person.InteractionQueue;
+            hers.QueueChanged += DwlQueueLook;
+            try
+            {
+                bad = DwlAskBy(horse, 2);
+                can = bad.Length == 0 && DwlGone(person, mine);
+            }
+            finally { hers.QueueChanged -= DwlQueueLook; sDwlWatch = null; }
+            line += "; right before the push: " + sDwlBefore + "; " + sDwlPushed + ", BePushed queued " + (sDwlPushSeen != null) + (sDwlPushSeen == null ? "" : sDwlPushEnd.Length > 0 ? sDwlPushEnd : ", no end seen")
+                + ", her exit reasons now " + person.ExitReason + ", farthest " + sDwlFar.ToString("0.0") + " m";
             if (bad.Length > 0) return line + "; " + bad + "; verdict: SETUP";
-            bool can = DwlGone(person, mine);
+            if (!can)
+            {
+                string why = DwlPlanPush(person);
+                line += ", her plan asked again: " + (why.Length > 0 ? why : sDwlPlan);
+            }
             line += "; asked by the game's push alone she steps aside " + can;
             return line + "; verdict: " + (!got || !can ? "SETUP" : moved ? "FIXED" : "BROKEN");
         }
 
-        static int sDwlAskJob;
+        // What the control saw: answers right before the push, the push itself, her BePushed and its end, the farthest she got.
+        static Sim sDwlWatch;
+        static Vector3 sDwlFrom;
+        static float sDwlFar;
+        static string sDwlBefore = "", sDwlPushed = "", sDwlPushEnd = "";
+        static SimRoutingComponent.BePushed sDwlPushSeen;
+        static int sDwlPushAt;
+
+        static string DwlSince() { return (unchecked(System.Environment.TickCount - sDwlPushAt) / 1000f).ToString("0.0") + " s"; }
+
+        static void DwlWatchStep()
+        {
+            if (sDwlWatch == null || sDwlWatch.HasBeenDestroyed) return;
+            float d = DwlFlat(sDwlWatch.Position, sDwlFrom);
+            if (d > sDwlFar) sDwlFar = d;
+        }
+
+        // Called by her queue at every change, also in the very moment the push puts BePushed in.
+        static void DwlQueueLook()
+        {
+            try
+            {
+                Sim s = sDwlWatch;
+                if (s == null || s.InteractionQueue == null) return;
+                bool there = false;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+                {
+                    SimRoutingComponent.BePushed b = i as SimRoutingComponent.BePushed;
+                    if (b == null) continue;
+                    if (sDwlPushSeen == null) { sDwlPushSeen = b; b.OnInteractionEnded += DwlPushEnded; }
+                    if (b == sDwlPushSeen) there = true;
+                }
+                if (sDwlPushSeen != null && !there && sDwlPushEnd.Length == 0) sDwlPushEnd = ", it left her queue after " + DwlSince() + " without an end of its run, exit reasons " + s.ExitReason;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { sDwlPushEnd = ", look failed: " + e.GetType().Name; }
+        }
+
+        static void DwlPushEnded()
+        {
+            Sim s = sDwlWatch;
+            if (s == null) return;
+            DwlWatchStep();
+            sDwlPushEnd = ", its run ended after " + DwlSince() + ", route " + (s.HasExitReason(ExitReason.RouteFailed) ? "failed" : "not failed") + ", exit reasons " + s.ExitReason + ", " + DwlFlat(s.Position, sDwlFrom).ToString("0.0") + " m away";
+        }
+
+        static void DwlPushNow(Sim horse, Sim person)
+        {
+            InteractionInstance busy = RoutingComponent.GetPushRelevantInteractionForSim(person);
+            sDwlBefore = "may be asked " + RoutingComponent.IsSimPushable(horse, person) + ", busy with " + (busy == null ? "nothing" : busy.GetType().Name) + ", posture " + (person.Posture == null ? "none" : person.Posture.GetType().Name)
+                + ", on the door's lot " + (person.LotCurrent == sDwlDoor.LotCurrent) + ", room " + person.RoomId + " (door " + sDwlDoor.RoomId + "), orders " + person.InteractionQueue.Count;
+            List<Sim> ask = new List<Sim>();
+            ask.Add(person);
+            sDwlPushAt = System.Environment.TickCount;
+            bool ok = RoutingComponent.PushSimsStatic(horse, ask, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax, true, true);
+            sDwlPushed = "push answered " + ok + " after " + DwlSince() + ", the horse's exit reasons " + horse.ExitReason;
+        }
+
+        static int sDwlAskNo;  // the order that counts: one that comes late does nothing
         static bool sDwlAskGot, sDwlAskDone;
         static uint sDwlAskLane;
         static string sDwlAskErr = "";
 
-        // Gives the horse the order and waits for its end. Empty = done.
-        static string DwlAskBy(Sim horse, int job)
+        // Gives a Sim the order and waits for its end. Empty = done. Jobs: 1 the horse takes the lane, 2 the horse asks by the game's push alone, 3 the person plans to step aside.
+        static string DwlAskBy(Sim by, int job)
         {
-            sDwlAskJob = job; sDwlAskGot = sDwlAskDone = false; sDwlAskLane = 9u; sDwlAskErr = "";
-            if (!horse.InteractionQueue.Add(DwlAskOrder.Singleton.CreateInstance(horse, horse, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) return "the horse did not take the order to ask";
+            string who = by == DwlSim(0) ? "the horse" : "the person";
+            sDwlAskGot = sDwlAskDone = false; sDwlAskLane = 9u; sDwlAskErr = "";
+            DwlAskOrder order = DwlAskOrder.Singleton.CreateInstance(by, by, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as DwlAskOrder;
+            if (order == null) return "no order could be made for " + who;
+            order.Job = job;
+            order.No = ++sDwlAskNo;
+            if (!by.InteractionQueue.Add(order)) return who + " did not take order " + job;
             int t = System.Environment.TickCount;
             while (!sDwlAskDone)
             {
-                if (unchecked(System.Environment.TickCount - t) > 30000) return "the horse did not ask in 30 s";
+                if (unchecked(System.Environment.TickCount - t) > 30000) { sDwlAskNo++; return who + " did not end order " + job + " in 30 s"; }
+                DwlWatchStep();
                 Simulator.Sleep(5);
             }
             return sDwlAskErr;
@@ -319,6 +456,7 @@ namespace Ts3Fixes
         public class DwlAskOrder : Interaction<Sim, Sim>
         {
             public static readonly InteractionDefinition Singleton = new Definition();
+            public int Job, No;
 
             [DoesntRequireTuning]
             public sealed class Definition : InteractionDefinition<Sim, Sim, DwlAskOrder>
@@ -327,33 +465,30 @@ namespace Ts3Fixes
                 protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback why) { return a == target; }
             }
 
-            protected override bool Run() { return DwlAskRun(Actor); }
+            protected override bool Run() { return DwlAskRun(Actor, Job, No); }
         }
 
-        static bool DwlAskRun(Sim horse)
+        static bool DwlAskRun(Sim me, int job, int no)
         {
+            if (no != sDwlAskNo) return false;
             try
             {
                 if (!DwlReady()) { sDwlAskErr = "no barn door"; return false; }
-                if (sDwlAskJob == 1)
+                if (job == 1)
                 {
                     bool pref;
                     PortalComponent pc = sDwlDoor.PortalComponent;
-                    sDwlAskGot = pc.LockRoutingLane(horse, sDwlDoor.GetPositionOfSlot(Door.RoutingSlots.Door0_Front, horse.SimDescription.AgeGenderSpecies, false), false, Route.RouteOption.None, out pref);
-                    sDwlAskLane = DwlLaneOf(horse);
-                    pc.FreeRoutingLane(horse);
+                    sDwlAskGot = pc.LockRoutingLane(me, sDwlDoor.GetPositionOfSlot(Door.RoutingSlots.Door0_Front, me.SimDescription.AgeGenderSpecies, false), false, Route.RouteOption.None, out pref);
+                    sDwlAskLane = DwlLaneOf(me);
+                    pc.FreeRoutingLane(me);
                 }
-                else
-                {
-                    List<Sim> ask = new List<Sim>();
-                    ask.Add(DwlSim(1));
-                    RoutingComponent.PushSimsStatic(horse, ask, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax, true, true);
-                }
+                else if (job == 2) DwlPushNow(me, DwlSim(1));
+                else DwlPlanRun(me);
                 return true;
             }
-            catch (ResetException) { sDwlAskErr = "the horse was reset"; throw; }
-            catch (Exception e) { sDwlAskErr = "asking failed: " + e.GetType().Name + " " + e.Message; return false; }
-            finally { sDwlAskDone = true; }
+            catch (ResetException) { if (no == sDwlAskNo) sDwlAskErr = "reset while asking"; throw; }
+            catch (Exception e) { if (no == sDwlAskNo) sDwlAskErr = "asking failed: " + e.GetType().Name + " " + e.Message; return false; }
+            finally { if (no == sDwlAskNo) sDwlAskDone = true; }
         }
 
         static uint DwlLaneOf(Sim s) { PortalComponent.LaneInfo li; return sDwlDoor.PortalComponent.GetLaneInfo(s, out li) ? li.mLaneIndex : 9u; }
@@ -363,6 +498,7 @@ namespace Ts3Fixes
             int t = System.Environment.TickCount;
             while (unchecked(System.Environment.TickCount - t) < 15000)
             {
+                DwlWatchStep();
                 if (DwlFlat(s.Position, from) > 0.6f) return true;
                 Simulator.Sleep(10);
             }

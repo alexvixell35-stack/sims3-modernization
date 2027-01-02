@@ -316927,11 +316927,11 @@
   },
   {
     "id": "horsepush-force",
-    "bug": "a horse walks through an idle Sim who stands behind a barn door (docs/12767)",
+    "bug": "an idle Sim who stands on a horse's way behind a barn door is not asked aside (docs/12767)",
     "fix": "ts3fixes DoorLanesChecks.cs: horsepush (default on, EA bug fix), docs/12767",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. SIMULATED: the door stands without a wall, and the lane is taken without the walk; where the game lays no lane ends of a horse for such a door, the check lays them from the door's own slots and says so (\"laid here\"). The person really steps aside. Checks in DoorLanesChecks.cs. The first run (2 Jan 2027) stopped at its set-up because the horse was sent to the person's end; repaired 2 Jan 2027, not yet run in game.",
-    "expect": "An idle person stands on the horse's end of the lane when the horse takes it. off: she stays, BROKEN. on: she steps aside, FIXED. Asked by the game's push alone she goes in both arms.",
+    "note": "Pets installed. Sunset Valley. SIMULATED: the door stands without a wall, and the lane is taken without the walk; where the game lays no lane ends of a horse for such a door, the check lays them from the door's own slots and says so (\"laid here\"). The person really steps aside. Checks in DoorLanesChecks.cs. The horse may get the other lane while that one is free, so the off arm shows that she is not asked aside, not a walk through her. No result yet: run multi-28a (2 Jan 2027) ended SETUP, because she did not step aside for the game's own push either. Since then a place counts only where the game's plan for stepping aside finds a goal from both ends, and the control prints what the push did; not yet run in game.",
+    "expect": "An idle person stands on the horse's end of the lane when the horse takes it. off: she is not asked aside and stays, BROKEN. on: she steps aside, FIXED. Asked by the game's push alone she goes in both arms.",
     "switches": [
       "horsepush"
     ],
@@ -317315,10 +317315,11 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "horsepush force (switch off): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside False; asked by the game's push alone she steps aside True; verdict: BROKEN"
+          "horsepush force (switch off): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 1 of 0 and 1; horse got a lane True, the person stepped aside False; right before the push: may be asked True, busy with nothing, posture Standing, on the door's lot True, room 0 (door 0), orders 0; push answered True after 3.1 s, the horse's exit reasons None, BePushed queued True, its run ended after 2.9 s, route not failed, exit reasons None, 1.5 m away, her exit reasons now None, farthest 1.5 m; asked by the game's push alone she steps aside True; verdict: BROKEN"
         ],
         "noMatch": [
-          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: FIXED"
+          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; right before the push: may be asked True, busy with nothing, posture Standing, on the door's lot True, room 0 (door 0), orders 0; push answered True after 3.1 s, the horse's exit reasons None, BePushed queued True, its run ended after 2.9 s, route not failed, exit reasons None, 1.5 m away, her exit reasons now None, farthest 1.5 m; asked by the game's push alone she steps aside True; verdict: FIXED",
+          "horsepush force (switch off): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 1 of 0 and 1; horse got a lane True, the person stepped aside False; right before the push: may be asked True, busy with nothing, posture Standing, on the door's lot True, room 0 (door 0), orders 0; push answered True after 1.0 s, the horse's exit reasons None, BePushed queued True, its run ended after 0.4 s, route failed, exit reasons RouteFailed, 0.0 m away, her exit reasons now RouteFailed, farthest 0.0 m, her plan asked again: FailedBecauseNoPathToDestination, points tried 20, good 0, blocked by None (room 0); asked by the game's push alone she steps aside False; verdict: SETUP"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317331,10 +317332,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: FIXED"
+          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; right before the push: may be asked True, busy with nothing, posture Standing, on the door's lot True, room 0 (door 0), orders 0; push answered True after 3.1 s, the horse's exit reasons None, BePushed queued True, its run ended after 2.9 s, route not failed, exit reasons None, 1.5 m away, her exit reasons now None, farthest 1.5 m; asked by the game's push alone she steps aside True; verdict: FIXED"
         ],
         "noMatch": [
-          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: WRONG"
+          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; right before the push: may be asked True, busy with nothing, posture Standing, on the door's lot True, room 0 (door 0), orders 0; push answered True after 3.1 s, the horse's exit reasons None, BePushed queued True, its run ended after 2.9 s, route not failed, exit reasons None, 1.5 m away, her exit reasons now None, farthest 1.5 m; asked by the game's push alone she steps aside True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317348,10 +317349,10 @@
       },
       "ready True": {
         "match": [
-          "horsepush make (switch off): ready True"
+          "horsepush make (switch off): ready True, barn door on kSmallPark, places tried 1, the door's slot for a horse's exit 10.0,20.0, 1.20 m from a person's, the horse is sent to 10.0,20.0, laid by the game, step aside from the horse's end Succeeded to 11.5,20.0, 1.5 m (room 0), step aside from the person's end Succeeded to 11.5,21.2, 1.5 m (room 0)"
         ],
         "noMatch": [
-          "horsepush make (switch off): not found"
+          "horsepush make (switch off): last of 20 places: no stepping aside from the horse's end: FailedBecauseNoPathToDestination, points tried 20, good 0, blocked by None (room 0), the door's slot for a horse's exit 10.0,20.0; verdict: SETUP"
         ]
       },
       "failed 0": {
@@ -317369,7 +317370,7 @@
     "bug": "a Sim who is given the free side of a wide door walks on the taken side (docs/12767)",
     "fix": "ts3fixes DoorLanesChecks.cs: freelane (default on, EA bug fix), docs/12767",
     "save": "any world",
-    "note": "Sunset Valley. Needs an opening with two lanes in a wall on the home lot or a community lot; up to three openings are tried when a walk does not get to the opening. Own Sims, no door is changed. SIMULATED: the Sim who holds the planned lane stands elsewhere. The walk is real, by an order of the test Sim. The answer names every part of the walk with how it ended. Checks in DoorLanesChecks.cs. The first run (2 Jan 2027) showed that the engine refuses the planned straight piece; it is laid now, not yet run in game.",
+    "note": "Sunset Valley. Needs an opening with two lanes in a wall on the home lot or a community lot; up to three openings are tried when a walk does not get to the opening. Own Sims, no door is changed. SIMULATED: the Sim who holds the planned lane stands elsewhere. The walk is real, by an order of the test Sim. The answer names every part of the walk with how it ended. Checks in DoorLanesChecks.cs. The first run (2 Jan 2027) showed that the engine refuses the planned straight piece; it is laid now, and passed the same day in multi-27b and multi-28a.",
     "expect": "A Sim walks through the opening while another holds the planned lane. off: she holds the free lane but passes in the taken one, BROKEN. on: she passes in the free one, FIXED. In both arms she arrives.",
     "switches": [
       "freelane"
