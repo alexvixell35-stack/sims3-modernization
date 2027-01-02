@@ -172,7 +172,7 @@ namespace Ts3Fixes
                 case "rope": sw = "ropeoccultname"; slot = kRonWould; break;
                 case "harp": sw = "harpwishdone"; slot = kHwdWould; break;
                 case "cheer": sw = "cheermeasured"; slot = kChmWould; break;
-                case "gate": sw = "gaterideend"; slot = kGreWould; break;
+                case "gate": sw = "gaterideend"; slot = kGrdeWould; break;
             }
             string line = "smallslips " + what + (sw == null ? "" : " (switch " + (ShortcutOn(sw) ? "on" : "off") + ")") + ": ";
             try
@@ -181,7 +181,7 @@ namespace Ts3Fixes
                 Sim me = Sim.ActiveActor;
                 // the selected Sim can be a child: a grown-up of the family does it
                 if (me != null && !me.SimDescription.YoungAdultOrAbove) foreach (Sim s in me.Household.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent == s.LotHome) { me = s; break; }
-                if (what == "clear") { for (int i = kRonWould; i < kGreWould + 3; i++) c[i] = 0; line += "counters cleared"; }
+                if (what == "clear") { for (int i = kRonWould; i < kGrdeWould + 3; i++) c[i] = 0; line += "counters cleared"; }
                 else if (sw == null) line += "unknown word; verdict: SETUP";
                 else if (result) line += SlpResult(slot, c);
                 else if (me == null) line += "no selected Sim; verdict: SETUP";

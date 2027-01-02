@@ -27,7 +27,7 @@ namespace Ts3Fixes
         const int kRonWould = 121234;  // ropeoccultname: blank names (off) / filled in (on) / errors
         const int kHwdWould = 121237;  // harpwishdone: wishes that cannot come true (off) / thrown away (on) / errors
         const int kChmWould = 121243;  // cheermeasured: repeats offered (off) / greyed out (on) / errors
-        const int kGreWould = 121246;  // gaterideend: choices skipped (off) / made at random (on) / errors
+        const int kGrdeWould = 121246;  // gaterideend: choices skipped (off) / made at random (on) / errors
 
         // ---- ropeoccultname ----------------------------------------------------------------------------------------------
         // GetPluralOccultName has no word for werewolves and imaginary friends, and no text behind the keys of genies and plumbots, so the velvet ropes show "Allow " with nothing after it.
@@ -156,7 +156,7 @@ namespace Ts3Fixes
         static void ApplyGateRideEnd()
         {
             if (sGreLevel == null || sGreShown == null || sGreEvents == null || sGreDecide == null) { AppliedLog().Add("gaterideend: not found: ElectroDanceSphere.Spin members"); return; }
-            Patch(sGreSpin, "TriggerAdvantureEvent", typeof(GreHook), "TriggerHook", "TriggerOrig");
+            Patch(sGreSpin, "TriggerAdvantureEvent", typeof(GrdeHook), "TriggerHook", "TriggerOrig");
         }
 
         // 0: EA's code runs; 1: chosen, the ride goes on; 2: chosen, the ride ends.
@@ -166,19 +166,19 @@ namespace Ts3Fixes
             try
             {
                 if (ride.Actor == null || ride.Actor.IsSelectable) return 0;
-                if (!ShortcutOn("gaterideend")) { c[kGreWould]++; return 0; }
+                if (!ShortcutOn("gaterideend")) { c[kGrdeWould]++; return 0; }
                 bool on = ((GreDecide)Bind(typeof(GreDecide), ride, sGreDecide))(RandomUtil.CoinFlip());
                 sGreLevel.SetValue(ride, (int)sGreLevel.GetValue(ride) + 1);
                 sGreShown.SetValue(ride, 0);
                 ((List<int>)sGreEvents.GetValue(ride)).Add(step);
-                c[kGreWould + 1]++;
+                c[kGrdeWould + 1]++;
                 return on ? 1 : 2;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kGreWould + 2]++; return 0; }
+            catch (Exception) { c[kGrdeWould + 2]++; return 0; }
         }
 
-        public class GreHook
+        public class GrdeHook
         {
             // AdvantureEvents is a private enum: int stands in for it.
             public bool TriggerHook(int step)
