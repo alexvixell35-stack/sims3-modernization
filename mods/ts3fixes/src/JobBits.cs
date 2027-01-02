@@ -318,7 +318,8 @@ namespace Ts3Fixes
         // ---- casesolvedtext ------------------------------------------------------------------------------------------------
 
         static Occupation sJbtCaseJob;
-        static string sJbtCaseText;
+        static string sJbtCaseText, sJbtCaseOther;  // EA's text of the lost case, held back; the last other text, passed on (read by casesolvedtext_force)
+        const string kJbtCaseLost = "Gameplay/Careers/LawEnforcement/BuildCaseTone:BuildCaseSuccessText";  // EA's name for it, the text is the one of a failure
 
         public class JbtCaseHook
         {
@@ -353,7 +354,12 @@ namespace Ts3Fixes
         {
             public void TextHook(string text)
             {
-                if (sJbtCaseJob != null && (object)this == (object)sJbtCaseJob) { sJbtCaseText = text; return; }  // shown a moment later
+                if (sJbtCaseJob != null && (object)this == (object)sJbtCaseJob)
+                {
+                    // only EA's text of the lost case waits for the end; any other one (buildcase, docs/12603, shows the game's own praise) is right as it is
+                    if (text == Localization.LocalizeString(sJbtCaseJob.OwnerDescription.IsFemale, kJbtCaseLost)) { sJbtCaseText = text; return; }
+                    sJbtCaseOther = text;
+                }
                 TextOrig(text);
             }
             public void TextOrig(string text) { }

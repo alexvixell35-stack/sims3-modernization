@@ -292,15 +292,21 @@ namespace Ts3Agent
                 {
                     Sim s = sFjtTook[0];
                     Career c = (Career)s.Occupation;
-                    CareerTone tone = new LawEnforcement.BuildCaseTone.Definition("Ts3AgentCase").CreateTone(c);
-                    InteractionInstance work = WorkInRabbitHole.Singleton.CreateInstance(c.CareerLoc.Owner, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     int[] k = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
                     int would = k[84092];
-                    float had = c.Performance;
-                    tone.OnTimePassed(work, 0f, 1f);  // the last minute of the case
-                    if (c.Performance <= had) throw new McpException("casesolvedtext_force: the case was not solved");
+                    bool both = ModOn(kFjtPraise) == true;  // false too when that fix is not in the build
+                    if (both) FjtWinPlain(c, s); else FjtWin(c, s);
                     sFjtBug = k[84092] > would;  // the text itself cannot be read back
-                    sFjtWhat = "a solved case says it was lost " + sFjtBug;
+                    sFjtWhat = "a solved case says it was lost " + sFjtBug + "; buildcase in this build and on " + both;
+                    if (!both) break;
+                    // the same with buildcase on: the game's own praise must reach the player, and this fix must not count
+                    int w = k[84092], f = k[84093];
+                    FieldInfo other = sShortcutOn.DeclaringType.GetField("sJbtCaseOther", kFjtAll);
+                    other.SetValue(null, null);
+                    FjtWin(c, s);
+                    bool kept = !string.IsNullOrEmpty((string)other.GetValue(null)) && k[84092] == w && k[84093] == f;
+                    sFjtWhat += ", its praise is left alone " + kept;
+                    if (!kept) sFjtBug = ModOn("casesolvedtext") == true;  // the wrong way round for the arm: NOBUG
                     break;
                 }
                 case "investwhy":
@@ -340,6 +346,35 @@ namespace Ts3Agent
                     sFjtWhat = "metrics worked out for nobody " + sFjtBug;
                     break;
                 }
+            }
+        }
+
+        const string kFjtPraise = "buildcase";  // SixMore.cs (docs/12603), a fix of another branch: shows the game's praise for a solved case
+
+        // The last minute of an independent case that is solved (full logic skill).
+        static void FjtWin(Career c, Sim s)
+        {
+            CareerTone tone = new LawEnforcement.BuildCaseTone.Definition("Ts3AgentCase").CreateTone(c);
+            InteractionInstance work = WorkInRabbitHole.Singleton.CreateInstance(c.CareerLoc.Owner, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            c.ResetPerformance();  // at full performance a solved case cannot be told from a lost one
+            tone.OnTimePassed(work, 0f, 1f);
+            if (c.Performance <= 0f) throw new McpException("casesolvedtext_force: the case was not solved");
+        }
+
+        // The same with buildcase off for this one call, so that EA's own code runs and shows its text.
+        static void FjtWinPlain(Career c, Sim s)
+        {
+            AppDomain d = AppDomain.CurrentDomain;
+            Dictionary<string, bool> sw = d.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            if (sw == null) { sw = new Dictionary<string, bool>(); d.SetData("ts3fixes.switches", sw); }
+            bool was, had = sw.TryGetValue(kFjtPraise, out was);
+            sw[kFjtPraise] = false;
+            Util.SwitchesChanged();
+            try { FjtWin(c, s); }
+            finally
+            {
+                if (had) sw[kFjtPraise] = was; else sw.Remove(kFjtPraise);
+                Util.SwitchesChanged();
             }
         }
 

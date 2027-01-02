@@ -48,6 +48,9 @@ otherwise.
 - Cause: both ends of the independent case show the same text, "none of it stuck"; the text of the good end is not in the game.
 - When: The Sim solves the case, gets a full bar of performance and reads that he is the laughing stock of the department.
 - Fix: when the case raised the performance, one line says so. It is English, because the game has no text for it. A lost case keeps EA's text. At full performance the two cannot be told apart, and EA's text stays.
+- Together with `buildcase` (docs/12603, pull request #2262), which shows the game's own praise in the player's language for a solved case: only EA's text of the lost case is held back and replaced, every other text goes
+  through untouched. Until 2 January 2027 every text of that moment was replaced, so the praise turned into our English line. `casesolvedtext-force` says whether `buildcase` is in the build and on; if so, it first lets EA's own
+  code run with `buildcase` off for that one call, then solves a second case with it on and wants the praise left alone. NOT RUN in game.
 
 ## investwhy
 
