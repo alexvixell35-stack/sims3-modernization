@@ -1461,6 +1461,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kHorseFireYard = true;  // ON by default (EA bug fix); horsefireyard (docs/12748): a pet startled by a fire on another level runs away on its own level
         [Tunable] public static bool kLastToilet = true;  // ON by default (our own fix, EA's rule); lasttoilet (docs/12748): bathroomwait takes the clogged toilet where no working one exists on the lot
         [Tunable] public static bool kFlatHorse = true;  // ON by default (EA bug fix); flathorse (docs/12748): no unicorn or wild horse for a family that lives in a flat
+        [Tunable] public static bool kFireCoat = true;  // ON by default (our firesafe left children in the cold); firecoat (docs/12795): whoever a fire holds outside in the cold puts on outerwear once
+        [Tunable] public static bool kFirePanicEnd = true;  // ON by default (EA bug fix); firepanicend (docs/12795): a person safe outside is let out of the fire panic after 15 minutes; a visitor goes home
+        [Tunable] public static bool kFireFamilyFight = false;  // OFF by default (changes what the family does without being told); firefamilyfight (docs/12795): after 30 minutes one person of the home puts the fire out
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

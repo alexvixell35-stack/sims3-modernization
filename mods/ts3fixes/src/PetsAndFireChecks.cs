@@ -76,7 +76,7 @@ namespace Ts3Fixes
             try
             {
                 if (what == "make") PafClean();
-                else { int[] c = PatchCounters(); for (int i = 0; i < 10; i++) c[slot + i] = 0; }
+                else { int[] c = PatchCounters(); for (int i = 0; i < 3; i++) c[slot + i] = 0; }
                 said = step(what);
             }
             catch (ResetException) { throw; }

@@ -127,9 +127,11 @@ namespace Ts3Fixes
         {
             public void FireHook(Sim s, ReactionBroadcaster broadcaster)
             {
+                if (FpPulse((FireSource)(object)this, s)) { FpDry(s); return; }  // people: FirePeople.cs (docs/12795)
                 int state = PafPulse((FireSource)(object)this, s);
                 if (state == 2 && ShortcutOn("petfirecalm")) { PatchCounters()[kPafCalm + 1]++; return; }
                 FireOrig(s, broadcaster);
+                FpMark((FireSource)(object)this, s);
                 if (state > 0) PafMark((FireSource)(object)this, s, state == 2);
             }
             public void FireOrig(Sim s, ReactionBroadcaster broadcaster) { } // receives FireSource.FireReaction
