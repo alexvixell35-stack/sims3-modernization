@@ -6763,6 +6763,7 @@ static void SlimWait();
 #include "simloop.cpp"
 #include "interpdepth.h"  // docs/873: [Interp] Depth128 record base (before monothread, mintcall, monojit)
 #include "interpdepth.cpp"
+#include "typehash.cpp"        // docs/12584: [TypeHash] (before any script runs)
 #include "monothread.cpp"
 #include "lotstream.cpp"
 #include "jobqueue.cpp"
@@ -7170,6 +7171,7 @@ static void Run(HMODULE self) {
         InstallCrashReport(ini, log);
         ApplyGc(ini);
         keepLog = ApplyInterpDepth(ini) || keepLog;  // docs/873: before any script runs and before [MonoThread], [MonoFast], [MonoJit]
+        keepLog = ApplyTypeHash(ini) || keepLog;  // docs/12584: before the runtime makes its type table
         bool cache = ApplyRouteCache(ini);
         bool worker = ApplyRouteWorker(ini);
         g_hhToo = Clamp(GetPrivateProfileIntW(L"Experimental", L"HouseholdToo", 0, ini), 0, 1);  // docs/271
