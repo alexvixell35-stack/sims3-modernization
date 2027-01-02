@@ -1,6 +1,6 @@
 # 12794. A horse on a whole jumping course (2027-01-02)
 
-Status: `coursesmooth` proven in game on 2 January 2027 (run multi-29h, Appaloosa Plains, off and on) and ON by default since then. `coursenull` NOT YET shown in game: its check stopped in the set-up twice (multi-29g, multi-29h). In the second run the way to the run-up place was 16.8 m when the place was chosen and 12.0 m in the next plan; the fence of chairs now has two rows and the shortest of three plans counts. Not yet run again. Source `mods/ts3fixes/src/HorseCourse.cs`, check in `HorseCourseChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
+Status: `coursesmooth` proven in game on 2 January 2027 (run multi-29h, Appaloosa Plains, off and on) and ON by default since then. `coursenull` PASSED in run multi-29k, off and on. Source `mods/ts3fixes/src/HorseCourse.cs`, check in `HorseCourseChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -71,3 +71,13 @@ Appaloosa Plains, four laps over three jumps, with a rider.
 | Errors | 0 | 0 |
 
 One piece cannot be split, so 31 ms is what stays.
+
+## Run of 2 January 2027, multi-29k
+
+Appaloosa Plains, the one jump at the closed end of two rows of chairs, with a rider.
+
+| | Off | On |
+|---|---|---|
+| Way to the run-up place | 36.2 m | 35.1 m |
+| Script errors in DoPlan | 1 | 0 |
+| Empty routes cleared | 0 | 1 |
