@@ -1,6 +1,6 @@
 # 10000. Talks and the orders of the player (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TalkOrders.cs`, checks in `TalkOrdersChecks.cs` and `DrinkPeaceChecks.cs`. The swaps of
+Status: built from code; every switch has passed its check in game, `drinkinpeace` on 2 Jan 2027 (run multi-26a). Source `mods/ts3fixes/src/TalkOrders.cs`, checks in `TalkOrdersChecks.cs` and `DrinkPeaceChecks.cs`. The swaps of
 `socialorders` and `hugkeepsgroup` are installed, with an original stub, only when the switch is on at load; the one that `petjoinstalk` and
 `drinkinpeace` share is always there and asks for each switch when it runs. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
@@ -32,7 +32,7 @@ The rule of `socialorders` is the one of docs/9000 (`queueorders1222`): the even
 
 - Cause: EA lets nobody begin a talk by his own choice with somebody who is eating, because the other one's half of the talk is more urgent than the meal and would end it (`SocialInteraction.CreateSocialB`, `InteractionQueue.RemoveLowerPriorityInteractions`). The test (`SocialInteractionA.Definition.CanSocializeWith`) names hunger and bladder. A horse that drinks gets `HorseThirst` from the trough and the pond, so the test lets the talk pass.
 - When: A horse drinks, somebody in the family or another animal feels like talking to it, and the drink is over half way. In five long runs about half of the drinks at the trough and the pond were cut with the reason that such a talk leaves, but only 4 of 70 meals at the hay pile, where the rule holds. The log does not name who cut them, so that talks are the cause is likely, not proven; the test names the Sim.
-- Fix (1 Jan 2027, not yet run in game): the same refusal, with EA's own answer, while the first action of a horse satisfies `HorseThirst`. As with eating, this begins when the horse sets off for the water. Orders of the player still work at once, and a talk already on its way is not stopped. It is asked after `petjoinstalk`, in the same hook, and changes nothing there.
+- Fix (1 Jan 2027, proven in game on 2 Jan, run multi-26a): the same refusal, with EA's own answer, while the first action of a horse satisfies `HorseThirst`. As with eating, this begins when the horse sets off for the water. Orders of the player still work at once, and a talk already on its way is not stopped. It is asked after `petjoinstalk`, in the same hook, and changes nothing there.
 
 ## hugkeepsgroup
 
