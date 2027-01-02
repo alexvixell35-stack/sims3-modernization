@@ -1,6 +1,6 @@
 # 12784. Animals that make way (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetMakeWay.cs`, checks in `PetMakeWayChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29c, Sunset Valley). `petstairstart` passed. `bigbodypush` did what it should, but its counter did not count. `bigstep` and `smallways` are NOT proven: their checks broke off. Count and checks are repaired, not yet run again. Source `mods/ts3fixes/src/PetMakeWay.cs`, checks in `PetMakeWayChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -24,7 +24,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetMakeWay.c
 
 ## The fix
 
-- `bigbodypush`: horses and deer whose body covers the place are asked as well, by the game's own push and with its own rules about who may be asked. Not asked: the animal that the Sim's own order is for, a ridden or led horse, one that is tied up or in a box stall. Big dogs are left out, they hardly reach farther than the game already looks. What the game answers its caller stays the same, so no walk fails that went through before. Only the two callers that do not wait for the pushed one are touched.
+- `bigbodypush`: horses and deer whose body covers the place are asked as well, by the game's own push and with its own rules about who may be asked. Not asked: the animal that the Sim's own order is for, a ridden or led horse, one that is tied up or in a box stall. Big dogs are left out, they hardly reach farther than the game already looks. What the game answers its caller stays the same, so no walk fails that went through before. Only the two callers that do not wait for the pushed one are touched. An animal that is being asked aside already is not asked a second time.
 - `bigstep`: the least distances for horses, foals, deer and large dogs count for every push. When there is no such place in the room, the short step is planned as before.
 - `smallways`: the three gaits of the unicorn count like the horse's. After the third failure in a row the order to follow ends.
 - `petstairstart`: an animal gets the answer the game itself gives for that passage. People keep the smooth way.
@@ -49,3 +49,23 @@ A switch that leaves the plan out would keep the horse on its first way also whe
 - `bigstep`: horse, large dog and woman are asked aside by the game's own request in the middle of a walk. The distances the step was planned with decide: 3.5 to 5 m for the horse and 1.5 to 3 m for the dog with the fix, 0.6 to 2.5 m without it and for the woman always. The walked distance is shown too, but a dog can go far enough by chance without the fix.
 - `smallways`: a horse and a unicorn gallop, and the game's own two rules are asked at that moment. The dog follows, and three of its walks are cut off by the game's own call; what stood in the way is not built.
 - `petstairstart`: SIMULATED. The mark that our stair fixes leave is set by hand at a door, and the getter is asked as the next walk asks it. No animal walks over steps.
+
+## First game run (2 January 2027, run multi-29c)
+
+| Test | Result |
+|---|---|
+| `petstairstart-force` | passed |
+| `bigbodypush-force` | off BROKEN, on FIXED (the horse went 2.6 m and the place was free), but the counter of the fix stayed 0, so the test failed |
+| `bigstep-force` | no verdict, the check broke off with the switch off |
+| `smallways-force` | no verdict, the check broke off with the switch off |
+
+**The counter of `bigbodypush`.** The fix did move the horse. The check looks at the horse right after the one call, in the same go, and nobody else can act in between. The game's own search leaves the horse out, as the arm with the switch off shows. `horsepush` (docs/12767) was in the same build, but it only acts when somebody takes a lane of a door, and there was no door in this test. The fix counted the answer of the game's push, and that answer is also "no" when the one who asks still has the exit reason of a cancelled order. The check had just cancelled the woman's order. Now the fix counts the horses that are really being asked. Both fixes stay: `horsepush` is for the ends of a door's lane, `bigbodypush` for the goal of a walk.
+
+**The two checks that broke off.** They did run in a task of their own. But they waited for the animal to come to rest inside a `finally`, and the game refuses every wait there; the log names exactly this. The waits now come after the walk.
+
+**Other mistakes found in these two checks, from the log:**
+
+- In `smallways` the horse could not walk to the front of the lot. Proven by the log and the game's code: the front of this house is a porch, 0.8 m above the ground (height 49.8, the horse stood at 49.0). All four links between the ground and that level are stairs, and the game lets no horse use stairs (`Stairs.IsAllowedThrough`; also no foal, unicorn, puppy, kitten, deer or raccoon). So a horse on the ground can never get there. In `bigstep` the same would have happened as soon as the horse stood in the yard. Now both checks walk between two places on the ground. They look for two that are far enough apart and have a way there and back for the horse or unicorn, and print both with their height. The dog's woman stands at the second place. As an extra precaution only places in room 0 count.
+- In `bigstep` the horse stood at the front door when its walk began, although it had been put 28 m away. Every walk was then 0 m long. Why it was back there is not known. The check now looks again after a moment, puts the animal back at most three times and prints how often. It also walks to the end that is farther away, and puts an animal back once when it has no way there.
+
+**Found by reading:** a step planned before the question could be taken for the answer, a walk of the dog could count as cut off before it had begun, and the dog did not have to start in the yard. All three are repaired, and the waits have a limit on the game's clock.

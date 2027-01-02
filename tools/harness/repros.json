@@ -316930,7 +316930,7 @@
     "bug": "a Sim waits for a place under an idle horse and never asks the horse aside (docs/12784)",
     "fix": "ts3fixes PetMakeWayChecks.cs: bigbodypush (default on, EA bug fix), docs/12784",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The place is asked for by the game's own PushSims, no walk leads to it. Checks in PetMakeWayChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The place is asked for by the game's own PushSims, no walk leads to it. Checks in PetMakeWayChecks.cs. First game run 2027-01-02 (multi-29c): both verdicts right, the counter stayed 0; count repaired, not yet run again.",
     "expect": "A woman needs the place 0.9 m before the middle of an idle horse. off: nobody is asked, BROKEN. on: the horse gets the game's order to step aside and the place is clear, FIXED.",
     "switches": [
       "bigbodypush"
@@ -317369,7 +317369,7 @@
     "bug": "a walking horse or big dog that is asked aside steps too short (docs/12784)",
     "fix": "ts3fixes PetMakeWayChecks.cs: bigstep (default on, EA bug fix), docs/12784",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The game's own request in the middle of a real walk. Checks in PetMakeWayChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The game's own request in the middle of a real walk. Checks in PetMakeWayChecks.cs. First game run 2027-01-02 (multi-29c): no verdict, the check waited inside a finally; repaired, not yet run again.",
     "expect": "A horse, a large dog and a woman are asked aside while they walk. off: the steps of all three are planned with 0.6 to 2.5 m, BROKEN. on: 3.5 to 5 m for the horse and 1.5 to 3 m for the dog, the woman as before, FIXED.",
     "switches": [
       "bigstep"
@@ -317808,7 +317808,7 @@
     "bug": "a galloping unicorn stops for people, and an animal that follows never gives up (docs/12784)",
     "fix": "ts3fixes PetMakeWayChecks.cs: smallways (default on, EA bug fix), docs/12784",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The woman in the way is named to the game's own handler, and the three walks of the dog are cut off by the game's own KillRoute. Checks in PetMakeWayChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. The woman in the way is named to the game's own handler, and the three walks of the dog are cut off by the game's own KillRoute. Checks in PetMakeWayChecks.cs. First game run 2027-01-02 (multi-29c): no verdict, the check waited inside a finally, and the walk led to a porch behind stairs, which the game lets no horse use; it now walks between two places on the ground; repaired, not yet run again.",
     "expect": "A horse and a unicorn gallop, a dog follows and fails three times. off: the unicorn can be pushed and stops, the dog goes on, BROKEN. on: the unicorn is treated like the horse, the order of the dog ends, FIXED.",
     "switches": [
       "smallways"
@@ -318247,7 +318247,7 @@
     "bug": "our stair fixes leave out the start animation after steps for animals too (docs/12784)",
     "fix": "ts3fixes PetMakeWayChecks.cs: petstairstart (default on, EA bug fix), docs/12784",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. SIMULATED: the mark of stairflow and stairchain is set by hand at a door of the home, nobody walks over steps. Checks in PetMakeWayChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. SIMULATED: the mark of stairflow and stairchain is set by hand at a door of the home, nobody walks over steps. Checks in PetMakeWayChecks.cs. First game run 2027-01-02 (multi-29c): passed.",
     "expect": "The question the next walk asks, with the mark of our stair fixes. off: no start animation for dog and horse, BROKEN. on: dog and horse have it, the woman still not, FIXED.",
     "switches": [
       "petstairstart"

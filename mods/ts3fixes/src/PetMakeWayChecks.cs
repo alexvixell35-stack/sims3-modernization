@@ -23,6 +23,7 @@ namespace Ts3Fixes
 {
     // Harness check of PetMakeWay.cs (docs/12784). "make": the animals and the woman a check needs, as members of the played family for the time of the test, in the yard of
     // its home. "force": the game's own calls and walks with them. "clean" takes all away. "make" and "force" run in a task of their own: ask again until the answer is there.
+    // Nothing here waits inside a "finally": the game refuses to let a task wait there ("non-yielding context", run multi-29c).
     // No clock, weather or setting of the game is touched.
     public static partial class Fixes
     {
@@ -66,21 +67,25 @@ namespace Ts3Fixes
                 if (what == "force") for (int i = 0; i < 5; i++) PatchCounters()[slot + i] = 0;
                 r = step();
             }
-            catch (ResetException) { throw; }
+            catch (ResetException) { MwySay(key, r); throw; }
             catch (Exception ex) { r = "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
-            finally
-            {
-                sMwySaid = r;
-                sMwyAsked = key;
-                if (sMwyCleanKey != null)
-                {
-                    sMwyAsked = sMwyCleanKey;
-                    sMwyCleanKey = null;
-                    sMwySaid = MwyClean();
-                }
-                sMwyBusy = false;
-            }
             DiagLine(head + r);
+            string clean = sMwyCleanKey;  // "clean" was asked for while this step ran
+            if (clean != null)
+            {
+                try { r = MwyClean(); }
+                catch (ResetException) { MwySay(clean, "stopped"); throw; }
+                key = clean;
+            }
+            MwySay(key, r);
+        }
+
+        static void MwySay(string key, string r)
+        {
+            sMwySaid = r;
+            sMwyAsked = key;
+            sMwyCleanKey = null;
+            sMwyBusy = false;
         }
 
         static string MwyClean()
@@ -127,26 +132,122 @@ namespace Ts3Fixes
                 {
                     float x = mid.x + r * (float)Math.Cos(i * Math.PI / 8.0), z = mid.z + r * (float)Math.Sin(i * Math.PI / 8.0);
                     Vector3 at = new Vector3(x, World.GetLevelHeight(x, z, 0), z);
-                    if (LotManager.GetLotAtPoint(at) == home && World.IsPositionOutside(at) && !SeasonsManager.IsShelteredFromPrecipitation(at)) sMwySpots.Add(at);
+                    if (LotManager.GetLotAtPoint(at) == home && World.GetRoomId(home.LotId, at, eRoomDefinition.Default) == 0 && World.IsPositionOutside(at) && !SeasonsManager.IsShelteredFromPrecipitation(at)) sMwySpots.Add(at);
                 }
         }
 
-        // The open place that is farthest from the front of the lot, where the walks lead to.
-        static Vector3 MwyYard(Lot home)
+        static Vector3 sMwyYard, sMwyEnd;  // where the animals are put, and the other end of their walks
+
+        // A good place near this one in room 0, so not in a room of its own on the ground (run multi-29c: room 13). The porch of a house can be room 0 too: see MwyGround.
+        static World.FindGoodLocationParams MwyNear(Vector3 at)
         {
-            Vector3 front = home.EntryPoint(), best = Vector3.Invalid, pos, fwd;
-            Sim first = MwySim(0);
-            MwyOpen(home);
-            for (int i = 0; i < sMwySpots.Count; i++)
-            {
-                if (best != Vector3.Invalid && MwyFar(sMwySpots[i], front) <= MwyFar(best, front)) continue;
-                if (first != null && (!GF.FindGoodLocation(first, new World.FindGoodLocationParams(sMwySpots[i]), out pos, out fwd) || MwyFar(pos, sMwySpots[i]) > 2f)) continue;
-                best = sMwySpots[i];
-            }
-            return best;
+            World.FindGoodLocationParams p = new World.FindGoodLocationParams(at);
+            p.RequiredRoomID = 0;
+            return p;
         }
 
-        // How far the yard must be from the front for a gallop: a walk ends up to 3 m before its goal, and a short one is trotted.
+        // On the ground, not on a porch or deck. The game lets no horse use stairs (Stairs.IsAllowedThrough), so a horse gets neither up there nor down.
+        static bool MwyGround(Vector3 at) { return Math.Abs(at.y - World.GetLevelHeight(at.x, at.z, 0)) < 0.4f; }
+
+        static string MwyAt(Vector3 at) { return at.x.ToString("0.0") + "," + at.y.ToString("0.0") + "," + at.z.ToString("0.0"); }
+
+        static bool MwyFits(Sim s, Vector3 spot, out Vector3 pos)
+        {
+            Vector3 fwd;
+            return GF.FindGoodLocation(s, MwyNear(spot), out pos, out fwd) && MwyFar(pos, spot) <= 2f;
+        }
+
+        // The open place that is farthest from the front of the lot, for the checks without a walk.
+        static Vector3 MwyYard(Lot home)
+        {
+            Vector3 front = home.EntryPoint(), pos;
+            Sim first = MwySim(0);
+            MwyOpen(home);
+            sMwySpots.Sort(delegate(Vector3 a, Vector3 b) { return MwyFar(b, front).CompareTo(MwyFar(a, front)); });
+            for (int i = 0; i < sMwySpots.Count; i++) if (first == null || MwyFits(first, sMwySpots[i], out pos)) return sMwySpots[i];
+            return Vector3.Invalid;
+        }
+
+        // Puts the animal at one place and asks for a way to the other.
+        static bool MwyWay(Sim s, Vector3 from, Vector3 to, ref string why)
+        {
+            if (!GF.PlaceAtGoodLocation(s, MwyNear(from), false)) { why = "not placed"; return false; }
+            Simulator.Sleep(0u);
+            if (!MwyGround(s.Position) || MwyFar(s.Position, from) > 2f) { why = "put at " + MwyAt(from) + ", stands at " + MwyAt(s.Position); return false; }
+            Route r = MwyTo(s, to);
+            why = MwyAt(from) + " to " + MwyAt(to) + " " + r.PlanResult.mType;
+            return r.PlanResult.Succeeded();
+        }
+
+        // Two places on the ground, at least "need" apart, with a way for the first animal in both directions. Not the front of the lot: it can be a porch behind stairs
+        // (run multi-29c). Each place is tried with at most four others, the farthest first. Null = found, otherwise why not.
+        static string MwyEnds(Lot home, float need)
+        {
+            Sim first = MwySim(0);
+            if (first == null) return "the first test animal was not made";
+            MwyOpen(home);
+            List<Vector3> good = new List<Vector3>();
+            Vector3 pos;
+            string high = "";  // the first place left out for its height, to see whether that rule is right on this lot
+            for (int i = 0; i < sMwySpots.Count; i++)
+            {
+                if (!MwyFits(first, sMwySpots[i], out pos)) continue;
+                if (MwyGround(pos)) good.Add(pos);
+                else if (high == "") high = ", left out for its height " + MwyAt(pos) + " above " + World.GetLevelHeight(pos.x, pos.z, 0).ToString("0.0");
+            }
+            const int kStride = 7;  // neighbours are not tried one after the other
+            int pairs = 0;
+            float most = 0f;
+            string why = "none tried";
+            for (int k = 0; k < kStride; k++)
+                for (int i = k; i < good.Count; i += kStride)
+                {
+                    Vector3 from = good[i];
+                    List<Vector3> others = new List<Vector3>(good);
+                    others.Sort(delegate(Vector3 a, Vector3 b) { return MwyFar(b, from).CompareTo(MwyFar(a, from)); });
+                    most = Math.Max(most, MwyFar(others[0], from));
+                    Vector3 last = Vector3.Invalid;
+                    for (int j = 0, tried = 0; j < others.Count && tried < 4 && pairs < 40 && MwyFar(others[j], from) >= need; j++)
+                    {
+                        if (tried > 0 && MwyFar(others[j], last) < 4f) continue;
+                        last = others[j];
+                        tried++;
+                        pairs++;
+                        if (!MwyWay(first, from, last, ref why) || !MwyWay(first, last, from, ref why)) continue;
+                        sMwyYard = from;
+                        sMwyEnd = last;
+                        return null;
+                    }
+                }
+            return "no two places on the ground of the home lot, " + need.ToString("0.0") + " m apart, with a way there and back (" + sMwySpots.Count + " open places, " + good.Count + " of them with room" + high + ", at most "
+                + most.ToString("0.0") + " m apart, pairs tried " + pairs + ", last: " + why + ")";
+        }
+
+        // Puts the animal into the yard and looks again a moment later, at most three times: in run multi-29c a horse that was put there stood at the front door afterwards.
+        static string MwyPut(Sim s, bool walks, ref bool all)
+        {
+            if (s == null) { all = false; return "not made"; }
+            Lot home = Household.ActiveHousehold.LotHome;
+            bool put = false;
+            int n = 0;
+            float off = 0f;
+            while (n < 3)
+            {
+                n++;
+                put = GF.PlaceAtGoodLocation(s, MwyNear(sMwyYard), false);
+                MwyPause(0.5f);
+                off = MwyFar(s.Position, sMwyYard);
+                if (put && off < 8f && (!walks || MwyGround(s.Position))) break;
+            }
+            string line = "placed " + put + " (" + n + "x, " + off.ToString("0.0") + " m off, " + MwyAt(s.Position) + ", room " + s.RoomId + ") at home " + (s.LotCurrent == home);
+            all &= put && off < 8f && s.LotCurrent == home;
+            if (!walks) return line;
+            Route r = MwyTo(s, sMwyEnd);
+            all &= r.PlanResult.Succeeded() && MwyGround(s.Position);
+            return line + " way to the other end " + r.PlanResult.mType;
+        }
+
+        // How far apart the two ends must be for a gallop: a walk ends up to 3 m before its goal, and a short one is trotted.
         static float MwyGallopNeed(Sim unicorn, Sim horse)
         {
             return 4f + Math.Max(SimWalkStyleRules.CalculateMinimumLengthRouteForWalkstyle(Sim.WalkStyle.UnicornRun, unicorn), SimWalkStyleRules.CalculateMinimumLengthRouteForWalkstyle(Sim.WalkStyle.PetRun, horse));
@@ -171,19 +272,19 @@ namespace Ts3Fixes
                 if (s != null) s.Autonomy.IncrementAutonomyDisabled();
                 if (kinds[i] == 'U') d.OccultManager.AddOccultType(Sims3.UI.Hud.OccultTypes.Unicorn, false, false, false);
             }
-            Vector3 yard = MwyYard(home);
-            if (yard == Vector3.Invalid) return "no open place on the home lot; verdict: SETUP";
-            if (kinds[0] == 'U' && MwySim(0) != null && MwySim(1) != null) need = Math.Max(need, MwyGallopNeed(MwySim(0), MwySim(1)));
-            float away = MwyFar(yard, home.EntryPoint());
-            if (away < need) return "the yard is only " + away.ToString("0.0") + " m from the front of the home lot, the walks need " + need.ToString("0.0") + " m; verdict: SETUP";
-            for (int i = 0; i < kinds.Length; i++)
+            bool walks = need > 0f;
+            if (walks && kinds[0] == 'U' && MwySim(0) != null && MwySim(1) != null) need = Math.Max(need, MwyGallopNeed(MwySim(0), MwySim(1)));
+            string miss = null;
+            if (walks) miss = MwyEnds(home, need);
+            else
             {
-                Sim s = MwySim(i);
-                bool put = s != null && GF.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(yard), false);
-                all &= put && s.LotCurrent == home;
-                line += kinds[i] + " placed " + put + " at home " + (s != null && s.LotCurrent == home) + ", ";
+                sMwyYard = sMwyEnd = MwyYard(home);
+                if (sMwyYard == Vector3.Invalid) miss = "no open place on the home lot (" + sMwySpots.Count + " looked at)";
             }
-            return line + away.ToString("0") + " m from the front, ready " + all;
+            if (miss != null) return miss + "; verdict: SETUP";
+            for (int i = 0; i < kinds.Length; i++) line += kinds[i] + " " + MwyPut(MwySim(i), walks, ref all) + ", ";
+            if (walks) line += "yard " + MwyAt(sMwyYard) + ", other end " + MwyAt(sMwyEnd) + ", " + MwyFar(sMwyYard, sMwyEnd).ToString("0") + " m apart, ";
+            return line + "front of the lot " + MwyAt(home.EntryPoint()) + ", ready " + all;
         }
 
         static string MwyGone(int want)
@@ -199,6 +300,8 @@ namespace Ts3Fixes
             for (int i = 0; i < 20000 && SimClock.ElapsedTime(TimeUnit.Minutes, t) < minutes; i++) Simulator.Sleep(0u);
         }
 
+        static bool MwyLate(DateAndTime since, float minutes) { return SimClock.ElapsedTime(TimeUnit.Minutes, since) >= minutes; }
+
         static float MwyFar(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return (float)Math.Sqrt(x * x + z * z); }
 
         // ---- the order of a test animal ----
@@ -206,7 +309,7 @@ namespace Ts3Fixes
         static readonly Vector3[] sMwyGoals = new Vector3[2];
         static int sMwyAlong;    // legs still to walk, back and forth between the two places
         static bool sMwyStay;    // the order that only stands there
-        static string sMwyWalkEnd = "";
+        static string sMwyWalkEnd = "", sMwyStart = "";
 
         // A walk in the animal's own task by the game's own DoRoute; with another Sim as the target the order only stands there.
         [DoesntRequireTuning]
@@ -238,7 +341,8 @@ namespace Ts3Fixes
             }
         }
 
-        static string MwyLeg(Sim s, Vector3 to)
+        // The planned way to within 3 m of a place.
+        static Route MwyTo(Sim s, Vector3 to)
         {
             Route r = s.CreateRoute();
             RadialRangeDestination d = new RadialRangeDestination();
@@ -248,6 +352,12 @@ namespace Ts3Fixes
             r.AddDestination(d);
             r.DoRouteFail = false;
             r.Plan();
+            return r;
+        }
+
+        static string MwyLeg(Sim s, Vector3 to)
+        {
+            Route r = MwyTo(s, to);
             if (!r.PlanResult.Succeeded()) return "no way: " + r.PlanResult.mType;
             return s.DoRoute(r) ? "arrived" : "ended early";
         }
@@ -268,18 +378,26 @@ namespace Ts3Fixes
             return false;
         }
 
-        // Sends the animal back and forth between its place and the front of the lot.
+        // Sends the animal back and forth between the two ends, first to the one that is farther away. Without a way there it is put back into the yard once.
         static bool MwyGo(Sim s)
         {
-            sMwyGoals[0] = s.Position;
-            sMwyGoals[1] = Household.ActiveHousehold.LotHome.EntryPoint();
+            bool atEnd = MwyFar(s.Position, sMwyEnd) < MwyFar(s.Position, sMwyYard);
+            string back = "";
+            Route r = MwyTo(s, atEnd ? sMwyYard : sMwyEnd);
+            if (!MwyGround(s.Position) || !r.PlanResult.Succeeded())
+            {
+                back = " (was at " + MwyAt(s.Position) + ", " + r.PlanResult.mType + ", put back " + GF.PlaceAtGoodLocation(s, MwyNear(sMwyYard), false) + ")";
+                MwyPause(0.5f);
+                atEnd = false;
+            }
+            sMwyGoals[0] = atEnd ? sMwyEnd : sMwyYard;
+            sMwyGoals[1] = atEnd ? sMwyYard : sMwyEnd;
+            sMwyStart = "starts at " + MwyAt(s.Position) + back + ", " + MwyFar(s.Position, sMwyGoals[1]).ToString("0") + " m to go";
             sMwyAlong = 40;
             return MwyOrder(s, s);
         }
 
         // ---- bigbodypush ----
-
-        static bool MwyAsked(Sim horse) { return horse.InteractionQueue.HasInteractionOfType(SimRoutingComponent.BePushed.Singleton) || horse.SimRoutingComponent.IsInvolvedInPush; }
 
         static string MwyBodyForce()
         {
@@ -305,12 +423,18 @@ namespace Ts3Fixes
             bool rest = MwyRest(her);
             line += "; free place nobody asked " + free + "; order for the horse itself runs " + runs + ", not asked " + left;
             if (!free || !runs || !left || !rest || MwyFar(was, horse.Position) > 0.1f) return line + ", at rest " + rest + ", horse moved " + MwyFar(was, horse.Position).ToString("0.0") + " m; verdict: " + (runs && rest ? "WRONG" : "SETUP");
+            sMwyWatch = horse.ObjectId.Value;
+            sMwyPlanned = -1f;
+            int counted = PatchCounters()[kMwyBody + 1];
+            // All in one go, so nobody else can have asked the horse: who waits has no door before her, and the game's own search finds nobody within 0.6 m.
+            bool before = MwyAsked(horse), within = MwyFar(horse.Position, at) <= 0.6f;
             her.PushSims(at, 0.6f, false);
             bool asked = MwyAsked(horse);
+            line += "; asked before the call " + before + ", middle within the game's radius " + within + ", her exit reasons " + her.ExitReason + ", counted by the fix " + (PatchCounters()[kMwyBody + 1] - counted);
             for (int i = 0; i < 20000 && asked && MwyAsked(horse); i++) Simulator.Sleep(0u);
             MwyPause(1f);
             bool clear = !MwyCovers(horse, at, 0f);
-            line += "; the horse asked aside " + asked + ", moved " + MwyFar(was, horse.Position).ToString("0.0") + " m, place clear " + clear;
+            line += "; the horse asked aside " + asked + ", step planned " + sMwyPlanned.ToString("0.0") + " m, moved " + MwyFar(was, horse.Position).ToString("0.0") + " m, place clear " + clear;
             bool on = ShortcutOn("bigbodypush");
             return line + "; verdict: " + (!on ? asked ? "NOBUG" : "BROKEN" : asked && clear ? "FIXED" : "WRONG");
         }
@@ -319,43 +443,51 @@ namespace Ts3Fixes
 
         static string sMwySaw = "";
 
-        // Asks a walking animal or person aside. False = could not be asked while walking, or made no step. sMwyMin and sMwyMax: the distances the step was planned with.
+        // The gait and the order end here, after the walk and not in a "finally". A failure in between ends the whole step; "clean" takes the animals away then.
         static bool MwyAside(Sim s, Sim by, Sim.WalkStyle gait)
         {
-            sMwySaw = "";
+            if (!MwyRest(s)) { sMwySaw = "does not come to rest"; return false; }
+            s.SimRoutingComponent.RequestWalkStyle(gait);
+            bool r = MwyAsideWalk(s, by);
+            s.SimRoutingComponent.UnrequestWalkStyle(gait);
+            MwyRest(s);
+            return r;
+        }
+
+        // Asks a walking animal or person aside. False = could not be asked while walking, or made no step. sMwyMin and sMwyMax: the distances the step was planned with.
+        static bool MwyAsideWalk(Sim s, Sim by)
+        {
+            sMwyWatch = s.ObjectId.Value;
+            MwyForget();
+            if (!MwyGo(s)) { sMwySaw = "walk refused"; return false; }
+            Vector3 start = s.Position;
+            DateAndTime t = SimClock.CurrentTime();
+            bool asked = false;
+            for (int i = 0; i < 20000 && !asked && sMwyAlong > 0 && !MwyLate(t, 40f); i++)
+            {
+                if (s.IsRouting && MwyFar(start, s.Position) > 2f)
+                {
+                    s.SimRoutingComponent.StopPushImmunity();
+                    MwyForget();  // a step at the end of an earlier walk does not count
+                    asked = s.SimRoutingComponent.RequestMidRoutePush(by, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax);
+                }
+                if (!asked) Simulator.Sleep(0u);
+            }
+            float far = 0f;
+            t = SimClock.CurrentTime();
+            for (int i = 0; i < 20000 && asked && s.SimRoutingComponent.IsInvolvedInPush && !MwyLate(t, 20f); i++)
+            {
+                if (sMwyPlanned >= 0f) far = Math.Max(far, MwyFar(sMwyFrom, s.Position));
+                Simulator.Sleep(0u);
+            }
+            sMwySaw = sMwyStart + ", asked in mid walk " + asked + ", step of " + sMwyMin.ToString("0.0") + " to " + sMwyMax.ToString("0.0") + " m wanted, planned " + sMwyPlanned.ToString("0.0") + " m, walked " + far.ToString("0.0") + " m" + (asked ? "" : ", last walk " + sMwyWalkEnd);
+            return asked && sMwyPlanned >= 0f && far >= 0.3f;
+        }
+
+        static void MwyForget()
+        {
             sMwyPlanned = -1f;
             sMwyMin = sMwyMax = 0f;
-            if (!MwyRest(s)) { sMwySaw = "does not come to rest"; return false; }
-            sMwyWatch = s.ObjectId.Value;
-            s.SimRoutingComponent.RequestWalkStyle(gait);
-            try
-            {
-                if (!MwyGo(s)) { sMwySaw = "walk refused"; return false; }
-                Vector3 start = s.Position;
-                bool asked = false;
-                for (int i = 0; i < 20000 && !asked && sMwyAlong > 0; i++)
-                {
-                    if (s.IsRouting && MwyFar(start, s.Position) > 2f)
-                    {
-                        s.SimRoutingComponent.StopPushImmunity();
-                        asked = s.SimRoutingComponent.RequestMidRoutePush(by, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax);
-                    }
-                    if (!asked) Simulator.Sleep(0u);
-                }
-                float far = 0f;
-                for (int i = 0; i < 20000 && asked && s.SimRoutingComponent.IsInvolvedInPush; i++)
-                {
-                    if (sMwyPlanned >= 0f) far = Math.Max(far, MwyFar(sMwyFrom, s.Position));
-                    Simulator.Sleep(0u);
-                }
-                sMwySaw = "asked in mid walk " + asked + ", step of " + sMwyMin.ToString("0.0") + " to " + sMwyMax.ToString("0.0") + " m wanted, planned " + sMwyPlanned.ToString("0.0") + " m, walked " + far.ToString("0.0") + " m" + (asked ? "" : ", last walk " + sMwyWalkEnd);
-                return asked && sMwyPlanned >= 0f && far >= 0.3f;
-            }
-            finally
-            {
-                s.SimRoutingComponent.UnrequestWalkStyle(gait);
-                MwyRest(s);
-            }
         }
 
         // Again, at most three times, when there was no room for the longer step at that spot. 1 = planned with min and max, 0 = with other distances, -1 = no answer.
@@ -444,23 +576,26 @@ namespace Ts3Fixes
             sMwySaw = "does not come to rest";
             if (!MwyRest(s)) return false;
             s.SimRoutingComponent.RequestWalkStyle(Sim.WalkStyle.PetRun);
-            try
+            bool r = MwyGallopWalk(s, inWay, unicorn);
+            s.SimRoutingComponent.UnrequestWalkStyle(Sim.WalkStyle.PetRun);  // not in a "finally", see MwyAside
+            MwyRest(s);
+            return r;
+        }
+
+        static bool MwyGallopWalk(Sim s, Sim inWay, bool unicorn)
+        {
+            if (!MwyGo(s)) { sMwySaw = "walk refused"; return false; }
+            DateAndTime t = SimClock.CurrentTime();
+            string gaits = "";
+            for (int i = 0; i < 20000 && sMwyAlong > 0 && !MwyLate(t, 60f); i++)
             {
-                sMwySaw = "never seen galloping";
-                if (!MwyGo(s)) { sMwySaw = "walk refused"; return false; }
-                for (int i = 0; i < 20000 && sMwyAlong > 0; i++)
-                {
-                    if (MwyAsk(s, inWay, unicorn)) return true;
-                    Simulator.Sleep(0u);
-                }
-                sMwySaw += ", last walk " + sMwyWalkEnd + ", gait " + s.SimRoutingComponent.CurrentWalkStyle;
-                return false;
+                if (MwyAsk(s, inWay, unicorn)) return true;
+                string w = s.IsRouting ? " " + s.SimRoutingComponent.CurrentWalkStyle : "";
+                if (w != "" && gaits.IndexOf(w, StringComparison.Ordinal) < 0) gaits += w;
+                Simulator.Sleep(0u);
             }
-            finally
-            {
-                s.SimRoutingComponent.UnrequestWalkStyle(Sim.WalkStyle.PetRun);
-                MwyRest(s);
-            }
+            sMwySaw = "could not be asked while galloping, " + sMwyStart + ", walks left " + sMwyAlong + ", last walk " + sMwyWalkEnd + ", gaits seen" + gaits;
+            return false;
         }
 
         // The dog follows the woman; three of its walks in a row are cut off by the game's own KillRoute, which sets no exit reason. Does the order end?
@@ -468,16 +603,19 @@ namespace Ts3Fixes
         {
             sMwySaw = "does not come to rest";
             if (!MwyRest(dog) || !MwyRest(her)) return -1;
-            bool put = GF.PlaceAtGoodLocation(her, new World.FindGoodLocationParams(Household.ActiveHousehold.LotHome.EntryPoint()), false);
+            bool put = GF.PlaceAtGoodLocation(her, MwyNear(sMwyEnd), false);
+            bool back = GF.PlaceAtGoodLocation(dog, MwyNear(sMwyYard), false);
+            MwyPause(0.5f);
             float far = MwyFar(dog.Position, her.Position);
-            sMwySaw = "woman placed " + put + ", " + far.ToString("0") + " m away";
-            if (!put || far < 5f || her.LotCurrent != dog.LotCurrent) return -1;
+            sMwySaw = "dog placed " + back + ", woman placed " + put + ", " + far.ToString("0") + " m away";
+            if (!back || !put || far < 5f || her.LotCurrent != dog.LotCurrent) return -1;
             Sim.PetFollow order = new Sim.PetFollow.Definition(0.5f, 2f, 60f, null).CreateInstance(her, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Sim.PetFollow;
             if (order == null || !dog.InteractionQueue.AddNext(order)) { sMwySaw += ", follow refused"; return -1; }
             int cut = 0;
-            for (int i = 0; i < 40000 && cut < 3 && dog.InteractionQueue.HasInteraction(order); i++)
+            DateAndTime t = SimClock.CurrentTime();
+            for (int i = 0; i < 40000 && cut < 3 && (int)sMwyFails.GetValue(order) <= cut && !MwyLate(t, 50f) && dog.InteractionQueue.HasInteraction(order); i++)
             {
-                if (dog.IsRouting && (int)sMwyFails.GetValue(order) == cut)
+                if (dog.IsRouting && dog.RoutingComponent.GetCurrentRouteAction() is FollowRouteAction && (int)sMwyFails.GetValue(order) == cut)  // KillRoute does nothing before the walk itself
                 {
                     dog.RoutingComponent.KillRoute(false);
                     cut++;

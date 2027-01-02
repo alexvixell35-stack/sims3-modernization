@@ -75,6 +75,9 @@ namespace Ts3Fixes
             return order == null || order.Target != animal;
         }
 
+        // Is it being asked aside already?
+        static bool MwyAsked(Sim animal) { return animal.InteractionQueue.HasInteractionOfType(SimRoutingComponent.BePushed.Singleton) || animal.SimRoutingComponent.IsInvolvedInPush; }
+
         // The horses and deer over the place whom the game's own search (the middle within the radius) leaves out. null = none.
         static List<Sim> MwyOver(Sim walker, Vector3 pos, float radius)
         {
@@ -83,7 +86,7 @@ namespace Ts3Fixes
             {
                 if (!MwyMayAsk(walker, s)) continue;
                 if ((s.Position - pos).LengthSqr() <= radius * radius || !MwyCovers(s, pos, radius)) continue;
-                if (!RoutingComponent.IsSimPushable(walker, s)) continue;
+                if (MwyAsked(s) || !RoutingComponent.IsSimPushable(walker, s)) continue;
                 if (found == null) found = new List<Sim>();
                 found.Add(s);
             }
@@ -98,7 +101,9 @@ namespace Ts3Fixes
                 List<Sim> over = MwyOver(walker, pos, radius);
                 if (over == null) return;
                 if (!ShortcutOn("bigbodypush")) { PatchCounters()[kMwyBody]++; return; }
-                if (RoutingComponent.PushSimsStatic(walker, over, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax, false, false)) PatchCounters()[kMwyBody + 1]++;
+                // Its answer says more than "asked": it is false as well when the walker still has the exit reason of a cancelled order. So count who was asked.
+                RoutingComponent.PushSimsStatic(walker, over, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax, false, false);
+                for (int i = 0; i < over.Count; i++) if (MwyAsked(over[i])) PatchCounters()[kMwyBody + 1]++;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kMwyBody + 2]++; }
