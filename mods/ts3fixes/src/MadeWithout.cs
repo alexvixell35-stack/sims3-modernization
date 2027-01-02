@@ -23,7 +23,7 @@ namespace Ts3Fixes
     //   mermaidtraits [124690-124692] the mermaids the game makes get traits
     //   straytraits   [124700-124702] stray cats and dogs get traits like those of the shelter
     //   robotbutler   [124710-124712] robot butlers have the chips for cleaning and for babies
-    //   botnausea     [124720-124722] a Plumbot who leaves the haunted house shivers instead of throwing up or wetting itself
+    //   botnausea     [124720-124722] a Plumbot who leaves the haunted house shivers instead of throwing up
     public static partial class Fixes
     {
         const int kMdwStylist = 124680, kMdwMermaid = 124690, kMdwStray = 124700, kMdwButler = 124710, kMdwNausea = 124720;
@@ -254,7 +254,7 @@ namespace Ts3Fixes
             public void PropsOrig(SimDescription simDescription) { }  // Butler.SetServiceNPCProperties
         }
 
-        // ---- botnausea. At the exit the game draws one of four reactions; two of them, throwing up and wetting oneself, are queued right before the walk away from the door.
+        // ---- botnausea. At the exit the game draws one of four reactions; throwing up is queued right before the walk away from the door. (The accident, another of the four, is never queued for a Plumbot: its tuning bars robots.)
         // For a Plumbot that order is taken out again and the fourth reaction, a shiver, is played where EA plays it: after the walk.
 
         static InteractionInstance MdwAccident(InteractionInstance visit, Sim bot)
@@ -263,7 +263,7 @@ namespace Ts3Fixes
             {
                 if (i == visit) continue;
                 BuffNauseous.ThrowUpOutside sick = i as BuffNauseous.ThrowUpOutside;
-                if ((sick != null && sick.VomitInPlace) || i is Sim.BladderFailure) return i;
+                if (sick != null && sick.VomitInPlace) return i;
             }
             return null;
         }

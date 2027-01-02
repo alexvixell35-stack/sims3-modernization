@@ -316930,7 +316930,7 @@
     "bug": "a robot who works as a salon stylist never gives the makeover (docs/12747)",
     "fix": "ts3fixes MadeWithoutChecks.cs: robotstylist (default on, EA bug fix), docs/12747",
     "save": "any world",
-    "note": "Ambitions and Into the Future installed. Sunset Valley, as for all five; no trip. SIMULATED: the home lot stands for the salon, and the shift is begun by the check. Source MadeWithout.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions and Into the Future installed. Sunset Valley, as for all five; no trip. SIMULATED: the home lot stands for the salon, and the shift is begun by the check. Source MadeWithout.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a, multi-18b).",
     "expect": "A test robot goes on duty as a stylist and a test Sim orders a makeover from it. off: the robot refuses, the order ends and the robot may not wait at the station, BROKEN. on: the makeover is done and it may wait there, FIXED. Both arms: before and after the shift the robot is refused.",
     "switches": [
       "robotstylist"
@@ -317384,7 +317384,7 @@
     "bug": "the mermaids the game makes have no traits (docs/12747)",
     "fix": "ts3fixes MadeWithoutChecks.cs: mermaidtraits (default on, EA bug fix), docs/12747",
     "save": "any world",
-    "note": "Island Paradise installed. Sunset Valley, as for all five. SIMULATED: an empty household stands for the shared one of the mermaids during the calls. Source MadeWithout.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise installed. Sunset Valley, as for all five. SIMULATED: an empty household stands for the shared one of the mermaids during the calls. Source MadeWithout.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a, multi-18b).",
     "expect": "The game's daily refill makes a mermaid, she is stripped of her traits and the refill is called again. off: no traits either time, BROKEN. on: traits both times and after 250 more calls, never one that is barred for mermaids, FIXED. Both arms: a mermaid in a family is left alone, and a planted fear of water is taken out.",
     "switches": [
       "mermaidtraits"
@@ -317807,7 +317807,7 @@
     "bug": "an adopted stray has no traits (docs/12747)",
     "fix": "ts3fixes MadeWithoutChecks.cs: straytraits (default on, EA bug fix), docs/12747",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all five. The adoption is the game's own last step, without its two windows. Source MadeWithout.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley, as for all five. The adoption is the game's own last step, without its two windows. Source MadeWithout.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a, multi-18b).",
     "expect": "The game makes three stray cats, three stray dogs and a shelter cat; then a stray and the shelter cat, both stripped of traits, are adopted. off: no stray has any, BROKEN. on: each has one to three, the adopted one too, FIXED. Both arms: the shelter cat has traits when made and is left alone at the adoption.",
     "switches": [
       "straytraits"
@@ -318230,7 +318230,7 @@
     "bug": "a robot butler lacks the chips for cleaning and for babies (docs/12747)",
     "fix": "ts3fixes MadeWithoutChecks.cs: robotbutler (default on, EA bug fix), docs/12747",
     "save": "any world",
-    "note": "Late Night and Into the Future installed. Sunset Valley, as for all five; no trip: the town counts as Oasis Landing only while the butlers are made. Nobody is hired. Source MadeWithout.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night and Into the Future installed. Sunset Valley, as for all five; no trip: the town counts as Oasis Landing only while the butlers are made. Nobody is hired. Source MadeWithout.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a, multi-18b).",
     "expect": "The butler service makes six robots with the game's own code; one of them is stripped of both chips and waits in the pool as after a load. off: not all have both chips and one may not clean a toilet or look after babies, BROKEN. on: all may, FIXED.",
     "switches": [
       "robotbutler"
@@ -318665,11 +318665,11 @@
   },
   {
     "id": "botnausea-force",
-    "bug": "a Plumbot throws up or wets itself when it leaves the haunted house (docs/12747)",
+    "bug": "a Plumbot throws up when it leaves the haunted house (docs/12747)",
     "fix": "ts3fixes MadeWithoutChecks.cs: botnausea (default on, EA bug fix), docs/12747",
     "save": "any world",
-    "note": "Seasons and Into the Future installed. Sunset Valley, as for all five. The check puts a haunted house in a park and takes it away. SIMULATED: what is drawn at the exit, set for each visit and put back. Takes a few minutes. Source MadeWithout.cs. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "A test Sim and a test Plumbot go through the haunted house, the Plumbot twice. off: both throw up and the Plumbot wets itself the second time, BROKEN. on: only the human throws up, the Plumbot shivers both times, FIXED.",
+    "note": "Seasons and Into the Future installed. Sunset Valley, as for all five. The check puts a haunted house in a park and takes it away. SIMULATED: what is drawn at the exit, set for each visit and put back. Takes a few minutes. Source MadeWithout.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-18a, multi-18b).",
+    "expect": "A test Sim and a test Plumbot go through the haunted house, the Plumbot twice: once with the draw to throw up, once with the draw for an accident, which the game never queues for robots. off: both throw up, BROKEN. on: only the human throws up, the Plumbot shivers, FIXED.",
     "switches": [
       "botnausea"
     ],

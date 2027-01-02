@@ -499,11 +499,11 @@ namespace Ts3Fixes
             Sim man = MdwSim("Hal"), bot = MdwSim("Bolt");
             if (man == null || bot == null || sMdwHouse == null) return "Sim " + (man != null) + ", Plumbot " + (bot != null) + ", house " + (sMdwHouse != null) + "; verdict: SETUP";
             int m1 = MdwVisit(man, sMdwHouse, new float[] { 1f, 0f, 0f, 0f }), b1 = MdwVisit(bot, sMdwHouse, new float[] { 1f, 0f, 0f, 0f }), b2 = MdwVisit(bot, sMdwHouse, new float[] { 0f, 0f, 1f, 0f });
-            bool can = MdwOrder(typeof(Sim.BladderFailure), bot, bot).Test();  // no where frightbladder (#2491) is on: then the game queues no accident for a Plumbot, and there is nothing to calm
+            bool can = MdwOrder(typeof(Sim.BladderFailure), bot, bot).Test();  // no: the accident's tuning bars robots, so there is nothing to calm in the third visit
             bool all = (m1 & b1 & b2 & 12) == 12, human = (m1 & 1) != 0;
             int calmed = PatchCounters()[kMdwNausea + 1];
-            return "three visits went through " + all + ", human throws up " + human + "; Plumbot throws up " + ((b1 & 1) != 0) + ", wets itself " + ((b2 & 2) != 0) + " (allowed " + can + "), shivers each time " + (calmed == (can ? 2 : 1))
-                + "; verdict: " + (!all || !human ? "SETUP" : (b1 & 1) == 0 && (b2 & 2) == 0 && calmed == (can ? 2 : 1) ? "FIXED" : (b1 & 1) != 0 && ((b2 & 2) != 0) == can ? "BROKEN" : "MIXED") + " (" + m1 + ", " + b1 + ", " + b2 + ")";
+            return "three visits went through " + all + ", human throws up " + human + "; Plumbot throws up " + ((b1 & 1) != 0) + ", wets itself " + ((b2 & 2) != 0) + " (allowed " + can + "), shivers each time " + (calmed == 1)
+                + "; verdict: " + (!all || !human ? "SETUP" : (b1 & 1) == 0 && (b2 & 2) == 0 && calmed == 1 ? "FIXED" : (b1 & 1) != 0 && (b2 & 2) == 0 ? "BROKEN" : "MIXED") + " (" + m1 + ", " + b1 + ", " + b2 + ")";
         }
 
         public static object RobotStylistCheck(string what) { return MdwCheck("robotstylist", what, kMdwStylist, MdwStylistStep); }
