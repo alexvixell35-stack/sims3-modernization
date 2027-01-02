@@ -80,13 +80,17 @@ namespace Ts3Fixes
         // How far a daily time is away from now, in either direction.
         internal static float WksNear(float hoursUntil) { return hoursUntil > 12f ? 24f - hoursUntil : hoursUntil; }
 
+        // Does this sleep hold back the way to work although nobody ordered it? A bed gives every sleep the rank of an order, a fairy
+        // house the next one (High). A lower rank gives way to work by itself; higher ones belong to events.
+        internal static bool WksHolds(bool autonomous, InteractionPriorityLevel level) { return autonomous && level >= InteractionPriorityLevel.UserDirected && level <= InteractionPriorityLevel.High; }
+
         // ---- workwake ------------------------------------------------------------------------------------------------------
 
-        // A sleep that autonomy started raises itself to the rank of an order, so the way to work waits behind it.
+        // A sleep that autonomy started raises itself to the rank of an order or above, so the way to work waits behind it.
         static void WksWake(Sim s)
         {
             InteractionInstance i = s == null || !s.IsSleeping ? null : s.CurrentInteraction;
-            if (i == null || !i.Autonomous || i.GetPriority().Level != InteractionPriorityLevel.UserDirected || s.HasExitReason(ExitReason.Canceled)) return;
+            if (i == null || !WksHolds(i.Autonomous, i.GetPriority().Level) || s.HasExitReason(ExitReason.Canceled)) return;
             if (!WksTry("workwake", kWksWake)) return;
             s.AddExitReason(ExitReason.Canceled);  // as the alarm clock
             WksDone(s.HasExitReason(ExitReason.Canceled), kWksWake);

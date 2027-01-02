@@ -16,12 +16,15 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
     // Forced repros for docs/9701 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The test Sims are NPCs with a job; undo gives everything back.
+    // workwake, op setup with case "fairy": a fairy of the played family, made for the test, sleeps in a fairy house on the home lot.
     public static partial class Handlers
     {
         static void RegisterForceWorkSleep()
@@ -82,13 +85,22 @@ namespace Ts3Agent
         static Vector3 sFwsClockWas;
         static bool sFwsBug, sFwsLent;
         static string sFwsWhat;
+        static bool sFwsFairy, sFwsReady;  // the fairy case; its state was proven
 
         static object FwsRun(Args a, int part)
         {
             RequireLive();
             string sw = kFwsSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FwsUndo(); sFwsSet = true; FwsSetup(part, r); return r; }
+            if (op == "setup")
+            {
+                FwsUndo(); sFwsSet = true;
+                string which = a.Str("case", "");
+                if (which.Length == 0) FwsSetup(part, r);
+                else if (which == "fairy" && part == 0) FwsFairy(r);
+                else throw new McpException(sw + "_force: no case " + which);
+                return r;
+            }
             if (op == "undo") { r["undone"] = sFwsSet; FwsUndo(); return r; }
             if (!sFwsSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -101,10 +113,86 @@ namespace Ts3Agent
             bool bug;
             string detail = FwsRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || sFwsFairy && !sFwsReady ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
+        }
+
+        static void FwsFairy(Dictionary<string, object> r)
+        {
+            sFwsFairy = true;
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null) throw new McpException("workwake_force: the played family has no home lot");
+            FairyHouse house = null;
+            foreach (FairyHouse f in h.LotHome.GetObjects<FairyHouse>()) if (f.InWorld && !f.HasBeenDestroyed) house = f;
+            if (house == null) throw new McpException("workwake_force: no fairy house on the home lot (the buy_object step buys one)");
+            SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("workwake_force: the game made no Sim");
+            d.TraitManager.RemoveAllElements();  // no Light Sleeper by chance
+            d.FirstName = "Workwake"; d.LastName = h.Name;
+            h.Add(d);  // she has to live here
+            Vector3 at = house.Position, to = Vector3.UnitZ;
+            Sim s = d.Instantiate(at);
+            if (s == null) { h.RemoveSimKeepHousehold(d); d.Dispose(); throw new McpException("workwake_force: the new Sim did not appear"); }
+            sFwsSim = s;
+            s.Autonomy.IncrementAutonomyDisabled();  // she lives only for this test
+            s.InteractionQueue.CancelAllInteractions();
+            if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) throw new McpException("workwake_force: no room next to the fairy house");
+            s.SetPosition(at); s.SetForward(to);
+            s.OccultManager.AddOccultType(Sims3.UI.Hud.OccultTypes.Fairy, false, false, false);
+            if (!d.IsFairy) throw new McpException("workwake_force: she is no fairy (Supernatural is not installed)");
+            foreach (OccupationNames name in new OccupationNames[] { OccupationNames.Business, OccupationNames.Culinary, OccupationNames.LawEnforcement, OccupationNames.Medical })
+            {
+                Career known = CareerManager.GetStaticCareer(name);
+                if (sFwsCareer != null || known == null) continue;
+                foreach (CareerLocation place in known.Locations)
+                {
+                    if (sFwsCareer != null || place.Owner == null) continue;
+                    AcquireOccupationParameters p = new AcquireOccupationParameters(place, false, false);
+                    p.CharacterImportRequest = false;
+                    p.ForceAutomaticChange = true;
+                    if (s.AcquireOccupation(p)) sFwsCareer = s.OccupationAsCareer;
+                }
+            }
+            if (sFwsCareer == null) throw new McpException("workwake_force: no workplace in town gave her a job");
+            s.Motives.SetMax(CommodityKind.Hunger); s.Motives.SetMax(CommodityKind.Bladder);
+            s.Motives.SetValue(CommodityKind.Energy, -60f);
+            sFwsHouse = house;
+            r["sim"] = s.FullName; r["job"] = sFwsCareer.Guid.ToString();
+        }
+
+        static FairyHouse sFwsHouse;
+        static readonly MethodInfo sFwsFlag = typeof(InteractionInstance).GetMethod("SetFlags", kFwsAll, null, new Type[] { typeof(InteractionFlags), typeof(bool) }, null);
+
+        // Sleeps in the fairy house by free will; then her job asks her in, first with the sleep marked as an order, then as it is.
+        static void FwsFairyRun(Sim s, Career job)
+        {
+            InteractionInstance sleep = FairyHouse.Sleep.Singleton.CreateInstance(sFwsHouse, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            s.InteractionQueue.CancelAllInteractions();
+            s.InteractionQueue.Add(sleep);
+            DateAndTime from = SimClock.CurrentTime();
+            while (sFwsSim == s && !s.HasBeenDestroyed && !s.IsSleeping && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 60f) Simulator.Sleep(10u);
+            if (sFwsSim != s || s.HasBeenDestroyed) return;
+            InteractionInstance now = s.CurrentInteraction;
+            string state = "asleep " + s.IsSleeping + ", now " + (now == null ? "nothing" : now.GetType().Name) + ", free will " + (now != null && now.Autonomous) + ", rank " + (now == null ? "none" : now.GetPriority().Level.ToString());
+            if (!s.IsSleeping || !(now is FairyHouse.Sleep) || !now.Autonomous || now.GetPriority().Level != InteractionPriorityLevel.High || sFwsFlag == null) { sFwsWhat = "SETUP: " + state; return; }
+            FwsSet(job, typeof(Occupation), "mIsSpecialWorkTime", true);  // work is open for her at any hour
+            FwsVoidFn ask = (FwsVoidFn)FwsFn(typeof(FwsVoidFn), job, typeof(Career), "RegularWorkDayGoToWorkHandle");
+            bool asked, stays;
+            sFwsFlag.Invoke(now, new object[] { InteractionFlags.Autonomous, false });
+            try { ask(); asked = s.InteractionQueue.HasInteractionOfType(WorkInRabbitHole.Singleton); stays = !s.HasExitReason(ExitReason.Canceled); }
+            finally { sFwsFlag.Invoke(now, new object[] { InteractionFlags.Autonomous, true }); }
+            s.InteractionQueue.CancelAllInteractionsByType(WorkInRabbitHole.Singleton);
+            if (!asked || !stays || s.InteractionQueue.HasInteractionOfType(WorkInRabbitHole.Singleton)) { sFwsWhat = "SETUP: " + state + ", work was queued " + asked + ", an ordered sleep goes on " + stays; return; }
+            ask();
+            asked = s.InteractionQueue.HasInteractionOfType(WorkInRabbitHole.Singleton);
+            from = SimClock.CurrentTime();
+            while (sFwsSim == s && !s.HasBeenDestroyed && s.IsSleeping && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 15f) Simulator.Sleep(10u);
+            if (sFwsSim != s || s.HasBeenDestroyed) return;
+            sFwsBug = s.IsSleeping;
+            sFwsReady = asked;
+            sFwsWhat = "fairy house: " + state + ", an ordered sleep goes on " + stays + ", work waits " + asked + ", still asleep 15 minutes later " + sFwsBug;
         }
 
         static void FwsSetup(int part, Dictionary<string, object> r)
@@ -182,6 +270,18 @@ namespace Ts3Agent
         static void FwsTrigger(int part, Dictionary<string, object> r)
         {
             string sw = kFwsSwitch[part];
+            if (sFwsFairy)
+            {
+                Sim who = sFwsSim; Career job = sFwsCareer;
+                sFwsReady = false; sFwsBug = false; sFwsWhat = "the test has not ended";
+                Simulator.AddObject(new OneShotFunctionTask(delegate
+                {
+                    try { FwsFairyRun(who, job); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { sFwsWhat = "stopped: " + e.GetType().Name + " " + e.Message; }
+                }));
+                return;
+            }
             switch (sw)
             {
                 case "workwake":
@@ -245,6 +345,14 @@ namespace Ts3Agent
             else if (sFwsSim != null && sFwsLent) { sFwsSim.RemoveAlarm(sFwsSim.WakeupAlarm); sFwsSim.WakeupAlarm = AlarmHandle.kInvalidHandle; }
             else if (sFwsSim != null) sFwsSim.InteractionQueue.CancelAllInteractions();
             if (sFwsCareer != null) FwsSet(sFwsCareer, typeof(Occupation), "mIsSpecialWorkTime", false);
+            if (sFwsFairy && sFwsSim != null)
+            {
+                SimDescription d = sFwsSim.SimDescription;
+                if (!sFwsSim.HasBeenDestroyed) sFwsSim.Destroy();
+                if (d != null && d.Household != null) d.Household.RemoveSimKeepHousehold(d);
+                if (d != null) d.Dispose();
+            }
+            sFwsFairy = sFwsReady = false; sFwsHouse = null;
             foreach (GameObject o in sFwsMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFwsMade.Clear();
             sFwsSim = null; sFwsCareer = null; sFwsClock = null; sFwsWhat = null; sFwsBug = sFwsLent = false;

@@ -330015,8 +330015,8 @@
     "bug": "a sleep that begins before the wake-up time of the job ends at that time; one that begins later runs until the Sim is rested. A sleep of free will also takes the rank of an order, so the way to work waits behind it (docs/9701)",
     "fix": "ts3fixes WorkSleep.cs: workwake (default on, EA bug fix), docs/9701",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim comes home from the night shift or stays up all night, falls into bed at 8:30 and has to be at work at 9:00: he sleeps through the shift, and the player only sees \"missing work\". Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84020 up). on: 'verdict: FIXED' (fixed 84021 up). errors 84022 = 0.",
+    "note": "Case trace: The Sim comes home from the night shift or stays up all night, falls into bed at 8:30 and has to be at work at 9:00: he sleeps through the shift, and the player only sees \"missing work\". Built 2026-12-22 from code, not yet run in game. Last part (1 Jan 2027, not yet run in game), switch on only: a fairy made for the test sleeps in a fairy house by free will (rank High) and her job asks her in; the same sleep marked as an order goes on. Needs Supernatural.",
+    "expect": "off: 'verdict: BROKEN' (would 84020 up). on: 'verdict: FIXED' (fixed 84021 up). errors 84022 = 0. Last part: 'fairy house: .* verdict: FIXED'.",
     "switches": [
       "workwake"
     ],
@@ -330135,6 +330135,65 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FairyHouse",
+          "name": "fairy",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 120,
+        "note": "on arm, repaired case: a real fairy house on the home lot (Supernatural)"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "setup",
+          "case": "fairy"
+        },
+        "waitS": 3,
+        "note": "on arm, repaired case: a fairy of the played family with a job, next to the fairy house"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "on arm, repaired case: she goes to sleep in the fairy house by free will, then her job asks her in"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): fairy house: .*free will True, rank High.*verdict: FIXED",
+        "max": 900,
+        "note": "on arm, repaired case: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkwakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm, repaired case: counters"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm, repaired case: undo the setup"
+      },
+      {
         "cmd": "patches",
         "args": {
           "workwake": true
@@ -330210,6 +330269,15 @@
           "workwake result (switch off): would 84020=1, fixed 84021=0, errors 84022=0",
           "workwake result (switch on): would 84020=1, fixed 84021=1, errors 84022=2",
           "workwake result (switch on): would 84020=1, fixed 84021=0, errors 84022=0"
+        ]
+      },
+      "\\(switch on\\): fairy house: .*free will True, rank High.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"workwake force (switch on): fairy house: asleep True, now Sleep, free will True, rank High, an ordered sleep goes on True, work waits True, still asleep 15 minutes later False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"workwake force (switch on): SETUP: asleep False, now Sleep, free will True, rank Autonomous; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"workwake force (switch off): fairy house: asleep True, now Sleep, free will True, rank High, an ordered sleep goes on True, work waits True, still asleep 15 minutes later False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ]
       }
     }

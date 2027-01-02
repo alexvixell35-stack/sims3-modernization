@@ -18,9 +18,10 @@ A sleep the player ordered: EA ends it at the wake-up time of the job when it be
 
 ## workwake
 
-- Cause: a sleep that begins before the wake-up time of the job ends at that time; one that begins later runs until the Sim is rested. A sleep of free will also takes the rank of an order, so the way to work waits behind it.
+- Cause: a sleep that begins before the wake-up time of the job ends at that time; one that begins later runs until the Sim is rested. A sleep of free will also takes the rank of an order, in a fairy house even the next higher one, so the way to work waits behind it.
 - When: The Sim comes home from the night shift or stays up all night, falls into bed at 8:30 and has to be at work at 9:00: he sleeps through the shift, and the player only sees "missing work".
 - Fix: when the way to work is in the queue (EA's push, the car pool or the school bus) and the running sleep was started by free will, the sleep ends the way the alarm clock ends it. EA's own lead time decides when: the average trip, or the arrival of the ride.
+- Repair (1 Jan 2027, not yet run in game): the fix only knew the rank of an order, as in a bed. A sleep in a fairy house has the rank `High` (`FairyHouse.Sleep.Run`), so a fairy who went to bed there by free will slept through her shift. Both ranks count now; a sleep the player ordered still goes on.
 
 ## alarmclockjob
 
@@ -50,3 +51,6 @@ A sleep the player ordered: EA ends it at the wake-up time of the job when it be
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`workwake-force` has one more part with the switch on (setup with `case` = `fairy`): a fairy of the played family, made for the test, sleeps in a
+fairy house by free will, and her job asks her in. It needs Supernatural and room for a fairy house on the home lot.

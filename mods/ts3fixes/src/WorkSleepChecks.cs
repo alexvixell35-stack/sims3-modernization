@@ -1,3 +1,5 @@
+using Sims3.Gameplay.Interactions;
+
 namespace Ts3Fixes
 {
     // Harness checks of WorkSleep.cs (docs/9701). Read-only.
@@ -22,7 +24,9 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = WksEarlier(3f, 5f, 9f) == 3f && WksEarlier(float.MaxValue, float.MaxValue, 9f) == 9f && WksNear(23.5f) == 0.5f && WksNear(2f) == 2f;
+            bool rows = WksEarlier(3f, 5f, 9f) == 3f && WksEarlier(float.MaxValue, float.MaxValue, 9f) == 9f && WksNear(23.5f) == 0.5f && WksNear(2f) == 2f
+                && WksHolds(true, InteractionPriorityLevel.UserDirected) && WksHolds(true, InteractionPriorityLevel.High) && !WksHolds(false, InteractionPriorityLevel.High)
+                && !WksHolds(true, InteractionPriorityLevel.Autonomous) && !WksHolds(true, InteractionPriorityLevel.Privacy);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
