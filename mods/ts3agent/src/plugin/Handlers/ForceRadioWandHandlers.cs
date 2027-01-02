@@ -16,6 +16,8 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.HobbiesSkills.BrainEnhancingMachine;
 using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Objects.Fishing;
+using Sims3.Gameplay.Objects.Decorations;
 using Sims3.Gameplay.Objects.Alchemy;
 
 namespace Ts3Agent
@@ -23,7 +25,8 @@ namespace Ts3Agent
     // Forced repros for docs/11802 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The Sims are NPCs, the items are made for the test. The interview runs with one question and no offence (two numbers in memory, put
-    // back by undo). poolbarlight has no step: it needs a bartender at a pool.
+    // back by undo). convertputback_force with item "fish" casts at a heavy fish with a name; with convertfishkeep (docs/6300) in the same
+    // build it shows both fixes together: one such fish in the pocket, no bowl left ("same fish False": the old one was destroyed, an equal one made). poolbarlight has no step: it needs a bartender at a pool.
     public static partial class Handlers
     {
         static void RegisterForceRadioWand()
@@ -90,7 +93,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFrwSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FrwUndo(); sFrwSet = true; FrwSetup(part, r); return r; }
+            if (op == "setup") { FrwUndo(); sFrwSet = true; if (part == 1 && a.Str("item", "apple") == "fish") FrwFishStart(); FrwSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFrwSet; FrwUndo(); return r; }
             if (!sFrwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -143,7 +146,13 @@ namespace Ts3Agent
                     MagicWand w = GlobalFunctions.CreateObjectOutOfWorld("magicWandClassic", ProductVersion.EP7) as MagicWand;
                     if (w == null || !s.Inventory.TryToAddTemporary(w)) throw new McpException("no wand (Supernatural missing?)");
                     sFrwMade.Add(w);
-                    sFrwItem = Ingredient.Create(IngredientData.NameToDataMap["Apple"]);
+                    if (sFrwFish)
+                    {
+                        Fish f = Fish.MakeFish(FishType.Goldfish, false, Fish.sFishData[FishType.Goldfish].MaxWeight, false);
+                        f.NameComponent.SetName(kFrwFishName);
+                        sFrwItem = f;
+                    }
+                    else sFrwItem = Ingredient.Create(IngredientData.NameToDataMap["Apple"]);
                     if (!s.Inventory.TryToAddTemporary(sFrwItem)) throw new McpException("the item does not go into the pocket");
                     sFrwMade.Add(sFrwItem);
                     break;
@@ -255,6 +264,14 @@ namespace Ts3Agent
             if (sw == "convertputback")
             {
                 if (sFrwWhat == null) throw new McpException("convertputback_force: the spell is still being cast:" + sFrwTries);
+                if (sFrwFish)
+                {
+                    List<Fish> mine = FrwFishes();
+                    List<FishBowlBase> bowls = FrwBowls();
+                    bool heavy = mine.Count == 1 && mine[0].Weight == Fish.sFishData[FishType.Goldfish].MaxWeight;
+                    bug = !heavy || bowls.Count > 0;
+                    return "the spell failed: the fish is in the pocket " + mine.Count + " times, with its weight " + heavy + ", same fish " + (mine.Count == 1 && mine[0] == sFrwItem) + ", bowls left " + bowls.Count + "; convertfishkeep on " + ModOn("convertfishkeep") + "; tries:" + sFrwTries;
+                }
                 bool gone = sFrwItem.HasBeenDestroyed;
                 bug = !gone && !sFrwItem.InInventory && sFrwItem.InWorld;
                 return "the spell failed: the item was used up " + gone + ", lies on the ground " + bug + (bug ? "" : " (in the pocket " + sFrwItem.InInventory + ", in the world " + sFrwItem.InWorld + "; tries:" + sFrwTries + ")");
@@ -264,6 +281,29 @@ namespace Ts3Agent
             return sFrwWhat;
         }
 
+        const string kFrwFishName = "Ts3PocketFish";
+        static bool sFrwFish;
+        static readonly List<FishBowlBase> sFrwBowls = new List<FishBowlBase>();  // bowls in town before the test
+        // Before the rest of the setup, which can stop half-way: undo takes every bowl that is not in the list for one of the test.
+        static void FrwFishStart()
+        {
+            sFrwBowls.Clear();
+            sFrwBowls.AddRange(Sims3.Gameplay.Queries.GetObjects<FishBowlBase>());
+            sFrwFish = true;
+        }
+        static List<Fish> FrwFishes()
+        {
+            List<Fish> l = new List<Fish>();
+            if (sFrwSims[0] == null || sFrwSims[0].HasBeenDestroyed || sFrwSims[0].Inventory == null) return l;
+            foreach (Fish f in sFrwSims[0].Inventory.FindAll<Fish>(false)) if (!f.HasBeenDestroyed && f.NameComponent != null && f.NameComponent.Name == kFrwFishName) l.Add(f);
+            return l;
+        }
+        static List<FishBowlBase> FrwBowls()
+        {
+            List<FishBowlBase> l = new List<FishBowlBase>();
+            foreach (FishBowlBase b in Sims3.Gameplay.Queries.GetObjects<FishBowlBase>()) if (b != null && !b.HasBeenDestroyed && !sFrwBowls.Contains(b)) l.Add(b);
+            return l;
+        }
         static string sFrwTries = "";
         static int FrwNow(int i) { return ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[i]; }
         static int[] sFrwMost;
@@ -286,6 +326,13 @@ namespace Ts3Agent
             {
                 sFrwSims[0].SkillManager.RemoveElement(SkillNames.Spellcasting);
                 if (sFrwWitch) { sFrwSims[0].OccultManager.RemoveOccultType(Sims3.UI.Hud.OccultTypes.Witch); sFrwSims[0].TraitManager.RemoveElement(TraitNames.WitchHiddenTrait); }
+            }
+            if (sFrwFish)
+            {
+                foreach (Fish f in FrwFishes()) if (!sFrwMade.Contains(f)) sFrwMade.Add(f);
+                foreach (FishBowlBase b in FrwBowls()) sFrwMade.Add(b);
+                sFrwBowls.Clear();
+                sFrwFish = false;
             }
             foreach (GameObject o in sFrwMade)
                 if (o != null && !o.HasBeenDestroyed)

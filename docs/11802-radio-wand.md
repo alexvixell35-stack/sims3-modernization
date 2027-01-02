@@ -25,7 +25,7 @@ otherwise.
 
 - Cause: an item from the pocket is put down first. If the order is cancelled, something is in the way or the spell fails, the method ends and the item stays where it lies.
 - When: A witch converts something from her inventory on a community lot and the spell fails or is cancelled: the item is left behind.
-- Fix: when the spell has not succeeded, the item goes back into the pocket it came from, if it still lies on the same lot and nobody else uses it. A fish is put into a bowl for the spell: the fish itself goes back and the bowl made for the spell is removed; if only the bowl is left, the bowl goes back with the fish in it. A spell that works runs as before. Nothing changes for an item that lay on the ground already.
+- Fix: when the spell has not succeeded, the item goes back into the pocket it came from, if it still lies on the same lot and nobody else uses it. A fish is put into a bowl for the spell: the fish itself goes back and the bowl made for the spell is removed. If the old fish is gone already, an equal one (kind, weight, angler, name) goes back in its place; if that cannot be made, the bowl goes back with the fish in it. If somebody has taken the fish out of the bowl meanwhile, nothing is given back, so that there are never two. A disaster (the spell goes badly wrong) uses the item up by EA's rule, a fish like anything else: nothing goes back. A spell that works runs as before. Nothing changes for an item that lay on the ground already.
 
 ## remoteviewvalid
 
@@ -41,10 +41,23 @@ otherwise.
 
 ## Overlap
 
-- `convertfishkeep` (branch fix/witchspells) hooks the same method for one case: the put-down of a fish fails, so that the bowl never reaches the ground. The two hooks stack in any order: whoever comes first puts the fish back, and the other then sees it in the pocket. If `convertfishkeep` has already removed the old fish because the bowl stands on the ground, the bowl goes into the pocket.
+- `convertfishkeep` (pull request 1641, branch fix/witchspells, docs/6300) hooks the same method. When the put-down of a fish fails, whoever comes first puts the fish back, and the other then sees it in the pocket. When the bowl has been put down, `convertfishkeep` destroys the old fish. See the next section.
 - `studyitemback` (branch fix/uniscience1222) already does the same for "Analyze" and the skeletons, so that lead needed nothing here.
 - The missing base clean-up of the radio station is covered by `SibFix` in the mod.
 - simler90's core mod changes only `PlaceInInventory` of the radio station and none of the hooked methods.
+
+## Together with pull request 1641 (`convertfishkeep`), 2 January 2027
+
+- The clash: a destroyed object still looks alive until the script gives way (`HasBeenDestroyed` stays false). If this hook ran around the other one, it put the dying fish into the pocket and removed the bowl with the living fish: the player lost both.
+- Now the hook gives way once (`Simulator.Sleep(0)`) before it looks, only for a fish that got a bowl and only when both switches are on. Then it knows:
+  - this hook runs around `convertfishkeep`: the old fish is gone, an equal one goes into the pocket, the bowl is removed. The fish in the bowl is no full replacement, since EA always makes it with the lowest weight and a random name;
+  - this hook runs inside it: the old fish is alive and goes back itself; `convertfishkeep` then sees it in the pocket and does nothing.
+- Leaving the bowl on the ground was the simpler way. It was not taken: on a community lot the fish would stay behind, which is what `convertputback` is for.
+- A disaster uses up the fish in every case. Before, this hook looked at the old fish when the bowl was gone: alone or inside `convertfishkeep` the fish came back, around it not. Now it stops first. The sign is the puff of smoke of the spell (`mPoofEffect`), which a failed spell makes only in a disaster, or a bowl that is destroyed.
+- Without pull request 1641 the switch name is unknown and reads as off: no wait, the old fish goes back itself as before.
+- The other things the spell takes from the pocket (ingredients, seeds and plants, rocks, gems and metals, poisoned apples, terrariums) are put down themselves, without a copy. `convertfishkeep` acts on fish only, so nothing clashes there.
+- One thing is lost in the first case: the note that a fish was born in a tank (text in its tooltip only).
+- The case needs both pull requests in one build. Repro `convertputback-fish-force`; in a build with this pull request alone it shows the fish without `convertfishkeep`. In the build with both, `same fish False` with `convertfishkeep on True` in the on arm proves the clash path (the old fish destroyed, an equal one made); `same fish True` means that this hook ran inside the other. The repro does not cast a disaster. Not run in the game.
 
 ## Looked at and left alone
 
@@ -53,7 +66,7 @@ otherwise.
 
 ## Repros
 
-`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
+`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`; `convertputback-fish-force` is the same step with a fish. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 ## Another save in the same session

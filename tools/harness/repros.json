@@ -330237,7 +330237,7 @@
     "bug": "an item from the pocket is put down first. If the order is cancelled, something is in the way or the spell fails, the method ends and the item stays where it lies (docs/11802)",
     "fix": "ts3fixes RadioWand.cs: convertputback (default on, EA bug fix), docs/11802",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A witch converts something from her inventory on a community lot and the spell fails or is cancelled: the item is left behind. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A witch converts something from her inventory on a community lot and the spell fails or is cancelled: the item is left behind. Built 2026-12-22 from code, not yet run in game. A fish has its own repro, convertputback-fish-force.",
     "expect": "off: 'verdict: BROKEN' (would 105063 up). on: 'verdict: FIXED' (fixed 105064 up). errors 105065 = 0.",
     "switches": [
       "convertputback"
@@ -330405,6 +330405,220 @@
         "noMatch": [
           "{\"line\": \"convertputback force (switch off): the spell was cancelled: the item was used up False, lies on the ground True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
           "{\"line\": \"convertputback force (switch on): the spell was cancelled: the item was used up False, lies on the ground True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"convertputback\":false": {
+        "match": [
+          "{\"convertputback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"convertputback\":true}"
+        ]
+      },
+      "\"convertputback\":true": {
+        "match": [
+          "{\"convertputback\":true}"
+        ],
+        "noMatch": [
+          "{\"convertputback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0"
+        ],
+        "noMatch": [
+          "convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0",
+          "convertputback result (switch off): would 105063=0, fixed 105064=0, errors 105065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=0"
+        ],
+        "noMatch": [
+          "convertputback result (switch off): would 105063=1, fixed 105064=0, errors 105065=0",
+          "convertputback result (switch on): would 105063=1, fixed 105064=1, errors 105065=2",
+          "convertputback result (switch on): would 105063=1, fixed 105064=0, errors 105065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "convertputback-fish-force",
+    "bug": "a fish from the pocket is put into a bowl for the spell; when the spell fails the bowl stays on the ground and the fish is not in the pocket (docs/11802)",
+    "fix": "ts3fixes RadioWand.cs: convertputback (default on, EA bug fix), docs/11802; together with convertfishkeep of pull request 1641 when that is in the build",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2027-01-02 from code, not yet run in game. The same repro as convertputback-force with a heavy, named fish. In a build without convertfishkeep (pull request 1641) it shows convertputback alone. The case of both together, the old fish destroyed by convertfishkeep in the same call, is shown only in a build with both pull requests, convertfishkeep on (its default), and only when the line of the on arm says 'same fish False' and 'convertfishkeep on True'. 'same fish True' means that convertputback ran inside convertfishkeep and the old fish came back itself: right too, but not the clash.",
+    "expect": "off: 'verdict: BROKEN' (would 105063 up). on: 'verdict: FIXED' (fixed 105064 up). errors 105065 = 0.",
+    "switches": [
+      "convertputback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": false
+        },
+        "mustMatch": "\"convertputback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "setup",
+          "item": "fish"
+        },
+        "waitS": 1,
+        "note": "off arm: a witch NPC with a wand and a fish in the pocket"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: she casts the conversion spell on the fish; the spell fails"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConvertputbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": true
+        },
+        "mustMatch": "\"convertputback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "setup",
+          "item": "fish"
+        },
+        "waitS": 1,
+        "note": "on arm: a witch NPC with a wand and a fish in the pocket"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: she casts the conversion spell on the fish; the spell fails"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConvertputbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "convertputback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "convertputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"convertputback force (switch off): the spell failed: the fish is in the pocket 0 times, with its weight False, same fish False, bowls left 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"convertputback force (switch on): the spell failed: the fish is in the pocket 1 times, with its weight True, same fish True, bowls left 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"convertputback force (switch off): the spell failed: the fish is in the pocket 0 times, with its weight False, same fish False, bowls left 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"convertputback force (switch on): the spell failed: the fish is in the pocket 1 times, with its weight True, same fish True, bowls left 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"convertputback force (switch off): the spell failed: the fish is in the pocket 0 times, with its weight False, same fish False, bowls left 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"convertputback force (switch on): the spell failed: the fish is in the pocket 1 times, with its weight True, same fish True, bowls left 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"convertputback\":false": {

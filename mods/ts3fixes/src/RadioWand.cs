@@ -8,7 +8,9 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Counters;
+using Sims3.Gameplay.Objects.Fishing;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.HobbiesSkills.BrainEnhancingMachine;
 using Sims3.Gameplay.Objects.Alchemy;
@@ -117,6 +119,9 @@ namespace Ts3Fixes
 
         // ---- convertputback ----------------------------------------------------------------------------------------------
 
+        static readonly FieldInfo sRwdPoof = typeof(MagicWand.CastConvert).GetField("mPoofEffect", kRwdAll);
+        const string kRwdFishKeep = "convertfishkeep";  // a switch of pull request 1641; a build without it reads it as off
+
         public class RwdCastHook
         {
             public bool CastHook()
@@ -124,34 +129,58 @@ namespace Ts3Fixes
                 MagicWand.CastConvert cast = (MagicWand.CastConvert)(object)this;
                 GameObject item = cast.Target;
                 bool pocket = item != null && item.InInventory;
+                NameComponent called = pocket && item is Fish ? item.NameComponent : null;
                 bool r = CastOrig();
-                if (pocket && !r) RwdPocket(cast.InstanceActor, item, cast.Target);
+                if (!pocket || r) return r;
+                // A disaster uses the item up (EA's OnSpellEpicFailure). In a failed spell only that makes the puff of smoke, and it is there
+                // before the item is seen as destroyed.
+                if (sRwdPoof != null && sRwdPoof.GetValue(this) != null) return r;
+                string name = called == null ? null : called.Name;
+                // convertfishkeep (docs/6300, WitchSpells.cs) may just have destroyed the old fish, its bowl standing on the ground. That shows
+                // only after a yield: without it the dying fish goes into the pocket and the bowl with the living one is thrown away.
+                if (cast.Target != item && ShortcutOn("convertputback") && ShortcutOn(kRwdFishKeep)) Simulator.Sleep(0u);
+                RwdPocket(cast.InstanceActor, item, cast.Target, name);
                 return r;
             }
             public bool CastOrig() { return false; }
         }
 
         // item: what was in the pocket; laid: what the spell was cast at. For a fish that is a bowl with a copy of it.
-        static void RwdPocket(Sim s, GameObject item, GameObject laid)
+        static void RwdPocket(Sim s, GameObject item, GameObject laid, string name)
         {
             try
             {
                 if (s == null || s.HasBeenDestroyed || s.Inventory == null) return;
-                GameObject bowl = laid == item || laid == null || laid.HasBeenDestroyed ? null : laid;
+                if (laid != null && laid.HasBeenDestroyed) return;  // used up: the old fish, out of the world, must not come back for its bowl
+                GameObject bowl = laid == item ? null : laid;
                 GameObject lying = bowl ?? item;
                 if (lying == null || lying.HasBeenDestroyed || lying.InInventory || !item.HasBeenDestroyed && item.InInventory) return;
                 if (lying.InWorld && lying.LotCurrent != s.LotCurrent || lying.Parent is Sim && lying.Parent != s) return;
                 foreach (Sim u in lying.ActorsUsingMe) if (u != null && u != s) return;
+                Fish.IFishBowl full = bowl as Fish.IFishBowl;
+                if (full != null && full.FishInBowl == null) return;  // somebody has taken the fish out of the bowl: no second one
                 if (!RwdTry("convertputback", kRwdBack)) return;
-                if (item.HasBeenDestroyed) { item = bowl; bowl = null; }  // the copy in the bowl is all that is left of the fish
+                GameObject again = item.HasBeenDestroyed ? RwdFishAgain(item as Fish, name) : null;
+                if (again != null) item = again;
+                else if (item.HasBeenDestroyed) { item = bowl; bowl = null; }  // the copy in the bowl is all that is left of the fish
                 if (item.InUse) item.RemoveFromUseList(s);
                 // TryToAdd destroys what an NPC gets and still says yes (Inventory.AddInternal); TryToAddTemporary keeps it
                 bool there = s.IsNPC ? s.Inventory.TryToAddTemporary(item) : s.Inventory.TryToAdd(item);
                 if (there && bowl != null) bowl.Destroy();
+                if (!there && again != null) again.Destroy();  // no room: the bowl stays with its fish
                 RwdDone(there && !item.HasBeenDestroyed && item.InInventory, kRwdBack);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kRwdBack + 2]++; }
+        }
+
+        // A fish like the one that is gone: same kind, weight, angler and name. The one in the bowl is always of the lowest weight (FishBowlBase.OnCreation).
+        static Fish RwdFishAgain(Fish gone, string name)
+        {
+            Fish f = gone == null ? null : gone.CloneForOmniPlant() as Fish;
+            NameComponent n = f == null || name == null ? null : f.NameComponent;
+            if (n != null) n.SetName(name);
+            return f;
         }
 
         // ---- remoteviewvalid ---------------------------------------------------------------------------------------------
