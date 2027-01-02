@@ -330037,6 +330037,17 @@
                 "Artistic",
                 "Virtuoso"
               ]
+            },
+            {
+              "key": "b",
+              "first": "Luna",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
             }
           ]
         },
@@ -330354,8 +330365,7 @@
           "everyS": 3,
           "maxS": 400,
           "hollow": "\"clean\" gave no answer in time"
-        },
-        "cleanup": true
+        }
       },
       {
         "cmd": "reflect_call",
@@ -330368,8 +330378,7 @@
         "mustMatch": "cleaned \\d+ things, failed 0",
         "max": 1200,
         "timeoutS": 60,
-        "note": "everything back",
-        "cleanup": true
+        "note": "everything back"
       }
     ],
     "regexCases": {
