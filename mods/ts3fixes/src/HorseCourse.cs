@@ -12,10 +12,10 @@ namespace Ts3Fixes
     //
     //  coursenull    ON. A ridden horse that stands within 4.5 m of the first jump is first sent a few steps back (DoPlan). When the way to that place is 13.5 m or longer the game drops the idea
     //                and clears the course's route, which does not exist yet on a first plan: a null error ends the order. Fix: a first plan gets an empty route to clear.
-    //  coursesmooth  OFF until a run has shown clean counters. The plan of all laps is put together in one go: Sim.PlanRunUsingPathPoints pauses only while it plans the first lap. Copying
+    //  coursesmooth  ON, proven in game 2027-01-02. The plan of all laps is put together in one go: Sim.PlanRunUsingPathPoints pauses only while it plans the first lap. Copying
     //                the further laps and smoothing the whole run stop the game: seven frames of 121-238 ms [logged, 2027-01-02]. Fix: a pause of one tick before the next piece once
     //                kCrsStretch has gone by, only inside that method, never on the ride to the run-up place. The course itself stays the same. One piece cannot be split.
-    //                Its three hooks are put in only when the switch is on at load (a test needs a package built with --on coursesmooth).
+    //                Its three hooks are put in only when the switch is on at load.
     //
     // Counters: 126180 null errors in a first plan (off) / 126181 first plans that cleared the empty route (on) / 126182 errors of coursenull / 126183 courses planned (off) /
     // 126184 the same (on) / 126185 pauses that gave nothing: the task may not sleep, or no new tick came (on) / 126186 pauses (on) / 126187 longest stretch without a pause, microseconds (off) / 126188 the same (on) /

@@ -1155,7 +1155,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
     <kCourseNull value="True" />
-    <kCourseSmooth value="False" />
+    <kCourseSmooth value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

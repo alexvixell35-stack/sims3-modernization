@@ -316930,7 +316930,7 @@
     "bug": "a ridden horse close to the first jump, with a long way round to the run-up place, breaks the jumping course off with a script error (docs/12794)",
     "fix": "ts3fixes HorseCourse.cs: coursenull (default on, EA bug fix), docs/12794",
     "save": "a world with a horse jump (Appaloosa Plains)",
-    "note": "Default ON. Needs Pets and a jump somewhere in the town (copied, never used itself). Own horse and rider without a home on a community lot without jumps, she is put in the saddle without a walk and gets the order (free horses cannot take it), all taken away again. Check in HorseCourseChecks.cs. Built 2027-01-02 from code; run multi-29g of 2 Jan 2027 gave no verdict (set-up faults), repaired, NOT YET RUN again. The one jump stands at the closed end of a U of chairs; make counts only when the run-up plan the game asks for is 13.5 m or longer.",
+    "note": "Default ON. Needs Pets and a jump somewhere in the town (copied, never used itself). Own horse and rider without a home on a community lot without jumps, she is put in the saddle without a walk and gets the order (free horses cannot take it), all taken away again. Check in HorseCourseChecks.cs. Built 2027-01-02 from code; runs multi-29g and multi-29h of 2 Jan 2027 gave no verdict (set-up: no rider, then a way of 12.0 m only), repaired, NOT YET RUN again. The one jump stands at the closed end of a U of chairs; make counts only when the shortest of three run-up plans is 15 m or longer.",
     "expect": "The game's own order RunJumpingCourse. off: null error in DoPlan, BROKEN. on: the empty route is cleared, no error, FIXED.",
     "switches": [
       "coursenull"
@@ -317366,9 +317366,9 @@
   {
     "id": "coursesmooth-force",
     "bug": "the game stops for 121-238 ms while the laps of a jumping course are put together (docs/12794)",
-    "fix": "ts3fixes HorseCourse.cs: coursesmooth (default off), docs/12794",
+    "fix": "ts3fixes HorseCourse.cs: coursesmooth (default on), docs/12794",
     "save": "a world with a horse jump (Appaloosa Plains)",
-    "note": "Default OFF. Needs Pets and a jump somewhere in the town (copied, never used itself). Own horse and rider without a home on a community lot without jumps, she is put in the saddle without a walk and gets the order (free horses cannot take it), all taken away again. Check in HorseCourseChecks.cs. Built 2027-01-02 from code; run multi-29g of 2 Jan 2027 gave no verdict (set-up faults), repaired, NOT YET RUN again. The job needs a ts3fixes package built with --on coursesmooth, else the hooks are not in and the answer is SETUP. The numbers are of the plan of the test rider only. Three jumps, four laps.",
+    "note": "Default ON. Needs Pets and a jump somewhere in the town (copied, never used itself). Own horse and rider without a home on a community lot without jumps, she is put in the saddle without a walk and gets the order (free horses cannot take it), all taken away again. Check in HorseCourseChecks.cs. Built 2027-01-02 from code; run multi-29h of 2 Jan 2027: PASS, 177 ms in one tick off, 31 ms on. On by default; the hooks go in only when it is on at load. The numbers are of the plan of the test rider only. Three jumps, four laps.",
     "expect": "The game's own order RunJumpingCourse. off: three or more pieces begin although 4 ms have gone by without a pause, BROKEN. on: none does, pauses were made, each gave a new tick, and the most work in one tick is less than in the off arm, FIXED.",
     "switches": [
       "coursesmooth"

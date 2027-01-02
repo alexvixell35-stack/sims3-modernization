@@ -245,9 +245,9 @@ namespace Ts3Fixes
                     s.SetPosition(sCrsAt);
                     s.SetForward(-away);
                     Simulator.Sleep(10);  // the things are seen by plans a moment later
-                    float way = none ? CrsRunUp(s) : 0f;
+                    float way = none ? CrsShortest(s) : 0f;
                     if (way > best) best = way;
-                    if (!none || way >= 2f * kCrsFar)
+                    if (!none || way >= 2f * kCrsFar + 1.5f)  // some spare, the plans differ
                     {
                         string no = CrsMount(rider, s);
                         if (no != null) return no + "; verdict: SETUP";
@@ -256,24 +256,28 @@ namespace Ts3Fixes
                     CrsDropThings();
                 }
             sCrsJump = null;
-            return "no place among " + tried + " with room" + (none ? ", longest way to the run-up place " + best.ToString("0.0") + " m, 13.5 wanted" : "") + "; verdict: SETUP";
+            return "no place among " + tried + " with room" + (none ? ", longest way to the run-up place " + best.ToString("0.0") + " m, 15 wanted" : "") + "; verdict: SETUP";
         }
 
         // A half ring of chairs before the jump and two arms past it, open at the far end.
         static void CrsPen(Vector3 front, Vector3 away)
         {
-            const float wide = 3.9f, step = 0.57f, arm = 9f;
+            const float step = 0.57f, arm = 12f;
             Vector3 side = new Vector3(away.z, 0f, -away.x);
-            int ring = (int)Math.Ceiling(Math.PI * wide / step);
-            for (int i = 0; i <= ring; i++)
+            for (int row = 0; row < 2; row++)  // the second row covers the gaps of the first: with one row the way was 12 m in one plan and 17 m in another
             {
-                float a = (float)(Math.PI * i / ring);
-                CrsChair(front + side * ((float)Math.Cos(a) * wide) + away * ((float)Math.Sin(a) * wide));
-            }
-            for (float b = step; b <= arm; b += step)
-            {
-                CrsChair(front + side * wide - away * b);
-                CrsChair(front - side * wide - away * b);
+                float wide = 3.4f + row * 0.5f;
+                int ring = (int)Math.Ceiling(Math.PI * wide / step);
+                for (int i = 0; i <= ring; i++)
+                {
+                    float a = (float)(Math.PI * i / ring);
+                    CrsChair(front + side * ((float)Math.Cos(a) * wide) + away * ((float)Math.Sin(a) * wide));
+                }
+                for (float b = step * (row == 0 ? 1f : 0.5f); b <= arm; b += step)
+                {
+                    CrsChair(front + side * wide - away * b);
+                    CrsChair(front - side * wide - away * b);
+                }
             }
         }
 
@@ -298,6 +302,14 @@ namespace Ts3Fixes
                 return CrsRunUpWay(s);
             }
             finally { sCrsJump.DisableFootprint(shape); }
+        }
+
+        // The shortest of three such plans: the game's search does not end at the same point each time.
+        static float CrsShortest(Sim s)
+        {
+            float low = float.MaxValue;
+            for (int i = 0; i < 3; i++) low = Math.Min(low, CrsRunUp(s));
+            return low;
         }
 
         static float CrsRunUpWay(Sim s)
@@ -359,7 +371,7 @@ namespace Ts3Fixes
             if (no != null) return no + "; verdict: SETUP";
             s.SetPosition(sCrsAt);  // she goes with the horse
             Simulator.Sleep(5);
-            float way = CrsRunUp(s);
+            float way = CrsShortest(s);
             if (way < 2f * kCrsFar) return "way to the run-up place only " + way.ToString("0.0") + " m; verdict: SETUP";
             CrsPlan p;
             no = CrsOrder(rider, out p);
@@ -372,7 +384,7 @@ namespace Ts3Fixes
         {
             Sim s = CrsSim(sCrsDesc), rider = CrsSim(sCrsRider);
             if (s == null || rider == null || sCrsJump == null) return "make first; verdict: SETUP";
-            if (EpSwapCount(typeof(CrsRouteHook)) < 2) return "needs a package built with --on coursesmooth; verdict: SETUP";
+            if (EpSwapCount(typeof(CrsRouteHook)) < 2) return "coursesmooth was off at load; verdict: SETUP";
             string no = CrsMount(rider, s);
             if (no != null) return no + "; verdict: SETUP";
             s.SetPosition(sCrsAt);  // she goes with the horse

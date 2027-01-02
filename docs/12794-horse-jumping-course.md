@@ -1,11 +1,11 @@
 # 12794. A horse on a whole jumping course (2027-01-02)
 
-Status: built. The run multi-29g of 2 January 2027 gave no verdict: both checks stopped in their set-up. Repaired, not yet run again. Source `mods/ts3fixes/src/HorseCourse.cs`, check in `HorseCourseChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
+Status: `coursesmooth` proven in game on 2 January 2027 (run multi-29h, Appaloosa Plains, off and on) and ON by default since then. `coursenull` NOT YET shown in game: its check stopped in the set-up twice (multi-29g, multi-29h). In the second run the way to the run-up place was 16.8 m when the place was chosen and 12.0 m in the next plan; the fence of chairs now has two rows and the shortest of three plans counts. Not yet run again. Source `mods/ts3fixes/src/HorseCourse.cs`, check in `HorseCourseChecks.cs`. No tuning file changes, no native code, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
 | `coursenull` | on (fault of the game) | 126180 null errors in a first plan (off), 126181 first plans that cleared the empty route (on), 126182 errors |
-| `coursesmooth` | off until a run has shown clean counters | 126183 courses planned (off), 126184 courses planned (on), 126185 pauses that gave nothing (the task may not sleep, or no new tick came), 126186 pauses, 126187 / 126188 most work in one tick (off / on), 126189 longest single piece; the last three in microseconds. All stay 0 when the switch was off at load |
+| `coursesmooth` | on | 126183 courses planned (off), 126184 courses planned (on), 126185 pauses that gave nothing (the task may not sleep, or no new tick came), 126186 pauses, 126187 / 126188 most work in one tick (off / on), 126189 longest single piece; the last three in microseconds. All stay 0 when the switch was off at load |
 
 Who can meet this: only a rider and the horse under them. The tuning of `RunJumpingCourse` allows people from teen up with Riding skill 2 who sit on a horse. The code of the order has a branch for a horse alone, but the tuning refuses such a horse by its age row, so a free horse never takes the order.
 
@@ -51,9 +51,23 @@ What stopped the run of 2 January 2027: `coursesmooth-force` found no hooks (see
 - Off: null error, BROKEN.
 - On: the empty route was cleared and no error came, FIXED.
 
-`coursesmooth-force`: three jumps, so four laps. Needs a package built with `--on coursesmooth`; without the hooks the answer is SETUP.
+`coursesmooth-force`: three jumps, so four laps. The switch has to be on at load (it is by default); without the hooks the answer is SETUP.
 
 - Off: at least three pieces begin later than 4 ms after the last pause, BROKEN.
 - On: none does, pauses were made, each gave a new tick, and the most work in one tick is less than in the off arm, FIXED.
 
 Both read the numbers of the test rider's own plan, not the counters of the town. Both need Pets and a town with a jump to copy.
+
+## Run of 2 January 2027, multi-29h
+
+Appaloosa Plains, four laps over three jumps, with a rider.
+
+| | Off | On |
+|---|---|---|
+| Pieces begun although 4 ms had gone by | 20 | 0 |
+| Pauses | 0 | 17 |
+| Most work in one tick | 176.9 ms | 31.2 ms |
+| Longest single piece | 35.1 ms | 31.2 ms |
+| Errors | 0 | 0 |
+
+One piece cannot be split, so 31 ms is what stays.

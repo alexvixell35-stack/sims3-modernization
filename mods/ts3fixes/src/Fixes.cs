@@ -932,7 +932,7 @@ namespace Ts3Fixes
             ApplyRhTryBaby();  // RhTryBaby.cs (docs/5001): rhtrybaby, ON; swaps InteractionInstance.EndCommodityUpdates (chains with facilityplan's swap) only when on at load
             ApplyPregReveal();  // PregReveal.cs (docs/5003): pregreveal, ON; swaps Pregnancy.HourlyCallback and ShowPregnancy.Definition.Test only when on at load
             ApplyTreehouseTrait();  // TreehouseTrait.cs (docs/5004): treehousetrait, ON; swaps Treehouse.TryForBaby.OnWooHooFinished only when on at load
-            ApplyCourseSmooth();  // HorseCourse.cs (docs/12794): coursesmooth, off; swaps Sim.PlanRunUsingPathPoints, Route.InsertRouteSubPathsAtIndex and SmoothenSubPathConnections only when on at load
+            ApplyCourseSmooth();  // HorseCourse.cs (docs/12794): coursesmooth, ON; swaps Sim.PlanRunUsingPathPoints, Route.InsertRouteSubPathsAtIndex and SmoothenSubPathConnections only when on at load
             ApplyGroupieClear();  // GroupieClear.cs (docs/5006): groupieclear, ON; swaps GroupingSituation.OnParticipantRemoved only when on at load
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
@@ -3788,7 +3788,7 @@ namespace Ts3Fixes
                 case "spoccultpick": return Instantiator.kSpOccultPick;
                 case "townmatch": return Instantiator.kTownMatch;  // TownMatch.cs (docs/12385): story progression picks friends, lovers and enemies among a few candidates by EA's trait and star sign score, ON (better choice)
                 case "coursenull": return Instantiator.kCourseNull;  // HorseCourse.cs (docs/12794): a horse close to the first jump, with a long way round to the run-up place, no longer breaks the course off, ON (EA bug fix)
-                case "coursesmooth": return Instantiator.kCourseSmooth;  // HorseCourse.cs (docs/12794): pauses while the laps of a jumping course are put together, OFF
+                case "coursesmooth": return Instantiator.kCourseSmooth;  // HorseCourse.cs (docs/12794): pauses while the laps of a jumping course are put together, ON
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
