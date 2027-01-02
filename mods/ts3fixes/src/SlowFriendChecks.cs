@@ -32,7 +32,7 @@ namespace Ts3Fixes
         static Household sSlfrFamily;
         static string sSlfrSaid = "", sSlfrAsked = "", sSlfrNote = "", sSlfrErr = "";
         static bool sSlfrBusy, sSlfrOwnWay, sSlfrPair, sSlfrSeen, sSlfrTot;  // the last two: what the watching task saw
-        static int sSlfrStage, sSlfrCar;
+        static int sSlfrStage, sSlfrCar, sSlfrStarts;
         static Lot sSlfrGoal;
         static Vector3 sSlfrNearSpot, sSlfrFarSpot, sSlfrSpot = Vector3.Invalid;  // the last: where the visit's first try leads
         static float sSlfrNearWay, sSlfrFarWay;
@@ -111,7 +111,7 @@ namespace Ts3Fixes
                 catch (Exception e) { bad += " " + sSlfrMade[i].FirstName + " " + e.GetType().Name; }
             sSlfrMade.Clear(); sSlfrLots.Clear();
             sSlfrFamily = null; sSlfrSaid = ""; sSlfrAsked = ""; sSlfrNote = ""; sSlfrErr = "";
-            sSlfrStage = 0; sSlfrCar = 0; sSlfrOwnWay = sSlfrPair = sSlfrSeen = sSlfrTot = false; sSlfrGoal = null; sSlfrTrip = null; sSlfrOrders[0] = sSlfrOrders[1] = null;
+            sSlfrStage = 0; sSlfrCar = 0; sSlfrStarts = 0; sSlfrOwnWay = sSlfrPair = sSlfrSeen = sSlfrTot = false; sSlfrGoal = null; sSlfrTrip = null; sSlfrOrders[0] = sSlfrOrders[1] = null;
             sSlfrSpot = Vector3.Invalid;
             sSlfrFreed.Clear(); sSlfrPutDown.Clear(); sSlfrWent.Clear(); sSlfrCalled.Clear();
             return "cleaned " + n + " test Sims" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
@@ -317,12 +317,28 @@ namespace Ts3Fixes
             if (sSlfrStage == 1)
             {
                 if (SlfrTripOf(b) == null || SlfrTripOf(e) == null || !SlfrWalks(b) || !SlfrWalks(e))
-                    return SlfrMinutes() < 25f ? SlfrLater("companions not both on foot yet") : "companions not on foot after 25 minutes: " + SlfrState(b) + " / " + SlfrState(e) + ", seen in a car " + sSlfrCar + "; verdict: SETUP";
+                {
+                    // One of them may have ended her walk before the other began, or never got one: both pairs start once more, twice at most.
+                    if (SlfrMinutes() > 4f && sSlfrStarts < 2 && (SlfrMeetUp(b) == null || SlfrMeetUp(e) == null))
+                    {
+                        for (int i = 0; i < 4; i++) SlfrSim(i).InteractionQueue.CancelAllInteractions();
+                        sSlfrStarts++;
+                        SlfrStageTo(4);
+                        return SlfrLater("walks did not begin together (" + SlfrState(b) + " / " + SlfrState(e) + "), once more");
+                    }
+                    return SlfrMinutes() < 25f ? SlfrLater("companions not both on foot yet") : "companions not on foot after 25 minutes: " + SlfrState(b) + " / " + SlfrState(e) + ", seen in a car " + sSlfrCar + ", started " + (sSlfrStarts + 1) + " times; verdict: SETUP";
+                }
                 sSlfrSpot = SlfrTripOf(b).RouteToFollow.GetDestPoint();
                 sSlfrOrders[0] = SlfrMeetUp(b); sSlfrOrders[1] = SlfrMeetUp(e);
                 SlfrStageTo(2);
                 Simulator.AddObject(new LoopTask(SlfrEndTrips));
                 return SlfrLater("both walk, trips being ended");
+            }
+            if (sSlfrStage == 4)
+            {
+                for (int i = 0; i < 4; i++) if (SlfrSim(i).InteractionQueue.Count > 0 && SlfrMinutes() < 10f) return SlfrLater("old walks being ended");
+                string again = SlfrLonelyStep("force");
+                return sSlfrStage == 1 ? SlfrLater("started again, " + again) : again;
             }
             if (sSlfrStage == 2) return sSlfrErr.Length > 0 ? sSlfrErr + "; verdict: SETUP" : SlfrLater("trips being ended");
             // The second companion may arrive meanwhile: what counts is that she walked on after the fix had looked at her, and that it never stopped her.
