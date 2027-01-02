@@ -318682,6 +318682,915 @@
     }
   },
   {
+    "id": "needafterwakelow-horse-force",
+    "bug": "with free will on Low a horse that gets dehydrated in its sleep, or while the trough is empty, never drinks by itself again (docs/12802)",
+    "fix": "ts3fixes NeedAfterWakeLow.cs: needafterwakelow (default on), docs/12802 part 4",
+    "save": "any world",
+    "note": "Pets (EP5) installed. A water trough is bought and put on free ground at home. A test horse naps (Sim.HorseNap) while its thirst is set to -99.5 and wakes by itself; then she stands idle with the trough empty at the moment of -99, it is filled afterwards and the alarm set by the game's own question is rung by the check. Free will is set to Low only while force runs and is put back. Up to three rounds. The bought object stays in the test town, which is not saved. Built 2027-01-02, not yet run.",
+    "expect": "off: nothing is ordered after waking, counted as would, BROKEN. on: the game's own search gives an order, counted as done, and the horse drinks; nothing is looked for at full free will, at the lowest setting, with an order of the player in the queue, right after the player stopped the sleep and within the hour; the alarm is set, also by the look after loading, and gives the order when nothing is in the way, FIXED. What could not be made: SETUP.",
+    "switches": [
+      "needafterwakelow"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WaterTrough",
+          "free": true,
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "timeoutS": 120,
+        "max": 600,
+        "note": "water for the horse"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needafterwakelow": false
+        },
+        "mustMatch": "\"needafterwakelow\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "make horse"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"make horse\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "make horse"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "force horse"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 1500,
+          "hollow": "\"force horse\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "force horse"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needafterwakelow": true
+        },
+        "mustMatch": "\"needafterwakelow\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "make horse"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"make horse\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "make horse"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "force horse"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 1500,
+          "hollow": "\"force horse\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "force horse"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needafterwakelow": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "needafterwakelow force horse (switch off): horse, thirst at -99.5 in the sleep, free will Low: order for it after waking none, thirst later -99.5; idle and no water at first, alarm set by the game's question True, trough filled later: order none; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "needafterwakelow force horse (switch on): horse, thirst at -99.5 in the sleep, free will Low: order for it after waking DrinkWater, thirst later 92; idle and no water at first, alarm set by the game's question True, trough filled later: order DrinkWater; at full free will nothing, at the lowest nothing, with an order of the player nothing, player stopped the sleep nothing, within the hour nothing, alarm set True, after loading True, alarm with nothing in the way order; verdict: FIXED",
+          "needafterwakelow force horse (switch off): horse, thirst at -99.5 in the sleep, free will Low: order for it after waking none, thirst later -99.5; idle and no water at first, alarm set by the game's question True, trough filled later: order none; verdict: SETUP"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "needafterwakelow result (switch off): would 126300=1, done 126301=0, errors 126303=0, nothing found 0"
+        ],
+        "noMatch": [
+          "needafterwakelow result (switch off): would 126300=0, done 126301=0, errors 126303=0, nothing found 0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "needafterwakelow force horse (switch on): horse, thirst at -99.5 in the sleep, free will Low: order for it after waking DrinkWater, thirst later 92; idle and no water at first, alarm set by the game's question True, trough filled later: order DrinkWater; at full free will nothing, at the lowest nothing, with an order of the player nothing, player stopped the sleep nothing, within the hour nothing, alarm set True, after loading True, alarm with nothing in the way order; verdict: FIXED"
+        ],
+        "noMatch": [
+          "needafterwakelow force horse (switch on): horse, thirst at -99.5 in the sleep, free will Low: order for it after waking DrinkWater, thirst later 92; idle and no water at first, alarm set by the game's question True, trough filled later: order DrinkWater; at full free will a search, at the lowest nothing, with an order of the player nothing, player stopped the sleep nothing, within the hour nothing, alarm set True, after loading True, alarm with nothing in the way order; verdict: WRONG",
+          "needafterwakelow force horse (switch off): horse, thirst at -99.5 in the sleep, free will Low: order for it after waking none, thirst later -99.5; idle and no water at first, alarm set by the game's question True, trough filled later: order none; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "needafterwakelow result (switch on): would 126300=0, done 126301=1, errors 126303=0, nothing found 0"
+        ],
+        "noMatch": [
+          "needafterwakelow result (switch on): would 126300=0, done 126301=1, errors 126303=2, nothing found 0",
+          "needafterwakelow result (switch on): would 126300=0, done 126301=0, errors 126303=0, nothing found 0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "needafterwakelow make horse (switch off): horse ready True"
+        ],
+        "noMatch": [
+          "needafterwakelow make horse (switch off): no free ground for her; verdict: SETUP"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "needafterwakelow clean (switch off): cleaned 1, failed 0"
+        ],
+        "noMatch": [
+          "needafterwakelow clean (switch off): cleaned 1, failed 1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "needafterwakelow-people-force",
+    "bug": "with free will on Low a Sim who gets very hungry in the sleep does not look for food after waking (docs/12802)",
+    "fix": "ts3fixes NeedAfterWakeLow.cs: needafterwakelow (default on), docs/12802 part 4",
+    "save": "any world",
+    "note": "A fridge is bought for the home. A test Sim sleeps on the floor (BuffExhausted.PassOut, 15 sim-minutes, no bed needed) while hunger is set to -65 and wakes by herself. Free will is set to Low only while force runs and is put back. Up to three rounds. The bought object stays in the test town, which is not saved. Built 2027-01-02, not yet run.",
+    "expect": "off: nothing is ordered after waking, counted as would, BROKEN. on: the game's own search gives an order, counted as done; nothing is looked for at full free will, at the lowest setting, with an order of the player in the queue, right after the player stopped the sleep and within the hour; the alarm is set, also by the look after loading, and gives the order when nothing is in the way, FIXED. What could not be made: SETUP.",
+    "switches": [
+      "needafterwakelow"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Fridge",
+          "free": true,
+          "on_lot": true,
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "timeoutS": 120,
+        "max": 600,
+        "note": "food for the Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needafterwakelow": false
+        },
+        "mustMatch": "\"needafterwakelow\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "make people"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"make people\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "make people"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "force people"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 1500,
+          "hollow": "\"force people\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "force people"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needafterwakelow": true
+        },
+        "mustMatch": "\"needafterwakelow\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "make people"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"make people\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "make people"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "force people"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 1500,
+          "hollow": "\"force people\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "force people"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 700,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedAfterWakeLowCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needafterwakelow": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "needafterwakelow force people (switch off): Sim, hunger at -65 in the sleep, free will Low: order for it after waking none; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "needafterwakelow force people (switch on): Sim, hunger at -65 in the sleep, free will Low: order for it after waking Fridge_Have; at full free will nothing, at the lowest nothing, with an order of the player nothing, player stopped the sleep nothing, within the hour nothing, alarm set True, after loading True, alarm with nothing in the way order; verdict: FIXED",
+          "needafterwakelow force people (switch off): Sim, hunger at -65 in the sleep, free will Low: order for it after waking none; verdict: SETUP"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "needafterwakelow result (switch off): would 126300=1, done 126301=0, errors 126303=0, nothing found 0"
+        ],
+        "noMatch": [
+          "needafterwakelow result (switch off): would 126300=0, done 126301=0, errors 126303=0, nothing found 0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "needafterwakelow force people (switch on): Sim, hunger at -65 in the sleep, free will Low: order for it after waking Fridge_Have; at full free will nothing, at the lowest nothing, with an order of the player nothing, player stopped the sleep nothing, within the hour nothing, alarm set True, after loading True, alarm with nothing in the way order; verdict: FIXED"
+        ],
+        "noMatch": [
+          "needafterwakelow force people (switch on): Sim, hunger at -65 in the sleep, free will Low: order for it after waking Fridge_Have; at full free will a search, at the lowest nothing, with an order of the player nothing, player stopped the sleep nothing, within the hour nothing, alarm set True, after loading True, alarm with nothing in the way order; verdict: WRONG",
+          "needafterwakelow force people (switch off): Sim, hunger at -65 in the sleep, free will Low: order for it after waking none; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "needafterwakelow result (switch on): would 126300=0, done 126301=1, errors 126303=0, nothing found 0"
+        ],
+        "noMatch": [
+          "needafterwakelow result (switch on): would 126300=0, done 126301=1, errors 126303=2, nothing found 0",
+          "needafterwakelow result (switch on): would 126300=0, done 126301=0, errors 126303=0, nothing found 0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "needafterwakelow make people (switch off): Sim ready True"
+        ],
+        "noMatch": [
+          "needafterwakelow make people (switch off): no free ground for her; verdict: SETUP"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "needafterwakelow clean (switch off): cleaned 1, failed 0"
+        ],
+        "noMatch": [
+          "needafterwakelow clean (switch off): cleaned 1, failed 1"
+        ]
+      }
+    }
+  },
+  {
     "id": "needafterwake-force",
     "bug": "a cat or dog whose need to scratch or destroy gets low while it sleeps, eats or relieves itself is never looked after by the game when it is free again (docs/12802)",
     "fix": "ts3fixes NeedAfterWake.cs: needafterwake (default on), docs/12802",
@@ -319949,10 +320858,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "digfromground force (switch off): dog at -95 on a raised place: she dug False, need after it -95.2, digging barred for two hours True; verdict: BROKEN"
+          "digfromground force (switch off): dog at -95 on a raised place: she dug False (from 960.1/19.5/1142.1 level 1 on a floor, at nowhere), need after it -95.2, digging barred for two hours True; verdict: BROKEN"
         ],
         "noMatch": [
-          "digfromground force (switch on): dog at -95 on a raised place: she dug True, need after it 4.1, digging barred for two hours False; verdict: FIXED"
+          "digfromground force (switch on): dog at -95 on a raised place: she dug True (from 960.1/19.5/1142.1 level 1 on a floor, at 951.0/16.4/1150.2 level 0 on a floor), need after it 4.1, digging barred for two hours False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -319965,10 +320874,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "digfromground force (switch on): dog at -95 on a raised place: she dug True, need after it 4.1, digging barred for two hours False; verdict: FIXED"
+          "digfromground force (switch on): dog at -95 on a raised place: she dug True (from 960.1/19.5/1142.1 level 1 on a floor, at 951.0/16.4/1150.2 level 0 on a floor), need after it 4.1, digging barred for two hours False; verdict: FIXED"
         ],
         "noMatch": [
-          "digfromground force (switch on): dog at -95 on a raised place: she dug True, need after it 4.1, digging barred for two hours False; verdict: WRONG"
+          "digfromground force (switch on): dog at -95 on a raised place: she dug True (from 960.1/19.5/1142.1 level 1 on a floor, at 951.0/16.4/1150.2 level 0 on a floor), need after it 4.1, digging barred for two hours False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {

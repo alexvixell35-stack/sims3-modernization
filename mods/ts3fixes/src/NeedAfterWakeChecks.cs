@@ -93,6 +93,13 @@ namespace Ts3Fixes
         // The cases in which nothing may be looked for, asked of the same test the fix asks.
         static string NawLimits(Sim cat, CommodityKind c, bool good)
         {
+            string said = NawLimitsAsked(cat, c, good);
+            SccIdle(cat);   // not in the finally below: a pause is refused there
+            return said;
+        }
+
+        static string NawLimitsAsked(Sim cat, CommodityKind c, bool good)
+        {
             SccNeed(cat, c, -100f);
             for (int i = 0; i < 60 && !NawHasMoodlet(cat, c); i++) Simulator.Sleep(10u);
             cat.Autonomy.DecrementAutonomyDisabled();
@@ -128,7 +135,7 @@ namespace Ts3Fixes
                 good &= quiet && led == "order" && mild == "need" && hour == "hour" && tries == "tries" && order == "order";
                 return "; may look: free " + free + ", at -40 " + (mild ?? "yes") + ", within the hour " + (hour ?? "yes") + ", fourth time " + (tries ?? "yes") + ", with an order of the player " + (order ?? "yes") + ", led by another " + (led ?? "yes") + ", quiet after the player stopped it " + quiet + SccVerdict(false, good);
             }
-            finally { cat.Autonomy.IncrementAutonomyDisabled(); SccIdle(cat); }
+            finally { cat.Autonomy.IncrementAutonomyDisabled(); }
         }
 
         static string NawCheckWanted(Sim cat, Sim mild)
@@ -173,11 +180,26 @@ namespace Ts3Fixes
                 if (pos == Vector3.Invalid || pos == Vector3.Zero || !NawUp(pos)) continue;
                 dog.SetPosition(pos);
                 Simulator.Sleep(5u);
+                if (!NawOnFloor(dog)) continue;   // a point in the air above the yard has the number of the storey too, but the game searches from the ground then
                 if (!dog.IsOutside || dog.LotCurrent != home || !NawUp(dog.Position) || !dog.CreateRoute().PlanToPoint(yard).Succeeded()) continue;
                 porch = pos;
                 return true;
             }
             return false;
+        }
+
+        static bool NawOnFloor(Sim dog)
+        {
+            LotLocation at = LotLocation.Invalid;
+            ulong lot = World.GetLotLocation(dog.Position, ref at);
+            return lot != 0 && lot != ulong.MaxValue && World.HasSolidFloor(lot, at);
+        }
+
+        static string NawPlace(Sim dog)
+        {
+            LotLocation at = LotLocation.Invalid;
+            World.GetLotLocation(dog.Position, ref at);
+            return dog.Position.x.ToString("0.0") + "/" + dog.Position.y.ToString("0.0") + "/" + dog.Position.z.ToString("0.0") + " level " + at.mLevel + (NawOnFloor(dog) ? " on a floor" : " no floor");
         }
 
         static string NawCheckDig(Sim dog)
@@ -193,17 +215,20 @@ namespace Ts3Fixes
             InteractionInstance order = ((InteractionDefinition)Sim.DogDigAutonomy.Singleton).CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             if (!raised || order == null || !dog.InteractionQueue.Add(order)) return "the dog is not on the porch or does not take the order; verdict: SETUP";
             bool dug = false, over = false;
+            string from = NawPlace(dog), where = "nowhere";
             for (int start = System.Environment.TickCount; System.Environment.TickCount - start < 240000; Simulator.Sleep(5u))
             {
                 over = !SccDigs(dog);
                 if (over) break;
                 Sim.DogDig dig = dog.CurrentInteraction as Sim.DogDig;
-                dug |= dig != null && dig.mCurrentStateMachine != null;   // she stands at the spot and digs
+                if (dug || dig == null || dig.mCurrentStateMachine == null) continue;   // with it she stands at the spot and digs
+                dug = true;
+                where = NawPlace(dog);
             }
             float need = dog.Motives.GetValue(CommodityKind.DogDestruction);
             bool barred = ScaCannotDig(dog);
             if (!over) SccIdle(dog);
-            return "dog at -95 on a raised place: she dug " + dug + (over ? "" : ", not over") + ", need after it " + SccN(need) + ", digging barred for two hours " + barred + SccVerdict(over && !dug && barred && need < -90f, over && dug && !barred && need > -70f);
+            return "dog at -95 on a raised place: she dug " + dug + " (from " + from + ", at " + where + ")" + (over ? "" : ", not over") + ", need after it " + SccN(need) + ", digging barred for two hours " + barred + SccVerdict(over && !dug && barred && need < -90f, over && dug && !barred && need > -70f);
         }
     }
 }

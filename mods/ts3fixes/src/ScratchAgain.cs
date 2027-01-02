@@ -298,6 +298,7 @@ namespace Ts3Fixes
             public InteractionInstance CureHook(CommodityKind c, bool isExtreme)
             {
                 NawSearched(((BuffManager)(object)this).Actor, c);   // needafterwake (NeedAfterWake.cs, docs/12802)
+                NalAsked(((BuffManager)(object)this).Actor, c);   // needafterwakelow (NeedAfterWakeLow.cs, docs/12802)
                 InteractionInstance found = CureOrig(c, isExtreme);
                 if (c != CommodityKind.DogDestruction || found != null && !(found is ScratchObject)) return found;
                 return ScaDigInstead(((BuffManager)(object)this).Actor, isExtreme, found);

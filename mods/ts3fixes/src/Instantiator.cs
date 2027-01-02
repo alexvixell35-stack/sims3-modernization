@@ -14,6 +14,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDogEveningDig = true;  // ON by default (in the evening a dog likes to dig or chew a toy before the night); dogeveningdig (docs/12798): in the evening a dog likes to dig or chew a toy before the night
         [Tunable] public static bool kPetFightBoth = true;  // ON by default (an attacked dog gets its share of the need in a fight too); petfightboth (docs/12798): an attacked dog gets its share of the need in a fight too
         [Tunable] public static bool kNeedAfterWake = true;  // ON by default (a cat or dog that slept, ate or relieved itself while its need got low is looked after when it is free); needafterwake (docs/12802)
+        [Tunable] public static bool kNeedAfterWakeLow = true;  // ON by default (with free will on Low a played Sim or animal gets the search for a cure again that was lost in sleep or at work); needafterwakelow (docs/12802)
         [Tunable] public static bool kScratchWanted = true;  // ON by default (without a usable post a cat in need wants scratched things more); scratchwanted (docs/12802)
         [Tunable] public static bool kDigFromGround = true;  // ON by default (a dog on a raised porch looks for a place to dig in the yard); digfromground (docs/12802)
         [Tunable] public static bool kBabymachineleft = true;  // ON by default (EA bug fix); babymachineleft (docs/12285): a partner who no longer takes part in the baby machine is not taken home

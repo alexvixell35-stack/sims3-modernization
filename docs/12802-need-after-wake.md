@@ -7,8 +7,9 @@ Status: built, not yet run in game. Mutation run: skipped. Builds on docs/12798 
 | `needafterwake` | ON | 126250 / 126251 |
 | `scratchwanted` | ON | 126252 / 126253 |
 | `digfromground` | ON | 126254 / 126255 |
+| `needafterwakelow` | ON | 126300 / 126301 |
 
-126256 errors of all three; 126257 searches of `needafterwake` that found nothing; 126258 spots found from a second place; 126259 cures that ended with the need still at -60 or lower. Code: `NeedAfterWake.cs`, checks: `NeedAfterWakeChecks.cs`.
+126302 searches of `needafterwakelow` that gave no order; 126303 its errors. 126256 errors of the first three; 126257 searches of `needafterwake` that found nothing; 126258 spots found from a second place; 126259 cures that ended with the need still at -60 or lower. Code: `NeedAfterWake.cs`, checks: `NeedAfterWakeChecks.cs`.
 
 ## 1. needafterwake
 
@@ -34,8 +35,22 @@ Status: built, not yet run in game. Mutation run: skipped. Builds on docs/12798 
 - `ScaSpot` (the search for a cure) goes the same way, with the same second point. The player's click on the ground is left alone.
 - `dognospot` (DogNoSpot.cs, another branch) is not needed here and works with it: its search is called with the new start. When the first point misses and the second finds a spot, `dognospot` may already have made its note; this dig goes on all the same.
 
+## 4. needafterwakelow (people and animals of the played family, free will on Low)
+
+Code: `NeedAfterWakeLow.cs`, checks: `NeedAfterWakeLowChecks.cs`. It uses the `DeQueue` hook of `needafterwake` and the hook on the search for a cure (`ScaCureHook`, docs/12798).
+
+- [decompiled] `BuffManager` asks for a cure once, when a moodlet with `AttemptAutoSolve` comes. During an order that feeds, rests or relieves it does not ask. At work it asks, is refused, and the empty note in `mAutosolvableBuffs` blocks the next question until the moodlet goes. The same note stays after a search that found nothing (an empty trough) or an order that was broken off.
+- At full free will (level Three) the ordinary search makes up for it. On Low (level Two, set separately for people and pets) there is no ordinary search. Dehydrated (-99) is the only moodlet of a horse's thirst that asks, so a horse that gets it asleep stands by the full trough until the player orders a drink. Very Hungry (-61) is followed by Starving (-81) about 25 sim-hours later. A mermaid's Flakey (-61) is followed by the collapse at -100 about 12 hours later.
+- Now: when an order of a played Sim (child or older) or adult pet has ended, such a moodlet is there and no order for it is in the queue, the game's own search runs again and its order goes into the queue the game's way, with a new note. Needs: Hunger, Bladder, VampireThirst, HorseThirst, MermaidDermalHydration, Maintenence. Extreme moodlets first. When the search for one need finds nothing, the next open need is tried in the same moment; at most one order is given.
+- Limits: level Two only; at home; free will allows it (not at work); no order of the player, no half of a social, no order that must follow and no food, rest or relief in the queue; not carried, riding or ridden; not dying or collapsed; no fire on the lot. An hour after the game's own question, after each search and after an order for the same need; after three searches without a rise of the need six hours.
+- The player's cancel wins: nothing in that moment, and after a rest, a meal or an order for the need that the player stopped, nothing for an hour.
+- On Low the queue can stay empty for long, so no order ends. The alarm is therefore also set when the game itself asks (`NalAsked`, every search passes `CreateInteractionForAutoSolveBuff`, also a refused one). While a need waits, one alarm per Sim asks again after an hour; it ends when the moodlet is gone.
+- The alarm is not saved. One sim-minute after loading `NalSweep` goes once through the played family and sets it for everybody on Low who has such a moodlet; no search in that moment.
+- At full free will: one comparison per ended order and per search for a cure, and one short look after loading that ends at the setting; no list, no row, no alarm per Sim. Collapse, the three hours on the ground and the death of a mermaid are not touched.
+
 ## Not covered
 
+- `needafterwakelow`: when the player changes the setting to Low, or changes the played family, while an idle Sim or animal already has the moodlet, nothing is set until its next order ends or the game is loaded again.
 - Strays and animals on other lots; puppies and kittens.
 - A new post: that costs the family money.
 - A lot without grass, dirt or sand.
@@ -44,3 +59,5 @@ Status: built, not yet run in game. Mutation run: skipped. Builds on docs/12798 
 ## Checks
 
 `needafterwake-force` (a cat relieves itself while the need falls to -100; then the limits; the verdict asks only that the order is there and counted, the need afterwards is told), `scratchwanted-force` (the offers), `digfromground-force` (a real order from a raised place; needs a home with a porch or balcony above level 0 that has a way down, else SETUP). Each has an off arm (BROKEN) and an on arm (FIXED). The check of `needafterwake` uses a cat; a dog goes the same way in the code.
+
+`needafterwakelow-horse-force` (nap with the thirst at -99.5, the horse must drink; then idle with a dry trough that is filled later: no order ends, the alarm must come from the game's own question and give the order) and `needafterwakelow-people-force` (sleep with hunger at -65; the order must be there, the meal is not waited for). Both ask the limits and the look after loading in the on arm. The alarm's function is called by the check, the hour is not waited for. Work, vampires, mermaids and robots go the same way in the code and have no check of their own.

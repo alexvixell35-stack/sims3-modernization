@@ -32,6 +32,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDogEveningDig value="True" />
     <kPetFightBoth value="True" />
     <kNeedAfterWake value="True" />
+    <kNeedAfterWakeLow value="True" />
     <kScratchWanted value="True" />
     <kDigFromGround value="True" />
     <kMagicIdeal value="True" />

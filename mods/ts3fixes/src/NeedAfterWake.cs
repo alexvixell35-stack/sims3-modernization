@@ -67,7 +67,9 @@ namespace Ts3Fixes
                 InteractionInstance ended = q.GetHeadInteraction();
                 Sim a = ended == null ? null : ended.InstanceActor;
                 EndOrig(succeeded);
-                if (a != null) NawEnded(a, ended, succeeded);
+                if (a == null) return;
+                NawEnded(a, ended, succeeded);
+                NalEnded(a, ended);   // needafterwakelow (NeedAfterWakeLow.cs)
             }
             public void EndOrig(bool succeeded) { }   // receives InteractionQueue.DeQueue
         }
