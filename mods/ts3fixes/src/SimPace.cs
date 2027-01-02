@@ -14,7 +14,7 @@ namespace Ts3Fixes
     // Sim with nothing to do that waits for its autonomy looks at its queue every 3rd pass (at normal speed EA's 10 ticks are longer).
     // simupdatepace (tuning kSimUpdatePace): a Sim near the camera has its needs, moodlets and surroundings updated about once a second at
     // normal speed, but every 0.15 s at ultra speed. At the fast speeds it gets 20 passes (half a second), at most 6 sim minutes. The
-    // time that passed is handed over as before.
+    // time that passed is handed over as before. Horses on the move and riders keep the short wait: they gain a fixed amount at each update.
     // looppace (tuning kLoopPace): Interaction.DoLoop looks at its Sim once a sim minute, ten times a real second at ultra speed. At the
     // fast speeds an NPC waits 16 passes (0.4 s) between two looks, at most 5 sim minutes. UpdateLoop is the last step of a pass, so the
     // callback gets the whole time as its mDeltaTime. Any exit reason ends the wait.
@@ -26,6 +26,7 @@ namespace Ts3Fixes
         const uint kSuwIdleEa = 10u;
         static readonly int kSwSimUpdWait = SwSlot("simupdatewait"), kSwSimUpdPace = SwSlot("simupdatepace"), kSwLoopPace = SwSlot("looppace");
         static readonly FieldInfo sSuwSimF = typeof(SimUpdate).GetField("mSim", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sSuwHighF = typeof(SimUpdate).GetField("sNextHighLODCount", BindingFlags.Static | BindingFlags.NonPublic);  // Sims near the camera that came round in this tick
         // Sim.DoInteraction: how long a Sim with nothing to do sleeps while its autonomy waits for its turn
         static readonly FieldInfo sSuwIdleF = typeof(Sim).GetField("kSimLoopSleepTicksWhenInAutonomyQueue", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         static uint sSuwIdle = kSuwIdleEa;
@@ -65,7 +66,7 @@ namespace Ts3Fixes
             {
                 Sim s = sSuwSimF.GetValue(task.Target) as Sim;
                 // a Sim out of sight sleeps a sim minute and more in EA's own loop
-                if (s != null && s.Autonomy != null && s.Autonomy.IsSufficientlyOnScreenForHighLODSimulation)
+                if (s != null && s.Autonomy != null && s.Autonomy.IsSufficientlyOnScreenForHighLODSimulation && !SuwTurnedAway() && !SuwFlatGain(s))
                 {
                     ticks = (uint)Math.Max((int)ticks, Math.Min(kSuwPaceMost, sSuwPer8 * kSuwPacePasses >> 3));
                     sSuwPaced++;
@@ -74,6 +75,15 @@ namespace Ts3Fixes
             if ((++sSuwWaits & 0x3FFF) == 1)
                 DiagLine("simupdatewait: waits " + sSuwWaits + ", paced " + sSuwPaced + ", loop waits " + sLoopPaced + ", now " + ticks + " ticks, idle look every " + sSuwIdle + " ticks");
             Simulator.Sleep(ticks);
+        }
+
+        // At most two Sims near the camera are updated in a tick. The others come here without an update and would wait the whole pace for nothing.
+        static bool SuwTurnedAway() { return sSuwHighF != null && (uint)sSuwHighF.GetValue(null) > 2u; }
+
+        // Motive.Update gives these a fixed amount at each update, whatever time passed: exercise for a horse on the move, fun and company for horse and rider.
+        static bool SuwFlatGain(Sim s)
+        {
+            return s.IsHorse ? s.IsRouting || s.BeingRiddenPosture != null || s.CurrentInteraction is Sim.GallopAround : s.RidingPosture != null;
         }
 
         // NleLoopHook (NpcLoopExit.cs), after InteractionInstance.UpdateLoop
