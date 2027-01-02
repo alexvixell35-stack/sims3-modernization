@@ -158,7 +158,10 @@ namespace Ts3Fixes
 
         static string NdyTakeForce(bool on) { return NdyPlay(on, kNdyTake, NdyTakePlay); }
 
-        // A visit that is only a list, as the game's Init and WaitToRoute leave it: every pet on it, their aging stopped.
+        // A visit that is only a list, as the game's Init and WaitToRoute leave it: every pet on it, their aging stopped. EA's DeathTransitionStarted takes
+        // a Sim off the aging list; simler90's core only cancels its alarms and leaves it on the list (run multi-29i). There the check takes it off with the
+        // game's own RemoveSimDescription, so that "those who stay age again" is asked with either game. sNdyOwnStop: how many the game took off by itself.
+        static int sNdyOwnStop;
         static SocialWorkerChildAbuseSituation NdyVisit(List<Sim> cats)
         {
             SocialWorkerChildAbuseSituation v = (SocialWorkerChildAbuseSituation)Activator.CreateInstance(sFedVisit, true);
@@ -170,7 +173,14 @@ namespace Ts3Fixes
             ((List<Sim>)sFedPets.GetValue(v)).AddRange(cats);
             ((List<Sim>)sFedCollect.GetValue(v)).AddRange(cats);
             sFedTakePets.SetValue(v, true);
-            foreach (Sim s in cats) if (s.SimDescription.AgingState != null) s.SimDescription.AgingState.DeathTransitionStarted();
+            sNdyOwnStop = 0;
+            foreach (Sim s in cats)
+            {
+                if (s.SimDescription.AgingState == null) continue;
+                s.SimDescription.AgingState.DeathTransitionStarted();
+                if (NdyAges(s.SimDescription)) AgingManager.Singleton.RemoveSimDescription(s.SimDescription);
+                else sNdyOwnStop++;
+            }
             return v;
         }
 
@@ -220,11 +230,12 @@ namespace Ts3Fixes
             bool low = cats[0].IsPetBelowSocialWorkerThresholds(), low2 = cats[1].IsPetBelowSocialWorkerThresholds() || cats[2].IsPetBelowSocialWorkerThresholds();
             bool aged = NdyAges(sNdyMade[1]) && NdyAges(sNdyMade[2]) && NdyAges(sNdyMade[3]);
             SocialWorkerChildAbuseSituation v = NdyVisit(cats);
-            bool stopped = !NdyAges(sNdyMade[2]) && !NdyAges(sNdyMade[3]);
+            bool stopped = !NdyAges(sNdyMade[1]) && !NdyAges(sNdyMade[2]) && !NdyAges(sNdyMade[3]);
+            int own = sNdyOwnStop;
             NdyTake(v);
             bool one = sNdyMade[1].Household == sNdyHome, two = sNdyMade[2].Household == sNdyHome, three = sNdyMade[3].Household == sNdyHome;
             bool aging = two && three && NdyAges(sNdyMade[2]) && NdyAges(sNdyMade[3]);
-            string s = "three cats, below the limit: first " + low + ", others " + low2 + ", aging " + aged + ", stopped for the visit " + stopped + "; after the taking still at home: first " + one + ", second " + two + ", third " + three
+            string s = "three cats, below the limit: first " + low + ", others " + low2 + ", aging " + aged + ", stopped for the visit " + stopped + " (by the game alone " + own + " of 3); after the taking still at home: first " + one + ", second " + two + ", third " + three
                 + ", those who stay age again " + aging;
             string rest = "not asked";
             bool good = true;
