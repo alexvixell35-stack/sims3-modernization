@@ -516,6 +516,10 @@ FfmBirthHook.BirthHook,Pregnancy,CreateNewborns,FamilyFix.cs,BirthOrig,?,not rec
 FfmPapHook.PickHook,RolePaparazzi,GetRandomHighCelebrityLevelLot,FamilyFix.cs,PickOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmPapHook.LevelHook,RolePaparazzi,CalculateLotCelebrityLevel,FamilyFix.cs,LevelOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmFundsHook.FundsHook,GameplayMovingModel,GetHouseholdFunds,FamilyFix.cs,FundsOrig,?,not recomputed (no call graph here),Derives from EA's base class for its protected fields; `this` is the,"keep, stub remap (SavedStacks.cs)"
+HfcStartHook.StartHook,ChildUtils,StartInteractionWithCarriedChild,FireAndChild.cs,StartOrig,yes,ChildUtils::StartInteractionWithCarriedChild > ChildUtils::StartInteractionWithCarriedChild > Simulator::Sleep,FireAndChild,"keep, stub remap (SavedStacks.cs)"
+HfcPlaceHook.PlaceHook,ChildUtils.PutDownClass,PutDownChild,FireAndChild.cs,PlaceOrig,yes,ChildUtils+PutDownClass::PutDownChild > StateMachineClient::RequestState,FireAndChild,"keep, stub remap (SavedStacks.cs)"
+HfcTestHook.TestHook,InteractionInstance,Test,FireAndChild.cs,TestOrig,yes,InteractionInstance::Test > Sims3.Gameplay.Interactions.InteractionDefinition`3::Test > .. 3 .. > StateMachineClient::RequestState,FireAndChild,"keep, stub remap (SavedStacks.cs)"
+HfcWatchHook.WatchHook,Household,TriggerSocialWorkerForChildAbuse,FireAndChild.cs,WatchOrig,no,no path to a yield in 1 overload(s),FireAndChild,keep
 FddBuyHook.BuyHook,ShoppingRegister,BuyAndEatFood,FoodData.cs,BuyOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddStoreHook.DictHook,FoodStoreRegister,ItemDictionary,FoodData.cs,DictOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddFridgeHook.PutHook,Fridge,PutServingContainerInFridge,FoodData.cs,PutOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"

@@ -387,6 +387,7 @@ namespace Ts3Fixes
                 case "firesafe": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfrFireHook), 0), EpLive(typeof(FfrFleeHook), 0)), EpLive(typeof(FfrReactHook), 0)), EpLive(typeof(FfrStartHook), 0));
                 case "firetrapcount": return EpJoin(EpLive(typeof(FtcJobHook), 1, "sFtcSpec", sFtcSpec, null, "sFtcPositions", sFtcPositions, null), EpLive(typeof(FtcSitHook), 2));
                 case "firewalkskill": return EpLive(typeof(FwsHook), 1);
+                case "firewatch": return EpJoin(EpLive(typeof(HfcTestHook), 0), EpLive(typeof(HfcWatchHook), 1));
                 case "fireworkswatchlate": return EpLive(typeof(FireworksWatchLateHook), 0);
                 case "fishfeeder": return EpLive(typeof(FbfTestHook), 1);
                 case "flagwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
@@ -877,6 +878,7 @@ namespace Ts3Fixes
                 case "pushwaitskip": return EpLive(typeof(PwHook), 1);
                 case "putawaydestroy": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "putawaydestroyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
+                case "putdowninfire": return EpJoin(EpLive(typeof(HfcTestHook), 0), EpLive(typeof(HfcWatchHook), 1));
                 case "putdowninuse": return EpJoin(EpLive(typeof(PutDownInUseHook), 1), EpLive(typeof(VoodooPutDownInUseHook), 0));
                 case "putdownplace": return EpLive(typeof(PdHook), 1);
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));
