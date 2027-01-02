@@ -87,7 +87,7 @@ namespace Ts3Fixes
             Household h = Household.ActiveHousehold;
             if (h == null || h.LotHome == null) return null;
             foreach (Sim s in h.Sims)
-                if (s != null && !s.HasBeenDestroyed && s.SimDescription.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsDead && s.SimDescription.LotHomeId == h.LotHome.LotId) return s;
+                if (s != null && !s.HasBeenDestroyed && s.SimDescription.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsDead && s.SimDescription.LotHome == h.LotHome) return s;  // not LotHomeId: that asks the mini description, which can be older than the move
             return null;
         }
 
