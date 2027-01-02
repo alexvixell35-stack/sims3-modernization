@@ -34,7 +34,8 @@
 
 - Open PR #1141 (`academiccoworkers`) gives the list in `AttendUniversityClassInRabbitHole.InRabbitHole`. That is for a different throw, and it misses a student who never attended a class. This fix guards the leave itself. The two can be on together.
 - `courselistener` (docs/555 §4) hooks the same method for its listeners, and the two hooks stack.
-- No NRaas, simler90 or zoezoe code is used. NRaas Career has its own enrolment and was not read for this.
+- No NRaas, simler90 or zoezoe code is used.
+- With simler90's core installed EA's fault does not show: that core has a null test of its own in `RemoveStudent`. The harness game has it, so the forced repro accepts both answers in its off arm and proves that the list is missing and then given. NRaas Career has its own enrolment and was not read for this.
 
 ## Repro
 
