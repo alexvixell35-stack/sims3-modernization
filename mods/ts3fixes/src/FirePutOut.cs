@@ -39,7 +39,7 @@ namespace Ts3Fixes
     // would <slot>=n, fixed <slot>=n, errors <slot>=n, ..." (forced repros fireputout-force, firebrave-force).
     public static partial class Fixes
     {
-        const int kFpo = 7160;
+        const int kFpoBase = 7160;
         const BindingFlags kFpoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sFpoTime = typeof(Sim.ExtinguishSim).GetField("kTimeToExtinguishSim", kFpoAll);
         static readonly List<FpoRow> sFpoRows = new List<FpoRow>();
@@ -72,7 +72,7 @@ namespace Ts3Fixes
         internal static void FirePutOutWorldLoad()
         {
             if (!sFpoInstalled) return;
-            try { FpoWorldLoad(); } catch (Exception) { PatchCounters()[kFpo + 6]++; }
+            try { FpoWorldLoad(); } catch (Exception) { PatchCounters()[kFpoBase + 6]++; }
         }
 
         // ---- firebrave / firebravehh (tuning kFireBrave / kFireBraveHh, off by default; docs/985 §3a) ----
@@ -152,7 +152,7 @@ namespace Ts3Fixes
                 FpoRow row = null;
                 try { row = FpoEnter((InteractionInstance)(object)this); }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFpo + 6]++; }
+                catch (Exception) { PatchCounters()[kFpoBase + 6]++; }
                 bool brave = false;
                 try { brave = FbrTake((InteractionInstance)(object)this); }
                 catch (ResetException) { throw; }
@@ -175,7 +175,7 @@ namespace Ts3Fixes
             row.Household = FirePutOutCore.Household(IsPlayerSim(actor), IsPlayerSim(burning));
             if (sFpoRows.Count >= 64) sFpoRows.RemoveAt(0);
             sFpoRows.Add(row);
-            PatchCounters()[kFpo]++;
+            PatchCounters()[kFpoBase]++;
             if (sFpoAlarm == AlarmHandle.kInvalidHandle)
                 sFpoAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { FpoTick(); }, 1f, TimeUnit.Minutes, "Ts3Fixes.FirePutOut", AlarmType.NeverPersisted, null);
             return row;
@@ -189,7 +189,7 @@ namespace Ts3Fixes
                 {
                     bool keep = false;
                     try { keep = FpoRowTick(sFpoRows[i]); }
-                    catch (Exception) { PatchCounters()[kFpo + 6]++; }
+                    catch (Exception) { PatchCounters()[kFpoBase + 6]++; }
                     if (!keep) sFpoRows.RemoveAt(i);
                 }
                 if (sFpoRows.Count == 0 && sFpoAlarm != AlarmHandle.kInvalidHandle)
@@ -199,7 +199,7 @@ namespace Ts3Fixes
                     if (AlarmManager.Global != null) AlarmManager.Global.RemoveAlarm(h);
                 }
             }
-            catch (Exception) { PatchCounters()[kFpo + 6]++; }
+            catch (Exception) { PatchCounters()[kFpoBase + 6]++; }
         }
 
         // The burning Sim's BeExtinguished that belongs to this helper, running or queued.
@@ -233,14 +233,14 @@ namespace Ts3Fixes
                 float limit = FirePutOutCore.WaitLimitMin(sFpoTime != null ? (float)sFpoTime.GetValue(null) : 0f);
                 if (FirePutOutCore.ReleaseWait(true, true, be.OutfitReady, be.BeingPutOut, gone, live == null, since, limit))
                 {
-                    if (on) { be.OutfitReady = true; c[kFpo + 2]++; }
-                    else if (!row.WouldWait) { row.WouldWait = true; c[kFpo + 5]++; }  // keep the row: its frozen buff is counted after the helper ends
+                    if (on) { be.OutfitReady = true; c[kFpoBase + 2]++; }
+                    else if (!row.WouldWait) { row.WouldWait = true; c[kFpoBase + 5]++; }  // keep the row: its frozen buff is counted after the helper ends
                 }
                 return true;
             }
             if (gone) return false;
             if (live != null && ++row.EndedTicks <= 60) return true;  // the burning Sim's side is still ending (EA cancels it through the link)
-            FpoUnpause(burning, on, kFpo + 1);
+            FpoUnpause(burning, on, kFpoBase + 1);
             return false;
         }
 
@@ -258,7 +258,7 @@ namespace Ts3Fixes
                 BuffInstance bi = bm.GetElement(n);
                 if (!FirePutOutCore.Unpause(true, true, bi != null && bi.mTimeoutPaused, busy)) continue;
                 if (on) { bm.UnpauseBuff(n); c[slot]++; }
-                else c[kFpo + 4]++;
+                else c[kFpoBase + 4]++;
             }
         }
 
@@ -269,7 +269,7 @@ namespace Ts3Fixes
             {
                 if (s == null || s.HasBeenDestroyed || s.BuffManager == null) continue;
                 if (!s.BuffManager.HasAnyElement(BuffNames.OnFire, BuffNames.Torched)) continue;
-                FpoUnpause(s, FpoOn(IsPlayerSim(s)), kFpo + 3);
+                FpoUnpause(s, FpoOn(IsPlayerSim(s)), kFpoBase + 3);
             }
         }
 
@@ -320,9 +320,9 @@ namespace Ts3Fixes
                 // one log line per ask (queue logRequire reads ts3native.log): would = a frozen OnFire / Torched timer left after a
                 // put-out with the switch off (would-wait: a dead outfit wait, off), fixed = timers released after a put-out
                 // (waits = dead waits released, at-load = frozen timers released at world load), seen = put-outs hooked
-                string line = "fireputout result (switch " + (ShortcutOn("fireputout") ? "on" : "off") + "): would " + (kFpo + 4) + "=" + c[kFpo + 4]
-                    + ", fixed " + (kFpo + 1) + "=" + c[kFpo + 1] + ", errors " + (kFpo + 6) + "=" + c[kFpo + 6] + ", would-wait " + (kFpo + 5) + "=" + c[kFpo + 5]
-                    + ", waits " + (kFpo + 2) + "=" + c[kFpo + 2] + ", at-load " + (kFpo + 3) + "=" + c[kFpo + 3] + ", seen " + kFpo + "=" + c[kFpo]
+                string line = "fireputout result (switch " + (ShortcutOn("fireputout") ? "on" : "off") + "): would " + (kFpoBase + 4) + "=" + c[kFpoBase + 4]
+                    + ", fixed " + (kFpoBase + 1) + "=" + c[kFpoBase + 1] + ", errors " + (kFpoBase + 6) + "=" + c[kFpoBase + 6] + ", would-wait " + (kFpoBase + 5) + "=" + c[kFpoBase + 5]
+                    + ", waits " + (kFpoBase + 2) + "=" + c[kFpoBase + 2] + ", at-load " + (kFpoBase + 3) + "=" + c[kFpoBase + 3] + ", seen " + kFpoBase + "=" + c[kFpoBase]
                     + ", rows " + sFpoRows.Count + "; hh " + (ShortcutOn("fireputouthh") ? "on" : "off");
                 DiagLine(line);
                 return line;
