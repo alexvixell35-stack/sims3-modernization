@@ -270,9 +270,18 @@ namespace Ts3Fixes
                 sbyte[] ground = new sbyte[1];
                 Vector3 pos = dog.IsOutside ? dog.Position : dog.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain, ground), fwd = dog.ForwardVector;
                 return GlobalFunctions.FindGoodLocationNearby(hole, ref pos, ref fwd, 0f, GlobalFunctions.FindGoodLocationStrategies.All & ~GlobalFunctions.FindGoodLocationStrategies.SamePosition,
-                    FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.LocatorMustBeOnGrassDirtOrSand) && dog.CreateRoute().PlanToPoint(pos).Succeeded();
+                    FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.LocatorMustBeOnGrassDirtOrSand) && ScaDigGround(dog.LotCurrent, pos) && dog.CreateRoute().PlanToPoint(pos).Succeeded();
             }
             finally { hole.Destroy(); }
+        }
+
+        // What DogDig.IsOnRightSurface asks after the walk, and that the place is on this lot. The last turn of the search ("anywhere") drops the wish for grass, dirt or sand.
+        static bool ScaDigGround(Lot lot, Vector3 pos)
+        {
+            LotLocation at = LotLocation.Invalid;
+            if (World.GetLotLocation(pos, ref at) != lot.LotId || at.mLevel != 0 || World.IsOnPlatform(pos) || World.HasRainPuddle(0uL, pos)) return false;
+            TerrainTypes t = World.GetTerrainSurfaceType(pos);
+            return t == TerrainTypes.Default || t == TerrainTypes.Dirt01 || t == TerrainTypes.Dirt02 || t == TerrainTypes.Grass01 || t == TerrainTypes.Grass02 || t == TerrainTypes.Sand01 || t == TerrainTypes.Sand02;
         }
 
         // ---- dogdigsearch ----------------------------------------------------------------------------------------------------

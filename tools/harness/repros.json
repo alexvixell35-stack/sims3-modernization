@@ -316930,7 +316930,7 @@
     "bug": "a cat may not scratch what is scratched already, and a cat with the trait NonDestructivePet, once the post is used up, is refused all furniture until the need is down to about -76, and then ruins a whole piece (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: scratchagain (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off BROKEN as wanted; on: WRONG, for two reasons. The check asked that the whole chair is refused to the cat with the trait at -95, but the game offers it (39.2); and her own order ended at once, need -95.4, cause not known. Since then the whole chair has to be refused at -65 and -70, the wish has to grow with the need (the fix was corrected for that), the chairs stand on open ground, an order that ends on the way is given again (five at most), the answer says how far she went, how long she scratched and why she stopped, and a cat on the whole chair is the control. The numbers at -65, -70 and -80 in the examples are calculated, not measured. Not yet run again.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off BROKEN as wanted; on: WRONG, for two reasons. The check asked that the whole chair is refused to the cat with the trait at -95, but the game offers it (39.2); and her own order ended at once, need -95.4, cause not known. Since then the whole chair has to be refused at -65 and -70, the wish has to grow with the need (the fix was corrected for that), the chairs stand on open ground, an order that ends on the way is given again (five at most), the answer says how far she went, how long she scratched and why she stopped, and a cat on the whole chair is the control. Run multi-29m (2 January 2027): PASS, off BROKEN, on FIXED; she scratched 56.2 sim-minutes, need from -95 to 41.4, no break. Measured at -65, -70 and -80: 29.6, 39.6 and 59.6 for the scratched chair, -21.1, -11.2 and 8.7 for the whole one. The numbers in the examples were calculated before that run.",
     "expect": "The game's own test and score, then the order itself. off: the scratched chair is refused to both cats, BROKEN. on: it is preferred to the whole one, the cat with the trait gets only the scratched one at -65 and -70, more the worse the need is, and nothing at -40, much less of it shortly after a failed way, a cat without a need gets hardly more than before, her order runs its full time, the need rises from -95 to above -20 (150 an hour for 45 to 60 sim-minutes) and no break is counted; the click stays refused, FIXED. If she never gets to the chair: WRONG when a cat gets to the whole one, SETUP when none does.",
     "switches": [
       "scratchagain"
@@ -317369,8 +317369,8 @@
     "bug": "a dog in need is sent to the sofa or nowhere, because the search for a cure never asks for digging (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: dogdigsearch (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off answered SETUP, no spot to dig; the animals stood on a raised porch. Since then they are put on open ground, up to twelve more places are tried before her free will is switched on, and only a digging that was seen counts. Not yet run again.",
-    "expect": "The game's own search for a cure for a dog at -95. off: furniture or nothing, BROKEN. on: digging at home, and the need rises by it; with the note of a failed dig the search leaves digging alone, FIXED. A lot with no spot to dig gives SETUP.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The dog and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off answered SETUP, no spot to dig; the animals stood on a raised porch. Since then they are put on open ground, up to twelve more places are tried before her free will is switched on, and only a digging that was seen counts. Run multi-29m (2 January 2027): no answer, the game crashed in the off arm. Cause: the check called the game's search for a cure without an object. It is now bound to the dog's own BuffManager, and the tries for a place end after twelve or 60 seconds, the digging after 200 seconds. Since then also: one dog only (a second one could win the search with a fight), the digging must have ended to pass, and the fix takes only a spot on the home lot with the ground that DogDig accepts. Not yet run again.",
+    "expect": "The game's own search for a cure for a dog at -95. off: furniture or nothing, BROKEN. on: digging at home, the digging ends and the need rises by it to above -70; with the note of a failed dig the search leaves digging alone, FIXED. A lot with no spot to dig gives SETUP.",
     "switches": [
       "dogdigsearch"
     ],
@@ -317787,7 +317787,7 @@
       },
       "ready True": {
         "match": [
-          "dogdigsearch make (switch off): two animals, one scratched and one whole ChairDining ready True"
+          "dogdigsearch make (switch off): one dog, one scratched and one whole ChairDining ready True"
         ],
         "noMatch": [
           "dogdigsearch make (switch off): not found"
@@ -317808,7 +317808,7 @@
     "bug": "a dog goes to bed with a need that runs out in the night, because it has no wish to dig before (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: dogeveningdig (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): PASS, off BROKEN, on FIXED (at need 20 and 21 h digging 60, chew toy 65). The place of the animals was changed afterwards, not the questions.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two animals and two chairs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): PASS, off BROKEN, on FIXED (at need 20 and 21 h digging 60, chew toy 65). The place of the animals was changed afterwards, not the questions. Not part of multi-29m.",
     "expect": "The game's own score of digging and of a chew toy, the hour handed in. off: the same at 21 h as at noon, BROKEN. on: 60 for digging and 65 for the toy at 21 h at need 20, nothing more at noon, and no more digging after a failed dig, when hungry or when the need is full, FIXED.",
     "switches": [
       "dogeveningdig"
@@ -318247,7 +318247,7 @@
     "bug": "a dog that is attacked gets nothing for its need to destroy things, although the game's table gives it to both (docs/12798)",
     "fix": "ts3fixes ScratchAgain.cs: petfightboth (default on, EA bug fix), docs/12798",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two dogs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off BROKEN as wanted (attacker 8.9, attacked dog -56.6); on: no fight in three tries, SETUP. Since then the dogs stand two metres apart on open ground without chairs, up to ten tries in four minutes. Not yet run again.",
+    "note": "Pets (EP5) installed, a played family with a home, no scratching post or condo and no dog toy on the lot. The two dogs are made by the check and taken away; fires on the lot are put out first and last. Checks in ScratchAgainChecks.cs. Built 2027-01-02. Run multi-29i (2 January 2027): off BROKEN as wanted (attacker 8.9, attacked dog -56.6); on: no fight in three tries, SETUP. Since then the dogs stand two metres apart on open ground without chairs, up to ten tries in four minutes. Run multi-29m (2 January 2027): PASS, off BROKEN (attacker -12.6, attacked dog -54.1, try 2), on FIXED (-2.3 and -2.8, try 4).",
     "expect": "A real fight of two dogs, both at -50. off: only the attacker rises, BROKEN. on: both rise, FIXED.",
     "switches": [
       "petfightboth"

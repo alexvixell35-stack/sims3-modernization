@@ -24,7 +24,7 @@ namespace Ts3Fixes
     // Each step runs in a task of its own: ask again until the answer is there. Fires on the home lot are put out at the start and the end.
     public static partial class Fixes
     {
-        delegate InteractionInstance ScaCureFn(BuffManager m, CommodityKind c, bool isExtreme);
+        delegate InteractionInstance ScaCureFn(CommodityKind c, bool isExtreme);
 
         static readonly List<SimDescription> sSccMade = new List<SimDescription>();
         static readonly List<GameObject> sSccThings = new List<GameObject>();   // 0 scratched, 1 whole
@@ -79,7 +79,7 @@ namespace Ts3Fixes
                         PatchCounters()[slot] = PatchCounters()[slot + 1] = PatchCounters()[kScaErr] = 0;
                         sScaLots.Clear();
                         sScaNoDig.Clear();
-                        if (SccSim(0) == null || SccSim(1) == null || sw != "petfightboth" && sSccThings.Count < 2) sSccText = "the test animals or chairs are gone; verdict: SETUP";
+                        if (SccSim(0) == null || sw != "dogdigsearch" && SccSim(1) == null || sw != "petfightboth" && sSccThings.Count < 2) sSccText = "the test animals or chairs are gone; verdict: SETUP";
                         else if (sw == "scratchagain") sSccText = SccScratch(SccSim(0), SccSim(1));
                         else if (sw == "dogdigsearch") sSccText = SccDigSearch(SccSim(0));
                         else if (sw == "dogeveningdig") sSccText = SccEvening(SccSim(0));
@@ -132,15 +132,14 @@ namespace Ts3Fixes
             if (hole == null) return home.EntryPoint();
             try
             {
-                for (int i = 0; i < 40; i++)
+                for (int i = 0; i < 40; i++, Simulator.Sleep(1u))
                 {
                     sbyte[] ground = new sbyte[1];
                     Vector3 pos = home.GetRandomPosition(false, true, TerrainType.LotTerrain, ground), fwd = Vector3.UnitZ;
                     if (pos == Vector3.Invalid || pos == Vector3.Zero) continue;
                     if (!GlobalFunctions.FindGoodLocationNearby(hole, ref pos, ref fwd, 0f, GlobalFunctions.FindGoodLocationStrategies.All,
                         FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.LocatorMustBeOnGrassDirtOrSand)) continue;
-                    LotLocation at = LotLocation.Invalid;
-                    if (World.GetLotLocation(pos, ref at) == home.LotId && at.mLevel == 0 && !World.IsOnPlatform(pos)) return pos;
+                    if (ScaDigGround(home, pos)) return pos;
                 }
             }
             finally { hole.Destroy(); }
@@ -181,7 +180,8 @@ namespace Ts3Fixes
                 sSccThings.Add(o);
                 if (!SccPut(o, spot + Vector3.UnitX * (4f * i))) return "no free ground for a chair; verdict: SETUP";
             }
-            for (int i = 0; i < 2; i++)
+            int animals = sw == "dogdigsearch" ? 1 : 2;   // a second dog beside her could win the search with a fight (FightPet cures the same need)
+            for (int i = 0; i < animals; i++)
             {
                 SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, sw == "scratchagain" ? CASAgeGenderFlags.Cat : CASAgeGenderFlags.Dog);
                 if (d == null) return "no animal made; verdict: SETUP";
@@ -199,7 +199,7 @@ namespace Ts3Fixes
             Simulator.Sleep(10u);
             if (!chairs) return "two dogs ready " + (SccSim(0) != null && SccSim(1) != null);
             sSccThings[0].Repairable.BreakObject(SccSim(0), false);
-            return "two animals, one scratched and one whole " + like.GetType().Name + " ready " + (ScaScratched(sSccThings[0]) && !sSccThings[1].Repairable.Broken);
+            return (animals == 1 ? "one dog" : "two animals") + ", one scratched and one whole " + like.GetType().Name + " ready " + (ScaScratched(sSccThings[0]) && !sSccThings[1].Repairable.Broken);
         }
 
         // desireslope keeps the worth of a need for one tick of the game clock.
@@ -336,11 +336,19 @@ namespace Ts3Fixes
             return true;
         }
 
+        // Is her digging still in the queue? The free order puts the real one behind itself before it ends.
+        static bool SccDigs(Sim dog)
+        {
+            foreach (InteractionInstance i in dog.InteractionQueue.InteractionList) if (i is Sim.DogDigAutonomy || i is Sim.DogDig) return true;
+            return false;
+        }
+
         static string SccDigSearch(Sim dog)
         {
             // The place first, while her free will is still off: no order of her own may come before the digging.
             bool spot = ScaSpot(dog);
-            for (int i = 0; !spot && i < 12; i++)   // another place on the lot
+            int begun = System.Environment.TickCount;
+            for (int i = 0; !spot && i < 12 && System.Environment.TickCount - begun < 60000; i++)   // another place on the lot
             {
                 if (!SccPut(dog, SccGround(dog.LotHome))) continue;
                 Simulator.Sleep(10u);
@@ -355,11 +363,12 @@ namespace Ts3Fixes
             {
                 if (!AutonomyRestrictions.IsAutoSolveEnabled(dog, true)) return "free will is off for this dog; verdict: SETUP";
                 if (SccScore(dog, (InteractionDefinition)Sim.DogDigAutonomy.Singleton, dog) <= 0f) return "the dog may not dig by itself here; verdict: SETUP";
-                ScaCureFn cureOf = (ScaCureFn)Bind(typeof(ScaCureFn), null, typeof(BuffManager).GetMethod("CreateInteractionForAutoSolveBuff", kInstAll));  // bind-ok: EA's private method (hooked)
+                // Bound to this dog's own manager. Bound to null, with the manager as first argument, the method ran without an object and the game crashed at 0x00E549BA (multi-29m).
+                ScaCureFn cureOf = (ScaCureFn)Bind(typeof(ScaCureFn), dog.BuffManager, typeof(BuffManager).GetMethod("CreateInteractionForAutoSolveBuff", kInstAll));  // bind-ok: EA's private method (hooked)
                 ScaNoteNoDig(dog);   // as after a dig that failed: the search must leave digging alone
-                again = cureOf(dog.BuffManager, CommodityKind.DogDestruction, true) is Sim.DogDigAutonomy;
+                again = cureOf(CommodityKind.DogDestruction, true) is Sim.DogDigAutonomy;
                 sScaNoDig.Clear();
-                got = cureOf(dog.BuffManager, CommodityKind.DogDestruction, true);
+                got = cureOf(CommodityKind.DogDestruction, true);
             }
             finally { dog.Autonomy.IncrementAutonomyDisabled(); }
             string cure = got == null ? "nothing" : got is ScratchObject ? "furniture" : got is Sim.DogDigAutonomy ? "digging" : got.GetType().Name;
@@ -367,21 +376,24 @@ namespace Ts3Fixes
             // and the order itself
             string run = "";
             float need = -95f;
-            bool dug = false;
+            bool dug = false, over = false;
             if (got is Sim.DogDigAutonomy)
             {
                 SccIdle(dog);
                 SccNeed(dog, CommodityKind.DogDestruction, -95f);
                 if (!dog.InteractionQueue.Add(got)) return "the order was not taken; verdict: WRONG";
-                for (int start = System.Environment.TickCount; dog.InteractionQueue.Count > 0 && System.Environment.TickCount - start < 200000; Simulator.Sleep(5u))
+                for (int start = System.Environment.TickCount; System.Environment.TickCount - start < 200000; Simulator.Sleep(5u))
                 {
+                    over = !SccDigs(dog);
+                    if (over) break;
                     Sim.DogDig dig = dog.CurrentInteraction as Sim.DogDig;
                     dug |= dig != null && dig.mCurrentStateMachine != null;   // she stands at the spot and digs
                 }
                 need = dog.Motives.GetValue(CommodityKind.DogDestruction);
-                run = ", she dug " + dug + ", need after digging " + SccN(need);
+                if (!over) SccIdle(dog);
+                run = ", she dug " + dug + (over ? "" : ", not over") + ", need after digging " + SccN(need);
             }
-            return "for a dog at -95 at home the search finds " + cure + run + "; after a failed dig it finds digging " + again + SccVerdict(!(got is Sim.DogDigAutonomy), dug && need > -70f && !again);
+            return "for a dog at -95 at home the search finds " + cure + run + "; after a failed dig it finds digging " + again + SccVerdict(!(got is Sim.DogDigAutonomy), over && dug && need > -70f && !again);
         }
 
         static InteractionDefinition SccChew() { return (InteractionDefinition)sScaChew.DeclaringType.GetField("Singleton", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).GetValue(null); }
