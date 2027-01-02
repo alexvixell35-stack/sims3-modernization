@@ -316930,7 +316930,7 @@
     "bug": "a Loyal dog is sent to its favourite Sim every five minutes, also when it has got up or there is no way (docs/12756)",
     "fix": "ts3fixes CalmLoyalChecks.cs: loyaldogcalm (default on, EA bug fix), docs/12756",
     "save": "any world",
-    "note": "Pets (EP5) installed, loyaldoglay on, a selected Sim whose home has two rooms. Sunset Valley will do. The check makes the dog, its favourite Sim and a pet house outside the world, and waits for the dog in a task of its own. SIMULATED: on one walk to her the dog is given the game's own sign for a failed route (ExitReason.RouteFailed), and the jumps are orders that never ran. Source CalmLoyal.cs. Expected counts: off would 2, on done 2, more when another Loyal dog of the town has its own case. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, loyaldoglay on, a selected Sim whose home has two rooms. Sunset Valley will do. The check makes the dog, its favourite Sim and a pet house outside the world, and waits for the dog in a task of its own. SIMULATED: on one walk to her the dog is given the game's own sign for a failed route (ExitReason.RouteFailed), and the jumps are orders that never ran. Source CalmLoyal.cs. Expected counts: off would 2, on done 2, more when another Loyal dog of the town has its own case. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-23a).",
     "expect": "A Loyal dog lies in the yard, its favourite Sim is indoors. In both arms the alarm sends it to her while it lies, and again when she has changed room. off: it is also sent after it has stood up and after a way that failed, and a pet house and a failed jump leave an alarm behind, BROKEN. on: none of these, FIXED.",
     "switches": [
       "loyaldogcalm"

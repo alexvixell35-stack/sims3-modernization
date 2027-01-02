@@ -1,6 +1,6 @@
 # 12756. A Loyal dog that gets no rest (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CalmLoyal.cs`, check `CalmLoyalChecks.cs`. No tuning file changes, nothing new in a save. A fault of our own switch `loyaldoglay` (docs/591 R5), on top of a leak of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-23a). Source `mods/ts3fixes/src/CalmLoyal.cs`, check `CalmLoyalChecks.cs`. No tuning file changes, nothing new in a save. A fault of our own switch `loyaldoglay` (docs/591 R5), on top of a leak of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -30,3 +30,13 @@ An order that was broken off for another reason is not taken for a missing way.
 ## Test
 
 `loyaldogcalm-force`: a test dog and its favourite Sim on the home lot. It lies and the alarm rings, it has stood up and the old alarm rings, its walk to her is broken off with the game's own sign for a failed route and the alarm rings again, she goes to another room and it rings once more. Then the alarms are counted before and after the question in the pet house, and after a good and a failed jump, and the alarm rings once in the middle of a jump. The jumps are orders that never ran.
+
+## Result (2027-01-02, run multi-23a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `loyaldogcalm` | A Loyal dog that has got up is still sent to its favourite Sim, and the alarm goes on. A way that has just failed is tried again. A pet house or a failed jump leaves an alarm behind | No order after it has got up, and the alarm ends. The failed way waits until that Sim is in another room. No alarm is left behind. While it lies down it still goes to that Sim |
+
+Forced: the alarm's own call was made by the check, the walk was broken off by it, and the jumps and the question about the pet house were stand-ins. The one-hour limit itself was not tested.
