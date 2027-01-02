@@ -1,6 +1,6 @@
 # 12783. Pets pick a place they can get to (2027-01-02)
 
-Status: two game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petpond-force` passed in the first and was not part of the second. `petcircle-force` passed in the second, after it was rebuilt. `petpuddle-force` and `petrug-force` have not passed yet: in the second run both stopped in the off arm, so neither has been run with the switch on. Both are repaired and not yet run again. Source `mods/ts3fixes/src/PetPlaces.cs`, checks `PetPlacesChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: three game runs on 2 January 2027 (multi-29c and multi-29e, Sunset Valley). `petpond-force` passed in the first and was not part of the second. `petcircle-force` passed in the second, after it was rebuilt. `petpuddle-force` and `petrug-force` stopped in the off arm there; repaired, both PASSED in the third run (multi-29f). Source `mods/ts3fixes/src/PetPlaces.cs`, checks `PetPlacesChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -54,3 +54,14 @@ What the second run showed, and what was changed:
 - The carpet is the lot's own: the share was 0.034 before the rug lay there and 0.034 after. The rug does not count as carpet, so the offer of a covered rug stays not judged on this lot.
 
 `petcircle-force` has one more step that proves nothing about these switches. It plans the walk of a dog to its ball the way the game does, at eight places, and after a failure once more with the ball ignored and once to the same point. It prints the answers, for a fault seen in the logs whose cause is open. In the second run there were five such places in each arm and no plan failed, so the fault was not seen.
+
+## Run of 2 January 2027, multi-29f
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petpuddle` | The cat is sent to the shut puddle and does not get there; that puddle is offered again afterwards | It goes to another puddle and gets there; the shut one is not offered again |
+| `petrug` | The cat is sent to the taken middle of the rug and does not get there | It goes to a free part of the rug and gets there |
+
+The quick point test that the fix uses and a full route plan agreed on all places (6 of 8 free, the same 6 with a way). Still not judged: whether a fully covered rug is offered, because that lot has carpet of its own.
