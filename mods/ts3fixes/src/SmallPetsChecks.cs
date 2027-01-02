@@ -1,0 +1,650 @@
+using System;
+using System.Collections.Generic;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Controllers;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Pets;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Fixes
+{
+    // Harness check of SmallPets.cs (docs/12780). It makes its own Sims and things, gives the game's own orders and takes everything away. SIMULATED: the pick-up (the game's own carrying
+    // postures are set at once, without the walk to the pet and its consent) and the bladder (set to -60). Every step but "result" runs in its own task; the harness asks again.
+    public static partial class Fixes
+    {
+        delegate string YptStep(string what, Sim me);
+
+        static readonly List<SimDescription> sYptMade = new List<SimDescription>();
+        static readonly List<GameObject> sYptThings = new List<GameObject>();
+        static readonly List<LotLocation> sYptPuddles = new List<LotLocation>();  // on the test lot before the test
+        static ulong sYptLot;
+        static bool sYptBusy;
+        static string sYptAnswer = "", sYptAsked = "";
+
+        static object YptCheck(string sw, string what, int slot, YptStep step)
+        {
+            bool on = ShortcutOn(sw);
+            string head = sw + " " + what + " (switch " + (on ? "on" : "off") + "): ", key = sw + what + on;
+            if (sYptBusy) return head + "running";
+            if (what == "result")
+            {
+                int[] c = PatchCounters();
+                head += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
+                DiagLine(head);
+                return head;
+            }
+            if (sYptAnswer.Length > 0 && sYptAsked == key) return head + sYptAnswer;
+            sYptBusy = true;
+            Simulator.AddObject(new LoopTask(delegate
+            {
+                try { YptRun(head, key, what, slot, step); }
+                finally { sYptBusy = false; }
+            }));
+            return head + "running";
+        }
+
+        static void YptRun(string head, string key, string what, int slot, YptStep step)
+        {
+            string said;
+            try
+            {
+                if (what == "make" || what == "clean") { YptLetGo(); Simulator.Sleep(5u); said = YptAway(); }
+                else said = "";
+                if (what == "force") for (int i = 0; i < 10; i++) PatchCounters()[slot + i] = 0;
+                if (what != "clean")
+                    said = !GameUtils.IsInstalled(ProductVersion.EP5) ? "Pets is not installed; verdict: SETUP"
+                        : Sim.ActiveActor == null || Sim.ActiveActor.Household == null || Sim.ActiveActor.SimDescription.LotHome == null ? "no played family with a home; verdict: SETUP"
+                        : step(what, Sim.ActiveActor);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { said = "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
+            sYptAnswer = said;
+            sYptAsked = key;
+            DiagLine(head + said);
+        }
+
+        static void YptLetGo()
+        {
+            for (int i = 0; i < sYptMade.Count; i++)
+                try
+                {
+                    Sim s = YptSim(i);
+                    if (s == null) continue;
+                    s.InteractionQueue.CancelAllInteractions();
+                    CarryingPetPosture c = s.Posture as CarryingPetPosture;
+                    if (c != null) YptDrop(s, c.CarriedPet);
+                    s.SetObjectToReset();
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { DiagLine("smallpets: letting go of test Sim " + i + " failed: " + e.GetType().Name + " " + e.Message); }
+        }
+
+        static string YptAway()
+        {
+            string bad = "";
+            YptPuddles(true);
+            int n = sYptMade.Count;
+            for (int i = 0; i < n; i++)
+                try
+                {
+                    SimDescription d = sYptMade[i];
+                    Sim s = d.CreatedSim;
+                    if (d.Household != null) d.Household.Remove(d);
+                    if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.UnParent(); s.Destroy(); }
+                    d.Dispose(true, false, false);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { bad += " Sim " + i + " " + e.GetType().Name; }
+            sYptMade.Clear();
+            bad += YptThingsAway();
+            sYptPuddles.Clear();
+            return "cleaned " + n + " test Sims" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
+        }
+
+        static string YptThingsAway()
+        {
+            string bad = "";
+            for (int i = 0; i < sYptThings.Count; i++)
+                try { if (!sYptThings[i].HasBeenDestroyed) sYptThings[i].Destroy(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { bad += " " + sYptThings[i].GetType().Name + " " + e.GetType().Name; }
+            sYptThings.Clear();
+            return bad;
+        }
+
+        static Sim YptSim(int i) { Sim s = i < sYptMade.Count ? sYptMade[i].CreatedSim : null; return s == null || s.HasBeenDestroyed ? null : s; }
+
+        static bool YptBorn(SimDescription d, Sim me)
+        {
+            if (d == null) return false;
+            d.FirstName = "Small" + sYptMade.Count;
+            d.LastName = "Yptpet";
+            sYptMade.Add(d);
+            me.Household.Add(d);  // orders on the family's lot are for the family
+            Sim s = d.Instantiate(me.SimDescription.LotHome.EntryPoint());
+            if (s == null) return false;
+            s.Autonomy.IncrementAutonomyDisabled();
+            s.TraitManager.RemoveAllElements();  // a trait has its own likings
+            s.Motives.MaxEverything();
+            return true;
+        }
+
+        static bool YptPet(CASAgeGenderFlags kind, CASAgeGenderFlags age, Sim me) { return YptBorn(GeneticsPet.MakeRandomPet(age, CASAgeGenderFlags.Female, kind), me); }
+
+        static bool YptThing(string name, ProductVersion v, Vector3 at, Vector3 fwd)
+        {
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(name, v) as GameObject;
+            if (o == null) return false;
+            sYptThings.Add(o);
+            if (o is FailureObject) return false;
+            o.SetPosition(at);
+            o.SetForward(fwd);
+            o.AddToWorld();
+            return true;
+        }
+
+        // Gives the order and waits until it is over, 90 seconds at most.
+        static bool YptOrder(Sim s, InteractionInstance i)
+        {
+            s.ClearExitReasons();
+            if (!s.InteractionQueue.Add(i)) return false;
+            int t = System.Environment.TickCount;
+            while (!s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i) && unchecked(System.Environment.TickCount - t) < 90000) Simulator.Sleep(5u);
+            return !s.HasBeenDestroyed && !s.InteractionQueue.HasInteraction(i);
+        }
+
+        static InteractionPriority YptAsked(InteractionPriorityLevel l) { return new InteractionPriority(l); }
+
+        // ---- petputdown --------------------------------------------------------------------------------------------------
+
+        // As Sim.PickUpPet.Run ends: the pet in the arms, both in the game's postures.
+        static bool YptHold(Sim a, Sim pet)
+        {
+            a.InteractionQueue.CancelAllInteractions();
+            pet.InteractionQueue.CancelAllInteractions();
+            SocialJig jig = SocialJigTwoPerson.CreateJigForTwoPersonSocial(a, pet);
+            jig.RegisterParticipants(a, pet);
+            jig.SetPosition(a.Position);
+            jig.SetForward(a.ForwardVector);
+            StateMachineClient smc = StateMachineClient.Acquire(a, "PickUpPet");
+            smc.SetActor("x", a);
+            smc.SetActor("y", pet);
+            smc.EnterState("x", "Enter");
+            smc.EnterState("y", "Enter");
+            smc.SetActor("socialJig", jig);
+            smc.RequestState(false, "y", "PickUp");
+            smc.RequestState(true, "x", "PickUp");
+            smc.RemoveActor("socialJig");
+            smc.RequestState(false, "x", "Carry");
+            smc.RequestState(true, "y", "Carry");
+            Slots.AttachToSlot(pet.ObjectId, a.ObjectId, (uint)Sim.ContainmentSlots.RightCarry, true, false);
+            a.Posture = new CarryingPetPosture(a, pet, smc);
+            pet.Posture = new BeingCarriedPetPosture(a, pet, smc);
+            pet.SimRoutingComponent.DisableDynamicFootprint();
+            jig.Destroy();
+            return YptCarries(a, pet);
+        }
+
+        static void YptDrop(Sim a, Sim pet)
+        {
+            pet.InteractionQueue.CancelAllInteractions();
+            pet.UnParent(a.Position, a.ForwardVector);
+            YptStandUp(a);
+            YptStandUp(pet);
+        }
+
+        static Sim.PutDownPet YptPutDown(Sim a, Sim pet) { return YptPutDown(a, pet, InteractionPriorityLevel.UserDirected, Vector3.Invalid); }
+
+        static Sim.PutDownPet YptPutDown(Sim a, Sim pet, InteractionPriorityLevel l, Vector3 to)
+        {
+            Sim.PutDownPet p = (Sim.PutDownPet)Sim.PutDownPet.Singleton.CreateInstance(pet, a, YptAsked(l), false, true);
+            p.Destination = to;
+            return p;
+        }
+
+        static void YptJigAway(Sim.PutDownPet p)
+        {
+            SocialJig j = p.SocialJig;
+            p.SocialJig = null;
+            if (j != null && !j.HasBeenDestroyed) j.Destroy();
+        }
+
+        // What EA is going to find: 2 room where the carrier stands or where the order says (no search), 1 a place with a way, 0 none. Sleeps, so that its jig is gone when an order follows.
+        static int YptGamesPlace(Sim a, Sim pet, Vector3 to)
+        {
+            Sim.PutDownPet p = YptPutDown(a, pet);
+            int n;
+            YptJig(p);
+            try
+            {
+                YptJigAt(p, to, a.ForwardVector);
+                n = World.TestObjectPlacement(p.SocialJig.ObjectId, TestObjectPlacementBooleans.Routable, to) ? 2 : YptSucceeds(YptWay(p, 1)) ? 1 : 0;
+            }
+            finally { YptJigAway(p); }
+            Simulator.Sleep(10u);
+            return n;
+        }
+
+        // Waits until the pet has given up the other half of an order that is over.
+        static void YptCalm(Sim pet)
+        {
+            pet.InteractionQueue.CancelAllInteractions();
+            for (int i = 0; i < 200 && pet.InteractionQueue.Count > 0; i++) Simulator.Sleep(5u);
+        }
+
+        // The carrier on open ground of the home lot, where the two have room.
+        static bool YptOpenGround(Sim a, Sim pet, Lot home)
+        {
+            Sim.PutDownPet p = YptPutDown(a, pet);
+            YptJig(p);
+            try
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    Vector3 at = i == 0 ? home.EntryPoint() : (home.Corners[i - 1] + home.GetCenterPosition()) * 0.5f, fwd = Vector3.UnitZ;
+                    if (!GlobalFunctions.FindGoodLocationNearby(p.SocialJig, ref at, ref fwd) || LotManager.GetLotAtPoint(at) != home || !World.IsPositionOutside(at)) continue;
+                    a.SetPosition(at);
+                    a.SetForward(fwd);
+                    YptJigAway(p);
+                    Simulator.Sleep(5u);
+                    if (YptGamesPlace(a, pet, a.Position) == 2) return true;
+                    YptJig(p);
+                }
+                return false;
+            }
+            finally { YptJigAway(p); }
+        }
+
+        // Twelve garden chairs, drawn closer until the game finds no place with a way.
+        static string YptRing(Sim a, Sim pet)
+        {
+            float[] wide = { 1.3f, 1.1f, 0.95f, 0.8f };
+            int last = -1;
+            for (int k = 0; k < wide.Length; k++)
+            {
+                string bad = YptThingsAway();
+                if (bad.Length > 0) return "chairs not taken away:" + bad;
+                Simulator.Sleep(10u);
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector3 o = YptTurn(Vector3.UnitZ, i * Math.PI / 6.0), at = a.Position + wide[k] * o;
+                    if (!YptThing("ChairDiningPatioPlastic", ProductVersion.BaseGame, World.SnapToFloor(at), o)) return "no garden chair could be made";
+                }
+                Simulator.Sleep(60u);  // the ground is taken a moment later
+                last = YptGamesPlace(a, pet, a.Position);
+                DiagLine("petputdown: 12 chairs at " + wide[k] + " m, the game's place: " + (last == 2 ? "here" : last == 1 ? "with a way" : "none with a way"));
+                if (last == 0) return null;
+            }
+            return "no ring shuts the carrier in, the game still has a place (" + last + ")";
+        }
+
+        // One pet: open ground first (the control), then shut in. Ends with "down", "held" or a word about what is missing.
+        static string YptShutIn(Sim a, Sim pet, Lot home, out bool open)
+        {
+            open = false;
+            string bad = YptThingsAway();
+            if (bad.Length > 0) return "things not taken away:" + bad;
+            Simulator.Sleep(10u);
+            if (!YptOpenGround(a, pet, home)) return "no open ground";
+            int[] c = PatchCounters();
+            int before = c[kYptDown] + c[kYptDown + 1];
+            if (!YptHold(a, pet)) return "the pet is not in the arms";
+            Vector3 was = a.Position;
+            if (!YptOrder(a, YptPutDown(a, pet))) return "the first order is not taken or not over";
+            DiagLine("petputdown: open ground, carrier moved " + (a.Position - was).Length().ToString("0.00") + " m");
+            open = !YptCarries(a, pet) && YptNear(was, a.Position, 0.15f) && YptNear(pet.Position, a.Position, 2.5f) && c[kYptDown] + c[kYptDown + 1] == before;
+            if (YptCarries(a, pet)) return "not put down on open ground";
+            Simulator.Sleep(30u);
+            if (!YptHold(a, pet)) return "the pet is not in the arms again";
+            string no = YptRing(a, pet);
+            if (no != null) { YptDrop(a, pet); return no; }
+            was = a.Position;
+            bool over = YptOrder(a, YptPutDown(a, pet)), held = YptCarries(a, pet);
+            DiagLine("petputdown: shut in, order over " + over + ", still carried " + held + ", carrier moved " + (a.Position - was).Length().ToString("0.00") + " m, pet " + (pet.Position - a.Position).Length().ToString("0.00") + " m away");
+            if (held) { YptDrop(a, pet); return over ? "held" : "the second order is not over"; }
+            return YptNear(was, a.Position, 0.6f) && YptNear(pet.Position, a.Position, 2f) && pet.Posture == pet.Standing ? "down" : "put down, but not where the carrier stood";
+        }
+
+        // A chair where the pet would be set down: that side must count as shut, and a free one must be chosen.
+        static string YptSides(Sim a, Sim pet, Lot home)
+        {
+            string bad = YptThingsAway();
+            if (bad.Length > 0) return "things not taken away:" + bad;
+            Simulator.Sleep(10u);
+            if (!YptOpenGround(a, pet, home)) return "no open ground";
+            Vector3 ahead = a.ForwardVector, at, side = ahead;
+            int free, shut, best;
+            Sim.PutDownPet p = YptPutDown(a, pet);
+            YptJig(p);
+            try
+            {
+                YptJigAt(p, a.Position, ahead);
+                free = YptStand(p);
+                at = YptPetPlace(p);
+                YptJigAway(p);
+                if (!YptThing("ChairDiningPatioPlastic", ProductVersion.BaseGame, World.SnapToFloor(at + 0.2f * ahead), ahead)) return "no garden chair could be made";
+                Simulator.Sleep(60u);
+                YptJig(p);
+                YptJigAt(p, a.Position, ahead);
+                shut = YptStand(p);
+                best = YptSide(p, ahead, ref side);
+            }
+            finally { YptJigAway(p); }
+            DiagLine("petputdown: the pet's place " + (at - a.Position).Length().ToString("0.00") + " m ahead: " + free + ", with a chair there " + shut + ", the side chosen " + best);
+            return free == 2 && shut < 2 && best == 2 && side.x * ahead.x + side.z * ahead.z < 0.99f ? "True" : "False (" + free + "," + shut + "," + best + ")";
+        }
+
+        // 24 chairs around a place some metres away: room inside, no way in.
+        static string YptPen(Sim a, Sim pet, Lot home, out Vector3 inside)
+        {
+            inside = Vector3.Invalid;
+            int built = 0;
+            for (int k = 0; k < 8 && built < 3; k++)
+            {
+                Vector3 at = World.SnapToFloor(a.Position + 6f * YptTurn(Vector3.UnitZ, k * Math.PI / 4.0));
+                if (LotManager.GetLotAtPoint(at) != home || !World.IsPositionOutside(at) || YptGamesPlace(a, pet, at) != 2) continue;
+                built++;
+                for (int i = 0; i < 24; i++)
+                {
+                    Vector3 o = YptTurn(Vector3.UnitZ, i * Math.PI / 12.0);
+                    if (!YptThing("ChairDiningPatioPlastic", ProductVersion.BaseGame, World.SnapToFloor(at + 2.2f * o), o)) return "no garden chair could be made";
+                }
+                Simulator.Sleep(60u);
+                bool room = YptGamesPlace(a, pet, at) == 2, way = YptWayTo(a, pet, at), here = YptGamesPlace(a, pet, a.Position) == 2;
+                DiagLine("petputdown: 24 chairs around a place 6 m away: room inside " + room + ", a way in " + way + ", room at the carrier " + here);
+                if (room && !way && here) { inside = at; return null; }
+                string bad = YptThingsAway();
+                if (bad.Length > 0) return "chairs not taken away:" + bad;
+                Simulator.Sleep(60u);
+            }
+            return "no place could be closed off (" + built + " tried)";
+        }
+
+        static bool YptWayTo(Sim a, Sim pet, Vector3 at)
+        {
+            Sim.PutDownPet p = YptPutDown(a, pet);
+            bool way;
+            YptJig(p);
+            try { YptJigAt(p, at, a.ForwardVector); way = YptSucceeds(p.SocialJig.RouteToJigA(a)); }
+            finally { YptJigAway(p); }
+            Simulator.Sleep(10u);
+            return way;
+        }
+
+        // Planned only, not walked: front door, mailbox, lot corners.
+        static int YptLater(Sim a, Sim pet)
+        {
+            Sim.PutDownPet p = YptPutDown(a, pet);
+            int n = 0;
+            string said = "";
+            YptJig(p);
+            try { for (int i = 2; i < kYptPlaces; i++) if (YptSucceeds(YptWay(p, i))) { n++; said += " " + i; } }
+            finally { YptJigAway(p); }
+            DiagLine("petputdown: later places with a way (2 door, 3 mailbox, 4-7 corners):" + said);
+            Simulator.Sleep(10u);
+            return n;
+        }
+
+        // An order as EA leaves it when the walk ended on the way (the jig 3 m off, the pet's half waiting, no exit reason), then the same with one thing changed. Nobody walks and nothing
+        // sleeps in between. A cancelled order, a pet's half that is gone and a carrier on its place must not count as such a walk.
+        static string YptTold(Sim a, Sim pet)
+        {
+            Sim.PutDownPet p = YptPutDown(a, pet);
+            bool cut, cancelled, arrived, off;
+            YptJig(p);
+            try
+            {
+                a.ClearExitReasons();
+                p.LinkedInteractionInstance = Sim.PutDownPet.Singleton.CreateInstance(a, pet, p.GetPriority(), false, true);
+                if (!pet.InteractionQueue.AddNext(p.LinkedInteractionInstance)) return "False (the pet does not take its half)";
+                YptJigAt(p, a.Position + 3f * a.ForwardVector, a.ForwardVector);
+                cut = YptCutShort(p);
+                int[] c = PatchCounters();
+                int before = c[kYptDown];
+                a.AddExitReason(ExitReason.UserCanceled);
+                cancelled = YptStill(p) || c[kYptDown] != before;
+                a.ClearExitReasons();
+                YptJigAt(p, a.Position, a.ForwardVector);
+                arrived = YptCutShort(p);
+                YptJigAt(p, a.Position + 3f * a.ForwardVector, a.ForwardVector);
+                pet.InteractionQueue.CancelAllInteractions();
+                off = YptCutShort(p);
+            }
+            finally { a.ClearExitReasons(); YptJigAway(p); }
+            YptCalm(pet);
+            return cut && !cancelled && !arrived && !off ? "True" : "False (" + cut + "," + cancelled + "," + arrived + "," + off + ")";
+        }
+
+        // The order names a closed-off place. Clicked by the player: it fails as before. Chosen by another fix (lower priority): the pet goes down at a later place.
+        static string YptClosedOff(Sim a, Sim pet, Lot home, out bool clicked, out bool later, out string told)
+        {
+            clicked = later = false;
+            told = "not asked";
+            string bad = YptThingsAway();
+            if (bad.Length > 0) return "things not taken away:" + bad;
+            Simulator.Sleep(10u);
+            if (!YptOpenGround(a, pet, home)) return "no open ground";
+            later = YptLater(a, pet) > 0;
+            Vector3 inside;
+            string no = YptPen(a, pet, home, out inside);
+            if (no != null) return no;
+            if (!YptHold(a, pet)) return "the pet is not in the arms";
+            int[] c = PatchCounters();
+            int before = c[kYptDown] + c[kYptDown + 1];
+            if (!YptOrder(a, YptPutDown(a, pet, InteractionPriorityLevel.UserDirected, inside))) return "the clicked order is not taken or not over";
+            clicked = YptCarries(a, pet) && c[kYptDown] + c[kYptDown + 1] == before;
+            YptCalm(pet);
+            if (!YptCarries(a, pet)) return "put down after the click";
+            told = YptTold(a, pet);
+            if (!YptCarries(a, pet)) return "put down by the test itself";
+            bool over = YptOrder(a, YptPutDown(a, pet, InteractionPriorityLevel.Autonomous, inside)), held = YptCarries(a, pet);
+            DiagLine("petputdown: closed-off place, order over " + over + ", still carried " + held + ", carrier " + (a.Position - inside).Length().ToString("0.00") + " m from it, pet " + (pet.Position - a.Position).Length().ToString("0.00") + " m away");
+            if (held) { YptDrop(a, pet); return over ? "held" : "the order is not over"; }
+            return !YptNear(a.Position, inside, 2.2f) && YptNear(pet.Position, a.Position, 2.5f) && pet.Posture == pet.Standing ? "down" : "put down, but in the closed-off place";
+        }
+
+        static string YptDownStep(string what, Sim me)
+        {
+            Lot home = me.SimDescription.LotHome;
+            if (what == "make")
+                return YptBorn(Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue), me)
+                    && YptPet(CASAgeGenderFlags.Cat, CASAgeGenderFlags.Child, me) && YptPet(CASAgeGenderFlags.LittleDog, CASAgeGenderFlags.Adult, me) ? "ready True" : "a test Sim could not be made; ready False; verdict: SETUP";
+            if (what != "force") return "make|force|result|clean";
+            Sim a = YptSim(0), kitten = YptSim(1), dog = YptSim(2);
+            if (a == null || kitten == null || dog == null) return "no test Sims; verdict: SETUP";
+            bool open1, open2, clicked, later, on = ShortcutOn("petputdown");
+            string one = YptShutIn(a, kitten, home, out open1), two = YptShutIn(a, dog, home, out open2), side = YptSides(a, dog, home), told, three = YptClosedOff(a, kitten, home, out clicked, out later, out told);
+            YptThingsAway();
+            int[] c = PatchCounters();
+            return "open ground as before: kitten " + open1 + ", small dog " + open2 + "; a free side chosen beside a chair " + side + "; shut in by chairs: kitten " + one + ", small dog " + two
+                + "; own place closed off: kitten " + three + "; clicked place kept " + clicked + "; a walk cut short told from a cancelled one " + told + "; later places with a way " + later + "; verdict: "
+                + (c[kYptDown + 2] != 0 || !open1 || !open2 || side != "True" || !clicked || told != "True" || !later ? "WRONG" : on && one == "down" && two == "down" && three == "down" && c[kYptDown + 1] >= 3 ? "FIXED"
+                    : !on && one == "held" && two == "held" && three == "held" && c[kYptDown] >= 3 ? "BROKEN" : "WRONG");
+        }
+
+        public static object PetPutDownCheck(string what) { return YptCheck("petputdown", what, kYptDown, YptDownStep); }
+
+        // ---- puppypee ----------------------------------------------------------------------------------------------------
+
+        // The home lot first, then other homes: a place in the house that only steps lead away from, with no litter box in reach.
+        static List<Lot> YptHouses(Lot home)
+        {
+            List<Lot> l = new List<Lot>();
+            l.Add(home);
+            foreach (Lot o in LotManager.AllLots) if (o != home && !o.IsWorldLot && o.IsResidentialLot && o.Household != null && !o.IsHouseboatLot() && l.Count < 15) l.Add(o);
+            return l;
+        }
+
+        static string YptUpstairs(Sim kitten, Sim puppy, Sim cat, Lot home)
+        {
+            List<Lot> lots = YptHouses(home);
+            int tried = 0;
+            for (int k = 0; k < lots.Count; k++)
+            {
+                GameObject[] things = lots[k].GetObjects<GameObject>();
+                int here = 0;
+                for (int i = 0; i < things.Length && here < 12; i++)
+                {
+                    GameObject o = things[i];
+                    if (o.HasBeenDestroyed || o is Sim || o.RoomId <= 0 || o.Level < 1) continue;
+                    if (!YptPut(kitten, o)) continue;
+                    here++;
+                    tried++;
+                    Simulator.Sleep(1u);
+                    if (!YptBehindSteps(kitten) || YptBox(kitten) != null || !YptRoomy(kitten)) continue;
+                    if (!YptPut(puppy, o) || !YptPut(cat, o)) continue;
+                    Simulator.Sleep(1u);
+                    DiagLine("puppypee: place " + tried + " on lot " + (k + 1) + " of " + lots.Count + ", level " + kitten.Level + ", room " + kitten.RoomId + ", floor \"" + World.GetFloorSurfaceType(lots[k].LotId, kitten.Position) + "\"");
+                    if (YptBehindSteps(puppy) && puppy.LotCurrent == kitten.LotCurrent && !cat.IsOutside && YptDoorWay(cat)) return null;
+                }
+            }
+            return "no house with a roomy place where only steps lead out and a grown cat has a way, " + tried + " places tried on " + lots.Count + " lots";
+        }
+
+        static bool YptDoorWay(Sim a)
+        {
+            Door used = null;
+            Route r = null;
+            Lot lot = a.LotCurrent;
+            return lot.RouteToDoor(lot.FindFrontDoor(), a, Sim.MinDistanceFromDoorWhenGoingIntoYard, Sim.MaxDistanceFromDoorWhenGoingIntoYard, ref used, true, ref r, false, true, null, float.MaxValue);
+        }
+
+        // Two places of the room, two or three metres away, that the kitten can walk to: room to step away from a bowl.
+        static bool YptRoomy(Sim s)
+        {
+            int n = 0, plans = 0;
+            for (int i = 0; i < 16 && n < 2 && plans < 6; i++)
+            {
+                Vector3 at = World.SnapToFloor(s.Position + (i < 8 ? 2.1f : 2.8f) * YptTurn(Vector3.UnitZ, i % 8 * Math.PI / 4.0));
+                if (Math.Abs(at.y - s.Position.y) > 0.2f || World.GetRoomId(at) != World.GetRoomId(s.Position) || ShlNearPortal(s.LotCurrent, at) || !World.TestObjectPlacement(s.ObjectId, TestObjectPlacementBooleans.Routable, at)) continue;
+                plans++;
+                if (s.CreateRoute().PlanToPoint(at).Succeeded()) n++;
+            }
+            return n == 2;
+        }
+
+        static bool YptPut(Sim s, GameObject by)
+        {
+            World.FindGoodLocationParams f = new World.FindGoodLocationParams(by.Position);
+            f.RequiredRoomID = by.RoomId;
+            f.MaximumSearchRadius = 4f;
+            Vector3 pos, fwd;
+            if (!World.FindGoodLocation(s.ObjectId, f, out pos, out fwd) || LotManager.GetLotAtPoint(pos) != by.LotCurrent) return false;
+            s.SetPosition(pos);
+            s.SetForward(fwd);
+            return true;
+        }
+
+        // Notes the puddles that are on the test lot already, or takes away those that came since.
+        static void YptPuddles(bool away)
+        {
+            if (!away) sYptLot = YptSim(1).LotCurrent.LotId;
+            if (sYptLot == 0) return;
+            LotLocation[] l = World.GetPuddles(sYptLot, LotLocation.Invalid);
+            for (int k = 0; l != null && k < l.Length; k++)
+                if (!away) sYptPuddles.Add(l[k]);
+                else if (!sYptPuddles.Contains(l[k])) PuddleManager.RemovePuddle(sYptLot, l[k]);
+            if (away) sYptLot = 0;
+        }
+
+        static bool YptFull(Sim s) { return s.Motives.GetValue(CommodityKind.Bladder) > 50f; }
+
+        // "indoors": relieved in the house. "box": relieved at the litter box. "gave up": the order is over and nothing came of it.
+        static string YptGo(Sim s, InteractionDefinition outdoors)
+        {
+            s.InteractionQueue.CancelAllInteractions();
+            s.Motives.MaxEverything();
+            s.Motives.SetValue(CommodityKind.Bladder, -60f);
+            int room = s.RoomId;
+            if (!s.SimDescription.AdultOrAbove && !YptBehindSteps(s)) return "has a way out";
+            if (s.IsOutside) return "is outside already";
+            if (!YptOrder(s, outdoors.CreateInstance(s, s, YptAsked(InteractionPriorityLevel.UserDirected), true, true))) return "the order is not taken or not over";
+            int t = System.Environment.TickCount;  // the litter box is an order of its own
+            while (!YptFull(s) && s.InteractionQueue.Count > 0 && unchecked(System.Environment.TickCount - t) < 60000) Simulator.Sleep(5u);
+            bool full = YptFull(s), box = sYptThings.Count > 0 && sYptThings[0] is LitterBox && YptNear(s.Position, sYptThings[0].Position, 1.6f);
+            DiagLine("puppypee: bladder " + (int)s.Motives.GetValue(CommodityKind.Bladder) + ", outside " + s.IsOutside + ", same room " + (s.RoomId == room) + ", at the box " + box);
+            return !full ? (s.Motives.GetValue(CommodityKind.Bladder) < -40f ? "gave up" : "half done") : s.IsOutside ? "went outside" : box ? "box" : "indoors";
+        }
+
+        static string YptPeeStep(string what, Sim me)
+        {
+            if (what == "make")
+            {
+                if (!YptBorn(GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat), me) || !YptPet(CASAgeGenderFlags.Cat, CASAgeGenderFlags.Child, me)
+                    || !YptPet(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Child, me)) return "a test animal could not be made; ready False; verdict: SETUP";
+                string no = YptUpstairs(YptSim(1), YptSim(2), YptSim(0), me.SimDescription.LotHome);
+                if (no != null) return no + "; ready False; verdict: SETUP";
+                YptPuddles(false);
+                return "ready True";
+            }
+            Sim cat = YptSim(0), kitten = YptSim(1), puppy = YptSim(2);
+            if (cat == null || kitten == null || puppy == null) return "no test animals; verdict: SETUP";
+            bool on = ShortcutOn("puppypee");
+            int[] c = PatchCounters();
+            if (what == "force")
+            {
+                int before = c[kYptPee] + c[kYptPee + 1];
+                string big = YptGo(cat, Sim.CatPee.PeeOutdoorSingleton);
+                bool alone = c[kYptPee] + c[kYptPee + 1] == before;
+                string one = YptGo(kitten, Sim.CatPee.PeeOutdoorSingleton), two = YptGo(puppy, Sim.DogPee.PeeOutdoorSingleton);
+                return "only steps lead out; told to go outside: grown cat " + big + ", not touched " + alone + ", kitten " + one + ", puppy " + two + "; verdict: "
+                    + (c[kYptPee + 2] != 0 || !alone || big != "went outside" ? "WRONG" : on && one == "indoors" && two == "indoors" && c[kYptPee + 1] >= 2 ? "FIXED" : !on && one == "gave up" && two == "gave up" && c[kYptPee] >= 2 ? "BROKEN" : "WRONG");
+            }
+            if (what == "bowlput")  // on its own, as the litter box
+            {
+                YptThingsAway();
+                Simulator.Sleep(10u);
+                GameObject bowl = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98A4ADUL, 0x319E4F1D, 0x48000000)) as GameObject;  // petBowlCheap
+                if (bowl != null) sYptThings.Add(bowl);
+                if (!(bowl is PetBowl)) return "no pet bowl could be made; verdict: SETUP";
+                Vector3 pos, fwd;
+                World.FindGoodLocationParams f = new World.FindGoodLocationParams(kitten.Position);
+                f.RequiredRoomID = kitten.RoomId;
+                if (!World.FindGoodLocation(bowl.ObjectId, f, out pos, out fwd)) return "no room for the pet bowl; verdict: SETUP";
+                bowl.SetPosition(pos);
+                bowl.SetForward(fwd);
+                bowl.AddToWorld();
+                return YptNear(kitten.Position, pos, 1.1f) ? "a pet bowl beside the kitten True" : "the pet bowl is too far from the kitten; verdict: SETUP";
+            }
+            if (what == "bowl")
+            {
+                if (sYptThings.Count == 0 || !YptNear(kitten.Position, sYptThings[0].Position, 1.2f)) return "the kitten is not beside the pet bowl; verdict: SETUP";
+                string one = YptGo(kitten, Sim.CatPee.PeeOutdoorSingleton);
+                bool away = !YptNear(kitten.Position, sYptThings[0].Position, 1.2f);
+                DiagLine("puppypee: " + (kitten.Position - sYptThings[0].Position).Length().ToString("0.00") + " m from the pet bowl");
+                return "beside a pet bowl; told to go outside: kitten " + one + ", away from the bowl " + away + "; verdict: "
+                    + (c[kYptPee + 2] != 0 ? "WRONG" : on && one == "indoors" && away ? "FIXED" : !on && one == "gave up" && !away ? "BROKEN" : "WRONG");
+            }
+            if (what == "put")  // on its own: the game's searches find a new thing a moment later
+            {
+                YptThingsAway();
+                Simulator.Sleep(10u);
+                Vector3 pos = kitten.Position, fwd = kitten.ForwardVector;
+                if (!YptThing("LitterBoxCheap", ProductVersion.EP5, pos, fwd) || !(sYptThings[0] is LitterBox)) return "no litter box could be made; verdict: SETUP";
+                World.FindGoodLocationParams f = new World.FindGoodLocationParams(pos);
+                f.RequiredRoomID = kitten.RoomId;
+                if (!World.FindGoodLocation(sYptThings[0].ObjectId, f, out pos, out fwd)) return "no room for the litter box; verdict: SETUP";
+                sYptThings[0].SetPosition(pos);
+                sYptThings[0].SetForward(fwd);
+                return "litter box in the room True";
+            }
+            if (what == "box")
+            {
+                if (sYptThings.Count == 0 || YptBox(kitten) != sYptThings[0]) return "the kitten has no way to the litter box; verdict: SETUP";
+                string one = YptGo(kitten, Sim.CatPee.PeeOutdoorSingleton);
+                return "a litter box in reach; told to go outside: kitten " + one + "; verdict: " + (c[kYptPee + 2] != 0 ? "WRONG" : on && one == "box" && c[kYptPee + 3] > 0 ? "FIXED" : !on && one == "gave up" ? "BROKEN" : "WRONG");
+            }
+            return "make|force|bowlput|bowl|put|box|result|clean";
+        }
+
+        public static object PuppyPeeCheck(string what) { return YptCheck("puppypee", what, kYptPee, YptPeeStep); }
+    }
+}
