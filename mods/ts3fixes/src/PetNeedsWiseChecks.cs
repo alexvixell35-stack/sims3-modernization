@@ -50,7 +50,7 @@ namespace Ts3Fixes
             }
             if (sPnwBusy) return head + "running";
             if (sPnwSaidTo == key) return head + sPnwSaid;  // asked again: the same answer
-            if (what != "make" && what != "force" && what != "orders" && what != "clean") return head + "make, force, orders, result or clean";
+            if (what != "make" && what != "force" && what != "orders" && what != "old" && what != "need" && what != "clean") return head + "make, force, orders, old, need, result or clean";
             sPnwBusy = true;
             sPnwNow = step;
             Simulator.AddObject(new LoopTask(delegate
@@ -72,14 +72,14 @@ namespace Ts3Fixes
                     else if (Sim.ActiveActor == null || Sim.ActiveActor.Household == null || Sim.ActiveActor.Household.LotHome == null) sPnwText = "no played family with a home; verdict: SETUP";
                     else
                     {
-                        if (what == "force") for (int i = 0; i < 10; i++) PatchCounters()[slot + i] = 0;
+                        if (what == "force" || what == "old" || what == "need") for (int i = 0; i < 10; i++) PatchCounters()[slot + i] = 0;
                         sPnwText = sPnwNow(what, Sim.ActiveActor);
                     }
                 }
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { sPnwText = "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
-            finally { sPnwRaw = false; sPnwHour = -1f; }
+            finally { sPnwRaw = false; sPnwOldRule = false; sPnwHour = -1f; }
             sPnwSaid = sPnwText;
             sPnwSaidTo = key;
             DiagLine(head + sPnwText);
@@ -516,20 +516,22 @@ namespace Ts3Fixes
 
         public static object PetGetUpCheck(string what) { return PnwCheck("petgetup", what, kPnwUp, PnwUpStep); }
 
-        // ---- pettired: make, force ------------------------------------------------------------------------------------------
+        // ---- pettired: make, force, old, need ------------------------------------------------------------------------------------------
 
         static string PnwTiredStep(string what, Sim me)
         {
-            if (what == "make") return PnwMake(me, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Dog) ?? PnwMake(me, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Horse) ?? "a dog and a horse ready True";
-            if (what != "force") return "make|force|result|clean";
+            if (what == "make") return PnwMake(me, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Dog) ?? PnwMake(me, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Horse)
+                ?? PnwMake(me, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Cat) ?? "a dog, a horse and a cat ready True";
+            if (what == "old" || what == "need") return PnwRunNeed(PnwSim(0), PnwSim(1), PnwSim(2), what == "old");
+            if (what != "force") return "make|force|old|need|result|clean";
             Sim dog = PnwSim(0), horse = PnwSim(1);
             if (dog == null || horse == null) return "no dog or no horse; verdict: SETUP";
             CommodityKind[] wishes = { CommodityKind.Fun, CommodityKind.HorseExercise };
-            foreach (CommodityKind k in wishes) for (int i = 0; i < 2; i++) if (PnwSim(i).Motives.HasMotive(k)) PnwSim(i).Motives.SetValue(k, -60f);
+            foreach (CommodityKind k in wishes) for (int i = 0; i < 2; i++) if (PnwSim(i).Motives.HasMotive(k)) PnwSim(i).Motives.SetValue(k, -55f);  // the horse wants to run, but is not yet in want (below -60)
             string a = PnwDay(dog, (InteractionDefinition)Sim.RunAround.Singleton), b = PnwDay(horse, (InteractionDefinition)Sim.GallopAround.Singleton);
             PnwLoad(null, null);  // as at the next load of a world
             string a2 = PnwDay(dog, (InteractionDefinition)Sim.RunAround.Singleton), b2 = PnwDay(horse, (InteractionDefinition)Sim.GallopAround.Singleton);
-            string r = "dog runs about " + a + "; horse gallops " + b + "; the same after the next load " + (a == a2 && b == b2) + "; table: elder at 13 h " + PnwN(PnwLively(13f, 50f, true, false)) + ", lively cat at 2 h " + PnwN(PnwLively(2f, 60f, false, true));
+            string r = "dog runs about " + a + "; horse gallops " + b + "; the same after the next load " + (a == a2 && b == b2) + "; table: elder at 13 h " + PnwN(PnwLively(13f, 50f, true, false, false)) + ", lively cat at 2 h " + PnwN(PnwLively(2f, 60f, false, true, false));
             if (a.IndexOf("x-1", StringComparison.Ordinal) >= 0 || b.IndexOf("x-1", StringComparison.Ordinal) >= 0) return r + "; x-1 = the game itself does not want it; verdict: SETUP";
             return r + PnwVerdict(a == kPnwSame && b == kPnwSame, a == kPnwLess && b == kPnwLess && a == a2 && b == b2);
         }
@@ -548,6 +550,45 @@ namespace Ts3Fixes
             r += ", energy -60 x" + PnwN(PnwTimes(s, d, s, 10f));
             PnwSet(s, CommodityKind.Energy, 90f);
             return r;
+        }
+
+        const string kPnwNeedOld = "exercise -80 x0.25, -55 x0.25; energy -30: exercise -80 x0.25, -55 x0.25; energy -60: exercise -80 x0",
+            kPnwNeedNew = "exercise -80 x1, -55 x0.25; energy -30: exercise -80 x0.5, -55 x0.25; energy -60: exercise -80 x0";
+
+        // A horse in want of a run at 2 h. "old" = by the rule as first built (no switch of the player's: the one who tests turns it back). Dog and cat must be the same in both.
+        static string PnwRunNeed(Sim dog, Sim horse, Sim cat, bool old)
+        {
+            if (!ShortcutOn("pettired")) return "the switch is off; verdict: SETUP";
+            if (dog == null || horse == null || cat == null) return "no dog, no horse or no cat; verdict: SETUP";
+            if (!horse.Motives.HasMotive(CommodityKind.HorseExercise)) return "the horse has no need to run; verdict: SETUP";
+            sPnwOldRule = old;
+            string h = "exercise -80 x" + PnwGallops(horse, 20f, -80f) + ", -55 x" + PnwGallops(horse, 20f, -55f) + "; energy -30: exercise -80 x" + PnwGallops(horse, -30f, -80f)
+                + ", -55 x" + PnwGallops(horse, -30f, -55f) + "; energy -60: exercise -80 x" + PnwGallops(horse, -60f, -80f);
+            PnwSet(horse, CommodityKind.Energy, 90f);
+            if (dog.Motives.HasMotive(CommodityKind.Fun)) dog.Motives.SetValue(CommodityKind.Fun, -60f);
+            PnwSet(dog, CommodityKind.Energy, 20f);
+            PnwSet(cat, CommodityKind.Energy, 20f);
+            string d = PnwN(PnwTimes(dog, (InteractionDefinition)Sim.RunAround.Singleton, dog, 2f)), c = PnwCatTimes(cat);
+            string r = (old ? "old rule" : "new rule") + ", horse at 2 h, energy 20: " + h + "; dog at 2 h x" + d + ", cat x" + c
+                + "; table in want: at 2 h with energy -20 " + PnwN(PnwLively(2f, -20f, false, false, true)) + ", elder at 13 h " + PnwN(PnwLively(13f, 50f, true, false, true));
+            if (h.IndexOf("x-1", StringComparison.Ordinal) >= 0 || d == "-1") return r + "; x-1 = the game itself does not want it; verdict: SETUP";
+            bool same = d == "0.25" && c == "0.25";
+            return r + PnwVerdict(same && h == kPnwNeedOld, same && h == kPnwNeedNew);
+        }
+
+        static string PnwGallops(Sim horse, float energy, float exercise)
+        {
+            PnwSet(horse, CommodityKind.Energy, energy);
+            PnwSet(horse, CommodityKind.HorseExercise, exercise);
+            return PnwN(PnwTimes(horse, (InteractionDefinition)Sim.GallopAround.Singleton, horse, 2f));
+        }
+
+        // The cat is asked of our own function alone: how much the game offers a cat here is not what is looked at.
+        static string PnwCatTimes(Sim cat)
+        {
+            sPnwHour = 2f;
+            try { return PnwN(PnwTiredScore(cat, new InteractionObjectPair((InteractionDefinition)Sim.RunAround.Singleton, cat))); }
+            finally { sPnwHour = -1f; }
         }
 
         public static object PetTiredCheck(string what) { return PnwCheck("pettired", what, kPnwTired, PnwTiredStep); }

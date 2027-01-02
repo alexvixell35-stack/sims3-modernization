@@ -25,6 +25,8 @@ namespace Ts3Fixes
     //               its bowl and the way out included. In need it may get up at once, once an hour at most. The game sets that hour only for a lie-down by free will
     //               (LayDownHere.Run), so one the player ordered never had it.
     //   pettired    Running and galloping about only burn energy, and the game offers them at any hour and to an animal close to dropping (its test stops at the tired moodlet).
+    //               A horse is different: galloping is its main cure by free will for the need to run, and no moodlet makes it look for one. In want of it (below -60) the night does not
+    //               count, and being tired counts half; close to dropping it stays 0.
     //               FollowGallop is pushed by the galloping horse and never chosen, so it is not weighed.
     public static partial class Fixes
     {
@@ -45,6 +47,7 @@ namespace Ts3Fixes
         static bool sPnwAskedNeed;
         static bool sPnwRaw;          // check only: what the offer scores without this fix
         static float sPnwHour = -1f;  // check only: the hour to think of
+        static bool sPnwOldRule;      // check only: as if no horse were in want of a run (the rule as first built)
 
         const string kPnwSim = "Sims3.Gameplay.Actors.Sim", kPnwBottle = "Sims3.Gameplay.Actors.Sim+BottleFeedFoal+FoalActorDefinition",
             kPnwRun = "Sims3.Gameplay.Actors.Sim+RunAround+Definition", kPnwGallop = "Sims3.Gameplay.Actors.Sim+GallopAround+Definition";
@@ -198,12 +201,20 @@ namespace Ts3Fixes
 
         // ---- pettired --------------------------------------------------------------------------------------------------------
 
-        // Never 0 by the hour alone, only by low energy. The lowest of the three counts, they are not multiplied.
-        static float PnwLively(float hour, float energy, bool elder, bool cat)
+        // Never 0 by the hour alone, only by low energy. The lowest of the three counts, they are not multiplied. mustRun = a horse in want of a run: the night does not count
+        // and being tired counts half as much; close to dropping it stays 0.
+        static float PnwLively(float hour, float energy, bool elder, bool cat, bool mustRun)
         {
             if (energy < -50f) return 0f;
-            if (energy < -20f || (hour >= 23f || hour < 5f) && !(cat && energy > 50f)) return 0.25f;
+            if (energy < -20f) return mustRun ? 0.5f : 0.25f;
+            if (!mustRun && (hour >= 23f || hour < 5f) && !(cat && energy > 50f)) return 0.25f;
             return elder && hour >= 12f && hour < 15f ? 0.5f : 1f;
+        }
+
+        // Dogs and cats have no such need, running about cures nothing for them.
+        static bool PnwMustRun(Sim actor)
+        {
+            return actor.IsHorse && !sPnwOldRule && actor.Motives.HasMotive(CommodityKind.HorseExercise) && actor.Motives.GetValue(CommodityKind.HorseExercise) < -60f;
         }
 
         public static float PnwTiredScore(Sim actor, InteractionObjectPair iop)
@@ -212,7 +223,10 @@ namespace Ts3Fixes
             try
             {
                 if (sPnwRaw || before == 0f || actor == null || actor.Motives == null || !actor.Motives.HasMotive(CommodityKind.Energy)) return before;
-                float f = PnwLively(PnwHour(), actor.Motives.GetValue(CommodityKind.Energy), actor.SimDescription.Elder, actor.IsCat);
+                float hour = PnwHour(), energy = actor.Motives.GetValue(CommodityKind.Energy);
+                bool elder = actor.SimDescription.Elder;
+                float f = PnwLively(hour, energy, elder, actor.IsCat, false);
+                if (f < 1f && PnwMustRun(actor)) f = PnwLively(hour, energy, elder, false, true);
                 if (f >= 1f) return before;
                 if (!ShortcutOn("pettired")) { PatchCounters()[kPnwTired]++; return before; }
                 PatchCounters()[kPnwTired + 1]++;

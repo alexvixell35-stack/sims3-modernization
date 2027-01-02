@@ -317914,7 +317914,7 @@
     "bug": "tired animals run about until they drop, and horses gallop in the middle of the night (docs/12787)",
     "fix": "ts3fixes PetNeedsWiseChecks.cs: pettired (default on, EA bug fix), docs/12787",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all three. The Sims and animals are made by the check in the played family, without traits and free will, and taken away. SIMULATED: the hour is handed in, the energy is set. The numbers are how many times the game's own score. Checks in PetNeedsWiseChecks.cs. Built 2027-01-02 from code. First game run 2027-01-02 (multi-29d): passed, off BROKEN and on FIXED.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all three. The Sims and animals are made by the check in the played family, without traits and free will, and taken away. SIMULATED: the hour is handed in, the energy is set. The numbers are how many times the game's own score. Checks in PetNeedsWiseChecks.cs. Built 2027-01-02 from code. First game run 2027-01-02 (multi-29d): passed, off BROKEN and on FIXED. Since then the needs are held at -55 (was -60), \"make\" also makes a cat, and the rule was corrected for horses in want of a run; has to run again.",
     "expect": "A dog and a horse at 10 h, at 2 h, tired and very tired. off: always the game's number, BROKEN. on: a quarter at night and when tired, nothing below -50, the same after the next load of a world, FIXED.",
     "switches": [
       "pettired"
@@ -318319,6 +318319,312 @@
         ],
         "noMatch": [
           "pettired force (switch on): dog runs about rested at 10 h x1, at 2 h x0.25, energy -30 x0.25, energy -60 x0; horse gallops rested at 10 h x1, at 2 h x0.25, energy -30 x0.25, energy -60 x0; the same after the next load True; table: elder at 13 h 0.5, lively cat at 2 h 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "pettired result (switch on): would 126010=0, done 126011=1, errors 126012=0"
+        ],
+        "noMatch": [
+          "pettired result (switch on): would 126010=0, done 126011=1, errors 126012=2",
+          "pettired result (switch on): would 126010=0, done 126011=0, errors 126012=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "pettired make (switch off): ready True"
+        ],
+        "noMatch": [
+          "pettired make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "pettired clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "pettired clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pettiredrun-force",
+    "bug": "by the first rule of pettired a horse in want of a run was offered its gallop at a quarter of the game's score at night, although that is its main cure by free will (docs/12787)",
+    "fix": "ts3fixes PetNeedsWise.cs PnwMustRun, PetNeedsWiseChecks.cs PnwRunNeed: pettired (default on), docs/12787",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home, Sunset Valley. The animals are made by the check in the played family, without traits and free will, and taken away. SIMULATED: the hour is handed in, energy and the need to run are set. The fault was in our own first rule, not in the game, so the first arm runs with the switch on and that rule put back by the check (step \"old\"). The numbers are how many times the game's own score; for the cat only our own function is asked. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A horse at 2 h. old: a quarter at exercise -80 too, BROKEN. new: full at exercise -80 when rested, half at energy -30, nothing at energy -60; at exercise -55 a quarter as before, FIXED. Dog and cat a quarter in both.",
+    "switches": [
+      "pettired"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pettired": true
+        },
+        "mustMatch": "\"pettired\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetTiredCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTiredCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetTiredCheck",
+            "args": [
+              "old"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"old\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTiredCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "mustMatch": "old rule.*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old rule"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetTiredCheck",
+            "args": [
+              "need"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"need\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTiredCheck",
+          "args": [
+            "need"
+          ]
+        },
+        "mustMatch": "new rule.*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "counters of the new rule"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetTiredCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTiredCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the animals are taken away"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTiredCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pettired": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "old rule.*verdict: BROKEN": {
+        "match": [
+          "pettired old (switch on): old rule, horse at 2 h, energy 20: exercise -80 x0.25, -55 x0.25; energy -30: exercise -80 x0.25, -55 x0.25; energy -60: exercise -80 x0; dog at 2 h x0.25, cat x0.25; table in want: at 2 h with energy -20 1, elder at 13 h 0.5; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pettired old (switch on): old rule, horse at 2 h, energy 20: exercise -80 x0.25, -55 x0.25; energy -30: exercise -80 x0.25, -55 x0.25; energy -60: exercise -80 x0; dog at 2 h x0.25, cat x0.25; table in want: at 2 h with energy -20 1, elder at 13 h 0.5; verdict: WRONG",
+          "pettired need (switch on): new rule, horse at 2 h, energy 20: exercise -80 x1, -55 x0.25; energy -30: exercise -80 x0.5, -55 x0.25; energy -60: exercise -80 x0; dog at 2 h x0.25, cat x0.25; table in want: at 2 h with energy -20 1, elder at 13 h 0.5; verdict: FIXED"
+        ]
+      },
+      "new rule.*verdict: FIXED": {
+        "match": [
+          "pettired need (switch on): new rule, horse at 2 h, energy 20: exercise -80 x1, -55 x0.25; energy -30: exercise -80 x0.5, -55 x0.25; energy -60: exercise -80 x0; dog at 2 h x0.25, cat x0.25; table in want: at 2 h with energy -20 1, elder at 13 h 0.5; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pettired need (switch on): new rule, horse at 2 h, energy 20: exercise -80 x1, -55 x0.25; energy -30: exercise -80 x0.5, -55 x0.25; energy -60: exercise -80 x0; dog at 2 h x0.25, cat x0.25; table in want: at 2 h with energy -20 1, elder at 13 h 0.5; verdict: WRONG",
+          "pettired old (switch on): old rule, horse at 2 h, energy 20: exercise -80 x0.25, -55 x0.25; energy -30: exercise -80 x0.25, -55 x0.25; energy -60: exercise -80 x0; dog at 2 h x0.25, cat x0.25; table in want: at 2 h with energy -20 1, elder at 13 h 0.5; verdict: BROKEN"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
