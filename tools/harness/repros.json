@@ -330011,6 +330011,399 @@
     "cleanup": []
   },
   {
+    "id": "modclubs-force",
+    "bug": "with NRaas Careers all pupils of a club share one club object, so only the first is offered the audition; a club of the mod keeps a teen from the recital of the next club; a school day without a club counts twice (docs/2324)",
+    "expect": "off: 'verdict: BROKEN' three times. on: 'verdict: FIXED' three times.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "all",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "two children and a teen join the household",
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubown": false,
+          "cluborder": false,
+          "schooldayonce": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "own",
+          "op": "join"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "two children join the same club"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "own",
+          "op": "offer"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "the check after school for both",
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "own",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "own",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "who was offered the audition",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "order",
+          "op": "join"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a teen joins a club of the mod, then the music club"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "order",
+          "op": "offer"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "two days before the birthday",
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "order",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "order",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "was the recital offered",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 9
+        },
+        "waitS": 5,
+        "timeoutS": 120
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "day",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a day at school without a club"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "day",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "day",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "days counted",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clubown": true,
+          "cluborder": true,
+          "schooldayonce": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "own",
+          "op": "fresh"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "two other children",
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "own",
+          "op": "join"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "two children join the same club"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "own",
+          "op": "offer"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "the check after school for both",
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "own",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "own",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "who was offered the audition",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "order",
+          "op": "join"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a teen joins a club of the mod, then the music club"
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "order",
+          "op": "offer"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "two days before the birthday",
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "order",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "order",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "was the recital offered",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 9
+        },
+        "waitS": 5,
+        "timeoutS": 120
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "day",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a day at school without a club"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "modclubs_force",
+          "args": {
+            "case": "day",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "modclubs_force",
+        "args": {
+          "case": "day",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "days counted",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

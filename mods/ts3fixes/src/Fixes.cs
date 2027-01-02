@@ -322,6 +322,7 @@ namespace Ts3Fixes
             ApplySpOccultPick();   // docs/588 B10 §9
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
             ApplySpJobAtWork();   // docs/588 B10 §10
+            ApplyModClubs();   // docs/2324 (ModClubs.cs)
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
             ApplyHhCleanupDup();   // docs/588 B10 §13
@@ -3787,6 +3788,9 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "clubown": return Instantiator.kClubOwn;  // ModClubs.cs, docs/2324: with NRaas Careers each pupil gets an own club object, so every pupil is offered the audition and the recital
+                case "cluborder": return Instantiator.kClubOrder;  // ModClubs.cs, docs/2324: a club without a recital does not keep a teen from the recital of another club
+                case "schooldayonce": return Instantiator.kSchoolDayOnce;  // ModClubs.cs, docs/2324: a school day ends once; NRaas Careers ends a day without a club twice
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

@@ -1459,6 +1459,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
+        [Tunable] public static bool kClubOwn = true;  // clubown (ModClubs.cs, docs/2324: with NRaas Careers each pupil gets an own club object, so every pupil is offered the audition and the recital)
+        [Tunable] public static bool kClubOrder = true;  // cluborder (ModClubs.cs, docs/2324: a club without a recital does not keep a teen from the recital of another club)
+        [Tunable] public static bool kSchoolDayOnce = true;  // schooldayonce (ModClubs.cs, docs/2324: a school day ends once; NRaas Careers ends a day without a club twice)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
         [Tunable] public static bool kHhCleanupDup = true;    // hhcleanupdup (docs/588 B10 §13): Household.Cleanup folds a duplicate household only into a valid one and re-homes its unshared members (household-visible: possibly)
         [Tunable] public static bool kVirtualHomeShare = true;    // virtualhomeshare (docs/588 B10 §14): service Sims' virtual homes come from the tuned cheapest share of shells
