@@ -16,7 +16,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // docs/12800, forced checks of needclock and petlonghomeall: make, force, clean and result, each in its own LoopTask. The repro asks until the answer is there.
+    // docs/12800, forced checks of needclock and petlonghomeall: make, force, clean and result (petlonghomeall also old and new), each in its own LoopTask. The repro asks until the answer is there.
     public static partial class Fixes
     {
         delegate string NclStep();
@@ -31,6 +31,8 @@ namespace Ts3Fixes
         const float kNclStep = 20f, kNclGrid = 60f, kNclAway = 300f, kNclApart = 150f;  // a leg of the game's gallop is 20 m at most
         const int kNclOpenLeast = 3, kNclOpenMost = 8;  // steps of 20 m in each of eight directions
         const int kNclWalkMinutes = 8;
+        const int kNclStrayTries = 5, kNclStrayStart = 10;  // new strays at most; sim-minutes until the order walks
+        const float kNclStrayLeast = 80f;  // metres to the lot the game picked; a nearer one could be reached within the 5 minutes of the check
         static readonly List<SimDescription> sNclMade = new List<SimDescription>();
         static Lot sNclFrom, sNclTo;
         static string sNclSaid = "", sNclAsked = "", sNclCleanKey;
@@ -373,6 +375,8 @@ namespace Ts3Fixes
         static Sim NclStray()
         {
             Sim s = null;
+            if (sNclLent != null && !sNclLent.HasBeenDestroyed) sNclLent.Destroy();
+            sNclLent = null;
             SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
             d.FirstName = "Mia";
             d.LastName = kNclName;
@@ -394,23 +398,135 @@ namespace Ts3Fixes
             return NclPut(s, sNclFrom) ? s : null;
         }
 
-        // The watchdog's question about a stray on its way out, asked directly. null = asked, else why not.
-        static string NclStrayForce(out bool kept, out bool gone)
+        // A stray the game itself sends home: Sim.MakeSimGoHome, as BuffStrayPet does when its time is over. virtualhome is off meanwhile: it would end the unseen walk at its start.
+        // The game picks any lot of the town, so a near one or one without a way is possible: then the next stray.
+        static Sim NclStrayWalk(out InteractionInstance way, out string told)
+        {
+            way = null;
+            told = "no stray cat to be had";
+            bool was, had = sSwitches.TryGetValue("virtualhome", out was);
+            sSwitches["virtualhome"] = false;
+            SwitchesChanged();
+            try
+            {
+                for (int i = 0; i < kNclStrayTries; i++)
+                {
+                    Sim s = NclStray();
+                    if (s == null) return null;
+                    Simulator.Sleep(5);
+                    if (s.HasBeenDestroyed) continue;
+                    if (!s.SimDescription.IsStray || !TownieUnseen(s, null)) { told = "the cat is no unseen stray"; return null; }
+                    if (!Sim.MakeSimGoHome(s, false)) { told = "the game did not send the stray home"; return null; }
+                    told = "no stray walked home";
+                    DateAndTime start = SimClock.CurrentTime();
+                    while (!s.HasBeenDestroyed && SimClock.ElapsedTime(TimeUnit.Minutes, start) < kNclStrayStart)
+                    {
+                        InteractionInstance cur = s.CurrentInteraction;
+                        Lot lot = cur is Sim.GoToVirtualHome.GoToVirtualHomeInternal ? cur.Target as Lot : null;
+                        if (lot != null && s.SimRoutingComponent != null && s.SimRoutingComponent.IsRouting)
+                        {
+                            float far = (lot.Position - s.Position).Length();
+                            told = "stray sent home by the game, priority " + cur.GetPriority().Level + ", to a lot " + (int)far + " m away, try " + (i + 1);
+                            if (far < kNclStrayLeast) break;
+                            way = cur;
+                            return s;
+                        }
+                        Simulator.Sleep(1);
+                    }
+                }
+                return null;
+            }
+            finally
+            {
+                if (had) sSwitches["virtualhome"] = was; else sSwitches.Remove("virtualhome");
+                SwitchesChanged();
+            }
+        }
+
+        // The watchdog's question about a stray on its way out, asked directly about the order the game gave. False: shows nothing, told says why.
+        static bool NclStrayForce(out bool kept, out bool gone, out string told)
         {
             kept = gone = false;
-            Sim s = NclStray();
-            if (s == null) return "no stray cat to be had";
-            Simulator.Sleep(5);
-            if (!s.SimDescription.IsStray || !TownieUnseen(s, null)) return "the cat is no unseen stray";
-            InteractionInstance way = Sim.GoToVirtualHome.GoToVirtualHomeInternal.Singleton.CreateInstance(sNclTo, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            InteractionInstance way;
+            Sim s = NclStrayWalk(out way, out told);
+            if (s == null) return false;
             bool faded = false;
-            if (!NclWithOrder(s, delegate { faded = PlaStray(s, way); })) return "no played Sim took the order";
+            if (!NclWithOrder(s, delegate { faded = PlaStray(s, way); })) { told = "no played Sim took the order"; return false; }
             kept = !faded;
             if (!faded) PlaStray(s, way);
             DateAndTime start = SimClock.CurrentTime();
             while (!s.HasBeenDestroyed && SimClock.ElapsedTime(TimeUnit.Minutes, start) < 5f) Simulator.Sleep(10);
             gone = s.HasBeenDestroyed;
-            return null;
+            return true;
+        }
+
+        static void NclListen(Sim s) { sPlaAsked = s; sPlaWhy = ""; }
+
+        static string NclTold(string why) { return why.Length == 0 ? " (not refused)" : " (refused: " + why + ")"; }
+
+        // The question before a walk, asked directly. why: the refusal of this animal, empty when there was none.
+        static bool NclPlaced(Sim s, bool alone, string via, InteractionInstance ii, out string why)
+        {
+            NclListen(s);
+            PlaBefore(s, sNclTo, alone, via, ii);
+            why = sPlaWhy;
+            return NclAt(s, sNclTo);
+        }
+
+        // The game's own GoToLot to the far house. False: shows nothing, line says why.
+        static bool NclRacWalk(Sim rac, out bool there, out string why, out string line)
+        {
+            there = false;
+            why = "";
+            NclListen(rac);
+            line = "the raccoon did not take the order";
+            InteractionInstance ii = NclOrder(GoToLot.Singleton, rac, sNclTo);
+            if (ii == null) return false;
+            DateAndTime start = SimClock.CurrentTime();
+            bool ran = false;
+            while (!there && SimClock.ElapsedTime(TimeUnit.Minutes, start) < kNclWalkMinutes)
+            {
+                Simulator.Sleep(10);
+                if (rac.HasBeenDestroyed) { line = "the raccoon is gone"; return false; }
+                ran |= rac.CurrentInteraction == ii;
+                there = NclAt(rac, sNclTo);
+            }
+            why = sPlaWhy;
+            line = "raccoon " + (int)(sNclTo.Position - sNclFrom.Position).Length() + " m from its goal, ran " + ran + ", there " + there + " after " + (int)SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min" + NclTold(why);
+            return ran || there;
+        }
+
+        static void NclPlacedAgo(Sim s, float minutes) { sPlaLast[s.ObjectId.Value] = SimClock.CurrentTicks - SimClock.ConvertToTicks(minutes, TimeUnit.Minutes); }
+
+        // The two rules of petlonghomeall that were repaired, with the switch on: the old ones and the ones in force. The time of the last placing is written in (simulated).
+        static string NclRulesForce(bool old)
+        {
+            string miss = NclMissing();
+            if (miss != null) return miss;
+            if (!ShortcutOn("petlonghomeall")) return "the switch is off; verdict: SETUP";
+            Sim horse = NclSim(1), rac = NclSim(2);
+            if (!NclPut(horse, sNclFrom) || !NclPut(rac, sNclFrom)) return "no place for the animals; verdict: SETUP";
+            Simulator.Sleep(5);
+            if (!NclLotOk(sNclTo) || !TownieUnseen(horse, null) || !TownieUnseen(rac, null)) return "somebody looks at the animals or the house; verdict: SETUP";
+            sPlaOldRules = old;
+            try
+            {
+                string soonWhy, visitWhy, walkWhy;
+                NclPlacedAgo(rac, 30f);
+                bool soon = NclPlaced(rac, true, "gotolot", null, out soonWhy);  // after half an hour: never
+                NclPlacedAgo(horse, 120f);
+                bool visit = NclPlaced(horse, true, "visitlot", null, out visitWhy);  // a visiting horse keeps its 6 hours
+                NclPlacedAgo(rac, 120f);
+                bool there, kept, gone;
+                string walk, stray;
+                if (!NclRacWalk(rac, out there, out walkWhy, out walk)) return walk + "; verdict: SETUP";
+                if (!NclStrayForce(out kept, out gone, out stray)) return stray + "; " + walk + "; verdict: SETUP";
+                // refused for another reason than the rest: shows nothing about the rest
+                bool byRest = soonWhy == kPlaSoon && visitWhy == kPlaSoon && (there || walkWhy == kPlaSoon);
+                return (old ? "old" : "new") + " rules; 2 hours after a placing: " + walk + "; " + stray + ", gone " + gone + "; must be False: raccoon after half an hour " + soon + NclTold(soonWhy)
+                    + ", horse after 2 hours " + visit + NclTold(visitWhy) + ", stray wanted " + !kept + "; verdict: " + (soon || visit || !kept || there != gone ? "MIXED" : !byRest ? "SETUP" : there ? "FIXED" : "BROKEN");
+            }
+            finally { sPlaOldRules = false; }
         }
 
         // The raccoon by the game's own order; the horse's visit by the question alone, because a visit needs someone at home.
@@ -424,38 +540,24 @@ namespace Ts3Fixes
             if (!NclPut(horse, sNclFrom) || !NclPut(rac, sNclFrom)) return "no place for the animals; verdict: SETUP";
             Simulator.Sleep(5);
             if (!NclLotOk(sNclTo) || !TownieUnseen(horse, null) || !TownieUnseen(rac, null)) return "somebody looks at the animals or the house; verdict: SETUP";
-            PlaBefore(horse, sNclTo, false, "visitlot", null);
-            bool company = NclAt(horse, sNclTo);  // with followers: never
-            if (!NclWithOrder(horse, delegate { PlaBefore(horse, sNclTo, true, "visitlot", null); })
-                || !NclWithOrder(rac, delegate { PlaBefore(rac, sNclTo, true, "gotolot", null); })) return "no played Sim took the order; verdict: SETUP";
-            bool wanted = NclAt(horse, sNclTo) || NclAt(rac, sNclTo);  // a played Sim has an order on them: never
-            PlaBefore(rac, sNclTo, true, "gotolot", GoToLot.Singleton.CreateInstance(sNclTo, rac, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
-            bool sent = NclAt(rac, sNclTo);  // the player's own order to the animal: never
-            PlaBefore(horse, sNclTo, true, "visitlot", null);
-            bool visit = NclAt(horse, sNclTo);
+            string why, horseWhy = "", racWhy = "", againWhy, walkWhy;
+            bool company = NclPlaced(horse, false, "visitlot", null, out why);  // with followers: never
+            bool wanted = false;  // a played Sim has an order on them: never
+            if (!NclWithOrder(horse, delegate { wanted |= NclPlaced(horse, true, "visitlot", null, out horseWhy); })
+                || !NclWithOrder(rac, delegate { wanted |= NclPlaced(rac, true, "gotolot", null, out racWhy); })) return "no played Sim took the order; verdict: SETUP";
+            bool sent = NclPlaced(rac, true, "gotolot", GoToLot.Singleton.CreateInstance(sNclTo, rac, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true), out why);  // the player's own order to the animal: never
+            bool visit = NclPlaced(horse, true, "visitlot", null, out why);
             if (!NclPut(horse, sNclFrom)) return "no place for the horse; verdict: SETUP";
-            PlaBefore(horse, sNclTo, true, "visitlot", null);
-            bool again = NclAt(horse, sNclTo);  // a second time within 6 hours: never
-            InteractionInstance ii = NclOrder(GoToLot.Singleton, rac, sNclTo);
-            if (ii == null) return "the raccoon did not take the order; verdict: SETUP";
-            DateAndTime start = SimClock.CurrentTime();
-            bool ran = false, there = false;
-            while (!there && SimClock.ElapsedTime(TimeUnit.Minutes, start) < kNclWalkMinutes)
-            {
-                Simulator.Sleep(10);
-                if (rac.HasBeenDestroyed) return "the raccoon is gone; verdict: SETUP";
-                ran |= rac.CurrentInteraction == ii;
-                there = NclAt(rac, sNclTo);
-            }
-            string walk = (int)SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min";
-            bool kept, gone;
-            string no = NclStrayForce(out kept, out gone);
-            if (no != null) return no + "; verdict: SETUP";
-            string line = "raccoon " + (int)(sNclTo.Position - sNclFrom.Position).Length() + " m from its goal, ran " + ran + ", there " + there + " after " + walk
-                + "; visiting horse there " + visit + ", stray gone " + gone + "; must be False: with company " + company + ", wanted by a played Sim " + wanted + ", stray wanted " + !kept
-                + ", sent by the player " + sent + ", again " + again;
-            if (!ran && !there) return line + "; verdict: SETUP";
-            return line + "; verdict: " + (company || wanted || sent || again || !kept || there != visit || there != gone ? "MIXED" : !there ? "BROKEN" : ShortcutOn("petlonghomeall") ? "FIXED" : "NOBUG");
+            bool again = NclPlaced(horse, true, "visitlot", null, out againWhy);  // a second time within 6 hours: never
+            bool there, kept, gone;
+            string walk, stray;
+            if (!NclRacWalk(rac, out there, out walkWhy, out walk)) return walk + "; verdict: SETUP";
+            if (!NclStrayForce(out kept, out gone, out stray)) return stray + "; " + walk + "; verdict: SETUP";
+            // refused for another reason than the one asked about: shows nothing
+            bool byRule = horseWhy == kPlaBusy && racWhy == kPlaBusy && (!visit || againWhy == kPlaSoon) && (there || walkWhy.Length == 0);
+            return walk + "; visiting horse there " + visit + "; " + stray + ", gone " + gone + "; must be False: with company " + company + ", wanted by a played Sim " + wanted + NclTold(horseWhy == kPlaBusy ? racWhy : horseWhy) + ", stray wanted " + !kept
+                + ", sent by the player " + sent + ", again " + again + NclTold(againWhy) + "; verdict: "
+                + (company || wanted || sent || again || !kept || there != visit || there != gone ? "MIXED" : !byRule ? "SETUP" : !there ? "BROKEN" : ShortcutOn("petlonghomeall") ? "FIXED" : "NOBUG");
         }
 
         static string NclClean()
@@ -478,6 +580,7 @@ namespace Ts3Fixes
             sNclLent = null;
             NclNoFires();
             sNclFrom = sNclTo = null;
+            sPlaAsked = null;
             sNclSaid = sNclAsked = "";
             return "cleaned " + n + " test Sims, failed " + bad;
         }
@@ -498,7 +601,7 @@ namespace Ts3Fixes
                 DiagLine(line);
                 return line;
             }
-            if (what != "make" && what != "force" && what != "clean") return head + "unknown word";
+            if (what != "make" && what != "force" && what != "clean" && (sw != "petlonghomeall" || (what != "old" && what != "new"))) return head + "unknown word";
             if (sNclSaid.Length > 0 && sNclAsked == key) return head + sNclSaid;
             sNclBusy = true;
             sNclCleanKey = null;
@@ -538,6 +641,6 @@ namespace Ts3Fixes
         }
 
         public static object NeedClockCheck(string what) { return NclCheck("needclock", what, kNeedClockSlot, NclGallopForce); }
-        public static object PetLongHomeAllCheck(string what) { return NclCheck("petlonghomeall", what, kPetAllSlot, NclWalkForce); }
+        public static object PetLongHomeAllCheck(string what) { return NclCheck("petlonghomeall", what, kPetAllSlot, delegate { return what == "old" || what == "new" ? NclRulesForce(what == "old") : NclWalkForce(); }); }
     }
 }

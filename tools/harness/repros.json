@@ -330422,11 +330422,33 @@
     "bug": "unseen raccoons, deer and visiting horses walk across the town for hours (docs/12800)",
     "fix": "ts3fixes NeedClockChecks.cs: petlonghomeall (default on), docs/12800",
     "save": "any world with pets",
-    "note": "A town with two unseen houses more than 210 m apart. SIMULATED for the horse: the question before her visit is called directly. The raccoon has the game's own GoToLot. SIMULATED too: the watchdog's question about a stray cat, and an order of a played Sim on each animal. Source NeedClock.cs. PASSED in game on 2 January 2027 (multi-29i, Sunset Valley, goal 750 m away): off BROKEN, on FIXED, every case that must be refused was refused.",
+    "note": "A town with two unseen houses more than 210 m apart. SIMULATED for the horse: the question before her visit is called directly. The raccoon has the game's own GoToLot, the stray cat is sent home by the game itself (Sim.MakeSimGoHome, priority High). SIMULATED too: the watchdog's question about her, and an order of a played Sim on each animal. Source NeedClock.cs. The answer names why each animal was refused; a refusal for another reason than the one asked about is SETUP. PASSED in game on 2 January 2027 (multi-29i, Sunset Valley, goal 750 m away): off BROKEN, on FIXED, every case that must be refused was refused. That run gave the stray an Autonomous order, which the game never does; repaired after it, not run again.",
     "expect": "off: after 8 sim-minutes the raccoon is still on its way, the horse was not set down and the stray is still there, BROKEN. on: both are at the house and the stray is gone, FIXED. Both arms, or MIXED: a horse with company, animals a played Sim has an order on, a raccoon sent by the player and a second placing within 6 hours are refused.",
     "switches": [
       "petlonghomeall"
     ],
+    "regexCases": {
+      "\\(switch off\\).*there False after \\d+ sim-min \\(not refused\\).*priority High.*wanted by a played Sim False \\(refused: a played Sim has an order on it\\).*verdict: BROKEN": {
+        "match": [
+          "petlonghomeall force (switch off): raccoon 750 m from its goal, ran True, there False after 8 sim-min (not refused); visiting horse there False; stray sent home by the game, priority High, to a lot 412 m away, try 1, gone False; must be False: with company False, wanted by a played Sim False (refused: a played Sim has an order on it), stray wanted False, sent by the player False, again False (not refused); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petlonghomeall force (switch off): raccoon 750 m from its goal, ran True, there False after 8 sim-min (refused: goal seen); visiting horse there False; stray sent home by the game, priority High, to a lot 412 m away, try 1, gone False; must be False: with company False, wanted by a played Sim False (refused: a played Sim has an order on it), stray wanted False, sent by the player False, again False (not refused); verdict: SETUP",
+          "petlonghomeall force (switch off): raccoon 750 m from its goal, ran True, there False after 8 sim-min (not refused); visiting horse there False; stray sent home by the game, priority Autonomous, to a lot 412 m away, try 1, gone False; must be False: with company False, wanted by a played Sim False (refused: a played Sim has an order on it), stray wanted False, sent by the player False, again False (not refused); verdict: BROKEN",
+          "petlonghomeall force (switch off): raccoon 750 m from its goal, ran True, there False after 8 sim-min (not refused); visiting horse there False; stray sent home by the game, priority High, to a lot 412 m away, try 1, gone True; must be False: with company False, wanted by a played Sim False (refused: a played Sim has an order on it), stray wanted False, sent by the player False, again False (not refused); verdict: MIXED"
+        ]
+      },
+      "\\(switch on\\).*priority High.*wanted by a played Sim False \\(refused: a played Sim has an order on it\\).*again False \\(refused: placed a short time ago\\).*verdict: FIXED": {
+        "match": [
+          "petlonghomeall force (switch on): raccoon 750 m from its goal, ran False, there True after 0 sim-min (not refused); visiting horse there True; stray sent home by the game, priority High, to a lot 412 m away, try 1, gone True; must be False: with company False, wanted by a played Sim False (refused: a played Sim has an order on it), stray wanted False, sent by the player False, again False (refused: placed a short time ago); verdict: FIXED"
+        ],
+        "noMatch": [
+          "petlonghomeall force (switch on): raccoon 750 m from its goal, ran False, there True after 0 sim-min (not refused); visiting horse there True; stray sent home by the game, priority High, to a lot 412 m away, try 1, gone True; must be False: with company False, wanted by a played Sim False (refused: a played Sim has an order on it), stray wanted False, sent by the player False, again False (refused: goal seen); verdict: SETUP",
+          "petlonghomeall force (switch on): raccoon 750 m from its goal, ran False, there True after 0 sim-min (not refused); visiting horse there True; stray sent home by the game, priority High, to a lot 412 m away, try 1, gone False; must be False: with company False, wanted by a played Sim False (refused: a played Sim has an order on it), stray wanted False, sent by the player False, again False (refused: placed a short time ago); verdict: MIXED",
+          "petlonghomeall force (switch on): no stray walked home; raccoon 750 m from its goal, ran False, there True after 0 sim-min (not refused); verdict: SETUP"
+        ]
+      }
+    },
     "steps": [
       {
         "cmd": "make_household",
@@ -330556,7 +330578,7 @@
             "force"
           ]
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "\\(switch off\\).*there False after \\d+ sim-min \\(not refused\\).*priority High.*wanted by a played Sim False \\(refused: a played Sim has an order on it\\).*verdict: BROKEN",
         "max": 1500,
         "timeoutS": 60,
         "note": "off arm"
@@ -330715,7 +330737,7 @@
             "force"
           ]
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "mustMatch": "\\(switch on\\).*priority High.*wanted by a played Sim False \\(refused: a played Sim has an order on it\\).*again False \\(refused: placed a short time ago\\).*verdict: FIXED",
         "max": 1500,
         "timeoutS": 60,
         "note": "on arm"
@@ -330780,6 +330802,392 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petlonghomeall": true
+        },
+        "note": "default on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 300,
+        "waitS": 10,
+        "note": "after a stop: takes the test Sims out of the town; a step still at work does it at its end"
+      }
+    ]
+  },
+  {
+    "id": "petlonghomeall-rules",
+    "bug": "the shortcut of petlonghomeall refused every stray the game sends home and let a raccoon rest for 6 hours (docs/12800)",
+    "fix": "ts3fixes NeedClockChecks.cs: petlonghomeall (default on), docs/12800",
+    "save": "any world with pets",
+    "note": "A town with two unseen houses more than 210 m apart. The switch is on in both arms; the check itself goes back to the two old rules for the first one. The stray cat is sent home by the game itself (Sim.MakeSimGoHome, priority High), with virtualhome off until she walks, and the raccoon has the game's own GoToLot. SIMULATED: the watchdog's question about the cat, the order of a played Sim on her, the time of the last placing, and the question before the horse's visit. The answer names why each animal was refused; any reason but the rest after a placing is SETUP. Source NeedClock.cs, NeedClockChecks.cs (NclRulesForce). Not yet run in game.",
+    "expect": "old rules: 2 hours after a placing the raccoon still walks after 8 sim-minutes and the stray is not let go, BROKEN. New rules: the raccoon is at the house and the stray is gone, FIXED. Both arms, or MIXED: a raccoon half an hour after a placing, a visiting horse 2 hours after one and a stray a played Sim has an order on are refused.",
+    "switches": [
+      "petlonghomeall"
+    ],
+    "regexCases": {
+      "\\(switch on\\): old rules.*there False after \\d+ sim-min \\(refused: placed a short time ago\\).*priority High.*half an hour False \\(refused: placed a short time ago\\), horse after 2 hours False \\(refused: placed a short time ago\\).*verdict: BROKEN": {
+        "match": [
+          "petlonghomeall old (switch on): old rules; 2 hours after a placing: raccoon 750 m from its goal, ran True, there False after 8 sim-min (refused: placed a short time ago); stray sent home by the game, priority High, to a lot 412 m away, try 1, gone False; must be False: raccoon after half an hour False (refused: placed a short time ago), horse after 2 hours False (refused: placed a short time ago), stray wanted False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petlonghomeall old (switch on): old rules; 2 hours after a placing: raccoon 750 m from its goal, ran True, there False after 8 sim-min (refused: placed a short time ago); stray sent home by the game, priority High, to a lot 412 m away, try 1, gone False; must be False: raccoon after half an hour False (refused: placed a short time ago), horse after 2 hours False (refused: goal seen), stray wanted False; verdict: SETUP",
+          "petlonghomeall old (switch on): old rules; 2 hours after a placing: raccoon 750 m from its goal, ran False, there True after 0 sim-min (not refused); stray sent home by the game, priority High, to a lot 412 m away, try 1, gone True; must be False: raccoon after half an hour False (refused: placed a short time ago), horse after 2 hours False (refused: placed a short time ago), stray wanted False; verdict: FIXED",
+          "petlonghomeall old (switch on): old rules; 2 hours after a placing: raccoon 750 m from its goal, ran True, there False after 8 sim-min (refused: placed a short time ago); stray sent home by the game, priority High, to a lot 412 m away, try 1, gone True; must be False: raccoon after half an hour False (refused: placed a short time ago), horse after 2 hours False (refused: placed a short time ago), stray wanted False; verdict: MIXED"
+        ]
+      },
+      "\\(switch on\\): new rules.*there True.*priority High.*half an hour False \\(refused: placed a short time ago\\), horse after 2 hours False \\(refused: placed a short time ago\\).*verdict: FIXED": {
+        "match": [
+          "petlonghomeall new (switch on): new rules; 2 hours after a placing: raccoon 750 m from its goal, ran False, there True after 0 sim-min (not refused); stray sent home by the game, priority High, to a lot 412 m away, try 1, gone True; must be False: raccoon after half an hour False (refused: placed a short time ago), horse after 2 hours False (refused: placed a short time ago), stray wanted False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petlonghomeall new (switch on): new rules; 2 hours after a placing: raccoon 750 m from its goal, ran False, there True after 0 sim-min (not refused); stray sent home by the game, priority High, to a lot 412 m away, try 1, gone True; must be False: raccoon after half an hour False (refused: goal seen), horse after 2 hours False (refused: placed a short time ago), stray wanted False; verdict: SETUP",
+          "petlonghomeall new (switch on): new rules; 2 hours after a placing: raccoon 750 m from its goal, ran True, there False after 8 sim-min (not refused); stray sent home by the game, priority High, to a lot 412 m away, try 1, gone False; must be False: raccoon after half an hour False (refused: placed a short time ago), horse after 2 hours False (refused: placed a short time ago), stray wanted False; verdict: BROKEN",
+          "petlonghomeall new (switch on): the switch is off; verdict: SETUP"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlonghomeall": true
+        },
+        "mustMatch": "\"petlonghomeall\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "the switch is on in both arms"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old rules set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+            "args": [
+              "old"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"old\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): old rules.*there False after \\d+ sim-min \\(refused: placed a short time ago\\).*priority High.*half an hour False \\(refused: placed a short time ago\\), horse after 2 hours False \\(refused: placed a short time ago\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "old rules"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old rules set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new rules set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+            "args": [
+              "new"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"new\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "new"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): new rules.*there True.*priority High.*half an hour False \\(refused: placed a short time ago\\), horse after 2 hours False \\(refused: placed a short time ago\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "new rules"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new rules set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLongHomeAllCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new rules counters"
       }
     ],
     "cleanup": [

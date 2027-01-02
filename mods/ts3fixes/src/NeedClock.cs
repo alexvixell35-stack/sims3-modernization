@@ -19,10 +19,11 @@ namespace Ts3Fixes
     // full, so that the stage and EA's own question agree. That does not last: at the next decision the need follows the game's day curve again (Motive.AutoSatisfyMotive), as it does for everybody in low detail.
     // petlonghomeall: petlonghome asks only for owned pets on the way home and for wild horses. PlaBefore asks the same for raccoons and deer (GoToLot, GoToCommunityLot) and for an owned
     // animal that visits a house (VisitLot). An animal in a group, or with an order of a played Sim on it, is left alone. PlaStray ends the walk of a stray that was seen at the start and is unseen now, as virtualhome does at the start.
+    // The game sends a stray home with Sim.ForcePushPriority, which is High and so above UserDirected: the priority says nothing about a player here, ScPlayerBusy does.
     public static partial class Fixes
     {
         const int kNeedClockSlot = 126240, kPetAllSlot = 126245;  // would (off) / done (on) / errors; 126248 refused, 126249 strays
-        const float kPlaRestHours = 6f;  // one placing per animal in this time
+        const float kPlaRestHours = 6f, kPlaWildRestHours = 1f;  // one placing per animal in this time; a raccoon or deer stays only 1 to 2 hours on a lot (NPCAnimal, StayOnLotLength)
         const int kPlaMax = 512;
 
         static readonly FieldInfo sNclStart = typeof(CommodityStage).GetField("mStartingTime", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -31,6 +32,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sNclLeast = typeof(CommodityStage).GetField("mMinStageTime", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo sNclPace = typeof(Motive).GetField("kHorseExerciseIncreaseGalloping", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly Dictionary<ulong, long> sPlaLast = new Dictionary<ulong, long>();
+        static bool sPlaOldRules;  // only the check sets it: the two rules before the repair (strays with a High order refused, 6 hours of rest for everybody)
+        const string kPlaSoon = "placed a short time ago", kPlaBusy = "a played Sim has an order on it";
+        static Sim sPlaAsked;  // only the check sets it: the animal it asks about
+        static string sPlaWhy = "";  // the last refusal of that animal
 
         static void ApplyNeedClock()
         {
@@ -98,10 +103,30 @@ namespace Ts3Fixes
             return !sim.HasBeenDestroyed && TownieUnseen(sim, null) && FarFromViewers(lot.Position) && FarFromViewers(entry) && UfGoalUnseen(entry);
         }
 
-        static bool PlaRested(ulong id, long now)
+        static bool PlaRested(ulong id, long now, string via)
         {
             long last;
-            return !sPlaLast.TryGetValue(id, out last) || now < last || now - last >= SimClock.ConvertToTicks(kPlaRestHours, TimeUnit.Hours);
+            float hours = via == "visitlot" || sPlaOldRules ? kPlaRestHours : kPlaWildRestHours;
+            return !sPlaLast.TryGetValue(id, out last) || now < last || now - last >= SimClock.ConvertToTicks(hours, TimeUnit.Hours);
+        }
+
+        // null = the animal may be placed. ScPlayerBusy looks through the orders of the whole played family, so it comes last.
+        static string PlaWhyNot(Sim sim, Lot lot, Vector3 entry, string via)
+        {
+            if (!PlaLotOk(lot)) return "this lot is left out";
+            if (!PlaRested(sim.ObjectId.Value, SimClock.CurrentTicks, via)) return kPlaSoon;
+            if (!PlaHidden(sim, lot, entry)) return sim.HasBeenDestroyed ? "animal gone" : TownieUnseen(sim, null) ? "goal seen" : "animal seen";
+            return ScPlayerBusy(sim) ? kPlaBusy : null;
+        }
+
+        // " (x,z)": many houses have no name
+        static string PlaAt(Vector3 p) { return " (" + (int)p.x + "," + (int)p.z + ")"; }
+
+        static void PlaRefuse(Sim sim, Lot lot, string via, float dist, string why)
+        {
+            PatchCounters()[kPetAllSlot + 3]++;
+            if (sim == sPlaAsked) sPlaWhy = why;
+            if (!sim.HasBeenDestroyed && ShortcutOn("petlonghomeall")) PlhLog("petlonghomeall: refused " + sim.FullName + " (" + sim.SimDescription.Species + ") at" + PlaAt(sim.Position) + " to " + lot.Name + PlaAt(lot.Position) + " via " + via + ", " + (int)dist + " m away: " + why);
         }
 
         // Before EA's Run, in the animal's own task. EA's Run then walks the last metres.
@@ -115,19 +140,22 @@ namespace Ts3Fixes
                 if (lot.IsWorldLot || sim.LotCurrent == lot || !PlaWanted(sim.SimDescription, lot, via)) return;
                 if (ii != null && ii.GetPriority().Level >= InteractionPriorityLevel.UserDirected) return;
                 float dist = (sim.Position - lot.Position).Length();
-                if (dist <= Instantiator.kPetLongHomeMeters || HouseholdExempt(sim) || IsPlayerSim(sim) || UfHeld(sim) || sim.Parent != null) return;
-                ulong id = sim.ObjectId.Value;
+                if (dist <= Instantiator.kPetLongHomeMeters || HouseholdExempt(sim) || IsPlayerSim(sim)) return;
                 Vector3 entry = lot.EntryPoint(), pos, fwd;
-                if (!PlaLotOk(lot) || !PlaRested(id, SimClock.CurrentTicks) || !PlaHidden(sim, lot, entry) || ScPlayerBusy(sim)) { c[kPetAllSlot + 3]++; return; }
+                string why = UfHeld(sim) || sim.Parent != null ? "held, ridden or carried" : PlaWhyNot(sim, lot, entry, via);
+                if (why != null) { PlaRefuse(sim, lot, via, dist, why); return; }
                 if (!ShortcutOn("petlonghomeall")) { c[kPetAllSlot]++; return; }
                 // the search may wait: everything is asked again after it
-                if (!SafeSpot(sim, lot, entry, out pos, out fwd, "petlonghome", true) || !UfGoalUnseen(pos) || !PlaHidden(sim, lot, entry) || ScPlayerBusy(sim)
-                    || (ii != null && sim.HasExitReason(ExitReason.Default))) { c[kPetAllSlot + 3]++; return; }
+                if (!SafeSpot(sim, lot, entry, out pos, out fwd, "petlonghome", true)) why = "no safe place";
+                else if (!UfGoalUnseen(pos)) why = "goal seen";
+                else if (ii != null && sim.HasExitReason(ExitReason.Default)) why = "order cancelled";
+                else why = PlaWhyNot(sim, lot, entry, via);
+                if (why != null) { PlaRefuse(sim, lot, via, dist, why); return; }
                 PlaceSim(sim, pos, fwd, "petlonghomeall " + lot.Name);
                 if (sPlaLast.Count >= kPlaMax) sPlaLast.Clear();
-                sPlaLast[id] = SimClock.CurrentTicks;
+                sPlaLast[sim.ObjectId.Value] = SimClock.CurrentTicks;
                 c[kPetAllSlot + 1]++;
-                PlhLog("petlonghomeall: placed " + sim.FullName + " (" + sim.SimDescription.Species + ") at " + lot.Name + " via " + via + ", " + (int)dist + " m away");
+                PlhLog("petlonghomeall: placed " + sim.FullName + " (" + sim.SimDescription.Species + ") at " + lot.Name + PlaAt(lot.Position) + " via " + via + ", " + (int)dist + " m away");
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { c[kPetAllSlot + 2]++; PlhLog("petlonghomeall error " + ex.GetType().Name); }
@@ -138,11 +166,11 @@ namespace Ts3Fixes
         {
             if (!(cur is Sim.GoToVirtualHome.GoToVirtualHomeInternal) || !s.SimDescription.IsPet || !s.SimDescription.IsStray) return false;
             if (s.LotHome != null || s.SimDescription.VirtualLotHome != null || HouseholdExempt(s) || UfHeld(s)) return false;
-            if (cur.GetPriority().Level >= InteractionPriorityLevel.UserDirected) return false;
+            if (sPlaOldRules && cur.GetPriority().Level >= InteractionPriorityLevel.UserDirected) return false;
             if (ScPlayerBusy(s)) { PatchCounters()[kPetAllSlot + 3]++; return false; }  // a played Sim wants something of it
             if (!ShortcutOn("petlonghomeall")) { PatchCounters()[kPetAllSlot]++; return false; }
             PatchCounters()[kPetAllSlot + 4]++;
-            PlhLog("petlonghomeall: stray " + s.FullName + " faded on the way, unseen");
+            DiagLine("petlonghome: petlonghomeall: stray " + s.FullName + " faded on the way, unseen");  // once per stray, so outside the limit of PlhLog
             s.FadeOut(false, true);
             return true;
         }
