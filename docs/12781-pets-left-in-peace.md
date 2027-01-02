@@ -1,6 +1,6 @@
 # 12781. Pets left in peace (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29b, Sunset Valley). `petcalm-force` PASSED, both arms. `bathpick-force` did not pass: its check was wrong and is repaired, not yet run again. A third switch for spoiled food was taken out: the bug it was for does not exist. Source `mods/ts3fixes/src/PetCalm.cs`, checks in `PetCalmChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: first game run on 2 January 2027 (run multi-29b, Sunset Valley). `petcalm-force` PASSED, both arms. `bathpick-force` did not pass then, because its check was wrong; with the repaired check it PASSED the same day, both arms (run multi-29e). A third switch for spoiled food was taken out: the bug it was for does not exist. Source `mods/ts3fixes/src/PetCalm.cs`, checks in `PetCalmChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -40,3 +40,16 @@ Not covered:
 - `petcalm-force`: PASS. Off: nine orders in nine cases, BROKEN. On: the reaction again at once, asleep and tired, and at the bowl were left out; the six that must still count came through, FIXED.
 - `bathpick-force`: off BROKEN as expected, on WRONG. With the cat asleep the bath was ordered for nobody instead of the dog. **Cause, from the game's tuning file:** the limit is -60, and the check had the dog at -50, so the dog was not dirty and the fix was right to leave it. The check now reads the limit from the game, sets the cat 20 and the dog 5 below it, and prints the limit. The fix itself is unchanged. Not yet run again.
 - Spoiled food (`PreparedFood.AddDisgustedBuff`): switch off gave one order on arrival and none after it, NOBUG. **Cause, from code and data:** the moodlet Disgusted holds back the next reaction. It was taken for a moodlet of people only, because its row names no species. But a row without that column takes the value of the table's first row, and that is `All`. So a dog, cat or horse gets the moodlet with its first reaction and keeps it, paused, as long as it stays near the plate. The run fits this; the moodlet itself was not printed. The game does not call the animal again and again, so the switch `petcalmfood`, its check and its texts were removed. One order on arrival can still reach a sleeping animal; `petcalm` leaves that out when the animal is tired.
+
+## Second run (2027-01-02, multi-29e)
+
+`bathpick-force`, Sunset Valley, with the cat at -80 and the dog at -65 (limit of the game -60):
+
+| | Off | On |
+|---|---|---|
+| Both pets clean | the woman has the idea | no idea |
+| Cat and dog dirty | bath ordered for nobody | for the cat |
+| The cat asleep | for nobody | for the dog |
+| Only the sleeping cat dirty | idea True | no idea |
+
+Verdict off BROKEN, on FIXED.

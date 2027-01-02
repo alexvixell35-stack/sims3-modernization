@@ -317383,7 +317383,7 @@
     "bug": "a Sim's own idea to bathe a pet comes to nothing or takes a clean one (docs/12781)",
     "fix": "ts3fixes PetCalmChecks.cs: bathpick (default on, EA bug fix), docs/12781",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own woman, small dog and cat, added to the played family for the test and taken away again. SIMULATED: the hygiene of the pets on the lot and the sleep of the cat, put back in the same step. Checks in PetCalmChecks.cs. First game run 2027-01-02 (multi-29b): WRONG, the check had the dog at -50, which is not dirty by the tuned limit -60. Check repaired, not yet run again.",
+    "note": "Pets installed. Sunset Valley. Own woman, small dog and cat, added to the played family for the test and taken away again. SIMULATED: the hygiene of the pets on the lot and the sleep of the cat, put back in the same step. Checks in PetCalmChecks.cs. First game run 2027-01-02 (multi-29b): WRONG, the check had the dog at -50, which is not dirty by the tuned limit -60. Check repaired, second run 2027-01-02 (multi-29e): PASS.",
     "expect": "Asks the game whether the woman may have the idea when both pets are clean, then lets her have it with a cat and a dog 20 and 5 below the game's own limit (-80 and -65), and again with the cat asleep. off: yes, and nobody is bathed, BROKEN. on: no, and the bath is ordered for the cat, or for the dog while the cat sleeps, FIXED.",
     "switches": [
       "bathpick"
