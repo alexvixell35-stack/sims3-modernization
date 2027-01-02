@@ -205,10 +205,15 @@ namespace Ts3Fixes
         {
             s.InteractionQueue.CancelAllInteractions();
             for (float t = PplcNow(); s.InteractionQueue.Count > 0 && PplcNow() - t < 10f; ) Simulator.Sleep(0u);
-            s.SetPosition(at);
+            // not always the same point: another mod in the test game (NRaas Overwatch) makes a Sim new after many failed plans from one exact point
+            int k = sPplcPuts++ % 5;
+            Vector3 near = at + new Vector3(k == 1 ? 0.25f : k == 2 ? -0.25f : 0f, 0f, k == 3 ? 0.25f : k == 4 ? -0.25f : 0f);
+            s.SetPosition(near);
             PplcTicks(5);
             s.ClearExitReasons();
         }
+
+        static int sPplcPuts;
 
         static InteractionInstance PplcOwnOrder(Sim s, object singleton)
         {
@@ -684,7 +689,22 @@ namespace Ts3Fixes
             sPplcNotes.Clear();
             sPplcLost = ""; sPplcMoved = "";
             sPplcOldWay = old;
-            try { return (old ? "first version: " : "now: ") + work(old); }
+            string again = "";
+            try
+            {
+                for (int i = 0; ; i++)
+                {
+                    Sim pet = PplcPet();
+                    try { return (old ? "first version: " : "now: ") + again + work(old); }
+                    catch (NullReferenceException) { if (pet == null || !pet.HasBeenDestroyed) throw; }
+                    if (i == 1) return "the pet was made new twice in the middle of the check; verdict: SETUP";
+                    again = "(second try, the pet was made new) ";
+                    PplcTicks(30);
+                    PplcDry();
+                    sPplcNotes.Clear();
+                    sPplcNudge = null; sPplcTask = null;
+                }
+            }
             finally { PplcLetGo(); sPplcOldWay = false; sPplcNudge = null; sPplcTask = null; PplcDry(); PplcLocks(); PplcStrayAway(); sPplcNotes.Clear(); }
         }
 
