@@ -316930,7 +316930,7 @@
     "bug": "a vampire gets garlic by chance at a public fire pit or a coffee bar (docs/12752)",
     "fix": "ts3fixes PromTastesChecks.cs: garlicpick (default on, EA bug fix), docs/12752",
     "save": "any world",
-    "note": "University (EP9) and Late Night or Supernatural installed. Sunset Valley, as for all four. The numbers of the draws are in the log line \"garlicpick draws\". Source PromTastes.cs. SIMULATED: nobody walks, roasts or drinks. The roast order has no fire pit and stops right after the draw; the bar is made by its key and its list is cut down so that few draws tell; the barista has a bare role for the step. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University (EP9) and Late Night or Supernatural installed. Sunset Valley, as for all four. The numbers of the draws are in the log line \"garlicpick draws\". Source PromTastes.cs. SIMULATED: nobody walks, roasts or drinks. The roast order has no fire pit and stops right after the draw; the bar is made by its key and its list is cut down so that few draws tell; the barista has a bare role for the step. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21a).",
     "expect": "60 draws of food at a public fire pit and 80 draws of each of the three drink orders for a vampire. Then the vampire and another Sim order from the definition all Sims share. off: garlic in all four, and the other Sim's garlic becomes the vampire's, BROKEN. on: never, FIXED. In both arms another Sim gets garlic too, and what the player picked by name stays.",
     "switches": [
       "garlicpick"
@@ -317369,7 +317369,7 @@
     "bug": "teens who have a partner or a love call and ask for the prom (docs/12752)",
     "fix": "ts3fixes PromTastesChecks.cs: promfree (default on, EA bug fix), docs/12752",
     "save": "any world",
-    "note": "Generations (EP4) installed, a selected Sim. Sunset Valley, as for all four. The numbers of the draws are in the log line \"promfree draws\". Source PromTastes.cs. SIMULATED: a bare prom record, the clock at 16:00 and the called girl as the only member of the played family, all within one step and put back; no phone rings. With simler90's core the teen of the other preference is left out in both arms already; the verdict does not depend on him. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, a selected Sim. Sunset Valley, as for all four. The numbers of the draws are in the log line \"promfree draws\". Source PromTastes.cs. SIMULATED: a bare prom record, the clock at 16:00 and the called girl as the only member of the played family, all within one step and put back; no phone rings. With simler90's core the teen of the other preference is left out in both arms already; the verdict does not depend on him. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21a).",
     "expect": "Five teens may call a girl: a free one, her own love (who fancies boys), one with a partner, one in love with another girl, one who fancies boys. 150 draws. off: the third and fourth are drawn, BROKEN. on: neither of them nor the last, and her love is still on the list, FIXED. In both arms all five are on the list for other calls.",
     "switches": [
       "promfree"
@@ -317808,7 +317808,7 @@
     "bug": "a Mooch who asks for food gets plasma, a brain freeze or a drink for adults only (docs/12752)",
     "fix": "ts3fixes PromTastesChecks.cs: moochfood (default on, EA bug fix), docs/12752",
     "save": "any world",
-    "note": "Late Night or Supernatural installed (plasma among the snacks). Sunset Valley, as for all four. The numbers of the draws are in the log line \"moochfood draws\". Source PromTastes.cs. The step behind the successful mooch is called, nobody talks or eats. SIMULATED: the pregnancy is a bare record for the step. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night or Supernatural installed (plasma among the snacks). Sunset Valley, as for all four. The numbers of the draws are in the log line \"moochfood draws\". Source PromTastes.cs. The step behind the successful mooch is called, nobody talks or eats. SIMULATED: the pregnancy is a bare record for the step. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21a).",
     "expect": "100 snacks each for a grown Sim, a teen, a pregnant Sim and a vampire. off: each of the first three gets something she cannot eat, BROKEN. on: none does, FIXED. In both arms the vampire gets plasma.",
     "switches": [
       "moochfood"
@@ -318247,7 +318247,7 @@
     "bug": "a butler (or a babysitter who can cook) cooks meat while a vegetarian of the household is hungry (docs/12752)",
     "fix": "ts3fixes PromTastesChecks.cs: butlertaste (default on, EA bug fix), docs/12752",
     "save": "any world",
-    "note": "A home with a fridge, a counter, a stove and somebody in; the played home is taken first. Late Night (EP3) for the butler, else the babysitter stands for both. Sunset Valley, as for all four. The numbers of the draws are in the log line \"butlertaste draws\". Source PromTastes.cs. SIMULATED: one family member is a hungry vegetarian and the clock stands at 18:30 within one step, both put back; the test cook is a service Sim for the step, and the cooking skill of the babysitter is simulated too (the service gives her none). The order is built by the game and read, nobody cooks. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A home with a fridge, a counter, a stove and somebody in; the played home is taken first. Late Night (EP3) for the butler, else the babysitter stands for both. Sunset Valley, as for all four. The numbers of the draws are in the log line \"butlertaste draws\". Source PromTastes.cs. SIMULATED: one family member is a hungry vegetarian and the clock stands at 18:30 within one step, both put back; the test cook is a service Sim for the step, and the cooking skill of the babysitter is simulated too (the service gives her none). The order is built by the game and read, nobody cooks. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-21a).",
     "expect": "30 orders as a babysitter for one and 30 as a butler for all. off: dishes with meat in both, BROKEN. on: none, FIXED. In both arms there is meat when nobody is hungry and from a cook who is no service Sim.",
     "switches": [
       "butlertaste"

@@ -1,6 +1,6 @@
 # 12752. Draws that do not look at who gets the thing (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PromTastes.cs`, checks `PromTastesChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-02 (forced run multi-21a). Source `mods/ts3fixes/src/PromTastes.cs`, checks `PromTastesChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -34,3 +34,16 @@ Not covered: a vampire with the Mooch trait still gets ordinary snacks, which he
 - `promfree`: seven teens. For 150 draws within one step there is a bare prom record, the clock stands at 16:00 and the played family is the called girl alone; all is put back in the same step. Her own love has a taste that does not fit. Because simler90's core asks for the preference itself, he is judged by the list of callers and not by the draw; the log line has all five.
 - `moochfood`: 100 snacks each for a grown Sim, a teen, a pregnant Sim (a bare record for the step) and a vampire.
 - `butlertaste`: a test cook with all recipes in a home with a fridge. For one step a family member there is a hungry vegetarian and the clock stands at 18:30. 30 orders each as babysitter (her cooking skill is simulated) and as butler, and two counter checks: nobody hungry, and a cook who is no service Sim.
+
+## Result (2027-01-02, run multi-21a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `garlicpick` | A vampire gets garlic at a public fire pit, in all three kinds of coffee bar orders, and from the next Sim's order | Never. Another Sim can still get it, and garlic picked by name stays |
+| `promfree` | A teen with a partner and one in love with somebody else ask for the prom | Neither asks. The free one does, and her own love may |
+| `moochfood` | A grown Sim, a teen and a pregnant Sim each get something they cannot eat | None of them does. A vampire still gets plasma |
+| `butlertaste` | A butler and a babysitter cook meat while a vegetarian is hungry | No meat from either. As before when nobody is hungry, and for other cooks |
+
+Forced: many draws in a row with the game's own steps, 30 to 150 for each case. The babysitter was given the cooking skill. Not shown: a real phone call, a real meal from start to end.
