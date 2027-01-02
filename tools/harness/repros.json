@@ -317369,8 +317369,8 @@
     "bug": "a puppy or kitten that steps keep indoors holds it until the accident (docs/12780)",
     "fix": "ts3fixes SmallPetsChecks.cs: puppypee (default on, EA bug fix), docs/12780",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home, and a house of Sunset Valley with an upper floor or a foundation (the home first, then up to 14 others). The animals, the pet bowl and the litter box are made by the check and taken away, new puddles too. SIMULATED: the bladder (-60). Source SmallPets.cs. Built from code; first game run 2 January 2027 (multi-29b) stopped in the off arm at a mistake of the check, repaired; second run the same day (multi-29e): off arm WRONG, the grown cat did not get done, kitten and puppy gave up as wanted. A mistake of the check, read in the code, not yet confirmed by a cancel reason in the log: it ended the cat's visit, so the game made a new one at the first change of room and cancelled the order. Now the visit is kept and set to greeted. Repaired, not yet run again; the switch on has not run.",
-    "expect": "A kitten and a puppy stand where only steps lead out and are told to pee outside. off: the order ends, the bladder is still low, BROKEN. on: both are relieved indoors, FIXED. Beside a pet bowl the kitten first steps away from it (on). With a litter box in the room the kitten uses it (on), or gives up as before (off). A grown cat at the same place gets the same order and walks outside in both arms, and the fix counts nothing for it.",
+    "note": "Pets (EP5) installed, a played family with a home, and a house of Sunset Valley with an upper floor or a foundation (the home first, then up to 14 others). The animals, the pet bowl and the litter box are made by the check and taken away, new puddles too. SIMULATED: the bladder (-60). Source SmallPets.cs. Built from code; first game run 2 January 2027 (multi-29b) stopped in the off arm at a mistake of the check, repaired; second run the same day (multi-29e): off arm WRONG, the grown cat did not get done, because the check had ended its visit; repaired. Third run the same day (multi-29f): off arm BROKEN as wanted, the cat went out and got done; then SETUP, the pet bowl landed more than 1.1 m from the kitten, so the switch on has still not run. Now the main question runs in both arms before the bowl and the litter box, cat and puppy go home before these two, the check looks for the bowl's place beside the kitten itself (and sets the kitten down elsewhere in the room if there is none) and places the litter box where the kitten has a way. Repaired, not yet run again.",
+    "expect": "A kitten and a puppy stand where only steps lead out and are told to pee outside. off: the order ends, the bladder is still low, BROKEN. on: both are relieved indoors, FIXED. Beside a pet bowl the kitten first steps away from it (on). With a litter box in the room the kitten uses it (on), or gives up as before (off). A grown cat at the same place gets the same order and walks outside in both arms, and the fix counts nothing for it. Order: the house with the switch off, then all cases with the switch on, then bowl and litter box with the switch off.",
     "switches": [
       "puppypee"
     ],
@@ -317507,246 +317507,6 @@
         "max": 900,
         "timeoutS": 60,
         "note": "off arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-            "args": [
-              "bowlput"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600,
-          "hollow": "\"bowlput\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-          "args": [
-            "bowlput"
-          ]
-        },
-        "mustMatch": "a pet bowl beside the kitten True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 3,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-            "args": [
-              "bowl"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600,
-          "hollow": "\"bowl\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-          "args": [
-            "bowl"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-            "args": [
-              "put"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600,
-          "hollow": "\"put\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-          "args": [
-            "put"
-          ]
-        },
-        "mustMatch": "litter box in the room True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 3,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-            "args": [
-              "box"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600,
-          "hollow": "\"box\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-          "args": [
-            "box"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-            "args": [
-              "clean"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600,
-          "hollow": "\"clean\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "mustMatch": "failed 0",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
       },
       {
         "cmd": "reflect_call",
@@ -318111,6 +317871,296 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "puppypee": false
+        },
+        "mustMatch": "\"puppypee\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+            "args": [
+              "bowlput"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"bowlput\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+          "args": [
+            "bowlput"
+          ]
+        },
+        "mustMatch": "a pet bowl beside the kitten True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+            "args": [
+              "bowl"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"bowl\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+          "args": [
+            "bowl"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+            "args": [
+              "put"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"put\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+          "args": [
+            "put"
+          ]
+        },
+        "mustMatch": "litter box in the room True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+            "args": [
+              "box"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"box\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+          "args": [
+            "box"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PuppyPeeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
       }
     ],
     "cleanup": [

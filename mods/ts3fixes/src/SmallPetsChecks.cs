@@ -517,7 +517,7 @@ namespace Ts3Fixes
                     here++;
                     tried++;
                     Simulator.Sleep(1u);
-                    if (!YptBehindSteps(kitten) || YptBox(kitten) != null || !YptRoomy(kitten)) continue;
+                    if (!YptBehindSteps(kitten) || YptBox(kitten) != null || !YptRoomy(kitten, null)) continue;
                     if (!YptPut(puppy, o) || !YptPut(cat, o)) continue;
                     Simulator.Sleep(1u);
                     DiagLine("puppypee: place " + tried + " on lot " + (k + 1) + " of " + lots.Count + ", level " + kitten.Level + ", room " + kitten.RoomId + ", floor \"" + World.GetFloorSurfaceType(lots[k].LotId, kitten.Position) + "\"");
@@ -535,14 +535,15 @@ namespace Ts3Fixes
             return lot.RouteToDoor(lot.FindFrontDoor(), a, Sim.MinDistanceFromDoorWhenGoingIntoYard, Sim.MaxDistanceFromDoorWhenGoingIntoYard, ref used, true, ref r, false, true, null, float.MaxValue);
         }
 
-        // Two places of the room, two or three metres away, that the kitten can walk to: room to step away from a bowl.
-        static bool YptRoomy(Sim s)
+        // Two places of the room, two or three metres away, that the kitten can walk to: room to step away from a bowl. With a bowl, only places that are away from it count.
+        static bool YptRoomy(Sim s, GameObject bowl)
         {
             int n = 0, plans = 0;
             for (int i = 0; i < 16 && n < 2 && plans < 6; i++)
             {
                 Vector3 at = World.SnapToFloor(s.Position + (i < 8 ? 2.1f : 2.8f) * YptTurn(Vector3.UnitZ, i % 8 * Math.PI / 4.0));
-                if (Math.Abs(at.y - s.Position.y) > 0.2f || World.GetRoomId(at) != World.GetRoomId(s.Position) || ShlNearPortal(s.LotCurrent, at) || !World.TestObjectPlacement(s.ObjectId, TestObjectPlacementBooleans.Routable, at)) continue;
+                if (Math.Abs(at.y - s.Position.y) > 0.2f || World.GetRoomId(at) != World.GetRoomId(s.Position) || ShlNearPortal(s.LotCurrent, at) || !World.TestObjectPlacement(s.ObjectId, TestObjectPlacementBooleans.Routable, at)
+                    || bowl != null && YptNear(bowl.Position, at, 1.4f)) continue;
                 plans++;
                 if (s.CreateRoute().PlanToPoint(at).Succeeded()) n++;
             }
@@ -699,6 +700,88 @@ namespace Ts3Fixes
             return !full ? (s.Motives.GetValue(CommodityKind.Bladder) < -40f ? "gave up" : "half done") : s.IsOutside ? "went outside" : box ? "box" : "indoors";
         }
 
+        // The bowl and the litter box are a question for the kitten alone. Cat and puppy stand about a metre from it after "make" and take the free floor: they go home.
+        static void YptKittenAlone()
+        {
+            for (int i = 0; i < 3; i += 2)
+            {
+                Sim s = YptSim(i);
+                if (s.LotCurrent == s.LotHome && s.LotHome != YptSim(1).LotCurrent) continue;
+                YptCalm(s);
+                s.SetPosition(s.LotHome.EntryPoint());
+                Simulator.Sleep(5u);
+                YptGreet(s);  // the visit in the other house ends
+                YptCalm(s);
+            }
+        }
+
+        // A free place for the bowl 0.6 to 1 m from "by", in the same room. The game's own search is no help here: it prefers empty tiles and begins in any direction, so it goes past a free
+        // place beside the kitten (run multi-29f).
+        static bool YptBowlPlace(GameObject bowl, Vector3 by, out Vector3 pos, out Vector3 fwd)
+        {
+            pos = by;
+            fwd = Vector3.UnitZ;
+            for (int i = 0; i < 48; i++)
+            {
+                fwd = YptTurn(Vector3.UnitZ, i % 16 * Math.PI / 8.0);
+                pos = World.SnapToFloor(by + (i < 16 ? 0.8f : i < 32 ? 1f : 0.6f) * fwd);
+                if (Math.Abs(pos.y - by.y) < 0.2f && World.GetRoomId(pos) == World.GetRoomId(by) && World.TestObjectPlacement(bowl.ObjectId, TestObjectPlacementBooleans.Routable, pos, fwd)) return true;
+            }
+            return false;
+        }
+
+        // Puts the bowl beside the kitten so that the kitten can still walk to places away from it. Without such a place where it stands, the kitten is set down elsewhere in the same room.
+        static string YptBowlBeside(Sim kitten, GameObject bowl)
+        {
+            Vector3 first = sYptSpot[1];
+            int stood = 0, placed = 0;
+            for (int i = 0; i < 41 && placed < 12; i++)
+            {
+                Vector3 at = i == 0 ? first : World.SnapToFloor(first + 0.7f * ((i - 1) / 8 + 1) * YptTurn(Vector3.UnitZ, (i - 1) % 8 * Math.PI / 4.0));
+                if (i > 0 && (Math.Abs(at.y - first.y) > 0.2f || World.GetRoomId(at) != World.GetRoomId(first) || ShlNearPortal(kitten.LotCurrent, at)
+                    || !World.TestObjectPlacement(kitten.ObjectId, TestObjectPlacementBooleans.Routable, at))) continue;
+                stood++;
+                kitten.SetPosition(at);
+                Simulator.Sleep(1u);
+                Vector3 pos, fwd;
+                if (!YptBowlPlace(bowl, at, out pos, out fwd)) continue;
+                placed++;
+                bowl.SetPosition(pos);
+                bowl.SetForward(fwd);
+                if (!bowl.InWorld) bowl.AddToWorld();
+                Simulator.Sleep(10u);
+                if (!YptNear(kitten.Position, bowl.Position, 1.1f) || !YptRoomy(kitten, bowl) || !YptBehindSteps(kitten)) continue;
+                sYptSpot[1] = at;
+                DiagLine("puppypee: the pet bowl stands " + (bowl.Position - kitten.Position).Length().ToString("0.00") + " m from the kitten, place " + stood + " of the kitten, bowl set down " + placed + " times");
+                return "a pet bowl beside the kitten True";
+            }
+            kitten.SetPosition(first);
+            return "no place for a pet bowl beside the kitten, " + stood + " places of the kitten tried, bowl set down " + placed + " times; verdict: SETUP";
+        }
+
+        // Puts the litter box where the kitten has a way to it: near the kitten first (2 m, eight sides), then wherever the game finds room.
+        static string YptBoxInReach(Sim kitten, GameObject box)
+        {
+            int placed = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                World.FindGoodLocationParams f = new World.FindGoodLocationParams(i < 8 ? kitten.Position + 2f * YptTurn(Vector3.UnitZ, i * Math.PI / 4.0) : kitten.Position);
+                f.RequiredRoomID = kitten.RoomId;
+                if (i < 8) f.MaximumSearchRadius = 1f;
+                Vector3 pos, fwd;
+                if (!World.FindGoodLocation(box.ObjectId, f, out pos, out fwd) || YptNear(kitten.Position, pos, 1f)) continue;
+                placed++;
+                box.SetPosition(pos);
+                box.SetForward(fwd);
+                if (!box.InWorld) box.AddToWorld();
+                Simulator.Sleep(10u);  // the game's searches find a new thing a moment later
+                if (YptBox(kitten) != box) continue;
+                DiagLine("puppypee: the litter box stands " + (box.Position - kitten.Position).Length().ToString("0.00") + " m from the kitten, set down " + placed + " times");
+                return "litter box in the room True";
+            }
+            return "no place for a litter box with a way for the kitten, set down " + placed + " times; verdict: SETUP";
+        }
+
         static string YptPeeStep(string what, Sim me)
         {
             if (what == "make")
@@ -728,19 +811,13 @@ namespace Ts3Fixes
             if (what == "bowlput")  // on its own, as the litter box
             {
                 YptThingsAway();
+                YptKittenAlone();
                 YptStay(1);
                 Simulator.Sleep(10u);
                 GameObject bowl = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98A4ADUL, 0x319E4F1D, 0x48000000)) as GameObject;  // petBowlCheap
                 if (bowl != null) sYptThings.Add(bowl);
                 if (!(bowl is PetBowl)) return "no pet bowl could be made; verdict: SETUP";
-                Vector3 pos, fwd;
-                World.FindGoodLocationParams f = new World.FindGoodLocationParams(kitten.Position);
-                f.RequiredRoomID = kitten.RoomId;
-                if (!World.FindGoodLocation(bowl.ObjectId, f, out pos, out fwd)) return "no room for the pet bowl; verdict: SETUP";
-                bowl.SetPosition(pos);
-                bowl.SetForward(fwd);
-                bowl.AddToWorld();
-                return YptNear(kitten.Position, pos, 1.1f) ? "a pet bowl beside the kitten True" : "the pet bowl is too far from the kitten; verdict: SETUP";
+                return YptBowlBeside(kitten, bowl);
             }
             if (what == "bowl")
             {
@@ -752,19 +829,15 @@ namespace Ts3Fixes
                 return "beside a pet bowl; told to go outside: kitten " + one + ", away from the bowl " + away + "; verdict: "
                     + (c[kYptPee + 2] != 0 ? "WRONG" : on && one == "indoors" && away ? "FIXED" : !on && one == "gave up" && !away ? "BROKEN" : "WRONG");
             }
-            if (what == "put")  // on its own: the game's searches find a new thing a moment later
+            if (what == "put")
             {
                 YptThingsAway();
+                YptKittenAlone();
                 YptStay(1);
                 Simulator.Sleep(10u);
-                Vector3 pos = kitten.Position, fwd = kitten.ForwardVector;
-                if (!YptThing("LitterBoxCheap", ProductVersion.EP5, pos, fwd) || !(sYptThings[0] is LitterBox)) return "no litter box could be made; verdict: SETUP";
-                World.FindGoodLocationParams f = new World.FindGoodLocationParams(pos);
-                f.RequiredRoomID = kitten.RoomId;
-                if (!World.FindGoodLocation(sYptThings[0].ObjectId, f, out pos, out fwd)) return "no room for the litter box; verdict: SETUP";
-                sYptThings[0].SetPosition(pos);
-                sYptThings[0].SetForward(fwd);
-                return "litter box in the room True";
+                GameObject box = GlobalFunctions.CreateObjectOutOfWorld("LitterBoxCheap", ProductVersion.EP5) as GameObject;
+                if (box != null) sYptThings.Add(box);
+                return box is LitterBox ? YptBoxInReach(kitten, box) : "no litter box could be made; verdict: SETUP";
             }
             if (what == "box")
             {
