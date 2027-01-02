@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12746",
+      "kind": "doc",
+      "from": 12746,
+      "to": 12746,
+      "by": "guestdoor",
+      "what": "guestsecondhome, doctorinside, alienrepair, tripgraduate, frightbladder",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124630",
+      "kind": "fixes",
+      "from": 124630,
+      "to": 124679,
+      "by": "guestdoor",
+      "what": "guestsecondhome 124630-124632, doctorinside 124640-124642, alienrepair 124650-124652, tripgraduate 124660-124662, frightbladder 124670-124672",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

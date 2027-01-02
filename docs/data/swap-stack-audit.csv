@@ -531,6 +531,26 @@ FodMealHook.AddHook,BuffMeal,OnAddition,FoodFix.cs,AddOrig,?,not recomputed (no 
 FodMealHook.ShouldHook,BuffMeal,ShouldAdd,FoodFix.cs,ShouldOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodPrefHook.PrefHook,SimDescription,RandomizePreferences,FoodFix.cs,PrefOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodFridgeHook.UseHook,Recipe,UseUpIngredientsForOneServing,FoodFix.cs,UseOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
+GdrPhoneHook.ThereHook,sGdrCall,GoToLotSuccess,GuestDoor.cs,ThereOrig,?,not found in the index: sGdrCall::GoToLotSuccess,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrLotHook.LotHook,Sim,LotChanged,GuestDoor.cs,LotOrig,yes,Sim::LotChanged > VisitSituation::Create > .. 3 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrGroupHook.AddHook,GroupingSituation,AddParticpant,GuestDoor.cs,AddOrig,yes,GroupingSituation::AddParticpant > GroupingSituation::OnParticpantAdded > .. 4 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrByeHook.ByeHook,SocialCallback,Goodbye,GuestDoor.cs,ByeOrig,yes,SocialCallback::Goodbye > SocialComponent::LeaveConversation > .. 2 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrByeHook.AllHook,SocialCallback,EveryoneGoHome,GuestDoor.cs,AllOrig,yes,SocialCallback::EveryoneGoHome > SocialCallback::TargetAskedToLeave > .. 6 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrMenuHook.TalkHook,SocialComponent,GetUnfilteredSocials,GuestDoor.cs,TalkOrig,yes,SocialComponent::GetUnfilteredSocials > SocialComponent::AddSocials > .. 4 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrMenuHook.MenuHook,SocialComponent,GetAllInteractionsForSim,GuestDoor.cs,MenuOrig,yes,SocialComponent::GetAllInteractionsForSim > SocialComponent::SocialsForNewConversation > .. 4 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrBedHook.SleepHook,BedSleep,CanSleep,GuestDoor.cs,SleepOrig,no,no path to a yield in 2 overload(s),GuestDoor,keep
+GdrNightHook.BusyHook,Sim,get_IsSimInSituationWhichRulesOutMetaAutonomy,GuestDoor.cs,BusyOrig,yes,Sim::get_IsSimInSituationWhichRulesOutMetaAutonomy > Occupation::IsAllowedToWork > .. 14 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrNightHook.CareHook,Sim,IsSupervised,GuestDoor.cs,CareOrig,no,no path to a yield in 1 overload(s),GuestDoor,keep
+GdrNightHook.ChildHook,Sim,EnforceChildCurfew,GuestDoor.cs,ChildOrig,yes,Sim::EnforceChildCurfew > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrOutHook.OutHook,GroupingSituation,RemoveFromParticipantList,GuestDoor.cs,OutOrig,yes,GroupingSituation::RemoveFromParticipantList > GroupingSituation::OnParticipantRemoved > .. 4 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrAskHook.StayHook,SocialTest,TestAskNPCToStayOver,GuestDoor.cs,StayOrig,yes,SocialTest::TestAskNPCToStayOver > Relationship::Get > .. 9 .. > Simulator::Sleep,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrAskHook.LeaveHook,SocialTest,TestAskEveryoneToLeave,GuestDoor.cs,LeaveOrig,yes,SocialTest::TestAskEveryoneToLeave > SocialTest::SimCanBeAskedToLeave > .. 9 .. > Simulator::Sleep,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrStayHook.StayHook,SocialCallback,OnStayOver,GuestDoor.cs,StayOrig,yes,SocialCallback::OnStayOver > VisitSituation::SetStateSocializing > .. 3 .. > StateMachineClient::RequestState,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrVictimHook.VictimHook,Medical,VictimTest,GuestDoor.cs,VictimOrig,no,no path to a yield in 1 overload(s),GuestDoor,keep
+GdrDoctorHook.DoctorHook,MedicalEmergencySituation,DoctorTest,GuestDoor.cs,DoctorOrig,no,no path to a yield in 1 overload(s),GuestDoor,keep
+GdrRepairHook.DoneHook,RepairableComponent,OnRepaired,GuestDoor.cs,DoneOrig,yes,RepairableComponent::OnRepaired > EventTracker::SendEvent > .. 9 .. > Simulator::Sleep,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrHomeHook.MergeHook,SimDescription,MergeTravelInformation,GuestDoor.cs,MergeOrig,yes,SimDescription::MergeTravelInformation > OccultManager::MergeOccults > .. 2 .. > Simulator::Sleep,GuestDoor,"keep, stub remap (SavedStacks.cs)"
+GdrFrightHook.TestHook,sGdrAccident,Test,GuestDoor.cs,TestOrig,?,not found in the index: sGdrAccident::Test,GuestDoor,"keep, stub remap (SavedStacks.cs)"
 LftLearnHook.LearnHook,Relationship,ConsiderLearningAboutTargetSim,Leftovers.cs,LearnOrig,?,not recomputed (no call graph here),Leftovers,"keep, stub remap (SavedStacks.cs)"
 LsfGhostHook.GhostHook,Urnstone,GhostToSim,LifeStageFix.cs,GhostOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfGenderHook.GenderHook,Pregnancy,DetermineGenderOfBaby,LifeStageFix.cs,GenderOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
