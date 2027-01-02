@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12777",
+      "kind": "doc",
+      "from": 12777,
+      "to": 12777,
+      "by": "wildpets",
+      "what": "gnomeclock, wildstart, deerherd, petbackhome, poolrefill",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-125610",
+      "kind": "fixes",
+      "from": 125610,
+      "to": 125659,
+      "by": "wildpets",
+      "what": "gnomeclock 125610-125612, wildstart 125620-125622, deerherd 125630-125632, petbackhome 125640-125642, poolrefill 125650-125652",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
