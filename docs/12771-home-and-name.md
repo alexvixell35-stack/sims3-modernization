@@ -1,6 +1,6 @@
 # 12771. Roommates who come home from the future, and reviews called "***" (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/HomeAndName.cs`, check `HomeAndNameChecks.cs`. No tuning file changes. Two bugs of the game where packs meet. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-27a). Source `mods/ts3fixes/src/HomeAndName.cs`, check `HomeAndNameChecks.cs`. No tuning file changes. Two bugs of the game where packs meet. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -35,3 +35,14 @@ Both hooks work with other hooks on the same methods in either order.
 
 - `roomiestays-force`: no trip is made. It answers SETUP when the played family has roommates, looks for some, or gives a party. Two test Sims become roommates of the played family, one of them is then taken in for good. `ReturnFromVacationWorld` is called with a made-up name of the town (the game's own `CheatOverrideCurrentWorld`): university, Oasis Landing, China. The hook stops before the game's body, so nobody travels. What is tested is the decision and the leaving, not the packing and the homecoming.
 - `showname-force`: a test Sim becomes a journalist at a level with reviews. Twelve reviews are put on the list as the game does it after a show, no show is watched, and the places need not be race tracks. The menu is asked from the game at a computer of the town.
+
+## Result (2027-01-02, run multi-27a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `roomiestays` | On the way home from Oasis Landing a roommate of the trip family comes along as a member of the family | The roommate stays behind in a household of that town. One taken in for good goes home with the family, as before |
+| `showname` | The menu for writing a review lists 12 of 24 entries as *** | The 12 carry the name of the place; the other 12 are as the game has them |
+
+Forced: no real trip was made. The check calls the start of the way home with a made-up town and stops before the travel. From China a roommate is not carried along with the switch on either. The review menu was asked for a made-up journalist.

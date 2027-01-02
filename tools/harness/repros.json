@@ -316930,7 +316930,7 @@
     "bug": "roommates taken on a trip to Oasis Landing come home with the family and can be neither selected nor dismissed (docs/12771)",
     "fix": "ts3fixes HomeAndNameChecks.cs: roomiestays (default on, EA bug fix), docs/12771",
     "save": "any world",
-    "note": "University Life installed. Sunset Valley with a played family that has a home and room for two more. SIMULATED: no trip. The name of the town is made up for one call and the hook stops before the body of the game. Source HomeAndName.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life installed. Sunset Valley with a played family that has a home and room for two more. SIMULATED: no trip. The name of the town is made up for one call and the hook stops before the body of the game. Source HomeAndName.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-27a).",
     "expect": "Two test Sims become roommates, one is then taken in for good. The way home starts from the university, Oasis Landing and China. off: the roommate goes along from the last two, BROKEN. on: the roommate stays in that town, FIXED. Both arms: the university is left to the game, and the one taken in for good goes home.",
     "switches": [
       "roomiestays"
@@ -317369,7 +317369,7 @@
     "bug": "the review of a horse race, planetarium show, bot competition or a convention at the theatre is called *** in the computer menu (docs/12771)",
     "fix": "ts3fixes HomeAndNameChecks.cs: showname (default on, EA bug fix), docs/12771",
     "save": "any world",
-    "note": "Sunset Valley or any town with a newspaper job, a computer with a chair and two rabbit holes. SIMULATED: the shows are not watched, the reviews are put on the list for places of the town. Source HomeAndName.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley or any town with a newspaper job, a computer with a chair and two rabbit holes. SIMULATED: the shows are not watched, the reviews are put on the list for places of the town. Source HomeAndName.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-27a).",
     "expect": "A test journalist has twelve reviews, six of them of shows and conventions the game has no name for. The menu of a computer has 24 entries. off: 12 are three stars, BROKEN. on: 12 have the name of the place, FIXED. Both arms: the other 12 are as the game names them.",
     "switches": [
       "showname"
