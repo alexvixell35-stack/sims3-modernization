@@ -18,9 +18,20 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00452D30, 0x00452F00},
     {0x0049C5F0, 0x0049C740},
     {0x004A7910, 0x004A78A0},
+    {0x004A7DE0, 0x00000000},
+    {0x004A7E70, 0x00000000},
+    {0x004A82C0, 0x00000000},
     {0x004A8380, 0x004A8310},
     {0x004A850F, 0x004A845F},
+    {0x004A8910, 0x00000000},
+    {0x004A8A55, 0x00000000},
+    {0x004A8A89, 0x00000000},
+    {0x004A8B32, 0x00000000},
+    {0x004A8EAE, 0x00000000},
+    {0x004A94C0, 0x00000000},
     {0x004AA1B0, 0x004AA080},
+    {0x004ABE50, 0x00000000},
+    {0x004ADCE0, 0x00000000},
     {0x004AFFC0, 0x004AFD40},
     {0x004B009E, 0x004AFE1E},
     {0x004B1AE0, 0x004B1950},
@@ -1412,6 +1423,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00F98A58, 0x00FE2B70},
     {0x00F9A5AC, 0x00FE46FC},
     {0x00FB24F8, 0x00FFC6A0},
+    {0x00FB2600, 0x00000000},
+    {0x00FB2910, 0x00000000},
     {0x00FB2DA0, 0x00FFCF18},
     {0x00FB901C, 0x01003160},
     {0x00FBA5CC, 0x010046BC},
@@ -1717,6 +1730,19 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x01234374, 0x0128E6F4},
 };
 // master fold 2026-11-15 (docs/232 §8): addresses of master code newer than rc1111g, no EA 1.69 row yet (0 = their feature SKIPs on EA)
+// unresolved: 0x004A7DE0 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A7E70 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A82C0 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8910 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8A55 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8A89 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8B32 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8EAE no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A94C0 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004ABE50 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004ADCE0 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x00FB2600 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x00FB2910 no-ea-1.69-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
 // unresolved: 0x00612640 no-ea-1.69-address native/ts3native/dxdiagcache.cpp ([Startup] DxDiagCache, no decrypted EA exe on hand)
 // unresolved: 0x0061BCE0 no-ea-1.69-address native/ts3native/routespeed.cpp (docs/663)
 // unresolved: 0x00631A60 no-ea-1.69-address native/ts3native/ts3native.cpp:4941
@@ -1819,4 +1845,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1711;
+constexpr int ts3addr_count = 1724;

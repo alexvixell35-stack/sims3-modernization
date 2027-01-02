@@ -330011,6 +330011,395 @@
     "cleanup": []
   },
   {
+    "id": "packwait-outfit",
+    "bug": "EA holds the lock of the sim texture cache while it packs and writes an outfit texture; every other thread that asks the package for a key waits (docs/12758)",
+    "fix": "ts3native [PackWait] Mode, switched 0, 1, 1, 0 (native_set packwait) in one load; the job's ini needs [PackWait] Enabled=1",
+    "save": "Baseline-SV",
+    "note": "NOT RUN. Start with an empty sim texture cache (simCompositorCache.package and the town's _sims.package moved away), else the outfits come from the cache and nothing is written. Judged by the totals per mode, never by missing log lines (each kind of line stops after 60 per mode). The window must be 3 minutes or more.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "native_set",
+        "setup": true,
+        "args": {
+          "packwait": 0,
+          "packwaitdelay": 200,
+          "packwaitverify": 1
+        },
+        "waitS": 5,
+        "note": "mode 0 only measures; each write into the cache takes 200 ms longer. This switch prints what mode 1 counted since the world loaded, before the marks are taken"
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "rec0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: (\\d+) records"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "sim0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: .*\\((\\d+) on the sim thread\\)"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "long0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: .*150 ms or more (\\d+),"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "ans0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: .*; answered (\\d+) "
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "rec1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: (\\d+) records"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "ans1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*; answered (\\d+) "
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "spared1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*, spared (\\d+) ms"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "long1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*150 ms or more (\\d+),"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "late1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*, late (\\d+) "
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "fail1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*unpacked, (\\d+) failed writes"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "read1",
+          "log": "packwait: more of mode 1: .*read back (\\d+),"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "bad1",
+          "log": "packwait: more of mode 1: .*, bad (\\d+),"
+        }
+      },
+      {
+        "cmd": "value_mark",
+        "setup": true,
+        "args": {
+          "name": "bad0",
+          "log": "packwait: more of mode 0: .*, bad (\\d+),"
+        }
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "athletic",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "formal",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "native_set",
+        "setup": true,
+        "args": {
+          "packwait": 1,
+          "packwaitdelay": 200,
+          "packwaitverify": 1
+        },
+        "waitS": 1,
+        "note": "mode 1 answers questions during the write; each write into the cache takes 200 ms longer"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "athletic",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "formal",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "native_set",
+        "setup": true,
+        "args": {
+          "packwait": 1,
+          "packwaitdelay": 200,
+          "packwaitverify": 1
+        },
+        "waitS": 1,
+        "note": "mode 1 answers questions during the write; each write into the cache takes 200 ms longer"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "sleepwear",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "swimwear",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "native_set",
+        "setup": true,
+        "args": {
+          "packwait": 0,
+          "packwaitdelay": 200,
+          "packwaitverify": 1
+        },
+        "waitS": 1,
+        "note": "mode 0 only measures; each write into the cache takes 200 ms longer"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "sleepwear",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "swimwear",
+          "townies": true
+        },
+        "waitS": 12,
+        "note": "new outfit textures while the town walks"
+      },
+      {
+        "cmd": "native_set",
+        "setup": true,
+        "args": {
+          "packwait": 1,
+          "packwaitdelay": 0,
+          "packwaitverify": 0
+        },
+        "waitS": 5,
+        "note": "the change of mode prints the totals of mode 0; those of mode 1 came at the change before"
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "rec0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: (\\d+) records",
+          "atLeast": 2,
+          "untilS": 30
+        },
+        "hollow": "no outfit texture was written while mode 0 was on: empty the sim texture cache first"
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "sim0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: .*\\((\\d+) on the sim thread\\)",
+          "atLeast": 1,
+          "untilS": 30
+        },
+        "hollow": "in mode 0 no question of the sim thread met a write: nothing to improve was shown"
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "long0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: .*150 ms or more (\\d+),",
+          "atLeast": 1,
+          "untilS": 30
+        },
+        "hollow": "in mode 0 no question waited as long as the delay"
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "ans0",
+          "log": "packwait: totals of mode 0 at [a-z ]+: .*; answered (\\d+) ",
+          "atMost": 0,
+          "untilS": 30
+        }
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "rec1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: (\\d+) records",
+          "atLeast": 2,
+          "untilS": 30
+        },
+        "hollow": "no outfit texture was written while mode 1 was on"
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "ans1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*; answered (\\d+) ",
+          "atLeast": 1,
+          "untilS": 30
+        }
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "spared1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*, spared (\\d+) ms",
+          "atLeast": 150,
+          "untilS": 30
+        },
+        "hollow": "in mode 1 no question met a write with the delay"
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "long1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*150 ms or more (\\d+),",
+          "atMost": 0,
+          "untilS": 30
+        }
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "late1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*, late (\\d+) ",
+          "atMost": 5,
+          "untilS": 30
+        }
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "fail1",
+          "log": "packwait: totals of mode 1 at [a-z ]+: .*unpacked, (\\d+) failed writes",
+          "atMost": 0,
+          "untilS": 30
+        }
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "read1",
+          "log": "packwait: more of mode 1: .*read back (\\d+),",
+          "atLeast": 1,
+          "untilS": 30
+        },
+        "hollow": "mode 1 wrote no packed record, so no bytes were compared"
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "bad1",
+          "log": "packwait: more of mode 1: .*, bad (\\d+),",
+          "atMost": 0,
+          "untilS": 30
+        }
+      },
+      {
+        "cmd": "value_check",
+        "args": {
+          "name": "bad0",
+          "log": "packwait: more of mode 0: .*, bad (\\d+),",
+          "atMost": 0,
+          "untilS": 30
+        }
+      }
+    ],
+    "expect": "totals of mode 0: questions for another key that waited 150 ms or more, some on the sim thread, and none answered; totals of mode 1: answered 1 or more, none of these questions waited 150 ms or more (real reads and questions for the key being written still wait the full 200000 us by design and are counted apart); bad 0 and failed writes 0; no crash",
+    "cleanup": [
+      {
+        "cmd": "native_set",
+        "args": {
+          "packwait": 1,
+          "packwaitdelay": 0,
+          "packwaitverify": 0
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

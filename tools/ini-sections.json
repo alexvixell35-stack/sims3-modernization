@@ -39,6 +39,7 @@
  "HostMapIterFix": ["hostmapiter.cpp"],
  "S3SSCompat": ["s3sscompat.cpp"],
  "PkgLock": ["pkglock.cpp"],
+ "PackWait": ["packwait.cpp"],
  "PkgProbe": ["pkgprobe.cpp"],
  "AudioStateDup": ["audiodup.cpp"],
  "LotPool": ["lptrim.cpp"],
