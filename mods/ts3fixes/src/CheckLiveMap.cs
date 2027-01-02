@@ -511,6 +511,7 @@ namespace Ts3Fixes
                 case "horsethrowrider": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "horsethrowriderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "horsetraitscore": return EpLive(typeof(HorseTraitHook), 0, "sHtHorse", sHtHorse, null, "sHtType", sHtType, null, "sHtScore", sHtScore, 2);
+                case "hostmemory": return EpJoin(EpJoin(EpLive(typeof(OymAllHook), 0), EpLive(typeof(OymOneHook), 0)), EpLive(typeof(OymPetHook), 0));
                 case "hotcallcensus": return EpJoin(EpLive(typeof(HccQueryHook), 0), EpLive(typeof(HccWorldHook), 0));
                 case "hottubwoohoofx": return EpLive(typeof(HtWoohooHook), 1, "sHtFlag", sHtFlag, typeof(bool), "sHtFx", sHtFx, null);
                 case "hoursmemo": return EpLive(typeof(HoursMemoHook), 0);
@@ -805,6 +806,7 @@ namespace Ts3Fixes
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
                 case "petidletrace": return EpLive(typeof(PtHook), 0);
+                case "petmemory": return EpJoin(EpJoin(EpLive(typeof(OymAllHook), 0), EpLive(typeof(OymOneHook), 0)), EpLive(typeof(OymPetHook), 0));
                 case "petpoolghost": return EpLive(typeof(BPgHook), 1, "sPpgIds", sPpgIds, null);
                 case "petpoolorphan": return EpLive(typeof(PetPoolOrphanHook), 2);
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
@@ -1331,6 +1333,7 @@ namespace Ts3Fixes
                 case "wishlifetimeload": return EpLive(typeof(WcLoadHook), 1);
                 case "wishlikingempty": return EpLive(typeof(WcLikingHook), 1);
                 case "wishmealsubject": return EpLive(typeof(WcMealHook), 2);
+                case "wishmemory": return EpJoin(EpJoin(EpLive(typeof(OymAllHook), 0), EpLive(typeof(OymOneHook), 0)), EpLive(typeof(OymPetHook), 0));
                 case "wishpetgatehh": return EpLive(typeof(WcPetGateHook), 4);
                 case "wishphotosalehh": return EpLive(typeof(WcPhotoSaleHook), 1);
                 case "wishpromisedecayhh": return EpLive(typeof(WcPromiseDecayHook), 1);

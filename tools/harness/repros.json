@@ -316926,6 +316926,915 @@
     }
   },
   {
+    "id": "hostmemory-force",
+    "bug": "the host of the own birthday party gets no memory of it (docs/12754)",
+    "fix": "ts3fixes OwnMemoriesChecks.cs: hostmemory (default on, EA bug fix), docs/12754",
+    "save": "any world",
+    "note": "Any town; Sunset Valley. One Sim of teen age or older in the played family, anywhere in town. SIMULATED: the good party and who aged up; 13 fish count as 0 and the list of islands is empty for the step. The islands are left out of the verdict where the row is missing. Source OwnMemories.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Each event is sent once by somebody else, once by the Sim and once more by the Sim. Somebody else: one page, or the step says SETUP. off: none when the Sim did it, BROKEN. on: one page, still one the second time, FIXED. Housemates get what they got before.",
+    "switches": [
+      "hostmemory"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostmemory": false
+        },
+        "mustMatch": "\"hostmemory\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HostMemoryCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostmemory": true
+        },
+        "mustMatch": "\"hostmemory\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HostMemoryCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hostmemory": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "hostmemory force (switch off): pages of the host for the birthday party: somebody else did it 1, did it alone 0, again 0, housemate 0; for the perfect fish: somebody else did it 1, did it alone 0, again 0, housemate 1; for the hidden islands: somebody else did it 1, did it alone 0, again 0, housemate 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "hostmemory force (switch on): pages of the host for the birthday party: somebody else did it 1, did it alone 1, again 1, housemate 0; for the perfect fish: somebody else did it 1, did it alone 1, again 1, housemate 1; for the hidden islands: somebody else did it 1, did it alone 1, again 1, housemate 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hostmemory result (switch off): would 125000=1, done 125001=0, errors 125002=0"
+        ],
+        "noMatch": [
+          "hostmemory result (switch off): would 125000=0, done 125001=0, errors 125002=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "hostmemory force (switch on): pages of the host for the birthday party: somebody else did it 1, did it alone 1, again 1, housemate 0; for the perfect fish: somebody else did it 1, did it alone 1, again 1, housemate 1; for the hidden islands: somebody else did it 1, did it alone 1, again 1, housemate 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "hostmemory force (switch on): pages of the host for the birthday party: somebody else did it 1, did it alone 1, again 1, housemate 0; for the perfect fish: somebody else did it 1, did it alone 1, again 1, housemate 1; for the hidden islands: somebody else did it 1, did it alone 1, again 1, housemate 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "hostmemory result (switch on): would 125000=0, done 125001=1, errors 125002=0"
+        ],
+        "noMatch": [
+          "hostmemory result (switch on): would 125000=0, done 125001=1, errors 125002=2",
+          "hostmemory result (switch on): would 125000=0, done 125001=0, errors 125002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petmemory-force",
+    "bug": "nobody remembers a pet taken by the social worker (docs/12754)",
+    "fix": "ts3fixes OwnMemoriesChecks.cs: petmemory (default on, EA bug fix), docs/12754",
+    "save": "any world",
+    "note": "Pets installed; Sunset Valley. The dog is a test Sim with a household of its own. SIMULATED: no social worker, so the step of the game ends where she would get her order; for the second part the dog is taken out of its household for the step, as a pregnant or ghost pet is. Source OwnMemories.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own step takes the test dog from the home lot of the played family, twice, and once more while the dog is in no household. off: no page, BROKEN. on: one page about the dog for each teen and adult, still one the second time, and no disgrace is sent, FIXED.",
+    "switches": [
+      "petmemory"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petmemory": false
+        },
+        "mustMatch": "\"petmemory\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petmemory": true
+        },
+        "mustMatch": "\"petmemory\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetMemoryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petmemory": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petmemory force (switch off): the game's own event gives a page 1, its text is there True; the dog is taken: pages 0, housemate 0, about the dog False, taken again 0; disgraces sent 0; stopped at the missing social worker True; the dog in no household: not to be found True, the game's own event gives pages 0, the dog is taken: pages 0, with its name False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petmemory force (switch on): the game's own event gives a page 1, its text is there True; the dog is taken: pages 1, housemate 1, about the dog True, taken again 1; disgraces sent 0; stopped at the missing social worker True; the dog in no household: not to be found True, the game's own event gives pages 0, the dog is taken: pages 1, with its name True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petmemory result (switch off): would 125010=1, done 125011=0, errors 125012=0"
+        ],
+        "noMatch": [
+          "petmemory result (switch off): would 125010=0, done 125011=0, errors 125012=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petmemory force (switch on): the game's own event gives a page 1, its text is there True; the dog is taken: pages 1, housemate 1, about the dog True, taken again 1; disgraces sent 0; stopped at the missing social worker True; the dog in no household: not to be found True, the game's own event gives pages 0, the dog is taken: pages 1, with its name True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petmemory force (switch on): the game's own event gives a page 1, its text is there True; the dog is taken: pages 1, housemate 1, about the dog True, taken again 1; disgraces sent 0; stopped at the missing social worker True; the dog in no household: not to be found True, the game's own event gives pages 0, the dog is taken: pages 1, with its name True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petmemory result (switch on): would 125010=0, done 125011=1, errors 125012=0"
+        ],
+        "noMatch": [
+          "petmemory result (switch on): would 125010=0, done 125011=1, errors 125012=2",
+          "petmemory result (switch on): would 125010=0, done 125011=0, errors 125012=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petmemory make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petmemory make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petmemory clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petmemory clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wishmemory-force",
+    "bug": "nobody remembers that a genie's wish brought somebody back (docs/12754)",
+    "fix": "ts3fixes OwnMemoriesChecks.cs: wishmemory (default on, EA bug fix), docs/12754",
+    "save": "any world",
+    "note": "Any town; Sunset Valley. Two people in the played family, one of them a teen or older. SIMULATED: the event of the wish, without the lamp; a living family member stands for the revived Sim. Source OwnMemories.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The event of the wish is sent twice, with a family member as the revived Sim. off: no page, BROKEN. on: one page about that Sim for the wisher and the housemates, none for the revived Sim, still one the second time, FIXED.",
+    "switches": [
+      "wishmemory"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishmemory": false
+        },
+        "mustMatch": "\"wishmemory\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WishMemoryCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishmemory": true
+        },
+        "mustMatch": "\"wishmemory\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WishMemoryCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMemoryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMemoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishmemory": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "wishmemory force (switch off): a page is possible 1; the wish: pages of the wisher 0, about the revived Sim False, housemate 0, the revived Sim 0, again 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "wishmemory force (switch on): a page is possible 1; the wish: pages of the wisher 1, about the revived Sim True, housemate 1, the revived Sim 0, again 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wishmemory result (switch off): would 125020=1, done 125021=0, errors 125022=0"
+        ],
+        "noMatch": [
+          "wishmemory result (switch off): would 125020=0, done 125021=0, errors 125022=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "wishmemory force (switch on): a page is possible 1; the wish: pages of the wisher 1, about the revived Sim True, housemate 1, the revived Sim 0, again 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wishmemory force (switch on): a page is possible 1; the wish: pages of the wisher 1, about the revived Sim True, housemate 1, the revived Sim 0, again 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "wishmemory result (switch on): would 125020=0, done 125021=1, errors 125022=0"
+        ],
+        "noMatch": [
+          "wishmemory result (switch on): would 125020=0, done 125021=1, errors 125022=2",
+          "wishmemory result (switch on): would 125020=0, done 125021=0, errors 125022=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
