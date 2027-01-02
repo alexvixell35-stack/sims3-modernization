@@ -13,7 +13,7 @@ using AutonomyT = Sims3.Gameplay.Autonomy.Autonomy;
 
 namespace Ts3Fixes
 {
-    // dognospot / dognospothh (tunings kDogNoSpot, kDogNoSpotHh, both default off; local 2026-12-04).
+    // dognospot / dognospothh (tunings kDogNoSpot, kDogNoSpotHh, default on since 2027-01-02; built 2026-12-04).
     // Natural runs 12-02..12-04: fglnonescan logged 2694 DogDigHole placement searches that found no spot on the whole lot
     // ("EA's anywhere stage failed"), about 25 ms of sim thread each, 69 s in all, in 24 one-hour SV and BP jobs (up to 284
     // in one job, in bursts on the same lots).

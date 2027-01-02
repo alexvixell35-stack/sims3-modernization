@@ -2916,8 +2916,8 @@ namespace Ts3Fixes
                 case "horsejumploop": return Instantiator.kHorseJumpLoop;  // ON in the v0.3.4 RC Stab1205.cs (docs/993): a cavaletti Jump that never ran is cleaned up without EA's next-jump continuation (unbounded Cleanup re-entry, StackOverflowException), NPC riders
                 case "horsejumploophh": return Instantiator.kHorseJumpLoopHh;  // the same for household and selected riders
                 case "errfirstlog": return Instantiator.kErrFirstLog;  // Stab1205.cs (docs/993): each script error's type and message noted before the handler runs, diagnostics only, off
-                case "dognospot": return Instantiator.kDogNoSpot;  // DogNoSpot.cs: a dog's no-spot DogDig not offered again on that lot for 2 sim-hours, NPC dogs (default off)
-                case "dognospothh": return Instantiator.kDogNoSpotHh;  // DogNoSpot.cs: the same for household and selected dogs (default off)
+                case "dognospot": return Instantiator.kDogNoSpot;  // DogNoSpot.cs: a dog's no-spot DogDig not offered again on that lot for 2 sim-hours, NPC dogs (default on)
+                case "dognospothh": return Instantiator.kDogNoSpotHh;  // DogNoSpot.cs: the same for household and selected dogs (default on)
                 case "cleandefer": return Instantiator.kCleanDefer;  // CleanDefer.cs (docs/686 §45): a Sim's own pick to clean a toilet waits while other Sims wait for that toilet, NPCs, ON (2026-11-28 import)
                 case "cleandeferhh": return Instantiator.kCleanDeferHh;  // CleanDefer.cs: the same for household and selected Sims (stands alone), ON (2026-11-28 import)
                 case "cleandeferlog": return Instantiator.kCleanDeferLog;  // CleanDefer.cs: one line per deferred, would-be, ordered or capped clean
