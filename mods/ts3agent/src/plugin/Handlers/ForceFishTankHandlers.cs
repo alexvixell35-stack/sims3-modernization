@@ -26,21 +26,21 @@ namespace Ts3Agent
     {
         static void RegisterForceFishTank()
         {
-            Dispatcher.Register("tankstockfish_force", delegate (Args a) { return FftRun(a, 0); });
-            Dispatcher.Register("tankdeadhungry_force", delegate (Args a) { return FftRun(a, 1); });
-            Dispatcher.Register("tankfeedonce_force", delegate (Args a) { return FftRun(a, 2); });
-            Dispatcher.Register("feedallgoeson_force", delegate (Args a) { return FftRun(a, 3); });
-            Dispatcher.Register("bowldeadskip_force", delegate (Args a) { return FftRun(a, 4); });
-            Dispatcher.Register("tankwatchend_force", delegate (Args a) { return FftRun(a, 5); });
+            Dispatcher.Register("tankstockfish_force", delegate (Args a) { return FshkRun(a, 0); });
+            Dispatcher.Register("tankdeadhungry_force", delegate (Args a) { return FshkRun(a, 1); });
+            Dispatcher.Register("tankfeedonce_force", delegate (Args a) { return FshkRun(a, 2); });
+            Dispatcher.Register("feedallgoeson_force", delegate (Args a) { return FshkRun(a, 3); });
+            Dispatcher.Register("bowldeadskip_force", delegate (Args a) { return FshkRun(a, 4); });
+            Dispatcher.Register("tankwatchend_force", delegate (Args a) { return FshkRun(a, 5); });
         }
 
-        static readonly string[] kFftSwitch = { "tankstockfish", "tankdeadhungry", "tankfeedonce", "feedallgoeson", "bowldeadskip", "tankwatchend" };
-        static readonly int[] kFftWould = { 104000, 104003, 104006, 104009, 104012, 104015 };
-        const BindingFlags kFftAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFftBase;
-        static bool sFftSet;
+        static readonly string[] kFshkSwitch = { "tankstockfish", "tankdeadhungry", "tankfeedonce", "feedallgoeson", "bowldeadskip", "tankwatchend" };
+        static readonly int[] kFshkWould = { 104000, 104003, 104006, 104009, 104012, 104015 };
+        const BindingFlags kFshkAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFshkBase;
+        static bool sFshkSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FftPick(params Sim[] not)
+        static Sim FshkPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -54,120 +54,120 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FftObj<T>(params string[] names) where T : GameObject
+        static T FshkObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFftMade.Add(t); return t; }
+                if (t != null) { sFshkMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFftMade = new List<GameObject>();
-        delegate void FftVoidFn();
-        static object FftGet(object o, Type t, string f) { return t.GetField(f, kFftAll).GetValue(o); }
-        static void FftSet(object o, Type t, string f, object v) { t.GetField(f, kFftAll).SetValue(o, v); }
-        static Delegate FftFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFftAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FftMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFshkMade = new List<GameObject>();
+        delegate void FshkVoidFn();
+        static object FshkGet(object o, Type t, string f) { return t.GetField(f, kFshkAll).GetValue(o); }
+        static void FshkSet(object o, Type t, string f, object v) { t.GetField(f, kFshkAll).SetValue(o, v); }
+        static Delegate FshkFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFshkAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FshkMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFftAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFshkAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
 
-        static Sim sFftSim, sFftOther;
-        static bool sFftBug, sFftDone;
-        static string sFftWhat;
+        static Sim sFshkSim, sFshkOther;
+        static bool sFshkBug, sFshkDone;
+        static string sFshkWhat;
 
         // Runs what may wait on a task of its own and then notes that it is over.
-        delegate void FftWork();
-        static void FftTask(FftWork work)
+        delegate void FshkWork();
+        static void FshkTask(FshkWork work)
         {
             Simulator.AddObject(new OneShotFunctionTask(delegate
             {
                 try { work(); }
                 catch (ResetException) { throw; }
-                catch (Exception e) { sFftWhat = "stopped: " + e.GetType().Name + " " + e.Message; }
-                sFftDone = true;
+                catch (Exception e) { sFshkWhat = "stopped: " + e.GetType().Name + " " + e.Message; }
+                sFshkDone = true;
             }));
         }
 
-        static void FftWaitEnd(Sim s, InteractionInstance i, int max)
+        static void FshkWaitEnd(Sim s, InteractionInstance i, int max)
         {
             for (int n = 0; n < max && s != null && !s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
         }
 
         // An object with this script class and another object's model: enough for rules that need no model.
-        static T FftCls<T>() where T : GameObject
+        static T FshkCls<T>() where T : GameObject
         {
             T t = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, typeof(T).FullName, null) as T;
             if (t == null) throw new McpException("no object of class " + typeof(T).Name);
-            sFftMade.Add(t);
+            sFshkMade.Add(t);
             return t;
         }
 
-        static FishTankModern sFftTank;
-        static FishBowl[] sFftBowls;
-        static List<Fish> sFftFish = new List<Fish>();
-        delegate void FftEventFn(StateMachineClient sender, IEvent evt);
-        delegate bool FftFeedFn(Sim a, FishTank target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
-        delegate FishBowlBase FftNextFn();
+        static FishTankModern sFshkTank;
+        static FishBowl[] sFshkBowls;
+        static List<Fish> sFshkFish = new List<Fish>();
+        delegate void FshkEventFn(StateMachineClient sender, IEvent evt);
+        delegate bool FshkFeedFn(Sim a, FishTank target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        delegate FishBowlBase FshkNextFn();
 
-        static Fish FftNewFish()
+        static Fish FshkNewFish()
         {
             Fish f = Fish.MakeFish(FishType.Goldfish, false);
-            sFftFish.Add(f);
+            sFshkFish.Add(f);
             return f;
         }
 
-        static void FftFill(int n)
+        static void FshkFill(int n)
         {
-            sFftTank = FftCls<FishTankModern>();
-            for (int i = 0; i < n; i++) if (!sFftTank.Inventory.TryToAdd(FftNewFish())) throw new McpException("the test tank takes no fish");
+            sFshkTank = FshkCls<FishTankModern>();
+            for (int i = 0; i < n; i++) if (!sFshkTank.Inventory.TryToAdd(FshkNewFish())) throw new McpException("the test tank takes no fish");
         }
 
-        static void FftMark(int index, bool dead, bool hungry)
+        static void FshkMark(int index, bool dead, bool hungry)
         {
-            Type t = typeof(FishTank).GetNestedType("FishTankItem", kFftAll);
-            object it = ((System.Collections.IList)FftGet(sFftTank, typeof(FishTank), "mItems"))[index];
-            FftSet(it, t, "mIsDead", dead); FftSet(it, t, "mIsHungry", hungry);
+            Type t = typeof(FishTank).GetNestedType("FishTankItem", kFshkAll);
+            object it = ((System.Collections.IList)FshkGet(sFshkTank, typeof(FishTank), "mItems"))[index];
+            FshkSet(it, t, "mIsDead", dead); FshkSet(it, t, "mIsHungry", hungry);
         }
 
         // Bowls on the floor of the NPC's lot, 1 m, 2 m .. from him; nobody walks to a bowl that stands on no table.
-        static void FftBowls(int n)
+        static void FshkBowls(int n)
         {
-            sFftBowls = new FishBowl[n];
+            sFshkBowls = new FishBowl[n];
             for (int i = 0; i < n; i++)
             {
-                FishBowl b = sFftBowls[i] = FftCls<FishBowl>();
-                b.SetPosition(sFftSim.Position + new Vector3(1f + i, 0f, 0f));
+                FishBowl b = sFshkBowls[i] = FshkCls<FishBowl>();
+                b.SetPosition(sFshkSim.Position + new Vector3(1f + i, 0f, 0f));
                 b.AddToWorld();
-                FftSet(b, typeof(FishBowlBase), "mFishInBowl", FftNewFish());
-                FftSet(b, typeof(FishBowlBase), "mHasBeenFedToday", false);
-                if (b.LotCurrent != sFftSim.LotCurrent) throw new McpException("a test bowl is not on the lot of the NPC");
+                FshkSet(b, typeof(FishBowlBase), "mFishInBowl", FshkNewFish());
+                FshkSet(b, typeof(FishBowlBase), "mHasBeenFedToday", false);
+                if (b.LotCurrent != sFshkSim.LotCurrent) throw new McpException("a test bowl is not on the lot of the NPC");
             }
         }
 
-        static object FftRun(Args a, int part)
+        static object FshkRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFftSwitch[part], op = a.Str("op", "read");
+            string sw = kFshkSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FftUndo(); sFftSet = true; FftSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFftSet; FftUndo(); return r; }
-            if (!sFftSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FshkUndo(); sFshkSet = true; FshkSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFshkSet; FshkUndo(); return r; }
+            if (!sFshkSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 104017) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFftBase = (int[])c.Clone(); FftTrigger(part, r); return r; }
+            if (op == "trigger") { sFshkBase = (int[])c.Clone(); FshkTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFftBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFftWould[part];
-            int would = c[ws] - sFftBase[ws], fixd = c[ws + 1] - sFftBase[ws + 1], err = c[ws + 2] - sFftBase[ws + 2];
+            if (sFshkBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFshkWould[part];
+            int would = c[ws] - sFshkBase[ws], fixd = c[ws + 1] - sFshkBase[ws + 1], err = c[ws + 2] - sFshkBase[ws + 2];
             bool bug;
-            string detail = FftRead(part, out bug);
+            string detail = FshkRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -175,152 +175,152 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FftSetup(int part, Dictionary<string, object> r)
+        static void FshkSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFftSwitch[part];
+            string sw = kFshkSwitch[part];
             switch (sw)
             {
                 case "tankstockfish":
                 {
-                    sFftSim = Sim.ActiveActor;  // EA deletes a fish that goes into the pocket of a Sim who is not in the active household
-                    if (sFftSim == null) throw new McpException("no active Sim");
-                    FftFill(5);
+                    sFshkSim = Sim.ActiveActor;  // EA deletes a fish that goes into the pocket of a Sim who is not in the active household
+                    if (sFshkSim == null) throw new McpException("no active Sim");
+                    FshkFill(5);
                     break;
                 }
                 case "tankdeadhungry":
                 {
-                    FftFill(3);
+                    FshkFill(3);
                     break;
                 }
                 case "tankfeedonce":
                 {
-                    sFftSim = FftPick();
-                    FftFill(2);
+                    sFshkSim = FshkPick();
+                    FshkFill(2);
                     break;
                 }
                 case "feedallgoeson":
                 {
                     // The bowls go into the middle of a double bed: a bowl on the open floor can be reached and is fed.
                     BedDouble bed = null;
-                    for (List<Sim> not = new List<Sim>(); bed == null; not.Add(sFftSim))
+                    for (List<Sim> not = new List<Sim>(); bed == null; not.Add(sFshkSim))
                     {
-                        sFftSim = FftPick(not.ToArray());
-                        foreach (BedDouble b in sFftSim.LotCurrent.GetObjects<BedDouble>()) bed = b;
+                        sFshkSim = FshkPick(not.ToArray());
+                        foreach (BedDouble b in sFshkSim.LotCurrent.GetObjects<BedDouble>()) bed = b;
                     }
-                    FftBowls(2);
-                    for (int k = 0; k < 2; k++) sFftBowls[k].SetPosition(bed.Position + new Vector3(0.1f * k, 0f, 0f));
+                    FshkBowls(2);
+                    for (int k = 0; k < 2; k++) sFshkBowls[k].SetPosition(bed.Position + new Vector3(0.1f * k, 0f, 0f));
                     break;
                 }
                 case "bowldeadskip":
                 {
-                    sFftSim = FftPick();
-                    FftBowls(3);
+                    sFshkSim = FshkPick();
+                    FshkBowls(3);
                     break;
                 }
                 case "tankwatchend":
                 {
-                    sFftSim = FftPick();
-                    FftFill(1);
+                    sFshkSim = FshkPick();
+                    FshkFill(1);
                     break;
                 }
             }
         }
 
-        static void FftTrigger(int part, Dictionary<string, object> r)
+        static void FshkTrigger(int part, Dictionary<string, object> r)
         {
-            sFftDone = false; sFftBug = false; sFftWhat = "the action has not ended";
-            string sw = kFftSwitch[part];
+            sFshkDone = false; sFshkBug = false; sFshkWhat = "the action has not ended";
+            string sw = kFshkSwitch[part];
             switch (sw)
             {
                 case "tankstockfish":
                 {
-                    Fish a = FftNewFish(), b = FftNewFish();
-                    sFftSim.Inventory.TryToAdd(a); sFftSim.Inventory.TryToAdd(b);
-                    Type t = typeof(FishTank).GetNestedType("Stock", kFftAll);
-                    InteractionInstance i = FftMake(t, sFftTank, sFftSim);
+                    Fish a = FshkNewFish(), b = FshkNewFish();
+                    sFshkSim.Inventory.TryToAdd(a); sFshkSim.Inventory.TryToAdd(b);
+                    Type t = typeof(FishTank).GetNestedType("Stock", kFshkAll);
+                    InteractionInstance i = FshkMake(t, sFshkTank, sFshkSim);
                     i.SelectedObjects = new List<object>(new object[] { a, b });
-                    ((FftEventFn)FftFn(typeof(FftEventFn), i, t, "OnAddedFish"))(null, null);
+                    ((FshkEventFn)FshkFn(typeof(FshkEventFn), i, t, "OnAddedFish"))(null, null);
                     bool one = a.InInventory, two = b.InInventory;
-                    sFftBug = !one || !two;
-                    sFftWhat = "a tank with one free place and two own fish: in the tank or with the Sim " + one + " and " + two;
+                    sFshkBug = !one || !two;
+                    sFshkWhat = "a tank with one free place and two own fish: in the tank or with the Sim " + one + " and " + two;
                     break;
                 }
                 case "tankdeadhungry":
                 {
-                    FftMark(0, true, true); FftMark(1, false, false); FftMark(2, false, false);
-                    bool hungry = sFftTank.HasHungryFish();
-                    sFftBug = hungry;
-                    sFftWhat = "a tank with one dead fish and two fed ones asks for food " + hungry;
+                    FshkMark(0, true, true); FshkMark(1, false, false); FshkMark(2, false, false);
+                    bool hungry = sFshkTank.HasHungryFish();
+                    sFshkBug = hungry;
+                    sFshkWhat = "a tank with one dead fish and two fed ones asks for food " + hungry;
                     break;
                 }
                 case "tankfeedonce":
                 {
-                    FftMark(0, false, false); FftMark(1, false, false);
-                    Type f = typeof(FishTank).GetNestedType("Feed", kFftAll), d = f.GetNestedType("DefinitionBase", kFftAll);
-                    FftFeedFn test = (FftFeedFn)Delegate.CreateDelegate(typeof(FftFeedFn), f.GetField("AutonomousSingleton", kFftAll).GetValue(null), d.GetMethod("Test", kFftAll | BindingFlags.DeclaredOnly));  // bind-ok: EA's concrete method
+                    FshkMark(0, false, false); FshkMark(1, false, false);
+                    Type f = typeof(FishTank).GetNestedType("Feed", kFshkAll), d = f.GetNestedType("DefinitionBase", kFshkAll);
+                    FshkFeedFn test = (FshkFeedFn)Delegate.CreateDelegate(typeof(FshkFeedFn), f.GetField("AutonomousSingleton", kFshkAll).GetValue(null), d.GetMethod("Test", kFshkAll | BindingFlags.DeclaredOnly));  // bind-ok: EA's concrete method
                     GreyedOutTooltipCallback tip = null;
-                    bool own = test(sFftSim, sFftTank, true, ref tip), order = test(sFftSim, sFftTank, false, ref tip);
-                    sFftBug = own;
-                    sFftWhat = "a stranger wants to feed a tank that is fed " + own + ", an order is possible " + order;
+                    bool own = test(sFshkSim, sFshkTank, true, ref tip), order = test(sFshkSim, sFshkTank, false, ref tip);
+                    sFshkBug = own;
+                    sFshkWhat = "a stranger wants to feed a tank that is fed " + own + ", an order is possible " + order;
                     break;
                 }
                 case "feedallgoeson":
                 {
                     int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                     int was = c[104010];
-                    InteractionInstance i = FftMake(typeof(Fish.FeedAllFishOnLot), sFftBowls[0], sFftSim);
-                    if (!sFftSim.InteractionQueue.Add(i)) throw new McpException("feedallgoeson_force: the order was refused");
-                    FftTask(delegate
+                    InteractionInstance i = FshkMake(typeof(Fish.FeedAllFishOnLot), sFshkBowls[0], sFshkSim);
+                    if (!sFshkSim.InteractionQueue.Add(i)) throw new McpException("feedallgoeson_force: the order was refused");
+                    FshkTask(delegate
                     {
-                        FftWaitEnd(sFftSim, i, 3000);
-                        sFftBug = c[104010] - was < 2;
-                        sFftWhat = "two bowls that nobody can reach: passed over " + (c[104010] - was);
+                        FshkWaitEnd(sFshkSim, i, 3000);
+                        sFshkBug = c[104010] - was < 2;
+                        sFshkWhat = "two bowls that nobody can reach: passed over " + (c[104010] - was);
                     });
                     break;
                 }
                 case "bowldeadskip":
                 {
-                    FftSet(sFftBowls[1], typeof(FishBowlBase), "mFishDead", true);
-                    FftSet(sFftBowls[0], typeof(FishBowlBase), "mHasBeenFedToday", true);
-                    FishBowlBase next = ((FftNextFn)FftFn(typeof(FftNextFn), sFftBowls[0], typeof(FishBowlBase), "GetNextClosestUnfedFishBowl"))();
-                    sFftBug = next == sFftBowls[1];
-                    sFftWhat = "after the first bowl comes the one with the dead fish " + sFftBug + ", the living one " + (next == sFftBowls[2]);
+                    FshkSet(sFshkBowls[1], typeof(FishBowlBase), "mFishDead", true);
+                    FshkSet(sFshkBowls[0], typeof(FishBowlBase), "mHasBeenFedToday", true);
+                    FishBowlBase next = ((FshkNextFn)FshkFn(typeof(FshkNextFn), sFshkBowls[0], typeof(FishBowlBase), "GetNextClosestUnfedFishBowl"))();
+                    sFshkBug = next == sFshkBowls[1];
+                    sFshkWhat = "after the first bowl comes the one with the dead fish " + sFshkBug + ", the living one " + (next == sFshkBowls[2]);
                     break;
                 }
                 case "tankwatchend":
                 {
-                    InteractionInstance i = FftMake(typeof(FishTank).GetNestedType("Watch", kFftAll), sFftTank, sFftSim);
+                    InteractionInstance i = FshkMake(typeof(FishTank).GetNestedType("Watch", kFshkAll), sFshkTank, sFshkSim);
                     i.StandardEntry();
                     i.Cleanup();  // as after a reset
-                    sFftBug = sFftTank.IsActorUsingMe(sFftSim);
-                    if (sFftBug) sFftTank.RemoveFromUseList(sFftSim);
-                    sFftWhat = "after a watch that was broken off the tank counts as used " + sFftBug;
+                    sFshkBug = sFshkTank.IsActorUsingMe(sFshkSim);
+                    if (sFshkBug) sFshkTank.RemoveFromUseList(sFshkSim);
+                    sFshkWhat = "after a watch that was broken off the tank counts as used " + sFshkBug;
                     break;
                 }
             }
         }
 
-        static string FftRead(int part, out bool bug)
+        static string FshkRead(int part, out bool bug)
         {
-            bug = sFftBug;
-            return sFftWhat;
+            bug = sFshkBug;
+            return sFshkWhat;
         }
 
-        static void FftUndo()
+        static void FshkUndo()
         {
-            foreach (Fish f in sFftFish)
+            foreach (Fish f in sFshkFish)
             {
                 if (f == null || f.HasBeenDestroyed) continue;
-                if (sFftSim != null && !sFftSim.HasBeenDestroyed && sFftSim.Inventory.Contains(f)) sFftSim.Inventory.RemoveByForce(f);
-                if (sFftTank != null && !sFftTank.HasBeenDestroyed && sFftTank.Inventory.Contains(f)) sFftTank.Inventory.RemoveByForce(f);
+                if (sFshkSim != null && !sFshkSim.HasBeenDestroyed && sFshkSim.Inventory.Contains(f)) sFshkSim.Inventory.RemoveByForce(f);
+                if (sFshkTank != null && !sFshkTank.HasBeenDestroyed && sFshkTank.Inventory.Contains(f)) sFshkTank.Inventory.RemoveByForce(f);
                 f.Destroy();
             }
-            sFftFish.Clear(); sFftBowls = null; sFftTank = null;
-            if (sFftSim != null && !sFftSim.HasBeenDestroyed) sFftSim.InteractionQueue.CancelAllInteractions();
-            foreach (GameObject o in sFftMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
-            sFftMade.Clear();
-            sFftSim = null; sFftOther = null; sFftWhat = null; sFftBug = false; sFftDone = false;
-            sFftSet = false; sFftBase = null;
+            sFshkFish.Clear(); sFshkBowls = null; sFshkTank = null;
+            if (sFshkSim != null && !sFshkSim.HasBeenDestroyed) sFshkSim.InteractionQueue.CancelAllInteractions();
+            foreach (GameObject o in sFshkMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sFshkMade.Clear();
+            sFshkSim = null; sFshkOther = null; sFshkWhat = null; sFshkBug = false; sFshkDone = false;
+            sFshkSet = false; sFshkBase = null;
         }
     }
 }
