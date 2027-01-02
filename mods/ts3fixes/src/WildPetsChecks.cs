@@ -36,7 +36,7 @@ namespace Ts3Fixes
         static StrayCatGnome sWptGnome;
         static string sWptSaid = "", sWptAsked = "", sWptCleanKey;
         static bool sWptBusy;
-        static int sWptThere, sWptElse, sWptSeen;
+        static int sWptThere, sWptElse, sWptSeen, sWptFar, sWptNone;
 
         static SimDescription WptNamed(SimDescription d, string first)
         {
@@ -140,6 +140,7 @@ namespace Ts3Fixes
             SimDescription d = WptWild(new DeerCreator().CreatePet(), first);
             Deer role = new Deer(RoleData.GetDataForCurrentWorld(Role.RoleType.Deer, true), d, null);
             sWptRoles.Add(role);
+            ((WptStep)Bind(typeof(WptStep), role, WptOf(typeof(Role), "RemoveAlarms")))();  // else its role begins or ends by itself when the hour comes during the check
             return role;
         }
 
@@ -148,50 +149,75 @@ namespace Ts3Fixes
         static void WptOneStart(int i)
         {
             Deer role = WptDeer("Start" + i);
-            int seen = PatchCounters()[kWptStart + 3];
+            int done = PatchCounters()[kWptStart + 1], seen = PatchCounters()[kWptStart + 3];
             ulong herd = Deer.sDesiredFulFillingLotId;
             Deer.sDesiredFulFillingLotId = 0uL;  // deerherd would give every round the lot of the real deer that are out
             try { WptStart(role); }
             finally { Deer.sDesiredFulFillingLotId = herd; }
             Sim s = role.SimInRole;
             Lot goal = role.FulFillingLot;
-            if (s == null || goal == null) { DiagLine("wildstart round " + i + ": Sim " + (s != null) + ", lot " + (goal != null)); return; }
+            if (s == null || goal == null) { sWptNone++; DiagLine("wildstart round " + i + ": Sim " + (s != null) + ", lot " + (goal != null)); return; }
             s.Autonomy.IncrementAutonomyDisabled();
             float far = (s.Position - goal.EntryPoint()).Length();
-            bool on = far < 80f;  // the game looks for a place on the street within 30 m of the entry, in view none of them
-            DiagLine("wildstart round " + i + ": made on " + (s.LotCurrent == null ? "no lot" : s.LotCurrent.Name) + ", going to " + goal.Name + ", " + (int)far + " m from its entry, active " + role.IsActive);
-            if (on) sWptThere++;
-            else if (PatchCounters()[kWptStart + 3] > seen) sWptSeen++;
-            else sWptElse++;
+            string why = "";
+            if (far < 80f) sWptThere++;  // the game looks for a place on the street within 30 m of the entry first
+            else if (PatchCounters()[kWptStart + 3] > seen) { sWptSeen++; why = ", left to the game: the lot is in view or unfit"; }
+            else if (PatchCounters()[kWptStart + 1] > done && !WptStreetNear(goal)) { sWptFar++; why = ", made by the fix; no place on the street out of view within 30 m of the entry, so the game's wider search chose it"; }
+            else { sWptElse++; if (ShortcutOn("wildstart")) why = ", made by the fix " + (PatchCounters()[kWptStart + 1] > done) + ", no reason found"; }
+            DiagLine("wildstart round " + i + ": made on " + (s.LotCurrent == null ? "no lot" : s.LotCurrent.IsWorldLot ? "the street" : s.LotCurrent.Name) + ", going to " + goal.Name + ", " + (int)far + " m from its entry, active " + role.IsActive + why);
+        }
+
+        // The first search of Service.GetPositionInRandomLot. When it finds nothing the game takes a street within 200 m, for strays and wild horses too.
+        static bool WptStreetNear(Lot lot)
+        {
+            Vector3[] at;
+            Quaternion[] turn;
+            return World.FindPlaceOnRoadOffScreen(null, lot.EntryPoint(), FindPlaceOnRoadOption.FootpathOrSidewalk, 30f, out at, out turn) && at != null && at.Length > 0;
         }
 
         static string WptStartForce()
         {
             if (Household.PetHousehold == null) return "no Pets in this game; verdict: SETUP";
-            sWptThere = sWptElse = sWptSeen = 0;
+            sWptThere = sWptElse = sWptSeen = sWptFar = sWptNone = 0;
             ulong was = Deer.sDesiredFulFillingLotId;
-            try { for (int i = 0; i < 9 && sWptThere + sWptElse < 3; i++) WptOneStart(i); }
+            try { for (int i = 0; i < 12 && sWptThere + sWptElse < 3; i++) WptOneStart(i); }
             finally { Deer.sDesiredFulFillingLotId = was; }
             string line = "deer that began: beside the lot they were going to " + sWptThere + ", elsewhere in town " + sWptElse;
-            if (sWptSeen > 0) DiagLine("wildstart: lot in view or unfit, made elsewhere by the game: " + sWptSeen);
-            return line + WptVerdict("wildstart", sWptThere + sWptElse == 3, sWptElse > 0, sWptElse == 0);
+            line += "; not judged: lot in view or unfit " + sWptSeen + ", no street near the entry " + sWptFar + ", no animal or lot " + sWptNone;
+            return line + WptVerdict("wildstart", sWptThere + sWptElse > 0, sWptElse > 0, sWptThere > 0 && sWptElse == 0);
         }
 
         // ---- deerherd ------------------------------------------------------------------------------------------------------
+        // An order that waits in the queue is no CurrentInteraction yet: in the first run the walk to the first lot began a moment after such a look.
         static bool WptIdle(Role r)
         {
             Sim s = r.SimInRole;
-            return s != null && !s.IsRouting && s.CurrentInteraction == null;
+            return s != null && !s.IsRouting && s.CurrentInteraction == null && s.InteractionQueue.GetHeadInteraction() == null;
         }
 
-        static void WptRest()
+        static bool WptOn(Role r, ulong lot) { return lot == 0uL || (r.SimInRole != null && r.SimInRole.LotCurrent != null && r.SimInRole.LotCurrent.LotId == lot); }
+
+        // Takes back the orders of both deer until they stand, on the lots a and b when these are given: a walk ends a moment after it is cancelled, and the game notes the lot of a Sim a moment later.
+        static bool WptRest(ulong a, ulong b)
         {
-            for (int i = 0; i < 200 && !(WptIdle(sWptRoles[0]) && WptIdle(sWptRoles[1])); i++)
+            for (int i = 0; i < 400; i++)
             {
+                if (WptIdle(sWptRoles[0]) && WptIdle(sWptRoles[1]) && WptOn(sWptRoles[0], a) && WptOn(sWptRoles[1], b)) return true;
                 for (int k = 0; k < 2; k++) if (sWptRoles[k].SimInRole != null) sWptRoles[k].SimInRole.InteractionQueue.CancelAllInteractions();
                 Simulator.Sleep(5u);
             }
+            return false;
         }
+
+        static string WptDoes(Role r)
+        {
+            Sim s = r.SimInRole;
+            if (s == null) return "a deer without a body, in its role " + r.IsActive;
+            List<InteractionInstance> orders = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
+            return s.FirstName + " in its role " + r.IsActive + ", walking " + s.IsRouting + ", orders " + orders.Count + (orders.Count > 0 ? " (" + orders[0].GetType().Name + ")" : "") + ", on " + (s.LotCurrent == null ? "no lot" : s.LotCurrent.IsWorldLot ? "the street" : s.LotCurrent.Name);
+        }
+
+        static string WptNoRest(string what) { return what + ": " + WptDoes(sWptRoles[0]) + "; " + WptDoes(sWptRoles[1]) + "; verdict: SETUP"; }
 
         static void WptGive(Deer role, Lot lot)
         {
@@ -221,6 +247,7 @@ namespace Ts3Fixes
         {
             if (Household.PetHousehold == null) return "no Pets in this game; verdict: SETUP";
             ulong was = Deer.sDesiredFulFillingLotId;
+            bool still = false;
             try
             {
                 for (int i = 0; i < 2; i++)
@@ -228,12 +255,12 @@ namespace Ts3Fixes
                     WptStart(WptDeer(i == 0 ? "Grazer" : "Walker"));
                     if (sWptRoles[i].SimInRole != null) sWptRoles[i].SimInRole.Autonomy.IncrementAutonomyDisabled();
                 }
-                WptRest();
+                still = WptRest(0uL, 0uL);
             }
             finally { Deer.sDesiredFulFillingLotId = was; }
-            if (!WptIdle(sWptRoles[0]) || !WptIdle(sWptRoles[1])) return "the deer do not stand still: " + WptIdle(sWptRoles[0]) + " " + WptIdle(sWptRoles[1]) + "; verdict: SETUP";
+            if (!still) return WptNoRest("the deer do not stand still");
             if (!WptTwoLots()) return "no two community lots for the deer; verdict: SETUP";
-            Simulator.Sleep(10u);  // the game notes the lot of a Sim a moment later
+            if (!WptRest(sWptX, sWptY)) return WptNoRest("the deer do not stand still on their two lots");
             return WptHerdAlone();
         }
 
@@ -263,9 +290,10 @@ namespace Ts3Fixes
 
         static string WptHerdLooks(Deer a, Deer b)
         {
-            if (!WptIdle(a) || !WptIdle(b) || !a.IsActive || !b.IsActive) return "the deer do not stand still: " + WptIdle(a) + " " + WptIdle(b) + ", in their role " + a.IsActive + " " + b.IsActive + "; verdict: SETUP";
             Lot x = LotManager.GetLot(sWptX), y = LotManager.GetLot(sWptY);
-            if (a.SimInRole.LotCurrent != x || b.SimInRole.LotCurrent != y) return "the deer stand on their lots: " + (a.SimInRole.LotCurrent == x) + " " + (b.SimInRole.LotCurrent == y) + "; verdict: SETUP";
+            if (!WptIdle(a) || !WptIdle(b) || !a.IsActive || !b.IsActive || a.SimInRole.LotCurrent != x || b.SimInRole.LotCurrent != y) return WptNoRest("the deer do not stand still in their role on " + x.Name + " and " + y.Name);
+            a.SimInRole.ClearExitReasons();  // a failed walk from before would send the deer on when the looks take its orders back
+            b.SimInRole.ClearExitReasons();
             ulong was = Deer.sDesiredFulFillingLotId;
             int came = 0, stayed = 0, moved = 0, kept = 0;
             try

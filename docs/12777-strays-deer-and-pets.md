@@ -1,6 +1,6 @@
 # 12777. Strays, deer and pets that end up in the wrong place (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/WildPets.cs` and `WildPetsChecks.cs`. No tuning value changes.
+Status: `gnomeclock`, `petbackhome` and `poolrefill` PROVEN in game on 2 January 2027 (run multi-28b, Sunset Valley), each in both arms. `wildstart` and `deerherd`: not proven yet, their checks are repaired and have NOT RUN again (see Test). Sources `mods/ts3fixes/src/WildPets.cs` and `WildPetsChecks.cs`. No tuning value changes.
 Five bugs of the game, all with Pets. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -38,3 +38,11 @@ Not covered: the later trips of a deer or raccoon on the same day, which stay wa
 ## Test
 
 `gnomeclock-force`, `wildstart-force`, `deerherd-force`, `petbackhome-force` and `poolrefill-force`, all in Sunset Valley. Each makes animals of its own and calls the game's step. Stand-ins: no walk to the gnome, no genie, no old age; the question of the game gets a No because its windows are off for that call; where a full group is needed, the group holds the test animal only and its limit is one or two for the length of the call. For `poolrefill` a herd of two test horses loses its lead horse. The check reads the stored number, not the game's answer, because `herdleadgender` (docs/2623) repairs a dead number when the game asks, also with `poolrefill` off; so the result is the same with and without that switch. Only when the number is gone the game is asked for the new lead. Then a dead number is put in, as an old save has it, and the step that runs after a load is called; that the load itself starts this step is not shown. That a new animal really comes after a death is not shown, only that the group has room and the game's alarm runs. That the revived pet gets its order to go home is written to the log and is not part of the verdict.
+
+### First run, 2 January 2027 (run multi-28b, Sunset Valley)
+
+- `gnomeclock`, passed: after a cat that the gnome sent away the last visit was still 100 hours ago without the fix, and 0 hours with it.
+- `petbackhome`, passed: without the fix the neighbour's dog became a stray and the dog without a family belonged to nobody; with it the first was back in its family and the second with the strays. The log line about the order to go home said False without the fix and True with it.
+- `poolrefill`, passed: without the fix the group of strays still counted as full after the death, and the herd kept the number of its dead lead horse; with it the group had room, the other horse led, and a dead number from an old save was cleared.
+- `wildstart`, failed: without the fix 3 of 3 deer were made elsewhere in town (150, 205 and 663 m from the entry of their lot). With it two were made beside their lot (30 and 32 m) and one 202 m from the entry of Crystal Springs. The check gave no reason for that one. It did not count as left to the game. What fits is the second search of the game's own way, within 200 m, which it takes when no place on the street out of view lies within 30 m; in logs of earlier runs wild horses set out for the same lot from 202 m as well. So this is taken as the known limit described above, and the fix is unchanged. The check now asks that first search itself and names the reason. It judges only the other deer, needs at least one of them, and a deer far away without a reason still fails it.
+- `deerherd`, no verdict: the deer did not stand still. By the code, the walk to their first lot was still waiting in the queue when the check first looked, so it took them for resting. It now takes their orders back until both stand with an empty queue on their lots, and when they do not, it says what each is doing. The test animals of both checks also no longer begin or end their role by the clock.

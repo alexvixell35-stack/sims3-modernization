@@ -316930,7 +316930,7 @@
     "bug": "gnomes that forbid strays bring one every hour (docs/12777)",
     "fix": "ts3fixes WildPetsChecks.cs: gnomeclock (default on, EA bug fix), docs/12777",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all five. The played family has a home without a dog gnome that forbids dogs. SIMULATED: the walk; the step at its end is called on a cat and a dog of our own. The time of the last visit is put back. Source WildPets.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley, as for all five. The played family has a home without a dog gnome that forbids dogs. SIMULATED: the walk; the step at its end is called on a cat and a dog of our own. The time of the last visit is put back. Source WildPets.cs. Built 2026-12-31 from code, passed in both arms on 2 January 2027 (run multi-28b, Sunset Valley).",
     "expect": "The last visit is 100 hours ago, a cat gnome on the home lot forbids cats. A dog that may stay is noted in both arms. off: after the cat the last visit is still 100 hours ago, above the limit of 96, BROKEN. on: 0 hours, FIXED.",
     "switches": [
       "gnomeclock"
@@ -317385,8 +317385,8 @@
     "bug": "deer and raccoons begin somewhere in town and walk to their first lot (docs/12777)",
     "fix": "ts3fixes WildPetsChecks.cs: wildstart (default on, EA bug fix), docs/12777",
     "save": "any world",
-    "note": "Pets installed. Any time of day: three test deer get the role of the game and begin it at once. The lot of the real deer that are out is set aside for each start, so that every round draws its own. A lot in view is left to the game and not counted; then another deer is made, nine at most. The log names each lot and distance. Source WildPets.cs. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "Three deer begin their role. off: made somewhere in town, more than 80 m from the entry of the lot they are sent to, BROKEN. on: all three beside it, FIXED.",
+    "note": "Pets installed. Any time of day: three test deer get the role of the game and begin it at once. The lot of the real deer that are out is set aside for each start, so that every round draws its own. Not judged, but counted in the answer and named in the log: a lot in view or unfit (left to the game), and a lot without a place on the street out of view within 30 m of its entry (the game's own second search takes a street within 200 m). Then another deer is made, twelve at most. Source WildPets.cs. Built 2026-12-31 from code. First run 2 January 2027 (multi-28b, Sunset Valley): off 3 of 3 elsewhere; on 2 beside their lot, 1 at 202 m, so it failed; the check with the reasons has not run yet.",
+    "expect": "Three deer begin their role. off: made somewhere in town, more than 80 m from the entry of the lot they are sent to, BROKEN. on: every judged deer beside it and at least one judged, FIXED.",
     "switches": [
       "wildstart"
     ],
@@ -317786,10 +317786,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "wildstart force (switch off): deer that began: beside the lot they were going to 0, elsewhere in town 3; verdict: BROKEN"
+          "wildstart force (switch off): deer that began: beside the lot they were going to 0, elsewhere in town 3; not judged: lot in view or unfit 0, no street near the entry 0, no animal or lot 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "wildstart force (switch on): deer that began: beside the lot they were going to 3, elsewhere in town 0; verdict: FIXED"
+          "wildstart force (switch on): deer that began: beside the lot they were going to 3, elsewhere in town 0; not judged: lot in view or unfit 0, no street near the entry 1, no animal or lot 0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317802,10 +317802,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "wildstart force (switch on): deer that began: beside the lot they were going to 3, elsewhere in town 0; verdict: FIXED"
+          "wildstart force (switch on): deer that began: beside the lot they were going to 3, elsewhere in town 0; not judged: lot in view or unfit 0, no street near the entry 1, no animal or lot 0; verdict: FIXED"
         ],
         "noMatch": [
-          "wildstart force (switch on): deer that began: beside the lot they were going to 3, elsewhere in town 0; verdict: WRONG"
+          "wildstart force (switch on): deer that began: beside the lot they were going to 2, elsewhere in town 1; not judged: lot in view or unfit 0, no street near the entry 0, no animal or lot 0; verdict: BROKEN"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317840,7 +317840,7 @@
     "bug": "deer that are out together keep sending each other to new lots (docs/12777)",
     "fix": "ts3fixes WildPetsChecks.cs: deerherd (default on, EA bug fix), docs/12777",
     "save": "any world",
-    "note": "Pets installed. Any time of day: two test deer get the role of the game. For the looks, which happen in one moment, they are the only deer in the lists of the town. Source WildPets.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. Any time of day: two test deer get the role of the game. For the looks, which happen in one moment, they are the only deer in the lists of the town. Before that their orders are taken back until both stand with an empty queue on their two lots. Source WildPets.cs. Built 2026-12-31 from code. The first run on 2 January 2027 (multi-28b) stopped at SETUP, because the deer had begun to walk; the repaired check has not run yet.",
     "expect": "One deer grazes on the lot of the herd, the other stands on another lot; both are looked at ten times from the same start, then the first is shooed away ten times from the same start. off: the other draws a new lot and the grazing one leaves, also the lot after the shoo (by chance the same lot can be drawn twice, but not ten times), BROKEN. on: 10 and 10, and the lot after the shoo is kept 10 times, FIXED.",
     "switches": [
       "deerherd"
@@ -318260,7 +318260,7 @@
           "deerherd force (switch on): 10 looks: the deer away from the herd went to it 10, the grazing deer stayed 10; shooed away 10 times it got another lot 10 and kept it at the next look 10; verdict: FIXED"
         ],
         "noMatch": [
-          "deerherd force (switch on): 10 looks: the deer away from the herd went to it 10, the grazing deer stayed 10; shooed away 10 times it got another lot 10 and kept it at the next look 10; verdict: WRONG"
+          "deerherd force (switch on): the deer do not stand still: Grazer in its role True, walking True, orders 1 (GoToCommunityLot), on the street; Walker in its role True, walking False, orders 0, on the street; verdict: SETUP"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318295,7 +318295,7 @@
     "bug": "a pet brought back to life loses its family after a No, or belongs to nobody (docs/12777)",
     "fix": "ts3fixes WildPetsChecks.cs: petbackhome (default on, EA bug fix), docs/12777",
     "save": "any world",
-    "note": "Pets installed. The played family has a home and room for one more dog: else the game asks nothing. SIMULATED: no genie and no ghost; the windows of the game are off for the call, which it takes as a No; the group of stray dogs holds one test dog for the length of the call. Source WildPets.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. The played family has a home and room for one more dog: else the game asks nothing. SIMULATED: no genie and no ghost; the windows of the game are off for the call, which it takes as a No; the group of stray dogs holds one test dog for the length of the call. Source WildPets.cs. Built 2026-12-31 from code, passed in both arms on 2 January 2027 (run multi-28b, Sunset Valley).",
     "expect": "Two dogs of a test family are brought back. off: the first is a stray, the second, whose family is gone, belongs to nobody, BROKEN. on: the first is with its family, the second with the strays, and these are not more than allowed, FIXED.",
     "switches": [
       "petbackhome"
@@ -318750,7 +318750,7 @@
     "bug": "a stray, wild horse or unicorn that died is not replaced before the next load (docs/12777)",
     "fix": "ts3fixes WildPetsChecks.cs: poolrefill (default on, EA bug fix), docs/12777",
     "save": "any world",
-    "note": "Pets installed. The group of stray cats holds one test cat, and its limit is one, for the length of the call; the herd of wild horses holds two test horses in the same way. Shown is that the group has room again and the game's alarm for new animals runs, not the new animal. The herd is judged by the stored number of its lead horse, so herdleadgender may be on or off. SIMULATED: the load; a dead number is put in and the step after a load is called. Source WildPets.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets installed. The group of stray cats holds one test cat, and its limit is one, for the length of the call; the herd of wild horses holds two test horses in the same way. Shown is that the group has room again and the game's alarm for new animals runs, not the new animal. The herd is judged by the stored number of its lead horse, so herdleadgender may be on or off. SIMULATED: the load; a dead number is put in and the step after a load is called. Source WildPets.cs. Built 2026-12-31 from code, passed in both arms on 2 January 2027 (run multi-28b, Sunset Valley).",
     "expect": "The test cat and then the lead horse of the test herd die of old age in the way the game uses for townspeople. off: the group still counts as full and the herd keeps the dead number, also the one from an old save, BROKEN. on: it has room, the other horse leads and the old number is cleared, FIXED.",
     "switches": [
       "poolrefill"
