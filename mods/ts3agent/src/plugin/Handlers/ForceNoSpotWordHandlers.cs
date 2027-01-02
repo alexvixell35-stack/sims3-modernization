@@ -118,6 +118,7 @@ namespace Ts3Agent
             return f;
         }
 
+        static string sFnwTries = "";
         static bool sFnwLaptop, sFnwReady;  // the laptop case; its state was proven
 
         // "Use laptop" from the inventory: EA's entry makes the real action, which looks for a place. How often the Sim showed the balloon.
@@ -129,9 +130,20 @@ namespace Ts3Agent
             f.SetValue(null, null);
             InteractionInstance i = ComputerLaptop.UseLaptopHereFromInventory.Singleton.CreateInstance(sFnwBag, s, new InteractionPriority(freeWill ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected), freeWill, true);
             if (!s.InteractionQueue.Add(i)) { seen = "refused"; return 0; }
-            for (int n = 0; n < 1200 && !s.HasBeenDestroyed && (s.InteractionQueue.HasInteraction(i) || s.InteractionQueue.HasInteractionOfType(Sim.UseLaptopHere.Singleton)); n++) Simulator.Sleep(10u);
+            int n = 0;
+            bool real = false;
+            for (; n < 1200 && !s.HasBeenDestroyed && (s.InteractionQueue.HasInteraction(i) || s.InteractionQueue.HasInteractionOfType(Sim.UseLaptopHere.Singleton)); n++)
+            {
+                real |= s.InteractionQueue.HasInteractionOfType(Sim.UseLaptopHere.Singleton);
+                Simulator.Sleep(real ? 1u : 2u);
+            }
             Simulator.Sleep(10u);
-            seen = f.GetValue(null) as string ?? "nothing";
+            seen = f.GetValue(null) as string;
+            if (seen == null)
+            {
+                InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
+                seen = "nothing after " + n + " looks, real action seen " + real + ", now " + (head == null ? "idle" : head.GetType().Name) + ", exit " + s.ExitReason;
+            }
             return c[104241] - was;
         }
 
@@ -139,16 +151,26 @@ namespace Ts3Agent
         {
             string free, order;
             int alone, told;
+            sFnwTries = "";
             s.Autonomy.IncrementAutonomyDisabled();  // nothing else may come in between
             try
             {
+                // something else that waits in her queue throws the lower rank out: try again, and say what was there
+                string first = "";
                 alone = FnwUseLaptop(s, true, out free);
+                for (int k = 0; k < 2 && free.StartsWith("nothing", StringComparison.Ordinal) && alone == 0; k++)
+                {
+                    first += free + "; ";
+                    Simulator.Sleep(60u);
+                    alone = FnwUseLaptop(s, true, out free);
+                }
+                if (first.Length > 0) sFnwTries = ", tries before: " + first;
                 told = FnwUseLaptop(s, false, out order);
             }
             finally { if (!s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled(); }
             sFnwReady = free == "UseLaptopHere, free will mark False, rank Autonomous" && order == "UseLaptopHere, free will mark False, rank UserDirected";
             sFnwBug = alone != 0 || told != 1;
-            sFnwWhat = (sFnwReady ? "laptop: " : "SETUP: ") + "ended without a place by free will (" + free + "), balloons " + alone + "; by order (" + order + "), balloons " + told;
+            sFnwWhat = (sFnwReady ? "laptop: " : "SETUP: ") + "ended without a place by free will (" + free + "), balloons " + alone + "; by order (" + order + "), balloons " + told + sFnwTries;
         }
 
         static object FnwRun(Args a, int part)
