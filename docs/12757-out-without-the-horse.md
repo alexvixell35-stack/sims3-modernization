@@ -1,6 +1,6 @@
 # 12757. A rider who stays at home because the horse cannot be reached (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WalkInstead.cs`, check `WalkInsteadChecks.cs`. No tuning file changes, nothing new in a save. One bug of the game (Pets). Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-23b). Source `mods/ts3fixes/src/WalkInstead.cs`, check `WalkInsteadChecks.cs`. No tuning file changes, nothing new in a save. One bug of the game (Pets). Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -37,3 +37,13 @@ Not covered: the game still takes the horse along again on the next outing. If i
 ## Test
 
 `outwithouthorse-force`. A test rider and her horse stand on a community lot. The horse is shut in by a ring of bookcases, chairs or cars, the first that stops it. She gets the game's order to visit the nearest community lot that is open. The list with the horse is set beforehand, after the game's own question has named this horse, because other fixes may help a Sim without company along unseen. Before the ring is set, the horse must be able to walk to her, and afterwards not. Read are her own order, its list and whether she leaves the lot, not the town's counters. The way by the lot's building and the boat are not tested. `VisitLot` and `GoHome` are not tested.
+
+## Result (2027-01-02, run multi-23b)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `outwithouthorse` | A rider is to visit another lot and her horse is shut in. The game tries twice with the horse, both tries fail, and she stays where she is | After the first failed try she leaves the lot without the horse, and the horse stays where it is |
+
+Forced: the horse was shut in by a ring of chairs, and the list with the horse was set before the order. Only the visit to a community lot was played; the visit to a house and the way home are read from the code.
