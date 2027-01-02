@@ -307,7 +307,7 @@ reachmemofirehh
 # orphanroommate (docs/12150), built 2026-12-22, default off, not yet run in game:
 #   orphanroommate
 # containergiveback (docs/2185), built 2026-12-22 from code: improvement beyond EA, default ON (a clear improvement), so not listed; not yet run in game (forced repro containergiveback-force built).
-# ltrtraitmult (docs/2184, Office Hero / Bot Fan both sides, gain-only trait multipliers kept off losses), built 2026-12-19, not yet run in game:
+# ltrtraitmult (docs/2184, Office Hero / Bot Fan both sides, Bot Fan gain multiplier kept off losses), built 2026-12-19, default ON, so not listed; Office Hero proven in game 1 Jan 2027 (pairs-0101a), Bot Fan from code only.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # outfitidxsync + outfitidxsynchh (docs/2110), built 2026-12-19, not yet run in game:

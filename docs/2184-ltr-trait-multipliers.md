@@ -1,6 +1,7 @@
 # 2184: trait multipliers on liking changes (ltrtraitmult / ltrtraitmulthh)
 
-Status: built 2026-12-19 from code (decompiled + ilspycmd), default on, no in-game proof yet. Branch `fix/ltrtraitmult`.
+Status: built 2026-12-19 from code (decompiled + ilspycmd), default on. Office Hero proven in game 1 Jan 2027 (runs solo-1234s and
+pairs-0101a); the Bot Fan part is from code only. Branch `fix/ltrtraitmult`.
 
 ## Bug [verified, decompiled + ilspycmd]
 
@@ -32,7 +33,9 @@ hooks and with either switch off. The self-check fails when one of the two trait
 `officeheroboth` (docs/2056) gives the Office Hero who is Sim B his multiplier too, in a hook on the same method. With both fixes
 on, such a hero got it twice: x4 on gains and x0.25 on losses. Now this fix leaves the Office Hero to the other one where that is
 in the build and on for the pair (`officeherobothhh` for a pair with a player's Sim), and corrects him itself everywhere else. So it is EA's 2 and 0.5 in
-any order of the hooks and with any of the four switches. The Bot Fan part is not touched by this. Where the other fix does the work, 11500 does not count. (1 Jan 2027, proven in game, run solo-1234s)
+any order of the hooks and with any of the four switches. The Bot Fan part is not touched by this. Where the other fix does the work, 11500 does not count.
+Proven in game 1 Jan 2027: run pairs-0101a with both fixes in the build, run solo-1234s with this fix alone. That the order of the
+hooks does not matter is from code (plain products, switches read at each call); a run shows one order only.
 
 ## Fix
 
@@ -52,7 +55,8 @@ with every useful setting of these two switches and the other fix's two, gains a
 
 - On this branch alone `officeheroboth` is missing, so step `both` only proves this fix by itself and that the other fix's switch
   names change nothing. The double bonus can only be tested in a build with both fixes: there its line must say
-  `officeheroboth in this build yes`.
+  `officeheroboth in this build yes`. Done in run pairs-0101a (1 Jan 2027): yes, 60 values measured, none wrong, none given twice.
+- The Bot Fan part is not measured by this check: it gives only the trait Office Hero and takes no Plumbots.
 - In a build with both fixes the code of `officeheroboth` needs no change, but its repro `officeheroboth-force` must be run with
   `ltrtraitmult` and `ltrtraitmulthh` off. With them on, this fix corrects the hero in the off arm, which then cannot say BROKEN.
 
