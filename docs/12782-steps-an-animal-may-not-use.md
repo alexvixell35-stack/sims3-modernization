@@ -1,6 +1,6 @@
 # 12782. Steps an animal may not use (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29c, Sunset Valley, all other fixes on). `petstepsknow-force` passed. `petdoorreact-force` did not: the kitten part was right in both arms (off: a wrong door, on: none), but the cat before a locked room took no door, with the switch off and on. Repaired from the log and the code (see "The list that was empty"), NOT RUN AGAIN. Sources `mods/ts3fixes/src/PetStepsKnow.cs`, `PetDoorReact.cs` and `PetStepsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: first game run on 2 January 2027 (run multi-29c, Sunset Valley, all other fixes on). `petstepsknow-force` passed. `petdoorreact-force` did not at first: the kitten part was right in both arms (off: a wrong door, on: none), but the cat before a locked room took no door, with the switch off and on. Repaired from the log and the code (see "The list that was empty"), and PASSED the same day, both arms (run multi-29e). Sources `mods/ts3fixes/src/PetStepsKnow.cs`, `PetDoorReact.cs` and `PetStepsChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game and one rule of our own `autonomyfailcooldown`. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -54,3 +54,11 @@ The check now prints how many doors refused the cat, whether the locked one was 
 ## Test
 
 `petstepsknow-force` and `petdoorreact-force`. Both look for steps outdoors that a grown cat may walk and a kitten may not, the home lot first. `petstepsknow-force` also asks whether a horse may shy at the woman on the porch, whether a way once learned is kept when the lot is worked out again. The game's own planner judges the list: while the check looks for its steps and then at up to ten more porches near by, the kitten plans the walk up from the ground. If the plan reaches a place that the list calls out of reach, the verdict is WRONG, in either arm; `petdoorreact-force` does the same while it looks for its steps. If one of the 40 nearest lots has a raised floor that runs level into the ground, the kitten is asked there too; that line cannot show an end the measuring missed, only the planner can. Not tested in game: deer and raccoons, a gate in a fence, the barn door with a horse, a birthday, the joining by a walk that works, and the pause of `autonomyfailcooldown`.
+
+## Second run (2027-01-02, multi-29e)
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petdoorreact` | A kitten stopped by steps goes to a door that has nothing to do with its way. A cat in front of a locked room has no door in its list and stays 17 m away | The kitten goes to no door. The cat has the locked door in its list, walks to it and stands 0.2 m from it |
