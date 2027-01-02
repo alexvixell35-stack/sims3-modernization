@@ -1,6 +1,6 @@
 # 12750. Oil puddles, the resort buffet and the gnome's night (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PuddleBuffet.cs`, check `PuddleBuffetChecks.cs`, one line each in `EaSpread.cs` and `CloudedDayReplay.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-20a, multi-21b). Source `mods/ts3fixes/src/PuddleBuffet.cs`, check `PuddleBuffetChecks.cs`, one line each in `EaSpread.cs` and `CloudedDayReplay.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -33,3 +33,15 @@ Not covered: a vegetarian at a table with meat only still eats meat.
 - `oilpuddle`: four puddles, made without the Plumbot. One lies in the yard at home: is it dirt, is it in the list for a maid, and does the game build an order to mop it? The nightly cleaning is run on two quiet community lots, once the game's way and once in the steps of `easpreadlots`. A puddle in use and the one at home must stay. The `cloudedborn` case is not tested.
 - `vegbuffet`: 40 first plates for a vegetarian, 40 for another Sim, 40 as a guest and 40 further plates, each read from the order and taken out again. An empty second table stands beside the first, so that `buffetemptypick` has its say. Then 5 from a table with sushi only. Nobody walks or eats.
 - `gnomenight`: for one step the clock is put to 23:00 and to the end of the night, then back. The gnome's own alarm function is called, and the hour of its alarm is read.
+
+## Result (2027-01-02, run multi-20a and multi-21b)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `oilpuddle` | An oil puddle is no dirt for a maid, and the nightly cleaning leaves it on community lots | It is dirt for a maid, and the nightly cleaning removes it on two community lots. One in use stays, and the one at home waits for somebody to mop it |
+| `vegbuffet` | A vegetarian gets meat on the first plate, as a guest and on further plates | No meat in 40 draws of each. Another Sim gets both kinds, and a table with only fish serves as before |
+| `gnomenight` | 20 nights in a pocket move a gnome's alarm by 5 hours, and a gnome that comes by day goes on doing so | Not moved, and back to the night. Angry gnomes as before |
+
+Forced: the game's own steps with made puddles, a made buffet beside an empty one, and two made gnomes. Not shown: a maid who mops, a whole meal at a resort.

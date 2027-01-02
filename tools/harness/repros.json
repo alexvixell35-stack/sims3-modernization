@@ -316930,7 +316930,7 @@
     "bug": "a Plumbot's oil puddle is no dirt for the maid and the nightly cleaning (docs/12750)",
     "fix": "ts3fixes PuddleBuffetChecks.cs: oilpuddle (default on, EA bug fix), docs/12750",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, a selected Sim with a home and two community lots. Sunset Valley, as for all three. SIMULATED: the puddles are made without the Plumbot, and no maid walks; the tests, the list and the nightly cleaning are the game's. Source PuddleBuffet.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, a selected Sim with a home and two community lots. Sunset Valley, as for all three. SIMULATED: the puddles are made without the Plumbot, and no maid walks; the tests, the list and the nightly cleaning are the game's. Source PuddleBuffet.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-20a, multi-21b).",
     "expect": "One puddle in the yard at home, three on two community lots, one of them in use. off: no dirt, and all stay after the nightly cleaning, BROKEN. on: dirt for a maid, and the two free ones on community lots are gone, FIXED. The one in use and the one at home stay in both arms.",
     "switches": [
       "oilpuddle"
@@ -317419,7 +317419,7 @@
     "bug": "a vegetarian at a resort buffet is given meat (docs/12750)",
     "fix": "ts3fixes PuddleBuffetChecks.cs: vegbuffet (default on, EA bug fix), docs/12750",
     "save": "any world",
-    "note": "Island Paradise (EP10) installed. Sunset Valley, as for all three, no resort needed: the table is made by its key and put on a quiet community lot. Nobody walks or eats; each order is read and taken out in the same step. The numbers of the draws are in the log line 'vegbuffet draws'. Source PuddleBuffet.cs. Expected counts: off would 120, on done 120. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) installed. Sunset Valley, as for all three, no resort needed: the table is made by its key and put on a quiet community lot. Nobody walks or eats; each order is read and taken out in the same step. The numbers of the draws are in the log line 'vegbuffet draws'. Source PuddleBuffet.cs. Expected counts: off would 120, on done 120. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-20a, multi-21b).",
     "expect": "A table with lunch, 40 first plates for a vegetarian, 40 as a guest, 40 further plates, and 40 for another Sim. off: meat in all three, BROKEN. on: never meat, FIXED. In both arms the other Sim gets both kinds, and from a sushi table the vegetarian is served as before.",
     "switches": [
       "vegbuffet"
@@ -317858,7 +317858,7 @@
     "bug": "a magic gnome that was carried for weeks moves about by day (docs/12750)",
     "fix": "ts3fixes PuddleBuffetChecks.cs: gnomenight (default on, EA bug fix), docs/12750",
     "save": "any world",
-    "note": "Any town. Sunset Valley, as for all three. SIMULATED: the clock is put to 23:00 and to the end of the night and back within one step; the gnome's own alarm function is called instead of waiting for 20 nights. Source PuddleBuffet.cs. Expected counts: off would 23, on done 23. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town. Sunset Valley, as for all three. SIMULATED: the clock is put to 23:00 and to the end of the night and back within one step; the gnome's own alarm function is called instead of waiting for 20 nights. Source PuddleBuffet.cs. Expected counts: off would 23, on done 23. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-20a, multi-21b).",
     "expect": "A gnome in a pocket is asked 20 times, then both it and one on a lot have their alarm at 9:00. off: 5 hours later, and by day for good, BROKEN. on: not moved, and back to the night, FIXED. An angry gnome is as before in both arms.",
     "switches": [
       "gnomenight"
