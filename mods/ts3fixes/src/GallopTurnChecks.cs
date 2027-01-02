@@ -65,11 +65,11 @@ namespace Ts3Fixes
             try
             {
                 if (what == "clean") r = GtnClean();
-                else if (what == "make") r = GtnMake(sw == "gallopturn");
+                else if (what == "make") r = GtnMake(sw != "moodletclick");
                 else
                 {
                     for (int i = 0; i < 10; i++) PatchCounters()[slot + i] = 0;
-                    r = sw == "gallopturn" ? GtnForce(on) : MclForce(on);
+                    r = sw == "gallopturn" ? GtnForce(on) : sw == "legpause" ? LpzForce(on) : MclForce(on);
                 }
             }
             catch (ResetException) { throw; }
@@ -258,7 +258,7 @@ namespace Ts3Fixes
             for (int i = 0; i < 4; i++, turned = MathHelpers.RotateVectorNinetyDegrees(turned, true))
             {
                 Vector3 way = turned;
-                bool ok = GtnGround(s, sGtnAt, max, ref way);
+                bool ok = GtnGround(s, sGtnAt, max, ref way, false);
                 if (i == 0)
                 {
                     back = ok && way.x * ahead.x + way.z * ahead.z < -0.99f;

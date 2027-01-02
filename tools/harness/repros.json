@@ -316974,12 +316974,13 @@
       {
         "cmd": "patches",
         "args": {
-          "gallopturn": false
+          "gallopturn": false,
+          "legpause": false
         },
         "mustMatch": "\"gallopturn\":false",
         "waitS": 1,
         "timeoutS": 60,
-        "note": "arm off"
+        "note": "arm off; legpause off too, so that the stop is the whole one of the game"
       },
       {
         "cmd": "set_speed",
@@ -317133,7 +317134,8 @@
       {
         "cmd": "patches",
         "args": {
-          "gallopturn": true
+          "gallopturn": true,
+          "legpause": true
         },
         "mustMatch": "\"gallopturn\":true",
         "waitS": 1,
@@ -317306,7 +317308,8 @@
       {
         "cmd": "patches",
         "args": {
-          "gallopturn": true
+          "gallopturn": true,
+          "legpause": true
         },
         "waitS": 1,
         "note": "switch back to the default"
@@ -317360,6 +317363,594 @@
         ],
         "noMatch": [
           "gallopturn clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "legpause-force",
+    "bug": "the picture stops for a moment when a horse begins a gallop or is ridden out: all parts of the way are planned in one go (docs/12766)",
+    "fix": "ts3fixes LegPause.cs: legpause (default on, EA bug fix), docs/12766",
+    "save": "any world",
+    "note": "Pets installed. Sunset Valley. The check makes its own horse on a community lot and takes it away. Gallop and ride are judged apart, each with the game's own lengths first. SIMULATED, only when those give no answer and then printed: a gallop of 300 m, or shorter and more legs; the horse does not walk. The plans and the time they take are real, and are measured the same way in both arms. GALLOP-QUICK, RIDE-QUICK, QUICK or NOBUG = the legs of that one or of both took no time worth a pause on this machine: nothing is proven then. Boats and sharks are not run: the third arm runs the loop they use, with the horse. Checks in LegPauseChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "The calls of the gallop order and of the ride order are made until each gave a way of at least three legs. off: gallop and ride each have one run of plans longer than 10 ms and one leg, BROKEN. on: gallop and ride each have pauses of their own between two plans and no run longer than that, FIXED; the same with gallopturn off.",
+    "switches": [
+      "legpause"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gallopturn": true,
+          "legpause": false
+        },
+        "mustMatch": "\"legpause\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm cleaned"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "legpause": true
+        },
+        "mustMatch": "\"legpause\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm cleaned"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gallopturn": false
+        },
+        "mustMatch": "\"gallopturn\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on again, without gallopturn: the way boats and sharks go"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, without gallopturn set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): gallopturn False.*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm, without gallopturn"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, without gallopturn counters"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LegPauseCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, without gallopturn cleaned"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LegPauseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "legpause": true,
+          "gallopturn": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "legpause force (switch off): gallopturn True; gallop long, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 0, pauses 0, longest run of plans 62 ms, slowest plan 14 ms; ride long, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 0, pauses 0, longest run of plans 62 ms, slowest plan 14 ms; longest stretch by the counter 76 ms; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "legpause force (switch on): gallopturn True; gallop paused, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; ride paused, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; longest stretch by the counter 15 ms; verdict: FIXED",
+          "legpause force (switch off): gallopturn True; gallop quick, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 0, pauses 0, longest run of plans 6 ms, slowest plan 2 ms; ride long, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 0, pauses 0, longest run of plans 62 ms, slowest plan 14 ms; longest stretch by the counter 76 ms; verdict: GALLOP-QUICK"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "legpause force (switch on): gallopturn True; gallop paused, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; ride paused, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; longest stretch by the counter 15 ms; verdict: FIXED"
+        ],
+        "noMatch": [
+          "legpause force (switch off): gallopturn True; gallop long, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 0, pauses 0, longest run of plans 62 ms, slowest plan 14 ms; ride long, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 0, pauses 0, longest run of plans 62 ms, slowest plan 14 ms; longest stretch by the counter 76 ms; verdict: BROKEN",
+          "legpause force (switch on): gallopturn True; gallop long, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 0, pauses 0, longest run of plans 62 ms, slowest plan 14 ms; ride paused, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; longest stretch by the counter 15 ms; verdict: WRONG",
+          "legpause force (switch on): gallopturn True; gallop quick, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 0, pauses 0, longest run of plans 6 ms, slowest plan 2 ms; ride paused, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; longest stretch by the counter 15 ms; verdict: GALLOP-QUICK"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "legpause result (switch off): would 125320=1, done 125321=0, errors 125322=0"
+        ],
+        "noMatch": [
+          "legpause result (switch off): would 125320=0, done 125321=0, errors 125322=0"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "legpause result (switch on): would 125320=0, done 125321=1, errors 125322=0"
+        ],
+        "noMatch": [
+          "legpause result (switch on): would 125320=0, done 125321=1, errors 125322=2",
+          "legpause result (switch on): would 125320=0, done 125321=0, errors 125322=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "legpause make (switch off): ready True"
+        ],
+        "noMatch": [
+          "legpause make (switch off): no free ground among 60 places; verdict: SETUP"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "legpause clean (switch off): cleaned 1 test animals and things, failed 0"
+        ],
+        "noMatch": [
+          "legpause clean (switch off): cleaned 1 test animals and things, failed: Gala NullReferenceException"
+        ]
+      },
+      "\\(switch on\\): gallopturn False.*verdict: FIXED": {
+        "match": [
+          "legpause force (switch on): gallopturn False; gallop paused, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; ride paused, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; longest stretch by the counter 15 ms; verdict: FIXED"
+        ],
+        "noMatch": [
+          "legpause force (switch on): gallopturn True; gallop paused, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; ride paused, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; longest stretch by the counter 15 ms; verdict: FIXED",
+          "legpause force (switch on): gallopturn False; gallop quick, the game's lengths: legs 5, plans 5, failed 0, metres 65, stops between plans 0, pauses 0, longest run of plans 6 ms, slowest plan 2 ms; ride paused, the game's lengths: legs 6, plans 7, failed 0, metres 510, stops between plans 4, pauses 4, longest run of plans 0 ms, slowest plan 0 ms; longest stretch by the counter 15 ms; verdict: GALLOP-QUICK"
         ]
       }
     }

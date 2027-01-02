@@ -587,6 +587,7 @@ namespace Ts3Fixes
                 case "leavejobdispose": return EpLive(typeof(LeaveJobDisposeHook), 1, "sLeaveOnExit", sLeaveOnExit, null);
                 case "lecturebroadcaster": return EpLive(typeof(BLbHook), 1, "sLbParams", sLbParams, null, "sLbParams", sLbParams, "static");
                 case "leftoversoonest": return EpLive(typeof(LsHook), 1, "sLsChosen", sLsChosen, null);
+                case "legpause": return EpJoin(EpLive(typeof(GtnHook), 1), EpLive(typeof(LpzRideHook), 1));
                 case "legreplanskip": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "lettermailnull": return EpLive(typeof(LmnHook), 0);
                 case "lifeeventidfirst": return EpLive(typeof(LeIdHook), 3);

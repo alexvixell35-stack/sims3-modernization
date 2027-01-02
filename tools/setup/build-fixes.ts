@@ -1155,6 +1155,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
     <kGallopTurn value="True" />
+    <kLegPause value="True" />
     <kMoodletClick value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />

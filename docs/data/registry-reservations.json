@@ -17520,7 +17520,7 @@
       "from": 12766,
       "to": 12766,
       "by": "gallopturn",
-      "what": "gallopturn, moodletclick",
+      "what": "gallopturn, moodletclick, legpause",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 125300,
       "to": 125329,
       "by": "gallopturn",
-      "what": "gallopturn 125300-125302, moodletclick 125310-125312",
+      "what": "gallopturn 125300-125304, moodletclick 125310-125312, legpause 125320-125324",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     }

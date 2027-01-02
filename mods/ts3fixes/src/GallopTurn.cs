@@ -50,33 +50,37 @@ namespace Ts3Fixes
         {
             if (s != sGtnWatch) return;
             if (sGtnWatched++ == 0) sGtnFirstOk = ok;
+            LpzSeen(ok);  // LegPauseChecks.cs
         }
 
-        static void GtnStop(uint since)
+        static int GtnUs(uint since) { return unchecked((int)(SrcNowUs() - since)); }
+
+        static void GtnStop(uint since) { GtnStop(GtnUs(since)); }
+
+        static void GtnStop(int us)
         {
-            int us = unchecked((int)(SrcNowUs() - since));
             int[] c = PatchCounters();
             if (us > c[kGtn + 4]) c[kGtn + 4] = us;
         }
 
         // off: EA's answer is only looked at
-        static void GtnSeen(Route r, GameObject.RunAroundPathLengthTuning tuning, uint since)
+        static void GtnSeen(Route r, GameObject.RunAroundPathLengthTuning tuning, uint since, bool oneGo)
         {
             try
             {
                 if (r != null && r.PlanResult.Succeeded() && r.GetDistanceRemaining() >= tuning.fTotalLengthTarget) return;
                 PatchCounters()[kGtn]++;
-                GtnStop(since);
+                if (oneGo) GtnStop(since);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kGtn + 2]++; }
         }
 
         // EA's look at the far end of a leg: off the lot or in water the direction is mirrored. False = no direction here.
-        static bool GtnGround(Sim s, Vector3 at, float max, ref Vector3 way)
+        static bool GtnGround(GameObject s, Vector3 at, float max, ref Vector3 way, bool boat)
         {
             ulong lot;
-            if (((GtnPointFn)Bind(typeof(GtnPointFn), s, sGtnPoint))(at + way * max, out lot, false)) return true;
+            if (((GtnPointFn)Bind(typeof(GtnPointFn), s, sGtnPoint))(at + way * max, out lot, boat)) return true;
             ulong here = s.LotCurrent.LotId;
             return ((GtnTurnFn)Bind(typeof(GtnTurnFn), s, lot == here || here == ulong.MaxValue ? sGtnSame : sGtnOff))(at, max, ref way);
         }
@@ -88,7 +92,7 @@ namespace Ts3Fixes
             return false;
         }
 
-        static Route GtnLeg(Sim s, int[] rooms, ulong option, ulong option2, Vector3 at, Vector3 way, float min, float max, float cone)
+        static Route GtnLeg(GameObject s, int[] rooms, ulong option, ulong option2, Vector3 at, Vector3 way, float min, float max, float cone)
         {
             RadialRangeDestination d = new RadialRangeDestination();
             d.ScoreFunctionWeights[6] = 0.1f;
@@ -103,20 +107,22 @@ namespace Ts3Fixes
             return leg;
         }
 
-        static void GtnFinish(Sim s, ref Route r, int[] rooms, Vector3 end, Vector3 endDir, ulong option, ulong option2)
+        static void GtnFinish(GameObject s, ref Route r, bool inRooms, int[] rooms, Vector3 end, Vector3 endDir, ulong option, ulong option2)
         {
-            ((GtnEndFn)Bind(typeof(GtnEndFn), s, sGtnEnd))(ref r, true, rooms, end, endDir, true, ObjectGuid.InvalidObjectGuid, option, option2);
+            ((GtnEndFn)Bind(typeof(GtnEndFn), s, sGtnEnd))(ref r, inRooms, rooms, end, endDir, true, ObjectGuid.InvalidObjectGuid, option, option2);
         }
 
-        static Route GtnPath(Sim s, GameObject.RunAroundPathLengthTuning tuning, int[] rooms, ulong option, ulong option2, Vector3 start, Vector3 end, Vector3 startDir, Vector3 endDir)
+        static Route GtnPath(Sim s, GameObject.RunAroundPathLengthTuning tuning, int[] rooms, ulong option, ulong option2, Vector3 start, Vector3 end, Vector3 startDir, Vector3 endDir, bool rest)
         {
             float min, max, cone = MathUtils.Degree2Radian(tuning.fSubPathDirectionChangeConeAngleDegrees);
             tuning.GetValidatedSubPathLengths(out min, out max);
             Route r = null;
-            int plans = 0, limit = kGtnPlans, shut = 0, turns = 0, n = 0;
+            int plans = 0, limit = kGtnPlans, shut = 0, turns = 0, n = 0, waits = 0;
             Vector3[] tried = new Vector3[kGtnTries];  // the n directions found shut from here, after the mirroring
             bool after = false;  // a leg was found after a shut one
+            bool dragged = false;  // legpause off: a stretch of more than 10 ms
             uint since = SrcNowUs();
+            int longest = 0;  // of the stretches that legpause ended
             while ((r == null || r.GetDistanceRemaining() < tuning.fTotalLengthTarget) && plans < limit && shut < kGtnTries)
             {
                 Vector3 at = start, way = startDir;
@@ -128,7 +134,7 @@ namespace Ts3Fixes
                 }
                 way.Normalize();
                 for (int i = 0; i < turns; i++) way = MathHelpers.RotateVectorNinetyDegrees(way, true);
-                if (!GtnGround(s, at, max, ref way))
+                if (!GtnGround(s, at, max, ref way, false))
                 {
                     if (shut > 0) { shut++; turns++; continue; }  // this side leaves the lot: the next one, no plan spent
                     if (r != null) r.ClearPaths();                // EA's end for a gallop that met no shut leg
@@ -142,9 +148,13 @@ namespace Ts3Fixes
                 {
                     turns = n = 0;
                     if (shut > 0) after = true;
-                    if (r == null) { r = leg; continue; }
-                    r.InsertRouteSubPathsAtIndex(r.GetNumPaths(), leg);
-                    leg.ClearPaths();
+                    r = LpzJoin(r, leg);
+                    int us = GtnUs(since);
+                    if (!rest || !LpzWait(s, since)) continue;  // legpause (LegPause.cs)
+                    waits++;
+                    longest = Math.Max(longest, us);
+                    if (s.HasBeenDestroyed) return r;
+                    since = SrcNowUs();
                     continue;
                 }
                 if (shut == 0) limit = Math.Min(kGtnPlans, plans + kGtnShut - 1);  // where EA would have stopped
@@ -153,21 +163,23 @@ namespace Ts3Fixes
                 turns++;
                 if (shut >= kGtnTries || plans >= limit || !Simulator.CheckYieldingContext(false)) continue;
                 GtnStop(since);
+                dragged |= LpzStretch(since);
                 Simulator.Sleep(0u);
-                if (s.HasBeenDestroyed) break;
+                if (s.HasBeenDestroyed) return r ?? leg;
                 since = SrcNowUs();
             }
-            if (shut > 0) GtnStop(since);
-            GtnFinish(s, ref r, rooms, end, endDir, option, option2);
+            if (shut > 0) GtnStop(Math.Max(longest, GtnUs(since)));
+            GtnFinish(s, ref r, true, rooms, end, endDir, option, option2);
+            LpzEnd(since, waits, rest, dragged);
             if (after) PatchCounters()[kGtn + 1]++;
             else if (shut > 0) PatchCounters()[kGtn + 3]++;
             return r;
         }
 
         // null = our own way did not work, EA's goes on
-        static Route GtnTry(Sim s, GameObject.RunAroundPathLengthTuning tuning, int[] rooms, ulong option, ulong option2, Vector3 start, Vector3 end, Vector3 startDir, Vector3 endDir)
+        static Route GtnTry(Sim s, GameObject.RunAroundPathLengthTuning tuning, int[] rooms, ulong option, ulong option2, Vector3 start, Vector3 end, Vector3 startDir, Vector3 endDir, bool rest)
         {
-            try { return GtnPath(s, tuning, rooms, option, option2, start, end, startDir, endDir); }
+            try { return GtnPath(s, tuning, rooms, option, option2, start, end, startDir, endDir, rest); }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kGtn + 2]++; return null; }
         }
@@ -178,17 +190,15 @@ namespace Ts3Fixes
                 Vector3 startDir, Vector3 endDir)
             {
                 Sim s = (object)this as Sim;
-                if (s == null || (routeOption2AddFlags & kGtnBoat) != 0) return TurnOrig(tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, endPosition, startDir, endDir);
-                Route r;
-                if (ShortcutOn("gallopturn"))
-                {
-                    r = GtnTry(s, tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, endPosition, startDir, endDir);
-                    if (r != null) return r;
-                    return TurnOrig(tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, endPosition, startDir, endDir);
-                }
+                bool land = s != null && (routeOption2AddFlags & kGtnBoat) == 0, turn = land && ShortcutOn("gallopturn"), rest = ShortcutOn("legpause");
                 uint since = SrcNowUs();
-                r = TurnOrig(tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, endPosition, startDir, endDir);
-                GtnSeen(r, tuning, since);
+                Route r = null;
+                if (turn) r = GtnTry(s, tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, endPosition, startDir, endDir, rest);
+                else if (rest) r = LpzTry((GameObject)(object)this, tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, endPosition, startDir, endDir);  // LegPause.cs
+                bool own = r != null;
+                if (!own) r = TurnOrig(tuning, validRooms, routeOptionAddFlags, routeOption2AddFlags, startPosition, endPosition, startDir, endDir);
+                if (land && !turn) GtnSeen(r, tuning, since, !own);
+                if (!turn && !rest && LpzStretch(since)) PatchCounters()[kLpz]++;
                 return r;
             }
             public Route TurnOrig(GameObject.RunAroundPathLengthTuning tuning, int[] validRooms, ulong routeOptionAddFlags, ulong routeOption2AddFlags, Vector3 startPosition, Vector3 endPosition,
