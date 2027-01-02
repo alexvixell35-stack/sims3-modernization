@@ -1,6 +1,6 @@
 # 12759. Calm nights, a client's needs, and grey pet food (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CalmNight.cs`, check `CalmNightChecks.cs`, and one line in `LnFire` (`SupernaturalLogic.cs`). No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-24a). Source `mods/ts3fixes/src/CalmNight.cs`, check `CalmNightChecks.cs`, and one line in `LnFire` (`SupernaturalLogic.cs`). No tuning file changes, nothing new in a save. Mutation run: skipped.
 The first two are side effects of our own switches `lunacysocials` (docs/572) and `clienthold` (docs/9202, in the open pull request #1767 and not in this branch), the third is a fault of the game. `clientneeds` does something only together with #1767; either can be merged first.
 
 | Switch | Default | Counters |
@@ -26,3 +26,15 @@ Not covered: the game's own look at the client still cuts a need, every 5 minute
 ## Test
 
 `lunacysleep-force`, `clientneeds-force`, `petfoodfree-force`, Sunset Valley. Each makes its own Sims on the home lot and takes them away. Stand-ins: the sleep is the mark of a sleeping Sim without a bed, the rings are called one after the other until a freak-out comes, the order that cannot be cancelled is a walk to the toilet with that mark set by hand, and the makeover is a job the stylist never took. `clienthold` itself need not be there.
+
+## Result (2027-01-02, run multi-24a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `lunacysleep` | On a full-moon night, 60 rings of the alarm in each state: the Sim freaks out on the way for an order of the player (also one that cannot be cancelled any more) and loses it, and freaks out while asleep | No freak-out in these three states, and the order is kept. The alarm stays set, and free and awake the Sim still freaks out |
+| `clientneeds` | The extra look calls the client off the way to the toilet | The extra look leaves that client alone. The game's own look every 5 minutes still calls, and so does any look at an idle client or one on another lot |
+| `petfoodfree` | One of two kinds of pet food is fed from the bag: the other one stays in use afterwards, and again after the step that runs at load | The other one is free, and the clicked food is in use only while its order waits. The older save is healed too |
+
+Forced, with stand-ins: sleep is only the mark of a sleeping Sim, the order that cannot be cancelled is a walk with that mark set by hand, the makeover is made up (no stylist took it), and the older save is a mark set by hand, not a real load. `clienthold` (#1767) was not in this build, so the minute-by-minute calls were asked for by the check.

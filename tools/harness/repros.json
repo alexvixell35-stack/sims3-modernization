@@ -316930,7 +316930,7 @@
     "bug": "the repeated full-moon freak-outs break off sleep and the player's orders (docs/12759)",
     "fix": "ts3fixes CalmNight.cs: lunacysleep (default on, EA bug fix), docs/12759",
     "save": "any world",
-    "note": "Supernatural installed, lunacysocials on, a free toilet on the home lot. Sunset Valley, as for all three. The home lot needs a garden. The test Sim is one of the played family until the clean step. SIMULATED: no moon, the buff is given by hand; the alarm's own step is called until a freak-out comes, at most 60 times; the order that cannot be cancelled is a walk to the toilet marked so by hand; the sleep is only the mark of a sleeping Sim. Counts: on, done 180. off, as many as it took. Source CalmNight.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Supernatural installed, lunacysocials on, a free toilet on the home lot. Sunset Valley, as for all three. The home lot needs a garden. The test Sim is one of the played family until the clean step. SIMULATED: no moon, the buff is given by hand; the alarm's own step is called until a freak-out comes, at most 60 times; the order that cannot be cancelled is a walk to the toilet marked so by hand; the sleep is only the mark of a sleeping Sim. Counts: on, done 180. off, as many as it took. Source CalmNight.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-24a).",
     "expect": "A test Sim gets Lunacy. In both arms she freaks out at the start and again while awake and free. off: a ring also takes her from the player's order, from one that cannot be cancelled now, and from sleep, BROKEN. on: neither, and the next ring is set, FIXED.",
     "switches": [
       "lunacysleep"
@@ -317369,7 +317369,7 @@
     "bug": "with clienthold (#1767) a stylist's client is called back from every need within a minute (docs/12759)",
     "fix": "ts3fixes CalmNight.cs: clientneeds (default on, EA bug fix), docs/12759",
     "save": "any world",
-    "note": "Ambitions installed, a free toilet on the home lot. Sunset Valley, as for all three. The home lot needs a garden. clienthold (#1767) need not be there: the check makes the extra look itself. SIMULATED: a waiting makeover that no stylist took; it reads what the game's look reads. The walk to the toilet is cut, not a visit that has begun. Source CalmNight.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Ambitions installed, a free toilet on the home lot. Sunset Valley, as for all three. The home lot needs a garden. clienthold (#1767) need not be there: the check makes the extra look itself. SIMULATED: a waiting makeover that no stylist took; it reads what the game's look reads. The walk to the toilet is cut, not a visit that has begun. Source CalmNight.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-24a).",
     "expect": "A test client is looked at. In both arms the client is called on the first look, when idle, when busy on another lot, and by the game's own alarm. off: also by an extra look on the way to the toilet, BROKEN. on: not then, FIXED.",
     "switches": [
       "clientneeds"
@@ -317808,7 +317808,7 @@
     "bug": "pet food that was not chosen stays in use and cannot be taken out of the bag any more, also after loading; only feeding it from the bowl's own menu still works (docs/12759)",
     "fix": "ts3fixes CalmNight.cs: petfoodfree (default on, EA bug fix), docs/12759",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all three. The home lot needs a garden. The check puts a bowl, a Sim and a dog of its own there and takes them away. SIMULATED: the older save is the mark set by hand. Source CalmNight.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley, as for all three. The home lot needs a garden. The check puts a bowl, a Sim and a dog of its own there and takes them away. SIMULATED: the older save is the mark set by hand. Source CalmNight.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-24a).",
     "expect": "A Sim with two kinds of pet food feeds her one dog with the second. off: the first stays in use after the order and after a load, BROKEN. on: it is free, and the clicked one is in use while the order waits, FIXED.",
     "switches": [
       "petfoodfree"
