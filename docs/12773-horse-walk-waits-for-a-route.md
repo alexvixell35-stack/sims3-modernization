@@ -1,7 +1,7 @@
 # 12773. A large animal or boat that starts to walk waits less for somebody else's route (2027-01-02)
 
 Status: `[Discourage] DeferPrivateFp` ON (ran in 568 game runs, all of them with `DeferPrivateFpAdd` on too; the shipped
-pair, remove on and add off, is NOT RUN as such); `[Discourage] PrivateFpNoLot` new, OFF, built from the disassembly, NOT RUN in game;
+pair, remove on and add off, ran on 2 January 2027, section 7); `[Discourage] PrivateFpNoLot` new, OFF, ran the same day, little gain;
 `DeferPrivateFpAdd` stays off. Source `native/ts3native/discourage.cpp`. Native only, no new
 hook site, no new address row, nothing in a save. Mutation run: skipped.
 
@@ -101,7 +101,7 @@ adds and still `disc` 13 waits, 198 ms and 11 waits, 315 ms; `disc` also holds t
 
 - Selftest `TestPrivateFpDefer` part 10 (fakes): no lot and world lot are answered 0 with nothing called and the queue untouched; real lot, dirty index,
   parent, job callback, other world and no job ask the game; check mode; the counts. Run here alone as a clang-cl build under Wine: pass. The full selftest runs in CI.
-- Game: repro `horse-footwait`, three loads by ini (NOT RUN):
+- Game: repro `horse-footwait`, three loads by ini (run on 2 January 2027, section 7):
 
 | arm | DeferPrivateFp | PrivateFpNoLot | what it is |
 |---|---|---|---|
@@ -119,3 +119,20 @@ during a plan, and the milliseconds of `disc` per wait. Arm B needs no lot + wor
 3. `footprint removal first: ... parked N ... max ticks N`: other Sims' routes that were held back.
 
 `PrivateFpNoLot` can go on by default when arm B has shown `checked` > 0 with `wrong 0` and arm C a gain.
+
+## 7. Results (2 January 2027, Appaloosa Plains, one run per arm)
+
+| | A, both off | B, shipped + check | C, early answer on |
+|---|---|---|---|
+| removes during a plan | 13 | 31 | 28 |
+| ... that waited | 12, 356 ms, longest 95 ms | 0 | 0 |
+| adds during a plan | 32 | 52 | 55 |
+| ... that waited | 31, 584 ms | 46, 644 ms | 48, 1058 ms |
+| wait per add or remove | 20.9 ms | 7.8 ms | 12.7 ms |
+| `disc` n / ms, per add or remove | 48 / 1175, 26 ms | 60 / 828, 10 ms | 57 / 1245, 15 ms |
+| early answers | off | checked 1, wrong 0 | 5 of 55 adds |
+
+- The remove no longer waits. 31 and 28 were queued, all were applied, none dropped, none applied during a plan. `disc` per call fell too, so the wait did not just move.
+- The horses are random and each arm ran once: that removes no longer wait is certain, the size of the gain is not.
+- Adds wait as before. Nearly all were on a real lot (51 of 52 and 47 of 52), so `PrivateFpNoLot` helps little and was checked only once. It stays off.
+- Boats were not tested.
