@@ -24,7 +24,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Agent
 {
-    // birthyards_force (docs/2332, ts3fixes BirthsAndYards.cs). For a scratch save; a sprinkler stands on the home lot (buy_object). {"op": …}
+    // birthyards_force (docs/2332, ts3fixes BirthsAndYards.cs). For a scratch save; a sprinkler stands on the home lot (buy_object). {"op": â€¦}
     //   sims, ready         a woman and a cat for the household
     //   birth, born         a home birth broken off as NRaas Woohooer leaves it (an empty list of babies); later: is the baby there
     //   dad                 a father from another world, unpacked as Woohooer does it, and EA's own making of the baby
@@ -138,7 +138,13 @@ namespace Ts3Agent
                     from.HorseManager.UntrainedHorseTrainingPoints = 300f;
                     ResKeyTable keys = new ResKeyTable();
                     ObjectIdTable ids = new ObjectIdTable();
-                    FhtTrip(delegate (PropertyStreamWriter w) { return from.HorseManager.ExportContent(keys, ids, w); }, delegate (PropertyStreamReader q) { return to.HorseManager.ImportContent(keys, ids, q); });
+                    System.IO.MemoryStream m = new System.IO.MemoryStream();
+                    PropertyStreamWriter w = new PropertyStreamWriter();
+                    w.Open(new System.IO.BinaryWriter(m));
+                    try { from.HorseManager.ExportContent(keys, ids, w); } finally { w.Close(); }
+                    PropertyStreamReader q = new PropertyStreamReader();
+                    q.Open(new System.IO.BinaryReader(new System.IO.MemoryStream(m.ToArray())));
+                    try { to.HorseManager.ImportContent(keys, ids, q); } finally { q.Close(); }
                     float got = to.HorseManager.UntrainedHorseTrainingPoints;
                     bool mane = to.HorseManager.GeneticManeKey == from.HorseManager.GeneticManeKey;
                     from.Dispose(); to.Dispose();
