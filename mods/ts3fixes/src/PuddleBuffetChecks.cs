@@ -188,6 +188,25 @@ namespace Ts3Fixes
 
         // ---- oilpuddle: 0 and 1 on two community lots, 2 beside 0 but in use, 3 in the yard of the played home ----
 
+        static readonly Vector3[] sPbfSpots = new Vector3[4];
+
+        // With the switch on a puddle is dirt, so a tidy Sim can mop it between two steps. A mopped one is laid again where it was.
+        static int PbfLayAgain()
+        {
+            int n = 0;
+            for (int i = 0; i < 4 && i < sPbfThings.Count; i++)
+            {
+                if (!PbfGone(i)) continue;
+                ServoBotOilPuddle p = GlobalFunctions.CreateObjectOutOfWorld("oilPuddle", ProductVersion.EP11, null, null) as ServoBotOilPuddle;
+                if (p == null) continue;
+                p.SetPosition(sPbfSpots[i]);
+                p.AddToWorld();
+                sPbfThings[i] = p.ObjectId;
+                n++;
+            }
+            return n;
+        }
+
         static ServoBotOilPuddle PbfPuddle() { return PbfKeep<ServoBotOilPuddle>(GlobalFunctions.CreateObjectOutOfWorld("oilPuddle", ProductVersion.EP11, null, null)); }
 
         static bool PbfGone(int i)
@@ -214,10 +233,12 @@ namespace Ts3Fixes
                     else if (PbfPut(PbfThing<GameObject>(1), lots[i])) second = i;
                 }
                 bool yard = PbfPut(PbfThing<GameObject>(3), home);
+                for (int i = 0; i < 4; i++) sPbfSpots[i] = PbfThing<GameObject>(i).Position;
                 Sim s = PbfSim("Oila", PbfThing<GameObject>(3).Position);
                 bool near = s != null && PbfPutAt(s, home, PbfThing<GameObject>(3).Position);
                 return "puddles on two community lots " + (second >= 0) + ", in the yard at home " + yard + ", Sim beside it " + near + "; ready " + (second >= 0 && yard && near);
             }
+            if (what == "force") DiagLine("oilpuddle: laid again " + PbfLayAgain() + " of 4");
             ServoBotOilPuddle a = PbfThing<ServoBotOilPuddle>(0), b = PbfThing<ServoBotOilPuddle>(1), used = PbfThing<ServoBotOilPuddle>(2), h = PbfThing<ServoBotOilPuddle>(3);
             if (what == "force")
             {
@@ -227,6 +248,7 @@ namespace Ts3Fixes
                 bool dirt = Lot.DoesObjectNeedCleaning(h, false), list = home.FindAllObjectsToClean().Contains(h), auto = Lot.DoesObjectNeedCleaning(h, true), busy = Lot.DoesObjectNeedCleaning(used, false);
                 InteractionInstance order = home.FindNearestObjectToClean(s, true, true, new Dictionary<GameObject, int>());
                 bool mop = order != null && order.Target == h;
+                h.AddToUseList(s);  // nobody mops it while we wait for the two others to fade
                 a.LotCurrent.MagicallyCleanUp(false, true);
                 List<SpreadUnit> units = new List<SpreadUnit>();
                 AddCleanUpUnits(units, b.LotCurrent, false);
