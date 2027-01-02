@@ -330130,6 +330130,18 @@
         "note": "pure orphan-filter rows and the reflection handles"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishMgrSwapCheck",
+          "args": [
+            "cost"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): \\d+ active nodes.*not owned in the second list 1, same answer True.*verdict: FIXED",
+        "max": 400,
+        "note": "the filter of completed nodes on copies of a family member's real lists: same answer as the dictionary way, nothing built when all nodes are owned, and quicker"
+      },
+      {
         "cmd": "patches",
         "args": {
           "wishmgrswap": true
@@ -330206,6 +330218,15 @@
         ],
         "noMatch": [
           "wishmgrswap check (switch on): rows=False; verdict: FIXED; dropped 30510=1, load dups 30511=1, orphans 30512=1, would 30513=3, errors 30514=0"
+        ]
+      },
+      "\\(switch on\\): \\d+ active nodes.*not owned in the second list 1, same answer True.*verdict: FIXED": {
+        "match": [
+          "wishmgrswap cost (switch on): 61 active nodes, 2 completed; time for 300 updates 9000 us before, 300 us now; not owned in the second list 1, same answer True, nothing built when all are owned True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wishmgrswap cost (switch on): 61 active nodes, 2 completed; time for 300 updates 9000 us before, 300 us now; not owned in the second list 1, same answer False, nothing built when all are owned True; verdict: BROKEN",
+          "wishmgrswap cost (switch on): 61 active nodes, 2 completed; time for 300 updates 9000 us before, 300 us now; not owned in the second list 1, same answer True, nothing built when all are owned True; verdict: BROKEN"
         ]
       }
     }

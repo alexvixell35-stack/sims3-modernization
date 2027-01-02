@@ -2,7 +2,7 @@
 
 Status: built from code, NOT RUN in game. Switch `wishmgrswap` (tuning `kWishMgrSwap`), default ON (stability; restores EA's
 intent: EA's own `ResetDnP` drops the old manager before making a new one). Source `mods/ts3fixes/src/WishMgrSwap.cs`, check
-`Fixes.WishMgrSwapCheck run|result`. Found by the 2026-12-22 deep wish-system read (lead B8). A likely source of the orphan wish
+`Fixes.WishMgrSwapCheck run|cost|result`. Found by the 2026-12-22 deep wish-system read (lead B8). A likely source of the orphan wish
 listeners docs/654 counted without a cause.
 
 ## EA's code [verified, decompiled]
@@ -40,7 +40,8 @@ All Sims. Save/load itself is not changed: no field is written or read different
 is filtered. No tuning value changes.
 
 - Cost: hooks only when the switch is on at load. Part 1 runs per manager swap, part 2 once per manager per load, part 3 once per
-  partial update with completed nodes (a list copy and a dictionary over the active nodes).
+  partial update with completed nodes: each completed node is looked up in the manager's own list, and a list is made only when one is
+  missing. Until 1 Jan 2027 both lists were copied and a dictionary of all active nodes was filled each time (1 Jan 2027, not yet run in game).
 - Efficiency: no efficiency change: cold paths. The fix itself removes the leaked listeners (each one ran on every matching event).
 
 ## Counters
@@ -67,4 +68,6 @@ a household Sim (not the active one when there is another): EA's `DnPExportData`
 `CreateFromExportData` over that manager (part 1), EA's `OnLoadFixup` on the ctor-built new manager (part 2), and an orphan one-off
 node through EA's `AddCompletedNode` + `PartialUpdate` (part 3); anything that leaked with the switch off is removed right after it
 is counted. Off must show `would` 30513 >= 3 and old node listeners still registered; on 30510, 30511 and 30512 up and none left;
-errors 30514 at 0. Built from code, not yet run in game.
+errors 30514 at 0. The step `cost` compares the new look-up with the old way on copies of the real wish lists of a family member:
+same answer, nothing built when every node is owned, and less time than before (it changes nothing of the Sim). Built from code, not
+yet run in game.

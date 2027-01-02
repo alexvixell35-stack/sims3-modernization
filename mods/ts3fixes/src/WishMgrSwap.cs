@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.DreamsAndPromises;
 using Sims3.Gameplay.EventSystem;
 using Sims3.SimIFace;
@@ -57,7 +58,22 @@ namespace Ts3Fixes
             else AppliedLog().Add("wishmgrswap: mActiveNodes / mCompletedNodes not found, PartialUpdate not patched");
         }
 
-        // Pure (also used by the check): the completed entries that are not owned (not in the active list), each once, in order.
+        // The completed nodes that the manager does not own, each once, in order; null when there is none (the usual case: nothing is built then).
+        // The node classes do not override Equals, so IndexOf asks for the same object.
+        internal static List<ActiveDreamNode> WmsStray(List<ActiveDreamNode> done, List<ActiveNodeBase> act)
+        {
+            List<ActiveDreamNode> r = null;
+            for (int i = 0; i < done.Count; i++)
+            {
+                ActiveDreamNode d = done[i];
+                if (d == null || act.IndexOf(d) >= 0 || (r != null && r.Contains(d))) continue;
+                if (r == null) r = new List<ActiveDreamNode>();
+                r.Add(d);
+            }
+            return r;
+        }
+
+        // Only the check uses this: the same question answered with a dictionary of all active nodes, to compare WmsStray with.
         internal static List<object> WmsOrphans(IList<object> completed, IList<object> active)
         {
             List<object> r = new List<object>();
@@ -135,13 +151,13 @@ namespace Ts3Fixes
                     List<ActiveNodeBase> act = sWmsActive.GetValue(m) as List<ActiveNodeBase>;
                     if (done != null && done.Count > 0 && act != null)
                     {
-                        List<object> orphans = WmsOrphans(new List<object>(done.ToArray()), new List<object>(act.ToArray()));
-                        if (orphans.Count > 0)
+                        List<ActiveDreamNode> orphans = WmsStray(done, act);
+                        if (orphans != null)
                         {
                             if (!ShortcutOn("wishmgrswap")) c[kWmsWould]++;
                             else
                             {
-                                foreach (object o in orphans) done.Remove((ActiveDreamNode)o);
+                                foreach (ActiveDreamNode o in orphans) done.Remove(o);
                                 c[kWmsOrphans] += orphans.Count;
                             }
                         }
@@ -152,6 +168,57 @@ namespace Ts3Fixes
                 PartialOrig();
             }
             public void PartialOrig() { } // receives DreamsAndPromisesManager.PartialUpdate
+        }
+
+        // WishMgrSwapCheck cost: WmsStray against the dictionary way on copies of the lists of the family member with the most wish nodes. Nothing of the Sim is changed.
+        static string WmsCost()
+        {
+            Sim who = null;
+            List<ActiveNodeBase> act = null;
+            List<ActiveDreamNode> own = null;
+            Household family = Household.ActiveHousehold;
+            if (family == null) return "verdict: SKIP (no played family)";
+            foreach (Sim s in family.Sims)
+            {
+                if (s.DreamsAndPromisesManager == null) continue;
+                List<ActiveNodeBase> l = sWmsActive.GetValue(s.DreamsAndPromisesManager) as List<ActiveNodeBase>;
+                if (l == null || (act != null && l.Count <= act.Count)) continue;
+                List<ActiveDreamNode> n = new List<ActiveDreamNode>();
+                foreach (ActiveNodeBase b in l) if (b is ActiveDreamNode) n.Add((ActiveDreamNode)b);
+                if (n.Count < 3) continue;
+                who = s; act = l; own = n;
+            }
+            if (who == null) return "verdict: SKIP (nobody in the family has 3 wish nodes)";
+            // All but the last node are owned. The last one is completed twice and is owned by nobody.
+            ActiveDreamNode first = own[0], last = own[own.Count - 1];
+            List<ActiveNodeBase> active = new List<ActiveNodeBase>(act.ToArray());
+            while (active.Remove(last)) { }
+            List<ActiveDreamNode> clean = new List<ActiveDreamNode>(new ActiveDreamNode[] { own[1], first });
+            List<ActiveDreamNode> mixed = new List<ActiveDreamNode>(new ActiveDreamNode[] { first, last, null, own[1], last });
+            bool same = WmsSame(clean, active) && WmsSame(mixed, active) && WmsSame(mixed, new List<ActiveNodeBase>());
+            int strays = WmsOrphans(mixed.ToArray(), active.ToArray()).Count;
+            List<ActiveDreamNode> none = WmsStray(clean, active);
+            const int kTimes = 300;
+            StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
+            w.Start();
+            for (int i = 0; i < kTimes; i++) WmsOrphans(new List<object>(clean.ToArray()), new List<object>(active.ToArray()));
+            uint before = w.GetElapsedTime();
+            w.Restart();
+            for (int i = 0; i < kTimes; i++) WmsStray(clean, active);
+            uint now = w.GetElapsedTime();
+            w.Dispose();
+            return active.Count + " active nodes, 2 completed; time for " + kTimes + " updates " + before + " us before, " + now + " us now; not owned in the second list " + strays
+                + ", same answer " + same + ", nothing built when all are owned " + (none == null) + "; verdict: " + (strays != 1 ? "UNEXPECTED" : same && none == null && now < before ? "FIXED" : "BROKEN");
+        }
+
+        static bool WmsSame(List<ActiveDreamNode> done, List<ActiveNodeBase> act)
+        {
+            List<object> a = WmsOrphans(done.ToArray(), act.ToArray());
+            List<ActiveDreamNode> b = WmsStray(done, act);
+            if (b == null) return a.Count == 0;
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (!ReferenceEquals(a[i], b[i])) return false;
+            return true;
         }
 
         // WishMgrSwapCheck run: decision rows for the orphan filter, plus the reflection handles.
@@ -169,7 +236,8 @@ namespace Ts3Fixes
                 DiagLine(line);
                 return line;
             }
-            if (what != "run") return "wishmgrswap <run|result>";
+            if (what == "cost") return "wishmgrswap cost (switch " + (on ? "on" : "off") + "): " + WmsCost();
+            if (what != "run") return "wishmgrswap <run|cost|result>";
             object a = new object(), b = new object(), x = new object();
             List<object> o1 = WmsOrphans(new object[] { a, x, b }, new object[] { a, b });
             List<object> o2 = WmsOrphans(new object[] { a, b }, new object[] { b, a });
