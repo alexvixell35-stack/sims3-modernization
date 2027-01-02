@@ -1,6 +1,6 @@
 # 12785. The horse that comes home first (2027-01-02)
 
-Status: first game run on 2 January 2027 (run multi-29c, Sunset Valley, together with four other pull requests). `petarrivepoint-force` and `horsehomespot-force` passed, off and on. `lotentrypet-force` did not: its check found no house where the case could show (SETUP), so nothing was shown about the fix. The check is repaired and has not run again yet. Sources `mods/ts3fixes/src/HorseHome.cs`, `HorseHomeChecks.cs`, and the older `EaBugs500.cs` (docs/500) and `PetArrivePoint.cs` (docs/656 §4.1). No tuning file changes, nothing new in a save.
+Status: first game run on 2 January 2027 (run multi-29c, Sunset Valley, together with four other pull requests). `petarrivepoint-force` and `horsehomespot-force` passed, off and on. `lotentrypet-force` did not at first: its check found no house where the case could show (SETUP), so nothing was shown about the fix. The check was repaired and PASSED the same day, both arms (run multi-29e). Sources `mods/ts3fixes/src/HorseHome.cs`, `HorseHomeChecks.cs`, and the older `EaBugs500.cs` (docs/500) and `PetArrivePoint.cs` (docs/656 §4.1). No tuning file changes, nothing new in a save.
 One bug of the game, one useless plan of the game and one fault of our own. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -44,3 +44,11 @@ Repaired in `lotentrypet-force`: the routes of the woman and the kitten are now 
 `lotentrypet` matters only when an animal is the first to plan a way into the lot and the front door itself would let it in, as with a kitten at a house with steps. With `petarrivepoint` on, an animal the door refuses, such as a horse, makes no such plan and leaves the question open anyway, unless another way in exists for it.
 
 The older `lotentrypet-check` and `pet-arrive-point` now put the switch back to on at their end.
+
+## Second run (2027-01-02, multi-29e)
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `lotentrypet` | A kitten plans its way home first. The woman after it ends outside, 1 m from the mailbox | The woman after the kitten gets inside, as she does when she comes first |

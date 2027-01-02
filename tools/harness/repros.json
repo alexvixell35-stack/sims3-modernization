@@ -316939,7 +316939,7 @@
     "bug": "an animal that comes home first and finds no way in leaves everyone's way home at the mailbox (docs/12785)",
     "fix": "ts3fixes EaBugs500.cs: lotentrypet (default on, EA bug fix), docs/12785",
     "save": "any world",
-    "note": "SIMULATED: the lot's note about its way in is emptied as after Build/Buy, and put back; the routes are planned, not walked. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Only their routes are told that they live there: the game shuts every door of a home to a stranger not yet greeted, also to the woman. 'front door alone' names why a plan through the door failed. Source HorseHomeChecks.cs. First game run 2027-01-02 (multi-29c): SETUP, the woman was planned as a stranger; repaired, not yet run again.",
+    "note": "SIMULATED: the lot's note about its way in is emptied as after Build/Buy, and put back; the routes are planned, not walked. Pets installed. Sunset Valley, as for all three. Own woman, kitten and horse without a home, taken away again. Only their routes are told that they live there: the game shuts every door of a home to a stranger not yet greeted, also to the woman. 'front door alone' names why a plan through the door failed. Source HorseHomeChecks.cs. First game run 2027-01-02 (multi-29c): SETUP, the woman was planned as a stranger; repaired; run multi-29e, 2 January 2027: PASS.",
     "expect": "A house on a raised floor. The woman alone finds the way in; then the note is emptied, the kitten plans first and the woman after her. off: the woman ends outside at the mailbox, BROKEN. on: inside, FIXED.",
     "switches": [
       "lotentrypet"
