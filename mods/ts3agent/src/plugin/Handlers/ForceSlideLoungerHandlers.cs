@@ -18,24 +18,24 @@ namespace Ts3Agent
     // Answer: "slideloungerwait force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas of this one call.
     public static partial class Handlers
     {
-        const int kSlfIdle = 28640, kSlfHard = 28641, kSlfWould = 28642, kSlfErr = 28643, kSlfWaits = 28644;
-        const long kSlfPassed = 31;  // one more than the fix's kSlwqIdleTicks
-        const BindingFlags kSlfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const int kSllwIdle = 28640, kSllwHard = 28641, kSllwWould = 28642, kSllwErr = 28643, kSllwWaits = 28644;
+        const long kSllwPassed = 31;  // one more than the fix's kSlwqIdleTicks
+        const BindingFlags kSllwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         static void RegisterForceSlideLounger() { Dispatcher.Register("slidelounger_force", ForceSlideLounger); }
 
-        static Type SlfFixes()
+        static Type SllwFixes()
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = a.GetType("Ts3Fixes.Fixes");
-                if (t != null && t.GetMethod("SlwqAnswer", kSlfAll) != null) return t;
+                if (t != null && t.GetMethod("SlwqAnswer", kSllwAll) != null) return t;
             }
             throw new McpException("slidelounger_force: the fix is not in the loaded ts3fixes");
         }
 
         // An object of class t that nobody uses: from the world, else a new one (added to made).
-        static GameObject SlfObject(Type t, string[] hints, List<GameObject> made)
+        static GameObject SllwObject(Type t, string[] hints, List<GameObject> made)
         {
             foreach (GameObject g in WfxInWorld(t, null)) if (!g.InUse && (g.ActorsUsingMe == null || g.ActorsUsingMe.Count == 0)) return g;
             string product;
@@ -44,7 +44,7 @@ namespace Ts3Agent
             return n;
         }
 
-        static bool SlfLoungerIn(GameObject[] answer)
+        static bool SllwLoungerIn(GameObject[] answer)
         {
             foreach (GameObject g in answer) if (g is PoolLounger) return true;
             return false;
@@ -53,10 +53,10 @@ namespace Ts3Agent
         static object ForceSlideLounger(Args a)
         {
             RequireLive();
-            int[] c = WfxCounters(kSlfWaits, "slidelounger_force");
-            Type fixes = SlfFixes();
-            IDictionary waits = (IDictionary)fixes.GetField("sSlwq", kSlfAll).GetValue(null);
-            MethodInfo enter = fixes.GetMethod("SlwqEnter", kSlfAll), answer = fixes.GetMethod("SlwqAnswer", kSlfAll);
+            int[] c = WfxCounters(kSllwWaits, "slidelounger_force");
+            Type fixes = SllwFixes();
+            IDictionary waits = (IDictionary)fixes.GetField("sSlwq", kSllwAll).GetValue(null);
+            MethodInfo enter = fixes.GetMethod("SlwqEnter", kSllwAll), answer = fixes.GetMethod("SlwqAnswer", kSllwAll);
             List<GameObject> made = new List<GameObject>();
             ulong id = 0;
             int[] was;
@@ -64,9 +64,9 @@ namespace Ts3Agent
             string kind;
             try
             {
-                GameObject slide = SlfObject(typeof(WaterSlide), new string[] { "slide" }, made);
-                if (slide == null) slide = SlfObject(typeof(DivingBoard), new string[] { "diving" }, made);
-                GameObject lounger = SlfObject(typeof(PoolLounger), new string[] { "lounger", "poollounge" }, made);
+                GameObject slide = SllwObject(typeof(WaterSlide), new string[] { "slide" }, made);
+                if (slide == null) slide = SllwObject(typeof(DivingBoard), new string[] { "diving" }, made);
+                GameObject lounger = SllwObject(typeof(PoolLounger), new string[] { "lounger", "poollounge" }, made);
                 if (slide == null || lounger == null) throw new McpException("slidelounger_force: no water slide or diving board, or no pool lounger, in the world or the Buy catalogue");
                 if (waits.Contains(slide.ObjectId.Value)) throw new McpException("slidelounger_force: a Sim is on the slide now");
                 kind = slide.GetType().Name;
@@ -74,27 +74,27 @@ namespace Ts3Agent
                 id = (ulong)enter.Invoke(null, new object[] { slide });
                 if (id == 0) throw new McpException("slidelounger_force: the wait could not be opened");
                 object[] ask = new object[] { id, new GameObject[] { lounger } };
-                if (!SlfLoungerIn((GameObject[])answer.Invoke(null, ask))) throw new McpException("slidelounger_force: the lounger was left out before any wait");
+                if (!SllwLoungerIn((GameObject[])answer.Invoke(null, ask))) throw new McpException("slidelounger_force: the lounger was left out before any wait");
                 object wait = waits[id];
                 foreach (string f in new string[] { "Start", "IdleSince" })
                 {
-                    FieldInfo fi = wait.GetType().GetField(f, kSlfAll);
-                    fi.SetValue(wait, (long)fi.GetValue(wait) - kSlfPassed);
+                    FieldInfo fi = wait.GetType().GetField(f, kSllwAll);
+                    fi.SetValue(wait, (long)fi.GetValue(wait) - kSllwPassed);
                 }
-                goesOn = SlfLoungerIn((GameObject[])answer.Invoke(null, ask));
+                goesOn = SllwLoungerIn((GameObject[])answer.Invoke(null, ask));
             }
             finally
             {
                 if (id != 0) waits.Remove(id);
                 foreach (GameObject g in made) if (!g.HasBeenDestroyed) g.Destroy();
             }
-            int would = c[kSlfWould] - was[kSlfWould], err = c[kSlfErr] - was[kSlfErr], seen = c[kSlfWaits] - was[kSlfWaits];
-            int fixd = c[kSlfIdle] - was[kSlfIdle] + c[kSlfHard] - was[kSlfHard];
+            int would = c[kSllwWould] - was[kSllwWould], err = c[kSllwErr] - was[kSllwErr], seen = c[kSllwWaits] - was[kSllwWaits];
+            int fixd = c[kSllwIdle] - was[kSllwIdle] + c[kSllwHard] - was[kSllwHard];
             string verdict = err > 0 ? "NOBUG" : goesOn && would > 0 && fixd == 0 ? "BROKEN" : !goesOn && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "slideloungerwait force (switch " + (ModOn("slideloungerwait") == true ? "on" : "off") + "): SIMULATED, an unused lounger in the way of a " + kind + ": EA's wait goes on " + goesOn
                 + "; waits on a lounger " + seen + ", would end " + would + ", ended " + fixd + ", errors " + err + "; verdict: " + verdict;
-            res["would_" + kSlfWould] = would; res["fixed_" + kSlfIdle + "_" + kSlfHard] = fixd; res["errors_" + kSlfErr] = err;
+            res["would_" + kSllwWould] = would; res["fixed_" + kSllwIdle + "_" + kSllwHard] = fixd; res["errors_" + kSllwErr] = err;
             return res;
         }
     }
