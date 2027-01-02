@@ -805,6 +805,7 @@ namespace Ts3Fixes
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
                 case "petidletrace": return EpLive(typeof(PtHook), 0);
+                case "petlegs": return EpLive(typeof(PlgHook), 1);
                 case "petpoolghost": return EpLive(typeof(BPgHook), 1, "sPpgIds", sPpgIds, null);
                 case "petpoolorphan": return EpLive(typeof(PetPoolOrphanHook), 2);
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
@@ -948,7 +949,7 @@ namespace Ts3Fixes
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
-                case "routableasync": return EpLive(typeof(RouteBackoffHook), 4);
+                case "routableasync": return EpJoin(EpLive(typeof(PlgHook), 1), EpLive(typeof(RouteBackoffHook), 4));
                 case "routablecache": return EpLive(typeof(RoutableCacheHook), 1);
                 case "routefailflagfix": return EpLive(typeof(MopRunHook), 1, "sMuJig", sMuJig, null);
                 case "routefaillog": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BRsHook), 1), EpLive(typeof(SafeSpotCapHook), 1)), EpLive(typeof(VfwFadeHook), 0)), EpLive(typeof(VfwLotHook), 1)), EpLive(typeof(VfwShellHook), 1));
