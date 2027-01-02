@@ -174,12 +174,13 @@ namespace Ts3Fixes
         }
 
         // AutonomyFailCooldownHook.ScoreHook: true = answer 0 (refused). Called only while a row is blocked.
-        static bool RpmRefuse(InteractionObjectPair p, AutonomyT a, InteractionFlags flags)
+        static bool RpmRefuse(InteractionObjectPair p, AutonomyT a, AutonomySearchType search, InteractionFlags flags)
         {
             try
             {
                 if (a == null || p == null) return false;
                 if (a.OverrideInteractionParameters.HasValue) flags |= a.OverrideInteractionParameters.Value.Flags;  // as EA's body does
+                if (search != AutonomySearchType.Autonomy) return false;  // a click on a need moodlet asks with the Autonomous flag too, but with another type
                 if (!RepickMemoCore.AutonomousOffer((flags & InteractionFlags.Autonomous) != 0, (flags & InteractionFlags.UserDirected) != 0)) return false;
                 Sim s = a.Actor;
                 IGameObject t = p.Target;

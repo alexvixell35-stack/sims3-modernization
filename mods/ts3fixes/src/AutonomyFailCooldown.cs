@@ -181,7 +181,7 @@ namespace Ts3Fixes
             public float ScoreHook(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags)
             {
                 if (sAfcUntilMax != 0 && AfcRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;
-                if (sRpm.BlockedCount != 0 && RpmRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;  // repickmemo(hh) (RepickMemo.cs, docs/994)
+                if (sRpm.BlockedCount != 0 && RpmRefuse((InteractionObjectPair)(object)this, autonomy, autonomySearchType, flags)) return 0f;  // repickmemo(hh) (RepickMemo.cs, docs/994)
                 return ScoreOrig(autonomy, autonomySearchType, flags);
             }
 
