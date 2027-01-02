@@ -14,6 +14,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kSocialwarnwho = true;  // ON (EA bug fix); socialwarnwho (docs/12256): the social worker comes for the child or pet the warning was about
         [Tunable] public static bool kTeenschoolstarve = true;  // ON (EA bug fix); teenschoolstarve (docs/12256): a teen does not starve during lessons, as an adult at work
         [Tunable] public static bool kSocialsecondlook = false;  // OFF (EA may mean it as a penalty); socialsecondlook (docs/12256): the social worker looks again when he arrives
+        [Tunable] public static bool kSocialneedy = true;  // ON by default (built 2027-01-02, not yet run in game); socialneedy (docs/12799): the social worker takes only the pets that are below the game's limit when she is there, not every animal because of one
+        [Tunable] public static bool kSocialwarnall = true;  // ON by default (built 2027-01-02, not yet run in game); socialwarnall (docs/12799): while a warning runs, another animal or child below the limit is named once too
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMagicIdeal = true;  // ON by default (EA bug fix); magicideal (docs/6201): filling all needs gives a witch full magic instead of none: the ideal value of MagicFatigue is its minimum, as EA does for Juiced and UniversityStudy
         [Tunable] public static bool kWitchSpellGate = true;  // ON by default (same result, less work); witchspellgate (docs/6203): a Sim without any occult is refused by EA's own occult filter before the shared tests of the witch spells; same result, less work

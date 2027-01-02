@@ -1058,11 +1058,13 @@ namespace Ts3Fixes
                 case "socialdesiretarget": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialdesiretargethh": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialfinish": return EpLive(typeof(SfHook), 1);
+                case "socialneedy": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NdyDoorHook), 0), EpLive(typeof(NdyFarHook), 0)), EpLive(typeof(NdyTellHook), 0)), EpLive(typeof(NdyWarnHook), 1, "sFedWatch", sFedWatch, typeof(bool)));
                 case "socialnoeffect": return EpJoin(EpLive(typeof(BSnHook), 1, "sSnEffect", sSnEffect, null), EpLive(typeof(SocialNoEffectHook), 1, "sSnEffect", sSnEffect, null));
                 case "socialruleties": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialruletieshh": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialsecondlook": return EpLive(typeof(FedLookHook), 0);
                 case "socialtipreset": return EpLive(typeof(StrTestHook), 1);
+                case "socialwarnall": return EpJoin(EpJoin(EpLive(typeof(NdyDoorHook), 0), EpLive(typeof(NdyFarHook), 0)), EpLive(typeof(NdyWarnHook), 1, "sFedWatch", sFedWatch, typeof(bool)));
                 case "socialwarnwho": return EpLive(typeof(FedCheckHook), 0);
                 case "socialworkeronlot": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwAbuseHook), 1), EpLive(typeof(SwAbuseWaitHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwAdoptWaitHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPetAdoptWaitHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(SwPutUpWaitHook), 1));
                 case "socialworkerpromise": return EpLive(typeof(W86MgrHook), 3);

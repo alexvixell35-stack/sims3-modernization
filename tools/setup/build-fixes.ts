@@ -134,6 +134,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSocialwarnwho value="True" />
     <kTeenschoolstarve value="True" />
     <kSocialsecondlook value="False" />
+    <kSocialneedy value="True" />
+    <kSocialwarnall value="True" />
     <kInstantiator value="True" />
     <kAutoSkillDesire value="True" />
     <kGoHomeShortcut value="True" />
