@@ -316926,6 +316926,1529 @@
     }
   },
   {
+    "id": "ridetothedoor-force",
+    "bug": "a townsperson's ride to a venue ends where it began, because the goal is inside (docs/12779)",
+    "fix": "ts3fixes HorseGoalsChecks.cs: ridetothedoor (default on, EA bug fix), docs/12779",
+    "save": "any world",
+    "note": "Pets installed. Sunset Valley. Needs a venue that is open and has a front door, and another community lot with room. SIMULATED: the list with the horse is set before the order starts. The order, the mounting and the ride are the game's. Before the ride \"homes\" measures where petlonghome finds a place for a horse, one line for each home in the fixes log. Source HorseGoals.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test rider on a community lot is to visit an open venue nearby with her horse. off: the first trip fails with her on the horse, BROKEN. on: both reach the venue and she gets off the horse, FIXED. A tie-up at a post is waited for and named as proven or not proven.",
+    "switches": [
+      "ridetothedoor"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridetothedoor": false
+        },
+        "mustMatch": "\"ridetothedoor\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "homes"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"homes\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "homes"
+          ]
+        },
+        "mustMatch": "homes measured",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "EA takes the horse along True, goal inside without a way for the horse True, order given True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridetothedoor": true
+        },
+        "mustMatch": "\"ridetothedoor\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "homes"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"homes\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "homes"
+          ]
+        },
+        "mustMatch": "homes measured",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "EA takes the horse along True, goal inside without a way for the horse True, order given True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RideToTheDoorCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridetothedoor": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "ridetothedoor look (switch off): trip with a goal inside begun True, first trip ended well False, on the horse at its end True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "ridetothedoor look (switch on): trip with a goal inside begun True, first trip ended well True, on the horse at its end True, both at the venue True, dismounted True, tie-up ordered False, horse tied to a post False (tie-up not proven); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ridetothedoor result (switch off): would 125690=1, done 125691=0, errors 125692=0"
+        ],
+        "noMatch": [
+          "ridetothedoor result (switch off): would 125690=0, done 125691=0, errors 125692=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "ridetothedoor look (switch on): trip with a goal inside begun True, first trip ended well True, on the horse at its end True, both at the venue True, dismounted True, tie-up ordered False, horse tied to a post False (tie-up not proven); verdict: FIXED"
+        ],
+        "noMatch": [
+          "ridetothedoor look (switch on): trip with a goal inside begun True, first trip ended well True, on the horse at its end True, both at the venue True, dismounted True, tie-up ordered False, horse tied to a post False (tie-up not proven); verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "ridetothedoor result (switch on): would 125690=0, done 125691=1, errors 125692=0"
+        ],
+        "noMatch": [
+          "ridetothedoor result (switch on): would 125690=0, done 125691=1, errors 125692=2",
+          "ridetothedoor result (switch on): would 125690=0, done 125691=0, errors 125692=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "ridetothedoor make (switch off): ready True"
+        ],
+        "noMatch": [
+          "ridetothedoor make (switch off): not found"
+        ]
+      },
+      "homes measured": {
+        "match": [
+          "ridetothedoor homes (switch off): homes measured"
+        ],
+        "noMatch": [
+          "ridetothedoor homes (switch off): not found"
+        ]
+      },
+      "EA takes the horse along True, goal inside without a way for the horse True, order given True": {
+        "match": [
+          "ridetothedoor force (switch off): EA takes the horse along True, goal inside without a way for the horse True, order given True"
+        ],
+        "noMatch": [
+          "ridetothedoor force (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "ridetothedoor clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "ridetothedoor clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "horsenapspot-force",
+    "bug": "a horse whose sleeping place is in the house does not nap (docs/12779)",
+    "fix": "ts3fixes HorseGoalsChecks.cs: horsenapspot (default on, EA bug fix), docs/12779",
+    "save": "any world",
+    "note": "Pets installed. Free ground outside on the home lot, and a bed or another thing in a closed room of the house. A horse is made in the played family. The chance to use the favourite spot is 100 % until the nap begins and is put back. Source HorseGoals.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A horse at home has its favourite sleeping spot in the house and is told to nap. off: it finds no way and gives up, BROKEN. on: it naps outside, FIXED. In both arms a place outside is left alone.",
+    "switches": [
+      "horsenapspot"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsenapspot": false
+        },
+        "mustMatch": "\"horsenapspot\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "place in the house without a way for her True, a place outside stays True, nap ordered True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsenapspot": true
+        },
+        "mustMatch": "\"horsenapspot\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "place in the house without a way for her True, a place outside stays True, nap ordered True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseNapSpotCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsenapspot": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "horsenapspot look (switch off): place without a way offered True, horse asleep False, outside False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "horsenapspot look (switch on): place without a way offered True, horse asleep True, outside True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horsenapspot result (switch off): would 125700=1, done 125701=0, errors 125702=0"
+        ],
+        "noMatch": [
+          "horsenapspot result (switch off): would 125700=0, done 125701=0, errors 125702=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "horsenapspot look (switch on): place without a way offered True, horse asleep True, outside True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "horsenapspot look (switch on): place without a way offered True, horse asleep True, outside True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "horsenapspot result (switch on): would 125700=0, done 125701=1, errors 125702=0"
+        ],
+        "noMatch": [
+          "horsenapspot result (switch on): would 125700=0, done 125701=1, errors 125702=2",
+          "horsenapspot result (switch on): would 125700=0, done 125701=0, errors 125702=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "horsenapspot make (switch off): ready True"
+        ],
+        "noMatch": [
+          "horsenapspot make (switch off): not found"
+        ]
+      },
+      "place in the house without a way for her True, a place outside stays True, nap ordered True": {
+        "match": [
+          "horsenapspot force (switch off): place in the house without a way for her True, a place outside stays True, nap ordered True"
+        ],
+        "noMatch": [
+          "horsenapspot force (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "horsenapspot clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "horsenapspot clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "horsesniff-force",
+    "bug": "a horse keeps trying to sniff at a parked pickup (docs/12779)",
+    "fix": "ts3fixes HorseGoalsChecks.cs: horsesniff (default on, EA bug fix), docs/12779",
+    "save": "any world",
+    "note": "Pets installed. Room outside on the home lot for a pickup and a chair. A horse is made in the played family. The horse stands at the emptiest place of the yard, the pickup within about 8 m. The circle in which the game looks for things is made smaller for the test and is put back. More than 6 other things in it: the off arm says SETUP, because the pickup might never be drawn. Source HorseGoals.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A horse stands near a pickup and a chair and gets the idea to sniff at something, 16 times at most (off: up to 35 when other things stand near). off: an idea fails at the pickup, BROKEN. on: four ideas or more, none at the pickup, one at least ends well, FIXED.",
+    "switches": [
+      "horsesniff"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsesniff": false
+        },
+        "mustMatch": "\"horsesniff\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "horse, pickup and chair ready True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": ", idea given True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsesniff": true
+        },
+        "mustMatch": "\"horsesniff\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "horse, pickup and chair ready True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": ", idea given True",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseSniffCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsesniff": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "horsesniff look (switch off): ideas at a car or stall 1, failed there 1, ended well True, ideas 3, given 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "horsesniff look (switch on): ideas at a car or stall 0, failed there 0, ended well True, ideas 4, given 4; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horsesniff result (switch off): would 125710=1, done 125711=0, errors 125712=0"
+        ],
+        "noMatch": [
+          "horsesniff result (switch off): would 125710=0, done 125711=0, errors 125712=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "horsesniff look (switch on): ideas at a car or stall 0, failed there 0, ended well True, ideas 4, given 4; verdict: FIXED"
+        ],
+        "noMatch": [
+          "horsesniff look (switch on): ideas at a car or stall 0, failed there 0, ended well True, ideas 4, given 4; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "horsesniff result (switch on): would 125710=0, done 125711=1, errors 125712=0"
+        ],
+        "noMatch": [
+          "horsesniff result (switch on): would 125710=0, done 125711=1, errors 125712=2",
+          "horsesniff result (switch on): would 125710=0, done 125711=0, errors 125712=0"
+        ]
+      },
+      "horse, pickup and chair ready True": {
+        "match": [
+          "horsesniff make (switch off): horse, pickup and chair ready True"
+        ],
+        "noMatch": [
+          "horsesniff make (switch off): not found"
+        ]
+      },
+      ", idea given True": {
+        "match": [
+          "horsesniff force (switch off): , idea given True"
+        ],
+        "noMatch": [
+          "horsesniff force (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "horsesniff clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "horsesniff clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12779",
+      "kind": "doc",
+      "from": 12779,
+      "to": 12779,
+      "by": "horsegoals",
+      "what": "ridetothedoor, horsenapspot, horsesniff",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-125690",
+      "kind": "fixes",
+      "from": 125690,
+      "to": 125729,
+      "by": "horsegoals",
+      "what": "ridetothedoor 125690-125692, horsenapspot 125700-125702, horsesniff 125710-125712",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
