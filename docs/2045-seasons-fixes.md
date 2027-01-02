@@ -9,7 +9,7 @@ Switches, one pair per fix: `kissboothpay`, `lovetesteroccult`, `giftodds` (defa
 routes NPCs, by EA's own test). The base switch never acts when a household, selected or unknown-scope Sim is
 involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
 `mods/ts3fixes/src/SeasonFix1214.cs`, rules in `SeasonFix1214Core.cs`, self-check `tools/selftest/seasonfix1214`
-(91 rows), repro `seasonfix1214-check`, status op `SeasonFix1214Check`. Counters 23160-23184 (would / fixed / errors per fix), nothing saved, no save format change.
+(97 rows), repro `seasonfix1214-check`, status op `SeasonFix1214Check`. Counters 23160-23184 (would / fixed / errors per fix), nothing saved, no save format change.
 
 Paths below are in the decompiled core (`sys/` = Sims3GameplaySystems, `obj/` = Sims3GameplayObjects). Tuning values are
 the shipped XML unless marked "code default".
@@ -160,13 +160,24 @@ the shipped XML unless marked "code default".
   `num2 = RouteRandomNPCSimsHere(num, BringRandomSickSimTest)` (Germy NPCs first), then `if (num2 != num)
   RouteRandomNPCSimsHere(num, BringRandomSimTest)`: num more, not `num - num2`. Six places and two sick NPCs send eight.
   The arrivals past the cap are not let in (`OnEnterBroadcaster`, `:96`): they travel for nothing **[inferred]**.
-- Fix: EA's method runs; nothing of its body is carried. While it runs (switch on), a scoped hook on
-  `Lot.RouteRandomNPCSimsHere(int, RouteRandomNPCSimsToLotTest, Callback)` tells the two passes apart by the test
-  delegate (target the same session, method `BringRandomSickSimTest` or `BringRandomSimTest`): it records what the sick
-  pass routed and asks the any-NPC pass for `num - num2` (`SeasonFix1214Core.VacPass`, `VacSecond`). Calls from other
-  situations, other methods and calls outside the session's method are EA's. Off: EA's method, and the route hook
-  passes every call through unchanged.
-- Fact request R7-VAC (no decompiling; answer from the game): (1) the exact signature of `Lot.RouteRandomNPCSimsHere`
+- Fix: EA's method runs; nothing of its body is carried. While it runs, a scoped hook on
+  `Lot.RouteRandomNPCSimsHere(int, RouteRandomNPCSimsToLotTest, Callback)` counts the calls for the session's lot: it
+  records what the first one routed and asks the second for `num - num2` (`SeasonFix1214Core.VacCall`, `VacSecond`).
+  Without Seasons EA makes only one call and nothing is lowered. Calls for other lots and calls outside the session's
+  method are EA's. Off: EA's numbers, the case is only counted.
+- **Together with `audiencehuman` (docs/7900, pull request 1706), corrected 2 January 2027**: the hook used to know the
+  passes by the test delegate (target the session, EA's method name). `audiencehuman` swaps the same method later
+  (`ApplyCelebFixes` runs after `ApplySeasonFix1214`), so its `LncLotHook` runs first and hands on a delegate of its own
+  around EA's test. The passes were then never found: the session sent too many Sims again and 23182-23184 stayed 0.
+  Counting the calls does not depend on the test. `filmextracount` alone does not wrap the test.
+- Why counting is safe. Read **[verified in code]**: EA's method has just these two route calls; `RouteRandomNPCSimsHere`
+  and `InteractionQueue.InsertInteraction` have no sleep in their own bodies; a refused queue insert calls
+  `OnVaccinateeRouteFail`, which asks the session for one more Sim from within the pass. **[inferred, callees not all
+  traced]**: nothing else runs in between (the insert also calls the autonomy, event and queue-changed code and may cancel
+  entries of lower priority, whose callbacks were not followed). If something does come back through the session's method,
+  the count is kept and put back around that inner call; a call for another lot is left alone.
+- Fact request R7-VAC of 2026-12-14, answered from the decompiled code on 2 January 2027: (1) not virtual, no sleep in
+  its own body (callees not all traced); (2) no longer needed, the test is not looked at; (3) yes. The request was: (1) the exact signature of `Lot.RouteRandomNPCSimsHere`
   (`int (int, Lot.RouteRandomNPCSimsToLotTest, Callback)`), whether it is virtual or overridden (a `RabbitHole` method
   of the same name exists, docs/356) and whether it yields; (2) that `BringRandomSimsToSession` passes delegates bound
   to the session itself (`Target` is the situation, `Method.Name` the test's name), as the scoped hook assumes; (3)
@@ -177,16 +188,20 @@ the shipped XML unless marked "code default".
 
 ## 8. Checks
 
-- `node tools/selftest/seasonfix1214/run.ts`: 91 rows (household gate, each rule, EA's code as mutants, the share table).
+- `node tools/selftest/seasonfix1214/run.ts`: 97 rows (household gate, each rule, EA's code as mutants, the share table).
 - Repro `seasonfix1214-check`: switches off, `SeasonFix1214Check status`, all on, `status`, defaults, `status`.
 - Forced repros (2026-12-21): `<switch>-force` for kissboothpay, lovetesteroccult, giftodds, giftpileempty, snowdayoff
-  (the flag-clear half), snowballhitchance and insideoutsidespam; queue `tools/harness/queues/force-pr1119-1221.json`.
+  (the flag-clear half), snowballhitchance, insideoutsidespam and (2 January 2027) vaccinationfill; queue `tools/harness/queues/force-pr1119-1221.json`.
   Each turns the switch off, forces the case with EA's own method (agent steps `<switch>_force`), then on. The off arm must
   show `verdict: BROKEN` and a would counter, the on arm `verdict: FIXED` and a fixed counter. `SeasonFix1214Check result
-  <switch>` writes one line per fix to ts3native.log. vaccinationfill has no forced job: it needs a running vaccination
-  session, so it shows only in normal play (`vaccinationfill_would` / `_fixed`). Built from code, not yet run in game.
-  Expected `hooks=11/11 errors=0 not-found=none`.
-- `SeasonFix1214Check status`: per fix, how often it acted this session.
+  <switch>` writes one line per fix to ts3native.log. Built from code, not yet run in game.
+- `vaccinationfill-force` asks a made session for 6 Sims with up to four NPCs made sick, counts the Sims sent and calls them
+  back at once. Alone it proves this fix. The clash with `audiencehuman` shows only in a build that also has pull request
+  1706: the same repro then runs with both on, and its line says `audiencehuman on`.
+  Setup takes only NPCs whom EA's own `BringRandomSimTest` accepts for the chosen lot (not at work, not on screen, not
+  there already), at 19:00 when fewer are at work. The line also says how many sick Sims and how many in all EA's tests
+  accept: with no sick one, or with 6 or fewer when both numbers are added, the bug cannot show, so a NOBUG explains itself.
+- `SeasonFix1214Check status`: per fix, how often it acted this session. Expected `hooks=11/11 errors=0 not-found=none`.
 
 ## 9. Still inferred
 

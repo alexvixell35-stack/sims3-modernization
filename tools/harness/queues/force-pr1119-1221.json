@@ -1,5 +1,5 @@
 {
-  "note": "PR 1119 forced repros (2026-12-21): one job per Seasons fix of docs/2045, each switch off then on at runtime (ApplySeasonFix1214 installs every hook at load, so no proof package is needed, giftodds included). vaccinationfill has no forced job (needs a live vaccination session; counters only). Built from code, not yet run in game.",
+  "note": "PR 1119 forced repros (2026-12-21): one job per Seasons fix of docs/2045, each switch off then on at runtime (ApplySeasonFix1214 installs every hook at load, so no proof package is needed, giftodds included). vaccinationfill (2027-01-02) asks a made session for 6 Sims; in a build with pull request 1706 too it also covers the clash with audiencehuman. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -497,6 +497,80 @@
           "noMatch": [
             "ts3fixes: insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=0",
             "ts3fixes: insideoutsidespam result (switch off): would 23179=1, fixed 23180=0, errors 23181=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-vaccinationfill",
+      "note": "[est 8 min] vaccinationfill off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23182, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vaccinationfill-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVaccinationFill(, |$)": 1,
+        "^ts3fixes: vaccinationfill result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vaccinationfill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vaccinationfill result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVaccinationFill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVaccinationFill, kZzz",
+            "ts3fixes: settings on: kVaccinationFill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVaccinationFillx, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vaccinationfill result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vaccinationfill result (switch off): would 23182=1, fixed 23183=0, errors 23184=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vaccinationfill result (switch off): would 23182=0, fixed 23183=0, errors 23184=0",
+            "ts3fixes: vaccinationfill result (switch on): would 23182=1, fixed 23183=1, errors 23184=0",
+            "vaccinationfill result (switch off): would 23182=1, fixed 23183=0, errors 23184=0"
+          ]
+        },
+        "^ts3fixes: vaccinationfill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vaccinationfill result (switch on): would 23182=1, fixed 23183=1, errors 23184=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vaccinationfill result (switch on): would 23182=1, fixed 23183=0, errors 23184=0",
+            "ts3fixes: vaccinationfill result (switch off): would 23182=1, fixed 23183=0, errors 23184=0",
+            "vaccinationfill result (switch on): would 23182=1, fixed 23183=1, errors 23184=0"
+          ]
+        },
+        "^ts3fixes: vaccinationfill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vaccinationfill result (switch on): would 23182=1, fixed 23183=1, errors 23184=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vaccinationfill result (switch on): would 23182=1, fixed 23183=1, errors 23184=0",
+            "ts3fixes: vaccinationfill result (switch off): would 23182=1, fixed 23183=0, errors 23184=0"
           ]
         },
         "^FAIL\\b": {

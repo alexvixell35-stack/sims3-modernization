@@ -58,7 +58,7 @@ namespace Ts3Fixes
     //    an event that finds the Sim in the state of its last event (one dictionary look-up per event).
     // 7. vaccinationfill (on, no hh): VaccinationSessionSituation.BringRandomSimsToSession routes num more NPCs when the
     //    sick ones did not fill the request, not the rest. EA's method runs; while it runs, its second
-    //    Lot.RouteRandomNPCSimsHere call (a scoped hook) asks for the rest.
+    //    Lot.RouteRandomNPCSimsHere call (a scoped hook that counts the calls) asks for the rest.
     public static partial class Fixes
     {
         static int sSfxErrors;  // of v0.3.6, used only by the kept released bodies
@@ -471,11 +471,15 @@ namespace Ts3Fixes
         }
 
         // ---- 7. vaccinationfill --------------------------------------------------------------------------------------------
-        // EA's BringRandomSimsToSession always runs. While it runs, the Lot.RouteRandomNPCSimsHere call it makes with its own
-        // BringRandomSimTest (the any-NPC pass) asks for its count less what the pass with its BringRandomSickSimTest routed
-        // (0 when EA made no sick pass). Switch off: EA's count stays and the case is counted as "would". Every other call is EA's.
+        // EA's BringRandomSimsToSession always runs. It calls Lot.RouteRandomNPCSimsHere for the sick Sims (only with Seasons)
+        // and, when they did not fill the request, once more for anybody: the second call for the session's lot asks for its count
+        // less what the first one routed. Without Seasons there is one call only and nothing to lower. Switch off: EA's count
+        // stays and the case is counted as "would". Every other call is EA's.
+        // The calls are counted, the test is not looked at: another fix that swaps the same method later (audiencehuman,
+        // LncLotHook) runs first and may hand on a test of its own around EA's.
         static VaccinationSessionSituation sSfxVacOn;  // the session whose BringRandomSimsToSession runs now, else null
-        static int sSfxVacRouted;                      // NPCs its sick pass routed
+        static int sSfxVacRouted;                      // NPCs its first pass routed
+        static int sSfxVacCalls;                       // route calls for its lot so far
 
         public class SfxVacHook
         {
@@ -486,10 +490,10 @@ namespace Ts3Fixes
                 try { on = v != null && sSfxVacSick != null && sSfxVacAny != null; } catch (Exception) { PatchCounters()[kSfxVacErr]++; on = false; }
                 if (!on) { BringOrig(numSimsRequested); return; }
                 VaccinationSessionSituation was = sSfxVacOn;
-                int wasRouted = sSfxVacRouted;
-                sSfxVacOn = v; sSfxVacRouted = 0;
+                int wasRouted = sSfxVacRouted, wasCalls = sSfxVacCalls;  // a refused interaction asks for one Sim more from within a pass
+                sSfxVacOn = v; sSfxVacRouted = 0; sSfxVacCalls = 0;
                 try { BringOrig(numSimsRequested); }
-                finally { sSfxVacOn = was; sSfxVacRouted = wasRouted; }
+                finally { sSfxVacOn = was; sSfxVacRouted = wasRouted; sSfxVacCalls = wasCalls; }
             }
 
             // BringHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
@@ -508,7 +512,14 @@ namespace Ts3Fixes
             public void BringOrig(int numSimsRequested) { } // receives VaccinationSessionSituation.BringRandomSimsToSession's original header
         }
 
-        // 1 = the session's sick pass, 2 = its any-NPC pass, 0 = any other call (EA's)
+        // 1 = the session's first pass, 2 = the one for the Sims still missing, 0 = any other call (EA's)
+        static int SfxVacCall(Lot lot)
+        {
+            if (!ReferenceEquals(lot, sSfxVacOn.Lot)) return 0;
+            return SeasonFix1214Core.VacCall(++sSfxVacCalls);
+        }
+
+        // of v0.3.6, used only by the kept released body
         static int SfxVacPass(Lot.RouteRandomNPCSimsToLotTest test)
         {
             VaccinationSessionSituation v = sSfxVacOn;
@@ -523,7 +534,7 @@ namespace Ts3Fixes
                 int pass = 0, n = numSims;
                 if (sSfxVacOn != null)
                 {
-                    try { pass = SfxVacPass(test); if (pass == 2) n = SeasonFix1214Core.VacSecond(numSims, sSfxVacRouted); }
+                    try { pass = SfxVacCall((Lot)(object)this); if (pass == 2) n = SeasonFix1214Core.VacSecond(numSims, sSfxVacRouted); }
                     catch (Exception) { PatchCounters()[kSfxVacErr]++; pass = 0; n = numSims; }
                 }
                 if (n != numSims)

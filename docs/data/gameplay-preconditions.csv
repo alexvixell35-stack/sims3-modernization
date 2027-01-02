@@ -593,3 +593,4 @@ giftpileempty_force,ForceSeasonFix1214Handlers,Live,none: test step of the docs/
 snowdayoff_force,ForceSeasonFix1214Handlers,Live,none: test step of the docs/2045 repro; it sets up the case and makes EA's own call,stress,,handler,none
 snowballhitchance_force,ForceSeasonFix1214Handlers,Live,none: test step of the docs/2045 repro; it sets up the case and makes EA's own call,stress,,handler,none
 insideoutsidespam_force,ForceSeasonFix1214Handlers,Live,none: test step of the docs/2045 repro; it sets up the case and makes EA's own call,stress,,handler,none
+vaccinationfill_force,ForceSeasonFix1214Handlers,Live,"none (test step of the docs/2045 repro): makes up to four NPCs Germy and lets EA's session send Sims to a community lot; they are called back in the same step, undo removes the buff",stress,"Seasons (Germy), a community lot",handler,none

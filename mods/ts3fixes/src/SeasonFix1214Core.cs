@@ -99,7 +99,11 @@ namespace Ts3Fixes
             return rest < 0 ? 0 : rest;
         }
 
-        // The Lot.RouteRandomNPCSimsHere call seen while a session's BringRandomSimsToSession runs: 1 = its sick pass,
+        // The how-manyth Lot.RouteRandomNPCSimsHere call for the session's lot while its BringRandomSimsToSession runs: 1 = the
+        // first pass, 2 = the one whose count the fix cuts, 0 = one EA's method does not make.
+        public static int VacCall(int call) { return call == 1 || call == 2 ? call : 0; }
+
+        // Of v0.3.6, used only by the kept released body. The Lot.RouteRandomNPCSimsHere call seen while a session's BringRandomSimsToSession runs: 1 = its sick pass,
         // 2 = its any-NPC pass (the one whose count the fix cuts), 0 = a call with another situation's or method's test.
         public static int VacPass(bool sameSession, bool sickTest, bool anyTest)
         {

@@ -14,6 +14,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI.Hud;
@@ -37,10 +38,14 @@ namespace Ts3Agent
     //     snowballhitchance  EA's SnowWaterFightThrow.DetermineHitChance, NPC thrower, NPC target with one more negative
     //                        buff (added by setup with EA's BuffManager.AddElement when needed, removed by "undo").
     //     insideoutsidespam  EA's HealthManager.OnSimInsideOutside twice for one NPC (same state both times).
+    //     vaccinationfill    setup picks a community lot and makes up to four NPCs Germy whom EA's BringRandomSimTest accepts for it
+    //                        (not at work, on screen or there already; EA's buff, removed by "undo"). EA's
+    //                        BringRandomSimsToSession(6) of a session on that lot, up to ten sessions until a sick pass brought some but not all. The Sims
+    //                        sent are counted in their queues and called back in the same step.
     //   {op: "read"}    line "<switch> force (switch off|on): <facts>; would n, fixed n, errors n; verdict: BROKEN|FIXED|NOBUG"
     //                   BROKEN = the bug showed and the would counter rose; FIXED = the fixed outcome and the fixed counter rose.
     //   {op: "undo"}    removes what setup added (snowballhitchance buff).
-    // The pile, UseWith and SnowWaterFightThrow objects are made without a constructor (FormatterServices): EA's methods
+    // The session, pile, UseWith and SnowWaterFightThrow objects are made without a constructor (FormatterServices): EA's methods
     // read only the fields set here, and none of them is put in the world.
     public static partial class Handlers
     {
@@ -50,8 +55,11 @@ namespace Ts3Agent
         delegate void SffVoidFn();
         delegate bool SffBoolFn();
         delegate float SffHitFn(Sim targetSim);
+        delegate bool SffVacFn(Sim sim, Lot lot);
         delegate IGameObject SffGiftFn(Sim actor, out bool isGoodGift);
-        const int kSffCost = 25;
+        const int kSffCost = 25, kSffVacAsk = 6;
+        static readonly List<Sim> sSffGermy = new List<Sim>();
+        static Lot sSffLot;  // the vaccination session's lot, the same in setup and trigger
         static string sSffSw;
         static Sim sSffA, sSffB;
         static BuffNames sSffBuff;
@@ -68,6 +76,7 @@ namespace Ts3Agent
             Dispatcher.Register("snowdayoff_force", delegate(Args a) { return ForceSeasonFix("snowdayoff", a); });
             Dispatcher.Register("snowballhitchance_force", delegate(Args a) { return ForceSeasonFix("snowballhitchance", a); });
             Dispatcher.Register("insideoutsidespam_force", delegate(Args a) { return ForceSeasonFix("insideoutsidespam", a); });
+            Dispatcher.Register("vaccinationfill_force", delegate(Args a) { return ForceSeasonFix("vaccinationfill", a); });
         }
 
         // would slot, errors slot, fixed slots (SeasonFix1214.cs counters)
@@ -81,6 +90,7 @@ namespace Ts3Agent
                 case "giftpileempty": return new int[] { 23169, 23171, 23170 };
                 case "snowdayoff": return new int[] { 23172, 23174, 23173, 23175 };
                 case "snowballhitchance": return new int[] { 23176, 23178, 23177 };
+                case "vaccinationfill": return new int[] { 23182, 23184, 23183 };
                 default: return new int[] { 23179, 23181, 23180 };
             }
         }
@@ -179,12 +189,13 @@ namespace Ts3Agent
                     }
                     if (SffNegBuffs(sSffA, neg) >= SffNegBuffs(sSffB, neg)) throw new McpException("snowballhitchance_force: could not give the target more negative buffs than the thrower");
                 }
+                else if (sw == "vaccinationfill") SffVacSetup();
                 else if (sw != "giftpileempty") throw new McpException("seasonfix force: unknown switch " + sw);
                 Dictionary<string, object> r = Util.Obj();
                 r["a"] = sSffA == null ? "" : sSffA.FullName; r["b"] = sSffB == null ? "" : sSffB.FullName; r["buff_added"] = sSffBuffAdded;
                 return r;
             }
-            if (op == "undo") { bool had = sSffBuffAdded; SffUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (op == "undo") { bool had = sSffBuffAdded || sSffGermy.Count != 0; SffUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
             if (sSffSw != sw) throw new McpException(sw + "_force: run op setup first");
             if (op == "trigger")
             {
@@ -196,6 +207,7 @@ namespace Ts3Agent
                 else if (sw == "giftpileempty") SffOpen();
                 else if (sw == "snowdayoff") SffSnow();
                 else if (sw == "snowballhitchance") SffBall();
+                else if (sw == "vaccinationfill") SffVac();
                 else SffIo();
                 if (sSffAfter == null) sSffAfter = (int[])SffCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
@@ -219,6 +231,96 @@ namespace Ts3Agent
         {
             if (sSffBuffAdded && sSffB != null && !sSffB.HasBeenDestroyed && sSffB.BuffManager != null) sSffB.BuffManager.RemoveElement(sSffBuff);
             sSffBuffAdded = false;
+            foreach (Sim s in sSffGermy) if (!s.HasBeenDestroyed && s.BuffManager != null) s.BuffManager.RemoveElement(BuffNames.Germy);
+            sSffGermy.Clear();
+        }
+
+        static void SffVacSetup()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h != null) foreach (Sim s in h.Sims) if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman) { sSffA = s; break; }
+            if (sSffA == null) throw new McpException("vaccinationfill_force: no human Sim in the active household (vaccinator)");
+            sSffLot = null;
+            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsCommunityLot && l != sSffA.LotCurrent) { sSffLot = l; break; }
+            if (sSffLot == null) throw new McpException("vaccinationfill_force: no community lot");
+            SffVacFn ea = SffVacTest(SffVacSession(), "BringRandomSimTest");
+            SffNpc(delegate(Sim s)
+            {
+                if (s.SimDescription.ToddlerOrBelow || s.BuffManager == null || s.InteractionQueue == null || s.BuffManager.HasElement(BuffNames.Germy) || !ea(s, sSffLot)) return false;
+                s.BuffManager.AddElement(BuffNames.Germy, Origin.None);  // EA refuses an immune Sim
+                if (s.BuffManager.HasElement(BuffNames.Germy)) sSffGermy.Add(s);
+                return sSffGermy.Count == 4;
+            }, null);
+            if (sSffGermy.Count == 0) throw new McpException("vaccinationfill_force: no NPC EA would send could be made Germy (needs Seasons, and NPCs not at work and out of sight)");
+        }
+
+        static VaccinationSessionSituation SffVacSession()
+        {
+            VaccinationSessionSituation v = (VaccinationSessionSituation)FormatterServices.GetUninitializedObject(typeof(VaccinationSessionSituation));
+            SffSet(v, "mLot", sSffLot);
+            SffSet(v, "Vaccinator", sSffA);
+            return v;
+        }
+
+        // EA's own test of a pass: who may be sent to the lot
+        static SffVacFn SffVacTest(VaccinationSessionSituation v, string name)
+        {
+            MethodInfo m = SffMethod(typeof(VaccinationSessionSituation), name, kSffInst, new Type[] { typeof(Sim), typeof(Lot) });
+            return (SffVacFn)Delegate.CreateDelegate(typeof(SffVacFn), v, m);  // bind-ok: private concrete method, called like EA's route pass calls it
+        }
+
+        static int SffVacCount(string name)
+        {
+            SffVacFn ea = SffVacTest(SffVacSession(), name);
+            int n = 0;
+            foreach (Sim s in LotManager.Actors) if (s != null && !s.HasBeenDestroyed && s.BuffManager != null && ea(s, sSffLot)) n++;
+            return n;
+        }
+
+        // The interactions EA's route pass puts in a queue: GoToCommunityLot to that lot.
+        static List<InteractionInstance> SffVacSent(Lot lot)
+        {
+            List<InteractionInstance> sent = new List<InteractionInstance>();
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (s == null || s.InteractionQueue == null) continue;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is GoToCommunityLot && i.Target == lot) sent.Add(i);
+            }
+            return sent;
+        }
+
+        static void SffVac()
+        {
+            Lot lot = sSffLot;
+            int sick = SffVacCount("BringRandomSickSimTest"), any = SffVacCount("BringRandomSimTest");
+            int sentNow = 0, tries = 0;
+            bool acted = false;
+            while (tries < 10 && !acted)
+            {
+                tries++;
+                VaccinationSessionSituation v = SffVacSession();
+                List<InteractionInstance> before = SffVacSent(lot);
+                try { v.BringRandomSimsToSession(kSffVacAsk); }
+                finally
+                {
+                    sSffAfter = (int[])SffCounters().Clone();
+                    List<Sim> full = new List<Sim>();  // a full session asks for nobody when a Sim is called back
+                    for (int i = 0; i < v.MaxSimsInSessionAtAnyOneTime; i++) full.Add(sSffA);
+                    SffSet(v, "mVaccinationSeekers", full);
+                    sentNow = 0;
+                    foreach (InteractionInstance i in SffVacSent(lot))
+                    {
+                        if (before.Contains(i)) continue;
+                        sentNow++;
+                        i.InstanceActor.InteractionQueue.CancelInteraction(i, false);
+                    }
+                }
+                acted = sSffAfter[23182] + sSffAfter[23183] + sSffAfter[23184] != sSffBase[23182] + sSffBase[23183] + sSffBase[23184];
+            }
+            sSffBug = sentNow > kSffVacAsk;
+            sSffFix = sentNow > 0 && sentNow <= kSffVacAsk;
+            sSffFacts = "session " + tries + " asks for " + kSffVacAsk + " Sims, " + sSffGermy.Count + " made sick, EA's tests accept " + sick + " sick and " + any + " in all: " + sentNow + " sent; audiencehuman "
+                + (ModOn("audiencehuman") == true ? "on" : "off or not in this build");
         }
 
         static void SffKiss()

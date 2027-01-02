@@ -139,9 +139,11 @@ static class SeasonFix1214Test
         Check(SeasonFix1214Core.VacPass(true, false, true) == 2, "the session's any-NPC pass: count cut");
         Check(SeasonFix1214Core.VacPass(false, true, false) == 0 && SeasonFix1214Core.VacPass(false, false, true) == 0, "another session's test: EA's call");
         Check(SeasonFix1214Core.VacPass(true, false, false) == 0, "another method of the session: EA's call");
+        Check(SeasonFix1214Core.VacCall(1) == 1 && SeasonFix1214Core.VacCall(2) == 2, "calls counted: the first is recorded, the second cut, whatever test they bring");
+        Check(SeasonFix1214Core.VacCall(0) == 0 && SeasonFix1214Core.VacCall(3) == 0, "a call EA's method does not make: EA's count");
         int[] asked = new int[2]; int calls = 0, recorded = 0;
         int[] routes = new int[] { 2, 4 };  // the sick pass routes 2 of 6; the any-NPC pass routes what it is asked
-        int[] passes = new int[] { SeasonFix1214Core.VacPass(true, true, false), SeasonFix1214Core.VacPass(true, false, true) };
+        int[] passes = new int[] { SeasonFix1214Core.VacCall(1), SeasonFix1214Core.VacCall(2) };
         for (int i = 0; i < 2; i++)
         {
             int n = passes[i] == 2 ? SeasonFix1214Core.VacSecond(6, recorded) : 6;
