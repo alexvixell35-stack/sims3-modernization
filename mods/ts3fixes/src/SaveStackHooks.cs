@@ -59,6 +59,7 @@ namespace Ts3Fixes
         // body do not run that one time. Each entry below: what those lines are, and why a household Sim loses nothing by it.
         static readonly Type[] sSmAllowed =
         {
+            typeof(WihRouteHook),  // WalkInstead.cs: after the trip only an unplayed rider's horse is left behind; skipped once, EA's next try takes it along again
             typeof(VnInst), typeof(FvRouteHook), typeof(RwRadialHook), typeof(SfHook), typeof(LoopIdleHook), typeof(SrSetupHook),
             typeof(ReceiveHook), typeof(SyncWaitHook), typeof(BuRouteHook),
             // every walk (docs/1016 §13.1): only UfFinishPlace, which acts on a route action in sUfFinishing; that list holds
