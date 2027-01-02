@@ -1,6 +1,6 @@
 # 12770. Children in a burning home (2027-01-02)
 
-Status: built from code, first run in game on 2 Jan 2027: both checks stopped with the switch off because of faults in the checks, the fixes themselves are NOT PROVEN yet. Source `mods/ts3fixes/src/FireAndChild.cs`, check `FireAndChildChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-28b). Source `mods/ts3fixes/src/FireAndChild.cs`, check `FireAndChildChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -38,12 +38,23 @@ Not covered: a social worker who is already on the way when the fire starts.
 
 ## Test
 
-Repaired (2 Jan 2027, not yet run in game): the pick-up is now an order, and the check puts out every flame on its test lot, which had none before, and waits until the game says nothing burns. "clean" waits too, and does not answer "failed 0" while something still burns. Before, it searched the lot for the flame, and the game does not find an object made in the same step, so the flame burned on.
+Repaired after a first run on 2 Jan 2027, in which both checks stopped with the switch off because of faults in the checks; both passed in the next run the same day: the pick-up is now an order, and the check puts out every flame on its test lot, which had none before, and waits until the game says nothing burns. "clean" waits too, and does not answer "failed 0" while something still burns. Before, it searched the lot for the flame, and the game does not find an object made in the same step, so the flame burned on.
 
-First run, switch off: with the home burning, the social worker was sent. That is the fault `firewatch` is for. The rest of both checks gave no answer.
+First run, switch off: with the home burning, the social worker was sent. That is the fault `firewatch` is for. The rest of both checks gave no answer in that first run.
 
 `putdowninfire-force`: a test mother with a toddler in her arms on an empty lot, three times. She catches fire, then she counts as a zombie, then a flame burns 8 m away. She picks the toddler up by an order of her own, because the game lets only a Sim's own task start her idles. Each time another order to the toddler (Snuggle) and "Teach to Walk", which was allowed before, must be refused, and the check reads whether the toddler is on the ground, whether she panics, and how far the toddler is from the flame.
 
 `firewatch-force`: a hungry test toddler in the played family and a flame in the yard. The game's watch is started and judges at once, with the flame and after it is out. The request for the social worker is taken back in the same step. The verdict is that of the first half. The second half counts as wrong only when the fire really was out.
 
 Simulated: the flames call nobody, do not spread and ring no smoke detector. Their own alarm is taken away, so they only smolder; otherwise they would burst into full flames after 10 minutes and could spread from minute 23, within the 25 minutes the check waits. Being a zombie is only the mark the game's test reads, without the change of looks. The four hours are not waited for.
+
+## Result (2027-01-02, run multi-28b)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `putdowninfire` | A mother who burns, is a zombie or has a flame 8 m away keeps the toddler in her arms each time | The toddler is put down each time; she then panics as the game wants, and with the flame near she moves at least 2 m away first. Teaching to walk stays refused |
+| `firewatch` | The social worker is sent while the home burns | He is not sent, the watch goes on for 4 hours. Once the fire is out he comes as before |
+
+Forced: the Sims, the flames and the end of the watch were set up by the check. Not seen in a natural run.

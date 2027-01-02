@@ -316930,7 +316930,7 @@
     "bug": "a Sim with a baby or toddler in the arms cannot put the child down while the lot or the Sim burns, or as a zombie (docs/12770)",
     "fix": "ts3fixes FireAndChildChecks.cs: putdowninfire (default on, EA bug fix), docs/12770",
     "save": "any world",
-    "note": "Supernatural installed, a town with an empty lot; Sunset Valley. SIMULATED: a quiet test flame, and for the zombie only the mark the game's test reads. She burns for at most 25 of the 60 minutes the moodlet allows. A line that begins with \"premise\" names what was missing. Source FireAndChild.cs. First run 2 Jan 2027: stopped in the off arm because of faults in the check; repaired, the on arm has not run yet.",
+    "note": "Supernatural installed, a town with an empty lot; Sunset Valley. SIMULATED: a quiet test flame, and for the zombie only the mark the game's test reads. She burns for at most 25 of the 60 minutes the moodlet allows. A line that begins with \"premise\" names what was missing. Source FireAndChild.cs. Proven in game 2027-01-02 (multi-28b).",
     "expect": "A test mother with a toddler in her arms burns, is a zombie, or has a flame 8 m away. off: she still carries the toddler each time, BROKEN. on: the toddler is down each time, she panics when she burns, and the toddler is 2 m or more from the flame, FIXED. Both arms: another order to the toddler and Teach to Walk are refused.",
     "switches": [
       "putdowninfire"
@@ -317385,7 +317385,7 @@
     "bug": "the social worker takes children and pets while the home burns and nobody can feed them (docs/12770)",
     "fix": "ts3fixes FireAndChildChecks.cs: firewatch (default on, EA bug fix), docs/12770",
     "save": "any world",
-    "note": "A played family with a home and at most 7 members that the social services do not watch already; Sunset Valley. SIMULATED: a quiet test flame in the yard, and the watch judges at once instead of after four hours. The request for the social worker is taken back in the same step. Source FireAndChild.cs. First run 2 Jan 2027: stopped in the off arm because of faults in the check; repaired, the on arm has not run yet.",
+    "note": "A played family with a home and at most 7 members that the social services do not watch already; Sunset Valley. SIMULATED: a quiet test flame in the yard, and the watch judges at once instead of after four hours. The request for the social worker is taken back in the same step. Source FireAndChild.cs. Proven in game 2027-01-02 (multi-28b).",
     "expect": "A starving test toddler in the played family, the game's watch started and ended. off: the social worker is sent while the home burns, BROKEN. on: not sent, the watch goes on for 4 hours, FIXED. Both arms: sent once the fire is out.",
     "switches": [
       "firewatch"
