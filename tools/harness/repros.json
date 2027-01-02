@@ -316927,11 +316927,11 @@
   },
   {
     "id": "foallabour-force",
-    "bug": "a hungry foal asks a person in labour for the bottle over and over (docs/12741)",
+    "bug": "a hungry foal asks a person in labour or a zombie for the bottle over and over (docs/12741)",
     "fix": "ts3fixes PetChoicesChecks.cs: foallabour (default on, EA bug fix), docs/12741",
     "save": "any world",
-    "note": "Pets (EP5) installed, a selected Sim with a home. A woman and a foal are added to the family for the test. SIMULATED: she gets the labour moodlet for the one step, without a baby. Source PetChoices.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16a).",
-    "expect": "The game's own tests are asked with and without labour. In labour she refuses her half in both arms. off: the foal may still ask her by itself, BROKEN. on: it may not, FIXED. In both arms it may when it is told to, and afterwards.",
+    "note": "Pets (EP5) installed, a selected Sim with a home. A woman and a foal are added to the family for the test. SIMULATED: she gets the labour moodlet for the one step, without a baby. Source PetChoices.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-16a); the zombie part was added 2027-01-02. She is marked as a zombie for one step, without the moodlet or the walk. Supernatural (EP7) installed.",
+    "expect": "The game's own tests are asked with and without labour. In labour and as a zombie she refuses her half in both arms. off: the foal may still ask her by itself, BROKEN. on: it may not, FIXED. In both arms it may when it is told to, and afterwards.",
     "switches": [
       "foallabour"
     ],
@@ -317153,10 +317153,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "foallabour force (switch off): in labour she refuses her half True; the foal still asks her by itself True, when told to True; afterwards by itself True; verdict: BROKEN"
+          "foallabour force (switch off): in labour she refuses her half True; the foal still asks her by itself True, when told to True; as a zombie she refuses her half True; the foal still asks her by itself True, when told to True; afterwards by itself True; verdict: BROKEN"
         ],
         "noMatch": [
-          "foallabour force (switch on): in labour she refuses her half True; the foal still asks her by itself False, when told to True; afterwards by itself True; verdict: FIXED"
+          "foallabour force (switch on): in labour she refuses her half True; the foal still asks her by itself False, when told to True; as a zombie she refuses her half True; the foal still asks her by itself False, when told to True; afterwards by itself True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317169,10 +317169,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "foallabour force (switch on): in labour she refuses her half True; the foal still asks her by itself False, when told to True; afterwards by itself True; verdict: FIXED"
+          "foallabour force (switch on): in labour she refuses her half True; the foal still asks her by itself False, when told to True; as a zombie she refuses her half True; the foal still asks her by itself False, when told to True; afterwards by itself True; verdict: FIXED"
         ],
         "noMatch": [
-          "foallabour force (switch on): in labour she refuses her half True; the foal still asks her by itself False, when told to True; afterwards by itself True; verdict: WRONG"
+          "foallabour force (switch on): in labour she refuses her half True; the foal still asks her by itself False, when told to True; as a zombie she refuses her half True; the foal still asks her by itself False, when told to True; afterwards by itself True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {

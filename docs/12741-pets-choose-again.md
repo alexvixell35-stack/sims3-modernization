@@ -11,13 +11,13 @@ Mutation run: skipped.
 
 ## What happens
 
-- **A foal and a person in labour.** The foal's own wish for the bottle (`FoalActorDefinition.Test`) asks only whether the person is a child or older. During labour the person's half is refused (`Common_Birth`), `Run` ends at once without an exit reason, and so the person keeps her full score. The foal asks again. In two logs there were 62 and 102 tries in one labour of about two hours. The link between the bursts and this refusal is very likely, but no log names it.
+- **A foal and a person in labour.** The foal's own wish for the bottle (`FoalActorDefinition.Test`) asks only whether the person is a child or older. During labour the person's half is refused (`Common_Birth`), `Run` ends at once without an exit reason, and so the person keeps her full score. The foal asks again. In two logs there were 62 and 102 tries in one labour of about two hours. The link between the bursts and this refusal is very likely, but no log names it. A zombie refuses her half in the same way (`Special_IsZombieForbidden`). In one full-moon night with zombies on the lot there were 175 such tries, and the foal was fed only the next morning; that the zombie was the one asked is likely, not seen.
 - **A horse and a house on a foundation or an upper floor.** Horses may use no stairs (`Stairs.IsAllowedThrough`). Nothing asks for that before a horse chooses a person up there. In one log two horses had about 24 such failed actions in seven days, on all parts of the same floor.
 - **A pet and its sleeping spot.** When a pet lies down on its own, `LayDownHere.CreateAndRouteToJig` picks one place, in 40 % of the cases the favourite spot. When the way there is shut it does nothing, and a few minutes later it picks the same place. 20 to 34 failed tries a week in one house.
 
 ## The fix
 
-- `foallabour`: the foal's own choice leaves out a person in labour, and a person asleep or in a car by the same rule that `BeginSocialInteraction` applies right afterwards. An order is not touched.
+- `foallabour`: the foal's own choice leaves out a person in labour, a zombie (with Supernatural installed), and a person asleep or in a car by the same rule that `BeginSocialInteraction` applies right afterwards. An order is not touched.
 - `horsefloor`: after a way to a person on another floor ended at a shut door or stairs, the horse leaves out everybody on that floor of that lot for three hours, while it is on another floor itself. The floor is forgotten as soon as any way of this horse to it works, when the horse is up there, and at every load. At most 64 floors, as numbers. Orders and choices made by people are not touched. `horsereach` (docs/12735) keeps its own note for one person and half an hour; the two don't need each other.
 - `petbedroom`: for an hour after such a failure the pet lies down where it is. The favourite spot stays stored and is tried again afterwards.
 

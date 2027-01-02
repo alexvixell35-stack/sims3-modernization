@@ -205,9 +205,19 @@ namespace Ts3Fixes
             }
             finally { sPetChA.BuffManager.RemoveElement(BuffNames.BabyIsComing); }
             if (!labour || half) return "labour " + labour + ", she refuses her half " + !half + "; verdict: SETUP";
+            bool zombie = false, zown = false, zorder = false;
+            try
+            {
+                sPetChA.SimDescription.IsZombie = true;
+                zombie = !PetChHalf();
+                zown = PetChAsks(true);
+                zorder = PetChAsks(false);
+            }
+            finally { sPetChA.SimDescription.IsZombie = false; }
+            if (!zombie) return "as a zombie she refuses her half False; verdict: SETUP";
             bool after = PetChAsks(true);
-            return "in labour she refuses her half True; the foal still asks her by itself " + own + ", when told to " + order + "; afterwards by itself " + after
-                + PetChVerdict("foallabour", kPetChFoal, own && order && after, !own && order && after);
+            return "in labour she refuses her half True; the foal still asks her by itself " + own + ", when told to " + order + "; as a zombie she refuses her half True; the foal still asks her by itself " + zown + ", when told to " + zorder + "; afterwards by itself " + after
+                + PetChVerdict("foallabour", kPetChFoal, own && zown && order && zorder && after, !own && !zown && order && zorder && after);
         }
 
         public static object FoalLabourCheck(string what) { return PetChCheck("foallabour", what, kPetChFoal, PetChFoalStep); }

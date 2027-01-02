@@ -54,8 +54,10 @@ namespace Ts3Fixes
         // ---- foallabour ----------------------------------------------------------------------------------------------------
 
         // Would the bottle be refused without a word? Labour: the person's half is no IUsableDuringBirthSequence. Asleep, in a car: the rule of BeginSocialInteraction.
+        // A zombie: the person's half is no IZombieAllowedDefinition (InteractionDefinitionUtilities.CommonTests).
         static bool PetChRefuses(Sim foal, Sim person)
         {
+            if (person.SimDescription != null && person.SimDescription.IsZombie && GameUtils.IsInstalled(ProductVersion.EP7)) return true;
             if (person.BuffManager != null && person.BuffManager.HasElement(BuffNames.BabyIsComing)) return true;
             return person.SimRoutingComponent != null && person.SimRoutingComponent.IsInCarSequence()
                 || person.IsSleeping && !SocialInteraction.CanInteractWithSleepingSim(foal, person);
