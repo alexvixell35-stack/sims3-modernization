@@ -1154,7 +1154,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
-    <kBothWings value="True" />
     <kHorsePush value="True" />
     <kFreeLane value="True" />
     <kTownJobs value="True" />

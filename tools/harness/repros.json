@@ -316926,450 +316926,11 @@
     }
   },
   {
-    "id": "bothwings-force",
-    "bug": "a horse goes through a barn door of which only one wing opens (docs/12767)",
-    "fix": "ts3fixes DoorLanesChecks.cs: bothwings (default on, EA bug fix), docs/12767",
-    "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all three. The check makes its own barn door, horse and person on a community lot and takes them away. SIMULATED: the door stands without a wall, and the lane is taken and given back without the walk. Checks in DoorLanesChecks.cs. Built 2027-01-02 from code, not yet run in game.",
-    "expect": "A horse takes a lane from behind and from the front. off: one wing opens, BROKEN. on: both open and both close, FIXED. In both arms one wing opens for a person, and the use count is 0 after each way, also when all lanes are freed at once and when our note is lost on the way. When a horse and a person use the door together, the wing keeps the side it was opened to until it closes.",
-    "switches": [
-      "bothwings"
-    ],
-    "steps": [
-      {
-        "cmd": "make_household",
-        "args": {
-          "name": "Vale",
-          "funds": 32000,
-          "sims": [
-            {
-              "key": "a",
-              "first": "Ada",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Female",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            },
-            {
-              "key": "b",
-              "first": "Ben",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Male",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            }
-          ]
-        },
-        "setup": true,
-        "timeoutS": 300,
-        "waitS": 8,
-        "note": "a selected Sim; a fresh town has none"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bothwings": false
-        },
-        "mustMatch": "\"bothwings\":false",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm off"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.BothWingsCheck",
-            "args": [
-              "make"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 400,
-          "hollow": "\"make\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "make"
-          ]
-        },
-        "mustMatch": "ready True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 3,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.BothWingsCheck",
-            "args": [
-              "force"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 400,
-          "hollow": "\"force\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 1500,
-        "timeoutS": 60,
-        "note": "off arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.BothWingsCheck",
-            "args": [
-              "clean"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 400,
-          "hollow": "\"clean\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "mustMatch": "failed 0",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm counters"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bothwings": true
-        },
-        "mustMatch": "\"bothwings\":true",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm on"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.BothWingsCheck",
-            "args": [
-              "make"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 400,
-          "hollow": "\"make\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "make"
-          ]
-        },
-        "mustMatch": "ready True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 3,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.BothWingsCheck",
-            "args": [
-              "force"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 400,
-          "hollow": "\"force\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 1500,
-        "timeoutS": 60,
-        "note": "on arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "the step runs in its own task",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.BothWingsCheck",
-            "args": [
-              "clean"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "\\): (?!running)"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 400,
-          "hollow": "\"clean\" gave no answer in time"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "mustMatch": "failed 0",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm set-up"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm counters"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BothWingsCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "max": 400,
-        "waitS": 3,
-        "note": "puts the forced state back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bothwings": true
-        },
-        "waitS": 1,
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "bothwings force (switch off): horse from behind: wings opened 1, closing after 1, in use after 0; from the front: wings opened 1, closing after 1, in use after 0; person: wings opened 1, closing after 1; all lanes freed at once: wings opened 1, in use 0, timers 0; note lost on the way: wings opened 1, in use 0, closing after 1; person behind the horse's other wing: lanes True/True, wing held open unused False, opened to Back, then noted Back, closing as Back; horse after the person, she leaves first: lanes True/True, wing held open unused False, opened to Back, then noted Back, closing as Back; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "bothwings force (switch on): horse from behind: wings opened 2, closing after 2, in use after 0; from the front: wings opened 2, closing after 2, in use after 0; person: wings opened 1, closing after 1; all lanes freed at once: wings opened 2, in use 0, timers 0; note lost on the way: wings opened 2, in use 0, closing after 2; person behind the horse's other wing: lanes True/True, wing held open unused True, opened to Front, then noted Front, closing as Front; horse after the person, she leaves first: lanes True/True, wing held open unused True, opened to Back, then noted Back, closing as Back; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bothwings result (switch off): would 125340=1, done 125341=0, errors 125342=0"
-        ],
-        "noMatch": [
-          "bothwings result (switch off): would 125340=0, done 125341=0, errors 125342=0"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "bothwings force (switch on): horse from behind: wings opened 2, closing after 2, in use after 0; from the front: wings opened 2, closing after 2, in use after 0; person: wings opened 1, closing after 1; all lanes freed at once: wings opened 2, in use 0, timers 0; note lost on the way: wings opened 2, in use 0, closing after 2; person behind the horse's other wing: lanes True/True, wing held open unused True, opened to Front, then noted Front, closing as Front; horse after the person, she leaves first: lanes True/True, wing held open unused True, opened to Back, then noted Back, closing as Back; verdict: FIXED"
-        ],
-        "noMatch": [
-          "bothwings force (switch on): horse from behind: wings opened 2, closing after 2, in use after 0; from the front: wings opened 2, closing after 2, in use after 0; person: wings opened 1, closing after 1; all lanes freed at once: wings opened 2, in use 0, timers 0; note lost on the way: wings opened 2, in use 0, closing after 2; person behind the horse's other wing: lanes True/True, wing held open unused True, opened to Front, then noted Front, closing as Front; horse after the person, she leaves first: lanes True/True, wing held open unused True, opened to Back, then noted Back, closing as Back; verdict: WRONG"
-        ]
-      },
-      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "bothwings result (switch on): would 125340=0, done 125341=1, errors 125342=0"
-        ],
-        "noMatch": [
-          "bothwings result (switch on): would 125340=0, done 125341=1, errors 125342=2",
-          "bothwings result (switch on): would 125340=0, done 125341=0, errors 125342=0"
-        ]
-      },
-      "ready True": {
-        "match": [
-          "bothwings make (switch off): ready True"
-        ],
-        "noMatch": [
-          "bothwings make (switch off): not found"
-        ]
-      },
-      "failed 0": {
-        "match": [
-          "bothwings clean (switch off): failed 0"
-        ],
-        "noMatch": [
-          "bothwings clean (switch off): not found"
-        ]
-      }
-    }
-  },
-  {
     "id": "horsepush-force",
     "bug": "a horse walks through an idle Sim who stands behind a barn door (docs/12767)",
     "fix": "ts3fixes DoorLanesChecks.cs: horsepush (default on, EA bug fix), docs/12767",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for all three. SIMULATED: the door stands without a wall, and the lane is taken without the walk. The person really steps aside. Checks in DoorLanesChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. SIMULATED: the door stands without a wall, and the lane is taken without the walk; where the game lays no lane ends of a horse for such a door, the check lays them from the door's own slots and says so (\"laid here\"). The person really steps aside. Checks in DoorLanesChecks.cs. The first run (2 Jan 2027) stopped at its set-up because the horse was sent to the person's end; repaired 2 Jan 2027, not yet run in game.",
     "expect": "An idle person stands on the horse's end of the lane when the horse takes it. off: she stays, BROKEN. on: she steps aside, FIXED. Asked by the game's push alone she goes in both arms.",
     "switches": [
       "horsepush"
@@ -317504,7 +317065,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 1500,
+        "max": 3000,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -317663,7 +317224,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 1500,
+        "max": 3000,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -317754,10 +317315,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "horsepush force (switch off): idle person on the horse's end, 1.6 m from a person's end, orders 0, end BlockedBySim; horse got a lane True, the person stepped aside False; asked by the game's push alone she steps aside True; verdict: BROKEN"
+          "horsepush force (switch off): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside False; asked by the game's push alone she steps aside True; verdict: BROKEN"
         ],
         "noMatch": [
-          "horsepush force (switch on): idle person on the horse's end, 1.6 m from a person's end, orders 0, end BlockedBySim; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: FIXED"
+          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317770,10 +317331,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "horsepush force (switch on): idle person on the horse's end, 1.6 m from a person's end, orders 0, end BlockedBySim; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: FIXED"
+          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: FIXED"
         ],
         "noMatch": [
-          "horsepush force (switch on): idle person on the horse's end, 1.6 m from a person's end, orders 0, end BlockedBySim; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: WRONG"
+          "horsepush force (switch on): idle person on the horse's end, 1.2 m from a person's end, orders 0, end BlockedBySim, stands 0.0 m off, may be asked True, lane 0 of 0 and 1; horse got a lane True, the person stepped aside True; asked by the game's push alone she steps aside True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317808,7 +317369,7 @@
     "bug": "a Sim who is given the free side of a wide door walks on the taken side (docs/12767)",
     "fix": "ts3fixes DoorLanesChecks.cs: freelane (default on, EA bug fix), docs/12767",
     "save": "any world",
-    "note": "Sunset Valley, as for all three. Needs an opening with two lanes in a wall on the home lot or a community lot. Own Sims, no door is changed. SIMULATED: the Sim who holds the planned lane stands elsewhere. The walk is real. Checks in DoorLanesChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Sunset Valley. Needs an opening with two lanes in a wall on the home lot or a community lot; up to three openings are tried when a walk does not get to the opening. Own Sims, no door is changed. SIMULATED: the Sim who holds the planned lane stands elsewhere. The walk is real, by an order of the test Sim. The answer names every part of the walk with how it ended. Checks in DoorLanesChecks.cs. The first run (2 Jan 2027) showed that the engine refuses the planned straight piece; it is laid now, not yet run in game.",
     "expect": "A Sim walks through the opening while another holds the planned lane. off: she holds the free lane but passes in the taken one, BROKEN. on: she passes in the free one, FIXED. In both arms she arrives.",
     "switches": [
       "freelane"
@@ -317943,7 +317504,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 1500,
+        "max": 3000,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -318102,7 +317663,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 1500,
+        "max": 3000,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -318193,10 +317754,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "freelane force (switch off): the game's plan through the free lane FailedBecauseNoPathToDestination, as a plain piece True; she holds the free lane and passes in the taken lane, walk ended True, arrived True; verdict: BROKEN"
+          "freelane force (switch off): DoorSlidingPatio: the game's plan through the free lane FailedBecauseNoPathToDestination, as a laid piece True of 1.0 m; order taken True, she holds the free lane and passes in the taken lane, walk ended True, last seen -1.5 m before the opening, lane line 0.1, planned lane 0, parts: PortalRouteThroughAction None None > PortalTraversalAction None None, arrived True; verdict: BROKEN"
         ],
         "noMatch": [
-          "freelane force (switch on): the game's plan through the free lane FailedBecauseNoPathToDestination, as a plain piece True; she holds the free lane and passes in the free lane, walk ended True, arrived True; verdict: FIXED"
+          "freelane force (switch on): DoorSlidingPatio: the game's plan through the free lane FailedBecauseNoPathToDestination, as a laid piece True of 1.0 m; order taken True, she holds the free lane and passes in the free lane, walk ended True, last seen -1.5 m before the opening, lane line 1.0, planned lane 0, parts: PortalRouteThroughAction None None > PortalTraversalAction None None, arrived True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318209,10 +317770,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "freelane force (switch on): the game's plan through the free lane FailedBecauseNoPathToDestination, as a plain piece True; she holds the free lane and passes in the free lane, walk ended True, arrived True; verdict: FIXED"
+          "freelane force (switch on): DoorSlidingPatio: the game's plan through the free lane FailedBecauseNoPathToDestination, as a laid piece True of 1.0 m; order taken True, she holds the free lane and passes in the free lane, walk ended True, last seen -1.5 m before the opening, lane line 1.0, planned lane 0, parts: PortalRouteThroughAction None None > PortalTraversalAction None None, arrived True; verdict: FIXED"
         ],
         "noMatch": [
-          "freelane force (switch on): the game's plan through the free lane FailedBecauseNoPathToDestination, as a plain piece True; she holds the free lane and passes in the free lane, walk ended True, arrived True; verdict: WRONG"
+          "freelane force (switch on): DoorSlidingPatio: the game's plan through the free lane FailedBecauseNoPathToDestination, as a laid piece True of 1.0 m; order taken True, she holds the free lane and passes in the free lane, walk ended True, last seen -1.5 m before the opening, lane line 1.0, planned lane 0, parts: PortalRouteThroughAction None None > PortalTraversalAction None None, arrived True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {

@@ -509,8 +509,6 @@ DtnConsignHook.reg.Name + Hook,reg,OnDailyAlarm,DeadTuning.cs,reg.Name + Orig,?,
 DtnMotiveHook.SetHook,InteractionInstance,SetMotiveMultiplier,DeadTuning.cs,SetOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
 DtnLunacyHook.SocialHook,BuffLunacy,AddRandomSocial,DeadTuning.cs,SocialOrig,?,not recomputed (no call graph here),---- 4. lunacychance,"keep, stub remap (SavedStacks.cs)"
 DtnChanceHook.ChanceHook,RandomUtil,RandomChance01,DeadTuning.cs,ChanceOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
-DwlDoorHook.LockedHook,door,OnLaneLocked,DoorLanes.cs,LockedOrig,?,not found in the index: door::OnLaneLocked,DoorLanes,"keep, stub remap (SavedStacks.cs)"
-DwlDoorHook.UnlockedHook,door,OnLaneUnlocked,DoorLanes.cs,UnlockedOrig,?,not found in the index: door::OnLaneUnlocked,DoorLanes,"keep, stub remap (SavedStacks.cs)"
 DwlDoorHook.ExtraHook,door,DoAdditionalLaneChecks,DoorLanes.cs,ExtraOrig,?,not found in the index: door::DoAdditionalLaneChecks,DoorLanes,"keep, stub remap (SavedStacks.cs)"
 DwlPlainHook.ExtraHook,NonAnimatedDoor.NonAnimatedDoorPortalComponent,DoAdditionalLaneChecks,DoorLanes.cs,ExtraOrig,yes,NonAnimatedDoor+NonAnimatedDoorPortalComponent::DoAdditionalLaneChecks > RoutingComponent::PushSimsStatic > RoutingComponent::PushSimsStatic > Simulator::Sleep,DoorLanes,"keep, stub remap (SavedStacks.cs)"
 DwlLaneHook.ThroughHook,PortalComponent,GetPathThroughLane,DoorLanes.cs,ThroughOrig,yes,PortalComponent::GetPathThroughLane > PortalComponent::ComponentCreateRoute > .. 9 .. > StateMachineClient::RequestState,DoorLanes,"keep, stub remap (SavedStacks.cs)"

@@ -17520,7 +17520,7 @@
       "from": 12767,
       "to": 12767,
       "by": "doorlanes",
-      "what": "bothwings, horsepush, freelane",
+      "what": "horsepush, freelane",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 125340,
       "to": 125369,
       "by": "doorlanes",
-      "what": "bothwings 125340-125342, horsepush 125350-125352, freelane 125360-125362",
+      "what": "horsepush 125350-125352, freelane 125360-125364",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     }

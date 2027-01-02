@@ -1457,7 +1457,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
-        [Tunable] public static bool kBothWings = true;  // ON by default (EA bug); bothwings (docs/12767): a horse that goes between the two wings of a barn door or double gate opens both
         [Tunable] public static bool kHorsePush = true;  // ON by default (EA bug); horsepush (docs/12767): an idle Sim on a horse's own end of a door lane is asked to step aside
         [Tunable] public static bool kFreeLane = true;  // ON by default (EA bug); freelane (docs/12767): a Sim who gets the other lane of a door walks in that lane
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
