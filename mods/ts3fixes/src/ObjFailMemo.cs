@@ -131,6 +131,7 @@ namespace Ts3Fixes
         // Cheap when nothing is blocked (one int read).
         static bool OfmRefuse(Autonomy a, InteractionObjectPair iop)
         {
+            if (PetSofaRefuse(a, iop)) return true;  // petsofa (PetSofa.cs, docs/12805)
             if (sOfm.BlockedCount == 0) return false;
             int[] c = PatchCounters();
             try

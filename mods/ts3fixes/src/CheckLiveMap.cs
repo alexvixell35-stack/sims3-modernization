@@ -810,6 +810,7 @@ namespace Ts3Fixes
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
                 case "petsavechess": return EpLive(typeof(PscInitHook), 1);
                 case "petsaveorphan": return EpLive(typeof(PsoClearHook), 1);
+                case "petsofa": return EpLive(typeof(PetSofaHook), 1);
                 case "petstartleskip": return EpLive(typeof(PetStartleSkipHook), 1);
                 case "petwakebed": return EpLive(typeof(PwCleanupHook), 1, "sPwBed", sPwBed, null);
                 case "phonecallrearm": return EpLive(typeof(PhCallRearmHook), 0, "sPhInterval", sPhInterval, typeof(int), "sPhInterval", sPhInterval, "static");

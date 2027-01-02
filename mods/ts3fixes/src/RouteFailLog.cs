@@ -374,6 +374,7 @@ namespace Ts3Fixes
                 if (!ok && RfpPlan(sim, kind, res, r, t0)) return;  // routefailprobe (RhEntry627.cs, docs/627 §2): an NPC spot probe, not this Sim's route
                 if (!ok) OfmPlan(sim, res);  // objfailmemo (ObjFailMemo.cs, docs/650): (NPC, object) no-path memo
                 if (ok) OfmSuccess(r, sim, kind);  // objfailmemo: a later route that works withdraws the failure
+                PetSofaPlan(r, sim, kind, ok, res);  // petsofa (PetSofa.cs, docs/12805): the plans of an animal on its way to a seat
                 if (!ok && sCtAny && res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) CtPlanLocked(sim);  // cartrip lockguard lines (CarTrip.cs, docs/693 §5.3), logging only
                 AfcPlan(sim, ok, res.mType);  // autonomyfailcooldown (AutonomyFailCooldown.cs): did the head's last plan fail
                 if (sim.IsInActiveHousehold) PatchCounters()[866]++;  // fails per plan: same four hooks as the routefail lines (issue #304, kd-household-ab.ts)
