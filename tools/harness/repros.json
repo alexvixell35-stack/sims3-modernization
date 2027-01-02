@@ -316930,7 +316930,7 @@
     "bug": "an alien baby that is kept, a PlantSim baby and a time machine child are never announced by name, so wishes for a child stay open and the lifetime points are missing (docs/12765)",
     "fix": "ts3fixes OwnChildrenChecks.cs: ownchildren (default on, EA bug fix), docs/12765",
     "save": "any world",
-    "note": "Ambitions, Seasons and University Life installed; Sunset Valley. The played family has a home and at most 6 people (8 with pets). SIMULATED: no walk, no birth scene, the windows are shut; for the kept alien baby the alien household is the played family's during the call. The gossip and the newspaper articles about the test babies are taken back. Source OwnChildren.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions, Seasons and University Life installed; Sunset Valley. The played family has a home and at most 6 people (8 with pets). SIMULATED: no walk, no birth scene, the windows are shut; for the kept alien baby the alien household is the played family's during the call. The gossip and the newspaper articles about the test babies are taken back. Source OwnChildren.cs. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-25a).",
     "expect": "The game's three makers run for test parents, the alien baby once given away and once kept. off: no event that names the child and no points for the three own children, BROKEN. on: each event once per child and parent, and the points once for each of the two babies, FIXED. Both arms: nothing for the baby given away. NOBUG in the off arm means the game already sends them.",
     "switches": [
       "ownchildren"
