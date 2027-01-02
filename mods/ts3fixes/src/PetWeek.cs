@@ -113,6 +113,10 @@ namespace Ts3Fixes
         // Does the horse wait with tearing loose? tying: the leader ties it up or is on the way; walk: he walks by order of the player.
         internal static bool PwkLedStays(bool tying, bool walk, bool order) { return tying || walk && order; }
 
+        // Did the player send the horse to graze? "Graze Here", or a click on its Hungry moodlet: EA marks what that click finds as free will,
+        // but gives it the rank of an order. What a horse does by itself has a lower rank.
+        internal static bool PwkOrdered(bool autonomous, InteractionPriorityLevel level) { return !autonomous || level >= InteractionPriorityLevel.UserDirected; }
+
         // Another round of grazing? alone: nothing waits in the queue of the horse or its rider.
         internal static bool PwkGrazeOn(bool order, bool full, bool alone, bool stop) { return order && !full && alone && !stop; }
 
@@ -360,7 +364,7 @@ namespace Ts3Fixes
         static bool PwkGrazeMore(Sim.HorseGraze g)
         {
             Sim h = g.Actor;
-            return h != null && h.Motives != null && PwkGrazeOn(!g.Autonomous && h.IsHorse && (h.IsSelectable || h == sPwkTest), h.Motives.IsMax(CommodityKind.Hunger), PwkAlone(h, g) && PwkAlone(g.GetSyncTarget(), g), h.HasExitReason(ExitReason.Default));
+            return h != null && h.Motives != null && PwkGrazeOn(PwkOrdered(g.Autonomous, g.GetPriority().Level) && h.IsHorse && (h.IsSelectable || h == sPwkTest), h.Motives.IsMax(CommodityKind.Hunger), PwkAlone(h, g) && PwkAlone(g.GetSyncTarget(), g), h.HasExitReason(ExitReason.Default));
         }
 
         // Right before EA's end of the action: head down, need still being filled. Each round is EA's own 15 minutes.

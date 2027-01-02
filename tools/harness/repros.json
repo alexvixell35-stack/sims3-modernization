@@ -331302,8 +331302,8 @@
     "bug": "the action is one loop of a fixed time. Hay, trough, stall and pond go on until the horse is full (docs/11000)",
     "fix": "ts3fixes PetWeek.cs: grazefull (default on, fewer clicks, EA's own rounds), docs/11000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Shipped: 15 minutes (`kGrazeLoopTime`) at 75 hunger an hour, so 19 points of 200 per order. A hungry horse needs about seven clicks. SIMULATED: the end of EA's grazing is called directly for a horse at hunger 65 that counts as the player's; after 5 more minutes the test fills it up. EA's rounds of 15 minutes are the real ones, the meal is not.",
-    "expect": "off: 'verdict: BROKEN' (would 97018 up). on: 'verdict: FIXED' (fixed 97019 up). errors 97020 = 0.",
+    "note": "Case trace: Shipped: 15 minutes (`kGrazeLoopTime`) at 75 hunger an hour, so 19 points of 200 per order. A hungry horse needs about seven clicks. SIMULATED: the end of EA's grazing is called directly for a horse at hunger 65 that counts as the player's; after 5 more minutes the test fills it up. EA's rounds of 15 minutes are the real ones, the meal is not. Until 2 Jan 2027 the test froze hunger, so the horse was never filled up and the on arm said FIXED without having seen the end. Now every value is read back and FIXED needs the end of the meal (not yet run in game). Last part (1 Jan 2027, not yet run in game), switch on only: a horse of the played family is sent to graze as by a click on its Hungry moodlet; a meal by free will still ends after one round.",
+    "expect": "off: 'verdict: BROKEN' (would 97018 up). on: 'ended before the horse was full False, hunger 100 ... verdict: FIXED' (fixed 97019 up); a meal that has not ended says NOBUG. errors 97020 = 0. Last part: 'moodlet: .* verdict: FIXED'.",
     "switches": [
       "grazefull"
     ],
@@ -331399,7 +331399,7 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "mustMatch": "\\(switch on\\): an order to graze ended before the horse was full False, hunger 100 after .*verdict: FIXED",
         "note": "on arm verdict"
       },
       {
@@ -331420,6 +331420,51 @@
         },
         "waitS": 1,
         "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "setup",
+          "case": "moodlet"
+        },
+        "waitS": 3,
+        "note": "on arm, repaired case: a horse of the played family on its home lot"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "on arm, repaired case: the search behind a click on the Hungry moodlet, then the end of the meal with the marks it gave, and of one by free will"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): moodlet: .*free will mark True, rank UserDirected; it ended before the horse was full False, hunger 100 after .*verdict: FIXED",
+        "max": 900,
+        "note": "on arm, repaired case: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GrazefullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm, repaired case: counters"
+      },
+      {
+        "cmd": "grazefull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm, repaired case: undo the setup"
       },
       {
         "cmd": "patches",
@@ -331455,11 +331500,12 @@
           "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 65 after 0 more minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
-      "\\(switch on\\).*verdict: FIXED": {
+      "\\(switch on\\): an order to graze ended before the horse was full False, hunger 100 after .*verdict: FIXED": {
         "match": [
           "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full False, hunger 100 after 15 more minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
+          "{\"line\": \"grazefull force (switch on): the action has not ended; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
           "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 65 after 0 more minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
           "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full True, hunger 84; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
@@ -331497,6 +331543,15 @@
           "grazefull result (switch off): would 97018=1, fixed 97019=0, errors 97020=0",
           "grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=2",
           "grazefull result (switch on): would 97018=1, fixed 97019=0, errors 97020=0"
+        ]
+      },
+      "\\(switch on\\): moodlet: .*free will mark True, rank UserDirected; it ended before the horse was full False, hunger 100 after .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grazefull force (switch on): moodlet: the click found grazing, EA's graze order: free will mark True, rank UserDirected; it ended before the horse was full False, hunger 100 after 15 more minutes; by itself 0 more minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grazefull force (switch on): SETUP: the click found nothing, but EA's graze order was never seen in the queue; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grazefull force (switch off): moodlet: the click found grazing, EA's graze order: free will mark True, rank UserDirected; it ended before the horse was full False, hunger 100 after 15 more minutes; by itself 0 more minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ]
       }
     }

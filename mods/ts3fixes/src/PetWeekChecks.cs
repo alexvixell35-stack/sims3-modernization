@@ -1,3 +1,5 @@
+using Sims3.Gameplay.Interactions;
+
 namespace Ts3Fixes
 {
     // Harness checks of PetWeek.cs (docs/11000). Read-only.
@@ -31,6 +33,7 @@ namespace Ts3Fixes
             bool rows = PwkYard(0, true) && PwkYard(1, false) && !PwkYard(1, true) && PwkStaysOut(true, false) && !PwkStaysOut(true, true) && !PwkStaysOut(false, false) && PwkSpent(-10f, 20f) && PwkSpent(19f, 20f) && !PwkSpent(20f, 20f)
                 && PwkGain(true, false, 1.25f, 1.15f) == 1.25f && PwkGain(false, true, 1.25f, 1.15f) == 1.15f && PwkGain(false, false, 1.25f, 1.15f) == 1f && PwkGain(true, true, 1.25f, 1.15f) > 1.4f
                 && PwkLedStays(true, false, false) && PwkLedStays(false, true, true) && !PwkLedStays(false, true, false) && !PwkLedStays(false, false, true)
+                && PwkOrdered(false, InteractionPriorityLevel.Autonomous) && PwkOrdered(true, InteractionPriorityLevel.UserDirected) && !PwkOrdered(true, InteractionPriorityLevel.Autonomous) && !PwkOrdered(true, InteractionPriorityLevel.NonCriticalNPCBehavior)
                 && PwkGrazeOn(true, false, true, false) && !PwkGrazeOn(false, false, true, false) && !PwkGrazeOn(true, true, true, false) && !PwkGrazeOn(true, false, false, false) && !PwkGrazeOn(true, false, true, true) && PwkFeedOffered(true, true, false) && PwkFeedOffered(true, false, true) && !PwkFeedOffered(true, false, false) && !PwkFeedOffered(false, true, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }

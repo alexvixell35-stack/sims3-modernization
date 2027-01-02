@@ -23,6 +23,7 @@ namespace Ts3Agent
     // Forced repros for docs/11000 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The Sims and animals are NPCs, made for the test where possible.
+    // grazefull, op setup with case "moodlet": a horse of the played family on its home lot, sent to graze as by a click on its Hungry moodlet.
     public static partial class Handlers
     {
         static void RegisterForcePetWeek()
@@ -181,12 +182,136 @@ namespace Ts3Agent
             for (int n = 0; n < max && s != null && !s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
         }
 
+        static bool sFpwMoodlet, sFpwReady;  // the moodlet case; grazefull: the meal really ended, with every premise proven
+
+        // Hunger stays at this value until the next call. EA drops every change while the decay is frozen (Motive.SetValue), so it is given back first.
+        static float FpwHunger(Sim h, float value)
+        {
+            h.Motives.RestoreDecay(CommodityKind.Hunger);
+            h.Motives.SetValue(CommodityKind.Hunger, value);
+            h.Motives.FreezeDecay(CommodityKind.Hunger, false);
+            return h.Motives.GetValue(CommodityKind.Hunger);
+        }
+
+        // Fills the horse up 5 minutes after the meal should have ended; sFpwFilled is the hunger read back then, or -999 when it was over before.
+        static float sFpwFilled;
+        delegate bool FpwOverFn();
+        static void FpwFillLater(Sim h, DateAndTime from, FpwOverFn over)
+        {
+            sFpwFilled = -999f;
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                for (int n = 0; n < 6000 && !over() && sFpwPet == h && !h.HasBeenDestroyed; n++)
+                {
+                    if (SimClock.ElapsedTime(TimeUnit.Minutes, from) >= 5f) { sFpwFilled = FpwHunger(h, 100f); return; }
+                    Simulator.Sleep(10u);
+                }
+            }));
+        }
+
+        // What is wrong with the state after a meal, or null.
+        static string FpwFillWrong(Sim h)
+        {
+            if (h.HasBeenDestroyed || h.Motives == null) return "SETUP: the horse is gone";
+            if (sFpwFilled != -999f && !h.Motives.IsMax(CommodityKind.Hunger)) return "SETUP: the horse could not be filled up, hunger " + sFpwFilled.ToString("0");
+            return null;
+        }
+
+        static void FpwMoodletSetup()
+        {
+            sFpwMoodlet = true;
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null) throw new McpException("grazefull_force: the played family has no home lot");
+            FpwAnimal(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Adult, FpwOutdoors(h.LotHome), h);
+        }
+
+        static void FpwQuiet(Sim h)
+        {
+            h.InteractionQueue.CancelAllInteractions();
+            for (int n = 0; n < 1200 && !h.HasBeenDestroyed && h.InteractionQueue.Count > 0; n++) Simulator.Sleep(10u);
+            h.ClearExitReasons();
+        }
+
+        static Sim.HorseGraze FpwGrazing(Sim h)
+        {
+            foreach (InteractionInstance i in h.InteractionQueue.InteractionList) if (i is Sim.HorseGraze) return (Sim.HorseGraze)i;
+            return null;
+        }
+
+        // EA's end of a meal (AnimateWithRider "Exit") on a graze order with these marks; 5 minutes later the horse is filled up. Minutes it went on, or -1 (sFpwWhat says why).
+        static float FpwGrazeEnd(Sim h, InteractionPriority rank, bool autonomous)
+        {
+            float start = FpwHunger(h, 65f);
+            if (Math.Abs(start - 65f) > 1f) { sFpwWhat = "SETUP: hunger could not be set to 65, it is " + start.ToString("0"); return -1f; }
+            h.ClearExitReasons();
+            Sim.HorseGraze i = Sim.HorseGraze.Singleton.CreateInstance(Terrain.Singleton, h, rank, autonomous, true) as Sim.HorseGraze;
+            FpwEndFn end = (FpwEndFn)FpwFn(typeof(FpwEndFn), i, typeof(MountedInteraction), "AnimateWithRider");
+            DateAndTime from = SimClock.CurrentTime();
+            bool over = false;
+            FpwFillLater(h, from, delegate { return over; });
+            try { end("Exit", false); }
+            catch (NullReferenceException) { }  // EA's own line behind the hook: there is no animation to end
+            over = true;
+            return SimClock.ElapsedTime(TimeUnit.Minutes, from);
+        }
+
+        static void FpwMoodletRun(Sim h)
+        {
+            FpwQuiet(h);
+            float hungry = FpwHunger(h, -50f);  // only the test changes it
+            if (Math.Abs(hungry + 50f) > 1f) { sFpwWhat = "SETUP: hunger could not be set to -50, it is " + hungry.ToString("0"); return; }
+            // Buff.SolveMe, the click on the moodlet, calls exactly this for a pet
+            bool found = h.Autonomy.AutoSolveCommodity(CommodityKind.Hunger, true);
+            bool graze = FpwGrazing(h) != null || h.InteractionQueue.HasInteractionOfType((InteractionDefinition)Sim.HorseGrazeAutonomy.Singleton);
+            InteractionInstance head = h.InteractionQueue.GetHeadInteraction();
+            string click = "the click found " + (!found ? "nothing" : graze ? "grazing" : head == null ? "something else" : head.GetType().Name);
+            if (!graze)
+            {
+                FpwQuiet(h);  // food that fits is near, or the search was refused: the same entry with the marks of that click
+                h.InteractionQueue.Add(Sim.HorseGrazeAutonomy.Singleton.CreateInstance(h, h, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true));
+            }
+            Sim.HorseGraze g = null;
+            for (int n = 0; n < 3000 && g == null && !h.HasBeenDestroyed && h.InteractionQueue.Count > 0; n++) { g = FpwGrazing(h); if (g == null) Simulator.Sleep(1u); }
+            if (g == null) { sFpwWhat = "SETUP: " + click + ", but EA's graze order was never seen in the queue"; return; }
+            bool auto = g.Autonomous, mine = h.IsSelectable;
+            InteractionPriority rank = g.GetPriority();
+            h.Autonomy.IncrementAutonomyDisabled();  // the horse lives only for this test
+            FpwQuiet(h);
+            if (h.HasBeenDestroyed || h.InteractionQueue.Count > 0 || !auto || !mine || rank.Level != InteractionPriorityLevel.UserDirected)
+            {
+                sFpwWhat = "SETUP: " + click + ", EA's graze order: free will mark " + auto + ", rank " + rank.Level + ", horse of the player " + mine + ", left in the queue " + h.InteractionQueue.Count;
+                return;
+            }
+            float alone = FpwGrazeEnd(h, new InteractionPriority(InteractionPriorityLevel.Autonomous), true);
+            if (alone < 0f) return;
+            string wrong = FpwFillWrong(h);
+            if (wrong != null) { sFpwWhat = wrong; return; }
+            float full = h.Motives.GetValue(CommodityKind.Hunger);
+            if (alone > 2f || full > 70f) { sFpwWhat = "SETUP: a horse that grazes by itself went on for " + alone.ToString("0") + " minutes, hunger " + full.ToString("0"); return; }
+            float went = FpwGrazeEnd(h, rank, auto);
+            if (went < 0f) return;
+            wrong = FpwFillWrong(h);
+            if (wrong != null) { sFpwWhat = wrong; return; }
+            full = h.Motives.GetValue(CommodityKind.Hunger);
+            sFpwBug = full < 95f;
+            sFpwReady = true;
+            sFpwWhat = "moodlet: " + click + ", EA's graze order: free will mark True, rank UserDirected; it ended before the horse was full " + sFpwBug + ", hunger " + full.ToString("0") + " after " + went.ToString("0") + " more minutes; by itself " + alone.ToString("0") + " more minutes";
+        }
+
         static object FpwRun(Args a, int part)
         {
             RequireLive();
             string sw = kFpwSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FpwUndo(); sFpwSet = true; FpwSetup(part, r); return r; }
+            if (op == "setup")
+            {
+                FpwUndo(); sFpwSet = true;
+                string which = a.Str("case", "");
+                if (which.Length == 0) FpwSetup(part, r);
+                else if (which == "moodlet" && sw == "grazefull") FpwMoodletSetup();
+                else throw new McpException(sw + "_force: no case " + which);
+                return r;
+            }
             if (op == "undo") { r["undone"] = sFpwSet; FpwUndo(); return r; }
             if (!sFpwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -199,7 +324,7 @@ namespace Ts3Agent
             bool bug;
             string detail = FpwRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || sw == "grazefull" && !(sFpwReady && sFpwDone) ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -508,13 +633,20 @@ namespace Ts3Agent
                 }
                 case "grazefull":
                 {
+                    sFpwReady = false;
+                    if (sFpwMoodlet)
+                    {
+                        Sim mine = FpwStillThere();
+                        FpwTask(delegate { FpwMoodletRun(mine); });
+                        break;
+                    }
                     // The end of EA's action (AnimateWithRider "Exit") is called directly on an order to graze that is not in the queue.
                     // The meal is simulated: after 5 minutes the test fills the horse up.
                     Sim h = FpwStillThere();
                     h.Autonomy.IncrementAutonomyDisabled();  // the horse lives only for this test
                     h.InteractionQueue.CancelAllInteractions();
-                    h.Motives.SetValue(CommodityKind.Hunger, 65f);
-                    h.Motives.FreezeDecay(CommodityKind.Hunger, false);  // only the test changes it
+                    float start = FpwHunger(h, 65f);  // only the test changes it
+                    if (Math.Abs(start - 65f) > 1f) throw new McpException("grazefull_force: setup: hunger could not be set to 65, it is " + start.ToString("0"));
                     Sim.HorseGraze i = Sim.HorseGraze.Singleton.CreateInstance(Terrain.Singleton, h, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Sim.HorseGraze;
                     FpwEndFn end = (FpwEndFn)FpwFn(typeof(FpwEndFn), i, typeof(MountedInteraction), "AnimateWithRider");
                     FpwTask(delegate
@@ -523,19 +655,14 @@ namespace Ts3Agent
                         if (h.InteractionQueue.Count > 0) { sFpwWhat = "setup: the horse is busy with something else"; return; }
                         h.ClearExitReasons();
                         DateAndTime from = SimClock.CurrentTime();
-                        Simulator.AddObject(new OneShotFunctionTask(delegate
-                        {
-                            for (int n = 0; n < 6000 && !sFpwDone && sFpwPet == h && !h.HasBeenDestroyed; n++)
-                            {
-                                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) >= 5f) h.Motives.SetMax(CommodityKind.Hunger);
-                                Simulator.Sleep(10u);
-                            }
-                        }));
+                        FpwFillLater(h, from, delegate { return sFpwDone; });
                         try { end("Exit", false); }
                         catch (NullReferenceException) { }  // EA's own line behind the hook: there is no animation to end
-                        if (h.HasBeenDestroyed || h.Motives == null) return;
+                        string wrong = FpwFillWrong(h);
+                        if (wrong != null) { sFpwWhat = wrong; return; }
                         float full = h.Motives.GetValue(CommodityKind.Hunger);
                         sFpwBug = full < 95f;
+                        sFpwReady = true;
                         sFpwWhat = "an order to graze ended before the horse was full " + sFpwBug + ", hunger " + full.ToString("0") + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, from).ToString("0") + " more minutes";
                     });
                     break;
@@ -601,6 +728,7 @@ namespace Ts3Agent
             foreach (GameObject o in sFpwMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFpwMade.Clear();
             sFpwSims[0] = null; sFpwSims[1] = null; sFpwPet = null; sFpwDoor = null; sFpwFront = null; sFpwFind = null; sFpwWhat = null; sFpwBug = false; sFpwTrait = null; sFpwDone = false;
+            sFpwMoodlet = sFpwReady = false;
             sFpwSet = false; sFpwBase = null;
         }
     }
