@@ -1,6 +1,6 @@
 # 12776. Thunder, mounting, a late answer and a refused romp (2027-01-02)
 
-Status: `petstorm`, `mountspot` and `followanswer` proven in game on 2 January 2027 (run multi-28b, Sunset Valley). `horseplayno`: built from code, NOT PROVEN; its test gave no result in that run and was changed since. Sources `mods/ts3fixes/src/PetManners.cs` and `PetMannersChecks.cs`. No tuning file changes, nothing new in a save.
+Status: `petstorm`, `mountspot` and `followanswer` proven in game on 2 January 2027 (run multi-28b, Sunset Valley). `horseplayno` proven the same day with a changed test (run multi-28c). Sources `mods/ts3fixes/src/PetManners.cs` and `PetMannersChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game with animals. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -42,3 +42,12 @@ Run of 2 January 2027 (multi-28b, Sunset Valley), each test with the switch off 
 Why `horseplayno-force` gave no result: when the order began, one horse stood at the front door, one floor up, and the other 20 m away in the yard. The game plans a walk to the other horse first when it is more than 5 m away or on another floor. That walk was refused, so the order ended before the rule was looked up. Both horses had been placed in the yard. Why one stood at the door again is not known. Age, family and liking were not the cause: the game's rule for this order looks only at the liking (below 0 refuses, from 0 on accepts) and the order is open to adult horses from -20 on.
 
 Now the two horses are put side by side, and the check looks a game minute later whether they are still there, on one floor, outdoors, with room for the play place and a way to it for both. If not, it tries other places in the yard, then streets, fields and community lots up to 110 m away, 12 at most. It looks again before every order. An order that ends without an answer is given again, three times at most and not later than 100 game minutes after the start, so that the answer comes before the harness stops asking. The answer names the game's reason. Without a refusal at liking -10 the check stops there with SETUP. If the asked horse accepts but does not play with the switch on, the verdict is WRONG. This has not run yet.
+
+### Second run of `horseplayno-force` (2 January 2027, run multi-28c, Sunset Valley)
+
+Two horses side by side, one order each time, both orders ended.
+
+| | liking -10 | liking 30 |
+|---|---|---|
+| off | refused, the asked horse romps all the same and gets Amused: BROKEN | both play |
+| on | refused, no romp, no moodlet: FIXED | both play |
