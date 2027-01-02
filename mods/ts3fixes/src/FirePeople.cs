@@ -102,11 +102,11 @@ namespace Ts3Fixes
                 || s.TraitManager.HasElement(TraitNames.ImmuneToFire) || s.BuffManager.HasAnyElement(BuffNames.OddlyPowerful, BuffNames.Blizzard, BuffNames.SomeoneToWatchOverMe);
         }
 
-        // Anything in the queue that is not free will, apart from the panic.
+        // Anything in the queue that is not free will, apart from the panic; our order to change counts too, though the game files it under free will (FpCoatOrder).
         static bool FpOrdered(Sim s)
         {
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
-                if (i.InteractionDefinition != FireSource.ReactToFire.Singleton && HhDirected(i)) return true;
+                if (i.InteractionDefinition != FireSource.ReactToFire.Singleton && (HhDirected(i) || i.InteractionDefinition == sFpCoatOrder)) return true;
             return false;
         }
 
@@ -255,12 +255,15 @@ namespace Ts3Fixes
 
         // ---- firecoat ----
 
+        // Made as free will, like the game's own: its tuning refuses this order as one of the player (DisallowUserDirected), in the test and again in the queue.
+        // It goes before the panic in the queue; the next call, 3 minutes later, brings the panic back.
+        static InteractionInstance FpCoatOrder(Sim s) { return sFpCoatOrder.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Fire, 1f), true, true); }
+
         static bool FpCoat(Sim s, FpMan m)
         {
             if (m.Coat || sFpCoatOrder == null || !s.IsOutside || !m.Free && !FpHeld(s)) return false;
             if (FpOrdered(s)) return false;  // our order would cancel every waiting one of lower priority, the player's too; asked again at the next call
-            // Before the panic in the queue; the next call, 3 minutes later, brings the panic back.
-            InteractionInstance change = sFpCoatOrder.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Fire, 1f), false, true);
+            InteractionInstance change = FpCoatOrder(s);
             if (!change.Test()) return false;  // the game's test: cold, outside, no coat on, may change
             m.Coat = true;
             if (!ShortcutOn("firecoat")) { PatchCounters()[kFpCoat]++; return false; }

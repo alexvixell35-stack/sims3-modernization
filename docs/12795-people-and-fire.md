@@ -1,6 +1,6 @@
 # 12795: people and a fire at home
 
-Status: decompiled, built 2027-01-02, **not yet run in game**. Needs docs/12748 (`PafFireHook` in `PetsAndFire.cs`) first. Mutation run: skipped.
+Status: decompiled, built 2027-01-02. `firepanicend` and `firefamilyfight` **shown in game** on 2027-01-02 (forced, run multi-29i). `firecoat` **failed in that run**; repaired, the repaired build has **not run yet**. Needs docs/12748 (`PafFireHook` in `PetsAndFire.cs`) first. Mutation run: skipped.
 
 ## What was wrong
 
@@ -27,6 +27,8 @@ Counters are would / done / errors. 126199 counts log lines that could not be wr
 
 They can be told apart exactly. The panic is always made from `FireSource.ReactToFire.Singleton`, and no menu offers it. Its priority and its `Autonomous` flag look like those of an order, which is why a test of the priority takes it for one. `firepanicend` cancels that definition only; every other order in the queue stays.
 
+The coat order is made as free will (`isAutonomous: true`), like the game's own. The tuning of `Sim.ChangeIntoOuterwear` in `GameplayData.package` says `DisallowUserDirected="True"`, so the game's test refuses it as an order of the player, when it is made and again in the queue. The first build made that mistake. Our own order still counts as an order in `FpOrdered`, so `firefamilyfight` and the way home wait for it.
+
 The coat order has a higher priority than the panic, and `InteractionQueue.RemoveLowerPriorityInteractions` cancels every earlier order below it, so a waiting Go Home of the player would be lost. `firecoat` therefore waits while anything but the panic and free will is in the queue, and asks again at the next call.
 
 A person who was let out and has left the burning lot counts as safe, also indoors, and one on the way home after our order is not called, also when the way passes a flame. So a visitor from next door is not called back out of his own house.
@@ -35,7 +37,7 @@ A person who was let out and has left the burning lot counts as safe, also indoo
 
 All three switches run in `PafFireHook.FireHook` on the fire's own call; no new timer. The memory is one entry per burning lot (`sFpBlazes`), taken out when the last flame is gone. Nothing is saved, and the memory is cleared whenever a world is loaded; after a load in the middle of a fire the time counts from the first call. When a call is left out, a grown mermaid still gets Drying Up as in the game's own call.
 
-Two small hooks give the log lines: `Fire.CreateFire` (the first flame of a lot: place, level, nearest machine within 3 m, nearest person and the current order) and `FireManager.RemoveAllRoofSmokeVfx`, which the game calls only when the last flame is gone (length, most flames seen, people called). The nearest machine is a hint, not a proven cause.
+Two small hooks give the log lines: `Fire.CreateFire` (the first flame of a lot: place, level, nearest machine within 3 m, nearest person and the current order) and `FireManager.RemoveAllRoofSmokeVfx`, which the game calls only when the last flame is gone (length, most flames seen, people called). The nearest machine is a hint, not a proven cause, and the line does not say who or what lit the flame. The time in the end line counts from the start of our memory of the fire.
 
 ## Not covered
 
@@ -49,8 +51,20 @@ Two small hooks give the log lines: `Fire.CreateFire` (the first flame of a lot:
 
 `firecoat-force` (needs Seasons), `firepanicend-force`, `firefamilyfight-force`: a test woman 16 m from a quiet flame, called by the game's own method. She runs to the flame and the step waits until the panic loop itself plays (a state machine, no walk, still on the lot). `fireclip` is off in both arms, as it would send her out of the 65 m.
 
-- `firecoat-force`: for one call an order with the priority of the player's Go Home waits behind the panic and must stay in the queue; after that she must change.
+- `firecoat-force`: for one call an order with the priority of the player's Go Home waits behind the panic and must stay in the queue; after that she must change. The answer names the game's test of the order to change, which must be `Pass`.
 - `firepanicend-force`: she is put back to 16 m while the panic plays. After the call at 16 minutes the step only waits; the panic must end by itself (on) or go on (off).
 - `firefamilyfight-force`: the first order is cancelled as the player does it and must not come again; with a new memory it comes once more and the flame must go out.
 
-Simulated: the moments of the call and the time gone by; the move back to 16 m; in `firecoat-force` any weather counts as cold, and the waiting order is the game's Watch Fire with the player's priority; in `firefamilyfight-force` the lot counts as her home. Not shown by a check: a visitor's way home, a child, the clearing at a load, a second flame, the log lines.
+Simulated: the moments of the call and the time gone by; the move back to 16 m; in `firecoat-force` any weather counts as cold, and the waiting order is the game's Watch Fire with the player's priority; in `firefamilyfight-force` the lot counts as her home. Not shown by a check: a visitor's way home, a child, the clearing at a load, a second flame, a burning machine in the log line.
+
+## Game run of 2027-01-02 (multi-29i, Sunset Valley)
+
+| Check | Off | On |
+|---|---|---|
+| `firepanicend-force` | BROKEN: the panic goes on after 16 minutes at 16 m, called again. Counters 1/0/0 | FIXED: not let out after 10 minutes, let out after 16, the panic ends by itself, not called at 16 m, called at 5 m. Counters 0/1/0 |
+| `firefamilyfight-force` | BROKEN: nobody sent, the flame stays. Counters 1/0/0 | FIXED: not sent after 25 minutes, sent after 31, not again after a cancel, the flame goes out. Counters 0/2/0 |
+| `firecoat-force` | WRONG: she panics, the waiting order stays and she wears everyday clothes, but the would counter stayed 0 | not reached |
+
+Why `firecoat-force` was WRONG: the game's test said no to our order (`DisallowUserDirected`, see above), so the fix would not have given a coat in either arm. The weather, Seasons and the check's own rule were not the cause; the verdict was right to refuse. The run did not print the test result by name; the cause follows from the code and the shipped tuning.
+
+Log lines: 7 fires, each with a start and an end line, place, lot and level right. All 7 were lit by checks (`petfirefree-force` 2, these three 5), so "nearest machine none within 3 m" is right. "nearest person none" was wrong by the letter for the fires of these three checks: the test woman had been made on that spot in the same moment, and the lot did not list her yet (likely, from the code). `FpMake` now waits a moment after making her, so the line should name her. In the end lines of `firefamilyfight-force` (39 and 43 sim-min) the time is not the real one, because the check sets the start of the fire back by 31 minutes; in the other two it counts from the first call of the force step, not from the flame.

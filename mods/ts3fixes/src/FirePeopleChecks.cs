@@ -44,6 +44,7 @@ namespace Ts3Fixes
                     Sim made = PafBorn(CASAgeGenderFlags.Human, l.GetCenterPosition());
                     if (made == null) return "no test Sim, ready False";
                     made.TraitManager.RemoveAllElements();  // neither brave nor a coward
+                    Simulator.Sleep(5);  // the lot lists her only after that; the log line about the start looks there for the nearest person
                 }
                 Sim s = PafSim(0);
                 for (int k = 0; k < 9; k++)
@@ -117,6 +118,14 @@ namespace Ts3Fixes
             return false;
         }
 
+        // The game's answer to our order to change, by name; only for the report.
+        static string FpCoatAllowed(Sim s)
+        {
+            InteractionInstanceParameters p = FpCoatOrder(s).GetInteractionParameters();
+            GreyedOutTooltipCallback grey = null;
+            return sFpCoatOrder.Test(ref p, ref grey).ToString();
+        }
+
         static string FpCoatStep(string what)
         {
             if (what == "make") return FpMake();
@@ -138,11 +147,12 @@ namespace Ts3Fixes
                 FpCall(s);
                 kept = kept && !order.Cancelled && FpQueued(s, order) && !s.InteractionQueue.HasInteractionOfType(sFpCoatOrder);
                 s.InteractionQueue.CancelInteraction(order.Id);
+                string allowed = FpCoatAllowed(s);
                 bool again = FpCall(s);
                 bool sent = s.InteractionQueue.HasInteractionOfType(sFpCoatOrder);
                 for (int i = 0; i < 120 && !sPafStop && s.CurrentOutfitCategory != OutfitCategories.Outerwear && (sent || i < 20); i++) Simulator.Sleep(10);
                 bool dressed = s.CurrentOutfitCategory == OutfitCategories.Outerwear;
-                return "panics " + held + "/" + again + ", waiting order kept " + kept + ", wears " + before + ", order to change " + sent + ", wears " + s.CurrentOutfitCategory
+                return "panics " + held + "/" + again + ", waiting order kept " + kept + ", the game's test of the order " + allowed + ", wears " + before + ", order to change " + sent + ", wears " + s.CurrentOutfitCategory
                     + PafVerdict("firecoat", kFpCoat, held && kept && !sent && !dressed, held && kept && sent && dressed);
             }
             finally { cold.SetValue(null, was); s.InteractionQueue.CancelAllInteractions(); }

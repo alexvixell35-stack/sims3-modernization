@@ -317368,7 +317368,7 @@
     "bug": "a fire holds a child or an adult outside for hours in the cold without a coat (docs/12795)",
     "fix": "ts3fixes FirePeopleChecks.cs: firecoat (default on), docs/12795",
     "save": "any world",
-    "note": "Seasons (EP8) installed, Sunset Valley or any town with empty ground. fireclip is off in both arms, because it would send the woman out of the 65 m of the fire; she runs to the flame as in EA's game and the step waits until the panic itself plays. SIMULATED: the moments of the fire's call, and any weather counts as cold while the step runs; a waiting order with the priority of the player's Go Home stands behind the panic for one call; the call, the test, the order to change and the changing are the game's. Expected counts: off would 1, on done 1. Source FirePeople.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed, Sunset Valley or any town with empty ground. fireclip is off in both arms, because it would send the woman out of the 65 m of the fire; she runs to the flame as in EA's game and the step waits until the panic itself plays. SIMULATED: the moments of the fire's call, and any weather counts as cold while the step runs; a waiting order with the priority of the player's Go Home stands behind the panic for one call; the call, the test, the order to change and the changing are the game's. Expected counts: off would 1, on done 1. Source FirePeople.cs. First game run 2027-01-02 (multi-29i), switch off: WRONG, would 0. The fix made the order to change as an order of the player, which the game's tuning refuses (DisallowUserDirected), so no coat was possible in either arm. Repaired (made as free will, as the game does); the repaired build has not run yet. The answer now names the game's test result, which must be Pass.",
     "expect": "A test woman 16 m from a flame outside runs to it and panics. The fire calls her while an order of player priority waits behind the panic, and again without it. Both arms: that order stays in the queue. off: panic only, she stays in everyday clothes, BROKEN. on: the order to change is in her queue and she wears outerwear, FIXED.",
     "switches": [
       "firecoat"
@@ -317755,10 +317755,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "firecoat force (switch off): panics True/True, waiting order kept True, wears Everyday, order to change False, wears Everyday; verdict: BROKEN"
+          "firecoat force (switch off): panics True/True, waiting order kept True, the game's test of the order Pass, wears Everyday, order to change False, wears Everyday; verdict: BROKEN"
         ],
         "noMatch": [
-          "firecoat force (switch on): panics True/True, waiting order kept True, wears Everyday, order to change True, wears Outerwear; verdict: FIXED"
+          "firecoat force (switch on): panics True/True, waiting order kept True, the game's test of the order Pass, wears Everyday, order to change True, wears Outerwear; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317771,10 +317771,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "firecoat force (switch on): panics True/True, waiting order kept True, wears Everyday, order to change True, wears Outerwear; verdict: FIXED"
+          "firecoat force (switch on): panics True/True, waiting order kept True, the game's test of the order Pass, wears Everyday, order to change True, wears Outerwear; verdict: FIXED"
         ],
         "noMatch": [
-          "firecoat force (switch on): panics True/True, waiting order kept True, wears Everyday, order to change True, wears Outerwear; verdict: WRONG"
+          "firecoat force (switch on): panics True/True, waiting order kept True, the game's test of the order Pass, wears Everyday, order to change True, wears Outerwear; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317808,7 +317808,7 @@
     "bug": "a person safe outside panics until the last flame is out (docs/12795)",
     "fix": "ts3fixes FirePeopleChecks.cs: firepanicend (default on), docs/12795",
     "save": "any world",
-    "note": "A town with empty ground. fireclip is off in both arms, because it would send the woman out of the 65 m of the fire; she runs to the flame as in EA's game and the step waits until the panic itself plays. SIMULATED: the time gone by, and she is put back to 16 m while the panic plays; the call and the panic are the game's. Not shown: the visitor's way home. Expected counts: off would 1, on done 1. Source FirePeople.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "A town with empty ground. fireclip is off in both arms, because it would send the woman out of the 65 m of the fire; she runs to the flame as in EA's game and the step waits until the panic itself plays. SIMULATED: the time gone by, and she is put back to 16 m while the panic plays; the call and the panic are the game's. Not shown: the visitor's way home. Expected counts: off would 1, on done 1. Source FirePeople.cs. Run in game 2027-01-02 (multi-29i): off BROKEN (would 1, done 0), on FIXED (would 0, done 1), errors 0. Since then the test woman gets a short pause after she is made, and firecoat was repaired.",
     "expect": "A test woman 16 m from a flame outside runs to it, panics and is put back to 16 m. Calls after 10 and 16 minutes, once more, and at 5 m. off: the panic goes on, BROKEN. on: the panic ends after the call at 16 minutes with nothing else touching the queue, no call at 16 m, a call at 5 m, FIXED.",
     "switches": [
       "firepanicend"
@@ -318248,7 +318248,7 @@
     "bug": "a family never puts its own fire out unless one of them is brave (docs/12795)",
     "fix": "ts3fixes FirePeopleChecks.cs: firefamilyfight (default off), docs/12795",
     "save": "any world",
-    "note": "A town with empty ground; package built --on firefamilyfight. fireclip is off in both arms, because it would send the woman out of the 65 m of the fire; she runs to the flame as in EA's game and the step waits until the panic itself plays. SIMULATED: the time gone by, and the lot counts as the home of the test woman; the order to put out and its work are the game's. Expected counts: off would 1, on done 2. Source FirePeople.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "A town with empty ground; package built --on firefamilyfight. fireclip is off in both arms, because it would send the woman out of the 65 m of the fire; she runs to the flame as in EA's game and the step waits until the panic itself plays. SIMULATED: the time gone by, and the lot counts as the home of the test woman; the order to put out and its work are the game's. Expected counts: off would 1, on done 2. Source FirePeople.cs. Run in game 2027-01-02 (multi-29i): off BROKEN (would 1, done 0), on FIXED (would 0, done 2), errors 0; after the cancel no second order came. Since then the test woman gets a short pause after she is made, and firecoat was repaired.",
     "expect": "A test woman 16 m from a flame outside is called by the fire at the start, after 25 and 31 minutes. off: no order, the flame stays, BROKEN. on: no order at 25, the order at 31 minutes; cancelled as by the player she gets no second one; with a new memory the order comes again and the flame goes out, FIXED.",
     "switches": [
       "firefamilyfight"
