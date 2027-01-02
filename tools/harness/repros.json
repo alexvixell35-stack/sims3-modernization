@@ -316930,7 +316930,7 @@
     "bug": "after one failed walk an animal has no ideas of its own and nobody plays with it (docs/12786)",
     "fix": "ts3fixes PetMindChecks.cs: petownfail (default on, EA bug fix), docs/12786",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own dog and woman, members of the played family for the test, and an own chair on the home lot, all taken away again. SIMULATED: the walk leads into the air or out of the world, so that it always fails; the queue, the walk planner's no, the game's mark and the scores are real. Checks in PetMindChecks.cs. First game run 2 January 2027 (multi-29d): stopped in make, nothing tested; the search for a place repaired, not yet run again.",
+    "note": "Pets installed. Sunset Valley. Own dog and woman, members of the played family for the test, and an own chair on the home lot, all taken away again. SIMULATED: the walk leads into the air or out of the world, so that it always fails; the queue, the walk planner's no, the game's mark and the scores are real. Checks in PetMindChecks.cs. First game run 2 January 2027 (multi-29d): stopped in make, nothing tested; the search for a place repaired, run multi-29e, 2 January 2027: PASS.",
     "expect": "An own dog's best solo order fails on a walk that cannot be planned. off: the dog is marked and all its offers score next to nothing, also when a woman fails to reach it, BROKEN. on: no mark, only this order is refused, and it is offered again elsewhere; the woman waits; the chair is still marked; the third failure in a row sets the mark, FIXED. Also: when that order only hands over to one that fails later, it is refused all the same.",
     "switches": [
       "petownfail"
@@ -317385,7 +317385,7 @@
     "bug": "nothing tells what a family animal chose and why its orders end (docs/12786)",
     "fix": "ts3fixes PetMindChecks.cs: petpicklog (default off, log only), docs/12786",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. A log for test runs, off by default; the off arm only shows that nothing is written. Own dog, a member of the played family for the test, taken away again. Checks in PetMindChecks.cs. First game run 2 January 2027 (multi-29d): stopped in make, nothing tested; the search for a place repaired, not yet run again.",
+    "note": "Pets installed. Sunset Valley. A log for test runs, off by default; the off arm only shows that nothing is written. Own dog, a member of the played family for the test, taken away again. Checks in PetMindChecks.cs. First game run 2 January 2027 (multi-29d): stopped in make, nothing tested; the search for a place repaired, run multi-29e, 2 January 2027: PASS.",
     "expect": "An own dog searches twice through the game's own search, then gets an order of the player once the order it chose really runs. off: no line, BROKEN. on: two lines with the best offers, and an end line that names the player's order, FIXED.",
     "switches": [
       "petpicklog"

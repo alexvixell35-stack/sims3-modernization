@@ -1,6 +1,6 @@
 # 12786. One failed idea does not silence the whole animal (2027-01-02)
 
-Status: built from code, NOT YET PROVEN in game. First game run on 2 January 2027 (run multi-29d): both tests stopped while setting up, see "First game run". The setup is repaired and has not run again. Sources `mods/ts3fixes/src/PetMind.cs` and `PetMindChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game on 2 January 2027 (run multi-29e), both tests, off and on. First game run on 2 January 2027 (run multi-29d): both tests stopped while setting up, see "First game run". The setup was repaired before the second run. Sources `mods/ts3fixes/src/PetMind.cs` and `PetMindChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -46,3 +46,12 @@ Run multi-29d, 2 January 2027, Sunset Valley.
 - Very likely cause: the test asked the game for a place for the lot itself, not for the Sim. The game's own code always passes the thing to be placed. A full yard is very unlikely: in the same run, on the same home lot and from the same start point, `pettired-force` placed a dog and a horse by asking with the animal itself, and its clean-up had ended 8 seconds before this `make` failed. One gap is left: that test does not check that its places are outdoors and on the lot. As a confirmation the next `make` also asks the old way, at the place each Sim just took and without counting that Sim, and prints the answer ("the lot itself as the thing to place finds a place"). False twice confirms the cause.
 - Repaired: the search now uses the dog, the woman and the chair themselves. Read again and repaired in the later steps, before they ever ran: the same mistake in the search for another room; `make` now waits until the game counts the two Sims as being on the lot; after a need is set the test waits for the next tick of the game clock before it scores, because `desireslope` keeps a need's worth for one tick; the woman must be free before she gets her order.
 - The fix itself was not changed. Not yet run again.
+
+## Second run (2027-01-02, multi-29e)
+
+Sunset Valley, in one game together with other pull requests. Verdicts off BROKEN, on FIXED, no errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petownfail` | After one failed walk the dog is marked and all its ideas count next to nothing, also when a woman did not reach it | No mark. Only the idea that failed waits, and only in that place. The woman waits, others may come. A third failure in a row brings the old pause back |
+| `petpicklog` | No line | One line for each choice and one for how it ended |
