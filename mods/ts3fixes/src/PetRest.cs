@@ -187,11 +187,14 @@ namespace Ts3Fixes
 
         // ---- petlierest: who may rest now --------------------------------------------------------------------------------
 
+        // Out of doors and nothing overhead: the same two conditions about the place as in the game's rule for Sims (SeasonsManager.SimShouldRunDueToWeather). The rest differs by
+        // our own choice: all snow and bewitching rain count too, and nobody is exempt (there: ghosts, sheltering postures, places taken for indoors). Only the second half, as this was first
+        // built, looks for a floor or roof piece over that one tile, so a tile without one in a room that is indoors counted as rain and kept a pet from resting there.
         static bool PrqWet(Sim s)
         {
             if (!SeasonsManager.Enabled) return false;
             Weather w = SeasonsManager.CurrentWeather;
-            return (w == Weather.Rain || w == Weather.Hail || w == Weather.Snow || w == Weather.BewitchingRain) && !SeasonsManager.IsShelteredFromPrecipitation(s);
+            return (w == Weather.Rain || w == Weather.Hail || w == Weather.Snow || w == Weather.BewitchingRain) && s.IsOutside && !SeasonsManager.IsShelteredFromPrecipitation(s);
         }
 
         // Rest is for an animal at ease. With a door near, petrelax (on by default) lets the pet walk off first; without petrelax it waits until it stands elsewhere.

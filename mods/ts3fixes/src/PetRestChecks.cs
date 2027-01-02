@@ -27,7 +27,7 @@ namespace Ts3Fixes
 
         static readonly List<SimDescription> sPrqMade = new List<SimDescription>();
         static bool sPrqBusy;
-        static string sPrqAnswer = "", sPrqAsked = "", sPrqWhere = "";
+        static string sPrqAnswer = "", sPrqAsked = "";
         static InteractionInstance sPrqOrder;
         static readonly List<GameObject> sPrqThings = new List<GameObject>();  // petlierest: pet house, pet bed (from "bed" on), then the floor places of the pets; wildgraze: plant, picked food, soil
         static readonly InteractionInstance[] sPrqRests = new InteractionInstance[2];  // the dog's in the house, the cat's in the bed
@@ -148,28 +148,40 @@ namespace Ts3Fixes
             return s;
         }
 
-        // A dry place on the ground floor of the house, away from doors and stairs; outside when there is no room for it.
+        // A place indoors, away from doors and stairs, the ground floor first; the yard when there is none. A room number does not say indoors: a fenced yard or a terrace has one
+        // too, and the game calls a room with a number outdoors when less than half of it is covered. So the place itself is asked. Up to 3 tries in each room.
         static bool PrqInside(GameObject s, Lot home)
         {
             Vector3 pos, fwd;
-            int tried = 0;
-            foreach (GameObject o in home.GetObjects<GameObject>())
+            List<GameObject> all = new List<GameObject>(home.GetObjects<GameObject>());
+            for (int ground = 1; ground >= 0; ground--)
             {
-                if (tried >= 30) break;
-                if (o is Sim || o.RoomId <= 0 || o.Level != 0) continue;
-                tried++;
-                World.FindGoodLocationParams f = new World.FindGoodLocationParams(o.Position);
-                f.RequiredRoomID = o.RoomId;
-                f.MaximumSearchRadius = 4f;
-                if (!World.FindGoodLocation(s.ObjectId, f, out pos, out fwd) || LotManager.GetLotAtPoint(pos) != home || ShlNearPortal(home, pos)) continue;
-                s.SetPosition(pos);
-                s.SetForward(fwd);
-                sPrqWhere = "inside";
-                return true;
+                Dictionary<int, int> tries = new Dictionary<int, int>();
+                foreach (GameObject o in all)
+                {
+                    int room = o.RoomId, n;
+                    if (o is Sim || o.InInventory || room <= 0 || (o.Level == 0) != (ground == 1) || o.IsOutside) continue;
+                    tries.TryGetValue(room, out n);
+                    if (n >= 3) continue;
+                    tries[room] = n + 1;
+                    World.FindGoodLocationParams f = new World.FindGoodLocationParams(o.Position);
+                    f.RequiredRoomID = room;
+                    f.MaximumSearchRadius = 4f;
+                    if (!World.FindGoodLocation(s.ObjectId, f, out pos, out fwd) || LotManager.GetLotAtPoint(pos) != home || World.IsPositionOutside(pos) || ShlNearPortal(home, pos)) continue;
+                    s.SetPosition(pos);
+                    s.SetForward(fwd);
+                    return true;
+                }
             }
-            sPrqWhere = "in the yard";
             return PrqYard(s, home);
         }
+
+        static string PrqSpot(Sim s)
+        {
+            return (s.IsOutside ? "outdoors" : "indoors") + " (room " + s.RoomId + ", level " + s.Level + ", roof or floor above " + World.HasAnyRoofOrFloorAbovePos(s.Position) + ")";
+        }
+
+        static string PrqSky() { return "weather " + (Sims3.Gameplay.Seasons.SeasonsManager.Enabled ? Sims3.Gameplay.Seasons.SeasonsManager.CurrentWeather.ToString() : "none, no Seasons"); }
 
         static bool PrqYard(GameObject s, Lot home)
         {
@@ -227,7 +239,7 @@ namespace Ts3Fixes
                     Sim s = PrqBorn(d, home);
                     if (s == null || !PrqInside(s, home)) return "no place for the " + k + "; verdict: SETUP";
                 }
-                return "ready True, " + sPrqWhere + ", lying down is " + sPrqSaid;
+                return "ready True, dog " + PrqSpot(PrqSim(0)) + ", cat " + PrqSpot(PrqSim(1)) + ", " + PrqSky() + ", lying down is " + sPrqSaid;
             }
             Sim dog = PrqSim(0), cat = PrqSim(1);
             if (dog == null || cat == null) return "no dog or no cat; verdict: SETUP";
@@ -248,7 +260,17 @@ namespace Ts3Fixes
             bool inList = false;
             if (listed != null) foreach (InteractionObjectPair p in listed) if (object.ReferenceEquals(p.InteractionDefinition, lie)) inList = true;
             PrqContent(dog, -80f); PrqContent(cat, -80f);
-            if (!need || dog.LotCurrent != dog.LotHome || PrqWet(dog) || PrqWet(cat)) return "the need is there " + need + ", at home " + (dog.LotCurrent == dog.LotHome) + ", stands in the rain " + (PrqWet(dog) || PrqWet(cat)) + "; verdict: SETUP";
+            foreach (Sim s in new Sim[] { dog, cat })
+                if (s.LotCurrent != s.LotHome || s.IsOutside)  // walked out since "make"
+                {
+                    s.InteractionQueue.CancelAllInteractions(); Simulator.Sleep(5u);
+                    PrqInside(s, s.LotHome);
+                }
+            string spots = "dog " + PrqSpot(dog) + ", cat " + PrqSpot(cat) + ", " + PrqSky();
+            DiagLine("petlierest spots: " + spots);
+            if (!need || dog.LotCurrent != dog.LotHome || cat.LotCurrent != cat.LotHome) return "the need is there " + need + ", at home " + (dog.LotCurrent == dog.LotHome && cat.LotCurrent == cat.LotHome) + "; verdict: SETUP";
+            // Both pets are kept out of the rain, so this step gives no verdict on PrqWet; the answer names places and weather.
+            if (PrqWet(dog) || PrqWet(cat)) return "no free place indoors on the home lot: " + spots + "; verdict: SETUP";
             float d1 = PrqScore(dog, lie), c1 = PrqScore(cat, lie);
             PrqContent(dog, 100f);
             float d2 = PrqScore(dog, lie);
@@ -268,7 +290,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             bool calm = d2 < 5f && d3 <= 0.01f;
             return "tired of standing, needs fine: dog wants to lie down " + (d1 > 50f) + ", cat " + (c1 > 50f) + "; a rested dog " + (d2 >= 5f) + ", a hungry one " + (d3 > 0.01f)
-                + "; listed for the need " + inList + "; old save given a start " + start + "; verdict: "
+                + "; listed for the need " + inList + "; old save given a start " + start + "; " + spots + "; rain rule not tested; verdict: "
                 + (c[kPrqRest + 2] != 0 || !inList ? "WRONG" : !on && never && calm && c[kPrqRest] > 0 ? "BROKEN" : on && wants && calm && start && c[kPrqRest + 1] > 0 ? "FIXED" : "WRONG");
         }
 
@@ -381,26 +403,36 @@ namespace Ts3Fixes
             finally { foreach (ulong id in town) if (!ids.Contains(id)) ids.Add(id); }
         }
 
-        // A tomato plant and a picked tomato in the yard.
-        static string PrqSow(Lot home)
+        // First the game's search, for an object in the world already as the game's own spawner of plants has it; when it finds nothing, set down at the lot's entry without a
+        // search. Nobody walks to these things: they are only scored, and the score of these two orders does not ask for a way there.
+        static string PrqSetDown(GameObject o, Lot home)
+        {
+            o.AddToWorld();
+            if (PrqYard(o, home)) return "by the game's search";
+            o.SetPosition(World.SnapToFloor(home.EntryPoint()));
+            return "without a search";
+        }
+
+        // A tomato plant and a picked tomato in the yard. Null when something is missing, then "no" says what.
+        static string PrqSow(Lot home, out string no)
         {
             IngredientData tomato;
-            if (!IngredientData.NameToDataMap.TryGetValue("Tomato", out tomato)) return "no tomato in the game";
+            no = "no tomato in the game";
+            if (!IngredientData.NameToDataMap.TryGetValue("Tomato", out tomato)) return null;
+            no = "no soil could be made";
             Soil soil = GlobalFunctions.CreateObjectOutOfWorld("GardenSoil") as Soil;
-            if (soil == null) return "no soil could be made";
+            if (soil == null) return null;
             sPrqThings.Add(soil);
-            if (!PrqYard(soil, home)) return "no place for the plant";
-            soil.AddToWorld();
+            string where = "plant set down " + PrqSetDown(soil, home);
             soil.SetPlanted();
             Ingredient seed = Ingredient.Create(tomato, Sims3.Gameplay.Objects.Quality.Neutral, true, PlayerDisclosure.Exposed), food = Ingredient.Create(tomato);
             if (food != null) sPrqThings.Insert(0, food);
             Plant plant = seed == null ? null : Plant.CreatePlantFromSeed(seed, soil, null);
             if (seed != null) seed.Destroy();
             if (plant != null) sPrqThings.Insert(0, plant);  // goes before its soil
-            if (plant == null || food == null) return "no plant or no tomato could be made";
-            if (!PrqYard(food, home)) return "no place for the tomato";
-            food.AddToWorld();
-            return null;
+            no = "plant made " + (plant != null) + ", tomato made " + (food != null);
+            if (plant == null || food == null) return null;
+            return where + ", tomato " + PrqSetDown(food, home);
         }
 
         // What the game's own scoring says for the plant and the picked tomato, first at ease, then hungry. Null when one of them is gone.
@@ -430,15 +462,17 @@ namespace Ts3Fixes
             Lot home = me.Household.LotHome;
             if (what == "make")
             {
-                string no = PrqSow(home);
-                return no != null ? no + "; verdict: SETUP" : "ready " + (Household.PetHousehold != null);
+                string no, where = PrqSow(home, out no);
+                if (where == null) return no + "; verdict: SETUP";
+                return "ready " + (Household.PetHousehold != null) + ", " + where;
             }
             if (what != "force") return "make|force|result|clean";
             SimDescription wd = PrqDesc(CASAgeGenderFlags.Horse), fd = PrqDesc(CASAgeGenderFlags.Horse);
             if (wd == null || fd == null || !PrqPool(wd)) return "no horse or no wild pool; verdict: SETUP";
             me.Household.Add(fd);
             Sim wild = PrqBorn(wd, home), own = PrqBorn(fd, home);
-            if (wild == null || own == null || !PrqYard(wild, home) || !PrqYard(own, home)) return "no place for the horses; verdict: SETUP";
+            if (wild == null || own == null) return "wild horse in the world " + (wild != null) + ", the family's " + (own != null) + "; verdict: SETUP";
+            PrqYard(wild, home); PrqYard(own, home);  // where there is no room they stay at the entry where they came in, they are only scored
             bool isWild = WildHorses.IsWildHorse(wd), ownWild = WildHorses.IsWildHorse(fd);
             if (!isWild || ownWild) return "the first is a wild horse " + isWild + ", the second " + ownWild + "; verdict: SETUP";
             bool born = wild.Motives.HasMotive(CommodityKind.RoleWildHorse), ownHas = own.Motives.HasMotive(CommodityKind.RoleWildHorse);
