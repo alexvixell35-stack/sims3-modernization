@@ -1,7 +1,6 @@
 # 12799. The social worker takes only the neglected pets (2027-01-02)
 
-Status: built 2027-01-02. `socialwarnall` PROVEN in game 2027-01-02 (multi-29i). `socialneedy`: the fault was seen in the same run, the
-fix is NOT YET SEEN in game (see Test). Mutation run: skipped. Source `mods/ts3fixes/src/SocialNeedy.cs`, checks
+Status: built 2027-01-02. `socialwarnall` PROVEN in game 2027-01-02 (multi-29i). `socialneedy` PROVEN in game the same day (multi-29m), switch off and on. Mutation run: skipped. Source `mods/ts3fixes/src/SocialNeedy.cs`, checks
 `SocialNeedyChecks.cs`. It builds on `FeedingCare.cs` (docs/12256, pull request 1945), which goes first. No tuning value changes.
 
 | Switch | Default | Counters (would / done / errors) | What it does |
@@ -77,3 +76,12 @@ again" is a real question with either game. What counts as passed is the same, a
 check has not been run.
 
 Not covered: the worker's drive, the talk at the door, the foal with its mother, children.
+
+## Run of 2 January 2027, multi-29m
+
+| `socialneedy`: three cats, one below the limit | Off | On |
+|---|---|---|
+| The neglected cat | taken | taken |
+| The other two | taken | stay, and go on ageing |
+| At the door, nobody below the limit any more | not asked | nobody is taken |
+| Errors | 0 | 0 |
