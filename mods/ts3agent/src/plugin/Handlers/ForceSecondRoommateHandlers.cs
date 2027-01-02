@@ -18,7 +18,7 @@ namespace Ts3Agent
     // clean-up are one command. The line: "secondroommate force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".
     public static partial class Handlers
     {
-        const int kSrfWould = 120500;
+        const int kScrmWould = 120500;
         delegate void SrfAsk(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i);
 
         static void RegisterForceSecondRoommate() { Dispatcher.Register("secondroommate_force", SecondRoommateForce); }
@@ -45,9 +45,9 @@ namespace Ts3Agent
             if (rm.AcceptingRoommates || h.GetNumberOfRoommates() > 0) throw new McpException("secondroommate_force: the household has the roommate service already");
             if (!h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 2, true)) throw new McpException("secondroommate_force: no room for two more Sims");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kSrfWould + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kScrmWould + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             SrfAsk ask = (SrfAsk)Delegate.CreateDelegate(typeof(SrfAsk), typeof(SocialCallback).GetMethod("OnAskToBeRoommateAccepted", BindingFlags.Static | BindingFlags.Public));  // bind-ok: the hooked method, called as the social does
-            int w = c[kSrfWould], f = c[kSrfWould + 1], x = c[kSrfWould + 2], maxWas = rm.MaxNumRoommates, max1, max2;
+            int w = c[kScrmWould], f = c[kScrmWould + 1], x = c[kScrmWould + 2], maxWas = rm.MaxNumRoommates, max1, max2;
             bool party = rm.mHasThrownWelcomeParty, in1, in2, npc2;
             RoommateManager.RoommateTypes type = rm.RoommateType;
             List<SimDescription> made = new List<SimDescription>();
@@ -77,7 +77,7 @@ namespace Ts3Agent
                 rm.SetRoommateType(type);
                 rm.mHasThrownWelcomeParty = party;
             }
-            w = c[kSrfWould] - w; f = c[kSrfWould + 1] - f; x = c[kSrfWould + 2] - x;
+            w = c[kScrmWould] - w; f = c[kScrmWould + 1] - f; x = c[kScrmWould + 2] - x;
             bool? on = ModOn("secondroommate");
             bool setUp = in1 && max1 == 1 && x == 0;
             string verdict = setUp && on != true && w == 1 && f == 0 && !in2 && npc2 && max2 == 1 ? "BROKEN"
