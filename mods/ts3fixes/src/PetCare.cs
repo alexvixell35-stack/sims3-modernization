@@ -259,14 +259,16 @@ namespace Ts3Fixes
         {
             LptTalk t = sLptTalk;
             if (t == null) return;
-            bool gone = t.Pet == null || t.Pet.HasBeenDestroyed || t.Pet.SimDescription == null || t.Person == null || t.Person.HasBeenDestroyed || t.Person.InteractionQueue == null;
+            bool gone = t.Pet == null || t.Pet.HasBeenDestroyed || t.Pet.SimDescription == null || t.Person == null || t.Person.HasBeenDestroyed || t.Person.InteractionQueue == null, late = false;
             if (!gone && t.Person.InteractionQueue.HasInteraction(t.Order))
             {
-                if (LptMinutes(t.At) < kLptWaitMinutes || t.Person.InteractionQueue.IsRunning(t.Order, true)) return;
+                if (LptMinutes(t.At) < LpaWait() || t.Person.InteractionQueue.IsRunning(t.Order, true)) return;
                 t.Person.InteractionQueue.CancelInteraction(t.Order, false);  // he is still busy with his own things: somebody else next time
+                late = true;
             }
             sLptTalk = null;
-            if (gone || LptNeed(t.Pet, CommodityKind.Social) < t.Social + 10f) return;
+            if (gone) return;
+            if (LptNeed(t.Pet, CommodityKind.Social) < t.Social + 10f) { LpaSooner(t, late); return; }  // PetCareAgain.cs
             PatchCounters()[kLptLonely + 4]++;
             sLptPetUntil[t.Pet.SimDescription.SimDescriptionId] = LptIn(kLptPetGoodHours);
         }

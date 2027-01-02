@@ -47,7 +47,7 @@ namespace Ts3Fixes
             }
             if (sLptBusy) return head + "running";
             if (sLptSaidTo == key) return head + sLptSaid;  // asked again: the same answer
-            if (what != "make" && what != "force" && what != "clean") return head + "make, force, result or clean";
+            if (what != "make" && what != "old" && what != "force" && what != "clean") return head + "make, force, result or clean";
             sLptBusy = true;
             sLptStep = step;
             Simulator.AddObject(new LoopTask(delegate

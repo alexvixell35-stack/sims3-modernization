@@ -317365,6 +317365,320 @@
     }
   },
   {
+    "id": "petlonelyagain-force",
+    "bug": "somebody sent to a lonely pet who never got there is left out for all pets for two hours, and holds the one place for an hour (docs/12790)",
+    "fix": "ts3fixes PetCareAgain.cs: petlonely (default on), a fault of our own fix, docs/12790",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home. Any world, normal speed: the old arm needs about 90 minutes of the game, the new one about 60, and then some talks. Two women, a cat and a horse are made by the check in the played family, without traits and free will, and taken away; only one woman and the cat take part. SIMULATED: an endless wait of her own stands for a long thing she does, the needs are held, and 40 minutes are taken off the time of an order while the talk runs. The clock, the look and the talk are real. petlonely is on in both arms; the arm \"old\" uses the rules from before. SETUP: the situation could not be made, no verdict.",
+    "expect": "old: the order is still held after 31 minutes, and 21 minutes after it was given up nobody is sent, BROKEN. now: given up after 31 minutes, and 21 minutes later she is sent again, FIXED. In both arms a talk taken away by the player and a talk that helped leave the long rest, and a running talk is kept.",
+    "switches": [
+      "petlonely"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlonely": true
+        },
+        "mustMatch": "\"petlonely\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "set-up and clean-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+            "args": [
+              "old"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 1200,
+          "hollow": "\"old\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "mustMatch": "old \\(switch on\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "old arm: the rules from before"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 1200,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "force \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "new arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "set-up and clean-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLonelyAgainCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlonely": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "old \\(switch on\\).*verdict: BROKEN": {
+        "match": [
+          "petlonely old (switch on): busy for 31 minutes, the order still held True; given up, the cat may be looked at again True; 21 minutes later she is sent again False; a talk that ended early, her rest 119.9 minutes; taken away by the player 119.9; a running talk kept after 40 minutes True; a talk that helped leaves the two hours True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petlonely force (switch on): busy for 31 minutes, the order still held False; given up, the cat may be looked at again True; 21 minutes later she is sent again True; a talk that ended early, her rest 30 minutes; taken away by the player 119.9; a running talk kept after 40 minutes True; a talk that helped leaves the two hours True; verdict: FIXED",
+          "petlonely old (switch on): busy for 31 minutes, the order still held True; given up, the cat may be looked at again True; 21 minutes later she is sent again False; a talk that ended early, her rest 119.9 minutes; taken away by the player 119.9; a running talk kept after 40 minutes True; a talk that helped leaves the two hours True; verdict: WRONG"
+        ]
+      },
+      "force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petlonely force (switch on): busy for 31 minutes, the order still held False; given up, the cat may be looked at again True; 21 minutes later she is sent again True; a talk that ended early, her rest 30 minutes; taken away by the player 119.9; a running talk kept after 40 minutes True; a talk that helped leaves the two hours True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petlonely old (switch on): busy for 31 minutes, the order still held True; given up, the cat may be looked at again True; 21 minutes later she is sent again False; a talk that ended early, her rest 119.9 minutes; taken away by the player 119.9; a running talk kept after 40 minutes True; a talk that helped leaves the two hours True; verdict: BROKEN",
+          "petlonely force (switch on): busy for 31 minutes, the order still held False; given up, the cat may be looked at again True; 21 minutes later she is sent again True; a talk that ended early, her rest 30 minutes; taken away by the player 119.9; a running talk kept after 40 minutes True; a talk that helped leaves the two hours True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petlonely result (switch on): would 126100=0, done 126101=1, errors 126102=0"
+        ],
+        "noMatch": [
+          "petlonely result (switch on): would 126100=0, done 126101=1, errors 126102=2",
+          "petlonely result (switch on): would 126100=0, done 126101=0, errors 126102=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petlonely make (switch on): two women, a cat and a horse ready True"
+        ],
+        "noMatch": [
+          "petlonely make (switch on): no Cat could be made; verdict: SETUP"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petlonely clean (switch on): cleaned 4 test Sims, failed 0"
+        ],
+        "noMatch": [
+          "petlonely clean (switch on): cleaned 4 test Sims, failed: Care0 NullReferenceException"
+        ]
+      }
+    }
+  },
+  {
     "id": "eatbeforesleep-force",
     "bug": "a hungry pet can go to bed at night although food is ready (docs/12790)",
     "fix": "ts3fixes PetCareChecks.cs: eatbeforesleep (default on, EA bug fix), docs/12790",
