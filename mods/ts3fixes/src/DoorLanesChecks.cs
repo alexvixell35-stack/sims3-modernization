@@ -265,7 +265,6 @@ namespace Ts3Fixes
         {
             if (!DwlReady()) return "no barn door or test Sims, run make first; verdict: SETUP";
             Sim horse = DwlSim(0), person = DwlSim(1);
-            PortalComponent pc = sDwlDoor.PortalComponent;
             Slot entry = Door.RoutingSlots.Door0_Front, exit = Door.RoutingSlots.Door0_Rear;
             CASAgeGenderFlags kind = horse.SimDescription.AgeGenderSpecies;
             Vector3 spot = sDwlDoor.GetPositionOfSlot(exit, kind, true);
@@ -277,11 +276,12 @@ namespace Ts3Fixes
             sDwlDoor.IsRoutingSlotObstructed(horse, exit, horse, true, Route.RouteOption.None, kind, true, out b);
             string line = "idle person on the horse's end, " + off.ToString("0.0") + " m from a person's end, orders " + person.InteractionQueue.Count + ", end " + b + ", stands " + DwlFlat(person.Position, spot).ToString("0.0") + " m off, may be asked " + RoutingComponent.IsSimPushable(horse, person);
             if (off <= kDwlEnd + 0.1f || b != BlockedStatus.BlockedBySim || person.InteractionQueue.Count > 0 || DwlFlat(person.Position, spot) > 0.3f || !RoutingComponent.IsSimPushable(horse, person)) return line + "; verdict: SETUP";
-            bool pref;
-            bool got = pc.LockRoutingLane(horse, sDwlDoor.GetPositionOfSlot(entry, kind, false), false, Route.RouteOption.None, out pref);
+            // Asking aside waits with an idle of the horse, and EA lets only her own task start that: the horse does it by an order.
+            string bad = DwlAskBy(horse, 1);
+            if (bad.Length > 0) return line + "; " + bad + "; verdict: SETUP";
+            bool got = sDwlAskGot;
             bool moved = DwlGone(person, spot);
-            line += ", lane " + DwlLaneOf(horse) + " of 0 and 1";
-            pc.FreeRoutingLane(horse);
+            line += ", lane " + sDwlAskLane + " of 0 and 1";
             line += "; horse got a lane " + got + ", the person stepped aside " + moved;
             // Control: EA asks a Sim who stands on a person's end when a person comes.
             if (!DwlQuiet(person) || !DwlQuiet(horse)) return line + "; the Sims did not come to rest; verdict: SETUP";
@@ -289,12 +289,71 @@ namespace Ts3Fixes
             horse.SetPosition(sDwlDoor.GetPositionOfSlot(entry, kind, false));
             person.SetPosition(mine);
             Simulator.Sleep(30);
-            List<Sim> ask = new List<Sim>();
-            ask.Add(person);
-            RoutingComponent.PushSimsStatic(horse, ask, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax, true, true);
+            bad = DwlAskBy(horse, 2);
+            if (bad.Length > 0) return line + "; " + bad + "; verdict: SETUP";
             bool can = DwlGone(person, mine);
             line += "; asked by the game's push alone she steps aside " + can;
             return line + "; verdict: " + (!got || !can ? "SETUP" : moved ? "FIXED" : "BROKEN");
+        }
+
+        static int sDwlAskJob;
+        static bool sDwlAskGot, sDwlAskDone;
+        static uint sDwlAskLane;
+        static string sDwlAskErr = "";
+
+        // Gives the horse the order and waits for its end. Empty = done.
+        static string DwlAskBy(Sim horse, int job)
+        {
+            sDwlAskJob = job; sDwlAskGot = sDwlAskDone = false; sDwlAskLane = 9u; sDwlAskErr = "";
+            if (!horse.InteractionQueue.Add(DwlAskOrder.Singleton.CreateInstance(horse, horse, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) return "the horse did not take the order to ask";
+            int t = System.Environment.TickCount;
+            while (!sDwlAskDone)
+            {
+                if (unchecked(System.Environment.TickCount - t) > 30000) return "the horse did not ask in 30 s";
+                Simulator.Sleep(5);
+            }
+            return sDwlAskErr;
+        }
+
+        [DoesntRequireTuning]
+        public class DwlAskOrder : Interaction<Sim, Sim>
+        {
+            public static readonly InteractionDefinition Singleton = new Definition();
+
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, DwlAskOrder>
+            {
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "Ask aside"; }
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback why) { return a == target; }
+            }
+
+            protected override bool Run() { return DwlAskRun(Actor); }
+        }
+
+        static bool DwlAskRun(Sim horse)
+        {
+            try
+            {
+                if (!DwlReady()) { sDwlAskErr = "no barn door"; return false; }
+                if (sDwlAskJob == 1)
+                {
+                    bool pref;
+                    PortalComponent pc = sDwlDoor.PortalComponent;
+                    sDwlAskGot = pc.LockRoutingLane(horse, sDwlDoor.GetPositionOfSlot(Door.RoutingSlots.Door0_Front, horse.SimDescription.AgeGenderSpecies, false), false, Route.RouteOption.None, out pref);
+                    sDwlAskLane = DwlLaneOf(horse);
+                    pc.FreeRoutingLane(horse);
+                }
+                else
+                {
+                    List<Sim> ask = new List<Sim>();
+                    ask.Add(DwlSim(1));
+                    RoutingComponent.PushSimsStatic(horse, ask, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax, true, true);
+                }
+                return true;
+            }
+            catch (ResetException) { sDwlAskErr = "the horse was reset"; throw; }
+            catch (Exception e) { sDwlAskErr = "asking failed: " + e.GetType().Name + " " + e.Message; return false; }
+            finally { sDwlAskDone = true; }
         }
 
         static uint DwlLaneOf(Sim s) { PortalComponent.LaneInfo li; return sDwlDoor.PortalComponent.GetLaneInfo(s, out li) ? li.mLaneIndex : 9u; }
