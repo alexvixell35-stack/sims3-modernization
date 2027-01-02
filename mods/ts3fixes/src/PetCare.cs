@@ -90,7 +90,7 @@ namespace Ts3Fixes
                 if (AlarmManager.Global == null) return;
                 if (sLptAlarm != AlarmHandle.kInvalidHandle && object.ReferenceEquals(sLptAlarmOwner, AlarmManager.Global)) AlarmManager.Global.RemoveAlarm(sLptAlarm);
                 sLptAlarmOwner = AlarmManager.Global;
-                sLptAlarm = AlarmManager.Global.AddAlarmRepeating(kLptEvery, TimeUnit.Minutes, delegate { LptLook(); }, kLptEvery, TimeUnit.Minutes, "Ts3Fixes.PetCare", AlarmType.NeverPersisted, null);
+                sLptAlarm = AlarmManager.Global.AddAlarmRepeating(kLptEvery, TimeUnit.Minutes, delegate { LptLook(); PfrLook(); }, kLptEvery, TimeUnit.Minutes, "Ts3Fixes.PetCare", AlarmType.NeverPersisted, null);
             }
             catch (Exception ex) { LptError("petlonely", kLptLonely, ex); }
         }
@@ -99,6 +99,7 @@ namespace Ts3Fixes
         {
             sLptPetUntil.Clear(); sLptPersonUntil.Clear(); sLptHolds.Clear(); sLptFoods.Clear(); sLptCare.Clear();
             sLptTalk = null; sLptLost = null;
+            PfrForget();
         }
 
         static void LptError(string sw, int slot, Exception e)
@@ -127,22 +128,29 @@ namespace Ts3Fixes
                 if (!GameStates.IsLiveState) return;
                 LptSettle();
                 Household family = Household.ActiveHousehold;
-                if (sLptTalk != null || family == null || family.LotHome == null) return;
-                List<Sim> pets = LptLonely(family);
-                if (pets.Count == 0 || family.LotHome.IsFireOnLot()) return;
-                foreach (Sim pet in pets)
+                if (family == null || family.LotHome == null) return;
+                bool on = ShortcutOn("petlonely"), urgent = on && PwnUrgent(family);  // petwarned (PetFriend.cs)
+                if (sLptTalk != null && (!urgent || sPwnSecond != null)) { if (on) LptReport(family, "somebody is with another pet already"); return; }
+                if (family.LotHome.IsFireOnLot()) { if (on) LptReport(family, "a fire burns at home"); return; }
+                int sent = 0;
+                foreach (Sim pet in LptLonely(family))
                 {
                     InteractionInstance order;
-                    if (!ShortcutOn("petlonely"))
+                    if (!on)
                     {
                         if (LptPerson(pet, null, out order) == null) { PatchCounters()[kLptLonely + 3]++; continue; }
                         PatchCounters()[kLptLonely]++;
                         sLptPetUntil[pet.SimDescription.SimDescriptionId] = LptIn(kLptPetHours);
                         return;
                     }
-                    if (LptSend(pet, null)) { PatchCounters()[kLptLonely + 1]++; return; }
-                    PatchCounters()[kLptLonely + 3]++;
+                    if (!LptSend(pet, null)) { PatchCounters()[kLptLonely + 3]++; continue; }
+                    PatchCounters()[kLptLonely + 1]++;
+                    sent++;
+                    if (!urgent || sPwnSecond != null) return;
                 }
+                if (!on) return;
+                if (urgent) PwnWake(family);
+                if (sent == 0) LptReport(family, null);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { LptError("petlonely", kLptLonely, e); }
@@ -156,7 +164,7 @@ namespace Ts3Fixes
             {
                 if (pet == null || pet.HasBeenDestroyed || pet.SimDescription == null || sLptOnly != null && !sLptOnly.Contains(pet)) continue;
                 float social = LptNeed(pet, CommodityKind.Social);
-                if (social > kLptLonelyAt || pet.LotCurrent != family.LotHome || LptResting(sLptPetUntil, pet) || !LptPetFree(pet, null)) continue;
+                if (social > kLptLonelyAt || pet.LotCurrent != family.LotHome || LptResting(sLptPetUntil, pet) || PwnTalked(pet) || !LptPetFree(pet, null)) continue;
                 int at = 0;
                 while (at < r.Count && LptNeed(r[at], CommodityKind.Social) <= social) at++;
                 r.Insert(at, pet);
@@ -167,36 +175,54 @@ namespace Ts3Fixes
         static bool LptOrdered(InteractionInstance i) { return !i.Autonomous || i.GetPriority().Level >= InteractionPriorityLevel.UserDirected; }
 
         // Not asleep, eating, talking, ridden, tied up or on an order of the player. A request of its own that can still come to something is left alone. asked: this request has failed.
-        static bool LptPetFree(Sim pet, InteractionInstance asked)
+        static bool LptPetFree(Sim pet, InteractionInstance asked) { return LptPetWhy(pet, asked) == null; }
+
+        // The reason why not, for the log. null: free.
+        static string LptPetWhy(Sim pet, InteractionInstance asked)
         {
-            if (!pet.InWorld || pet.IsSleeping || pet.InteractionQueue == null || pet.Posture == null || pet.IsInBeingRiddenPosture || !pet.Posture.AllowsNormalSocials()) return false;
+            if (!pet.InWorld || pet.InteractionQueue == null || pet.Posture == null) return "not there";
+            if (pet.IsSleeping) return "asleep";
+            if (pet.IsInBeingRiddenPosture || !pet.Posture.AllowsNormalSocials()) return "cannot be talked to in " + pet.Posture.GetType().Name;
             foreach (InteractionInstance i in pet.InteractionQueue.InteractionList)
             {
                 if (object.ReferenceEquals(i, asked)) continue;
-                if (i is SocialInteraction || i is ISleeping || i.Target is IPetFoodSource || LptOrdered(i)) return false;
-                if (LptIsRequest(i) && i.Target is Sim && LptPersonRank((Sim)i.Target, pet) >= 0) return false;
+                if (i is SocialInteraction) return "in a talk";
+                if (i is ISleeping) return "going to sleep";
+                if (i.Target is IPetFoodSource) return "eating";
+                if (LptOrdered(i)) return "on an order";
+                if (LptIsRequest(i) && i.Target is Sim && LptPersonRank((Sim)i.Target, pet) >= 0) return "asking " + ((Sim)i.Target).FirstName + " itself";
             }
-            return true;
+            return null;
         }
 
         static bool LptIsRequest(InteractionInstance i) { return i != null && i.GetType() == typeof(Sim.PetInitateSocial); }
 
         // -1: not now. 0: nothing to do. 1: one thing of his own free will, which he finishes first.
-        static int LptPersonRank(Sim p, Sim pet)
+        static int LptPersonRank(Sim p, Sim pet) { int n; return LptPersonWhy(p, pet, out n) == null ? n : -1; }
+
+        // The reason why not now, for the log. null: he can be sent, and n things are in his queue.
+        static string LptPersonWhy(Sim p, Sim pet, out int n)
         {
-            if (p == null || p.HasBeenDestroyed || !p.InWorld || p.SimDescription == null || !p.IsHuman || !p.SimDescription.ChildOrAbove || p.LotCurrent != pet.LotCurrent) return -1;
-            if (p.InteractionQueue == null || p.Posture == null || p.IsSleeping || p.IsAtWork || p.IsInRidingPosture || !p.Posture.AllowsNormalSocials()) return -1;
-            if (p.SimRoutingComponent == null || p.SimRoutingComponent.IsInCarSequence() || FirefighterSituation.IsSimOnFire(p) || p.BuffManager.HasElement(BuffNames.BabyIsComing)) return -1;
-            if (sLptOnly == null ? !AutonomyRestrictions.IsAnyAutonomyEnabled(p) || AutonomyRestrictions.sDisableAutonomyForSelectedSim && p == Sim.ActiveActor : !sLptOnly.Contains(p)) return -1;
-            if (LptNeed(p, CommodityKind.Hunger) < kLptNeed || LptNeed(p, CommodityKind.Energy) < kLptNeed || LptNeed(p, CommodityKind.Bladder) < kLptNeed || LptNeed(p, CommodityKind.Hygiene) < kLptNeed
-                || LptNeed(p, CommodityKind.Fun) < kLptNeed || LptNeed(p, CommodityKind.Social) < kLptNeed) return -1;
-            int n = 0;
+            n = 0;
+            if (p == null || p.HasBeenDestroyed || p.SimDescription == null) return "gone";
+            if (!p.IsHuman || !p.SimDescription.ChildOrAbove) return "too young";
+            if (p.IsAtWork) return "at work";
+            if (!p.InWorld || p.LotCurrent != pet.LotCurrent) return "away";
+            if (p.IsSleeping) return "asleep";
+            if (p.InteractionQueue == null || p.Posture == null || p.IsInRidingPosture || !p.Posture.AllowsNormalSocials()) return "cannot talk in " + (p.Posture == null ? "no posture" : p.Posture.GetType().Name);
+            if (p.SimRoutingComponent == null || p.SimRoutingComponent.IsInCarSequence()) return "in a car";
+            if (FirefighterSituation.IsSimOnFire(p) || p.BuffManager.HasElement(BuffNames.BabyIsComing)) return "burning or in labour";
+            if (sLptOnly == null ? !AutonomyRestrictions.IsAnyAutonomyEnabled(p) || AutonomyRestrictions.sDisableAutonomyForSelectedSim && p == Sim.ActiveActor : !sLptOnly.Contains(p)) return "free will is off";
+            string need = PwnNeedTooLow(p);
+            if (need != null) return need;
             foreach (InteractionInstance i in p.InteractionQueue.InteractionList)
             {
                 // An order of the player, a talk, sleep, or something with an animal: a pet that is asking him already, feeding
-                if (++n > 1 || LptOrdered(i) || i is SocialInteraction || i is ISleeping || i.Target is IPetFoodSource || i.Target is Sim && ((Sim)i.Target).IsPet) return -1;
+                if (LptOrdered(i)) return "on an order";
+                if (++n > 1) return "two things to do";
+                if (i is SocialInteraction || i is ISleeping || i.Target is IPetFoodSource || i.Target is Sim && ((Sim)i.Target).IsPet) return "busy with " + i.GetType().Name;
             }
-            return n;
+            return null;
         }
 
         // The nearest: who has nothing to do before who has, the same room before another, grown ones before children. Somebody whom the game's own test of the talk refuses (a loner who is
@@ -243,32 +269,48 @@ namespace Ts3Fixes
                 person = LptPerson(pet, asked, out order);
             }
             if (person == null) return false;
-            sLptPetUntil[pet.SimDescription.SimDescriptionId] = LptIn(kLptPetHours);
+            sLptPetUntil[pet.SimDescription.SimDescriptionId] = LptIn(sPwnNow ? kPwnPetHours : kLptPetHours);
             // A request to somebody who cannot answer, or whose walk failed, would hold the pet back for up to an hour.
             InteractionInstance own = pet.InteractionQueue.GetCurrentInteraction();
             if (LptIsRequest(own) && !LptOrdered(own)) pet.InteractionQueue.CancelInteraction(own, false);
-            sLptPersonUntil[person.SimDescription.SimDescriptionId] = LptIn(kLptPersonHours);
+            sLptPersonUntil[person.SimDescription.SimDescriptionId] = LptIn(sPwnNow ? kPwnPersonHours : kLptPersonHours);
             LptTalk t = new LptTalk();
             t.Pet = pet; t.Person = person; t.Order = order; t.Social = LptNeed(pet, CommodityKind.Social); t.At = LptNow();
-            sLptTalk = t;
+            if (sLptTalk == null) sLptTalk = t;
+            else { sPwnSecond = t; PatchCounters()[kPwnWarned + 4]++; }
+            if (sPwnNow) PatchCounters()[kPwnWarned + 1]++;
             return true;
         }
 
-        // Has the order come to an end, and did it help?
+        // Have the orders come to an end, and did they help?
         static void LptSettle()
         {
-            LptTalk t = sLptTalk;
-            if (t == null) return;
-            bool gone = t.Pet == null || t.Pet.HasBeenDestroyed || t.Pet.SimDescription == null || t.Person == null || t.Person.HasBeenDestroyed || t.Person.InteractionQueue == null;
+            sLptTalk = LptSettled(sLptTalk);
+            sPwnSecond = LptSettled(sPwnSecond);
+        }
+
+        // The talk itself while it goes on, else null.
+        static LptTalk LptSettled(LptTalk t)
+        {
+            if (t == null) return null;
+            bool gone = t.Pet == null || t.Pet.HasBeenDestroyed || t.Pet.SimDescription == null || t.Person == null || t.Person.HasBeenDestroyed || t.Person.InteractionQueue == null, late = false;
             if (!gone && t.Person.InteractionQueue.HasInteraction(t.Order))
             {
-                if (LptMinutes(t.At) < kLptWaitMinutes || t.Person.InteractionQueue.IsRunning(t.Order, true)) return;
+                if (LptMinutes(t.At) < (sPwnNow ? kPwnWaitMinutes : kLptWaitMinutes) || t.Person.InteractionQueue.IsRunning(t.Order, true)) return t;
                 t.Person.InteractionQueue.CancelInteraction(t.Order, false);  // he is still busy with his own things: somebody else next time
+                late = true;
             }
-            sLptTalk = null;
-            if (gone || LptNeed(t.Pet, CommodityKind.Social) < t.Social + 10f) return;
+            if (gone) return null;
+            float social = LptNeed(t.Pet, CommodityKind.Social);
+            if (social < t.Social + 10f)
+            {
+                DiagLine("petlonely: " + t.Person.FirstName + " was sent to " + t.Pet.FirstName + " and its Social did not rise (" + (int)t.Social + " to " + (int)social + " in " + (int)LptMinutes(t.At) + " minutes, "
+                    + (late ? "he never began" : "the talk ended or was given up") + ")");
+                return null;
+            }
             PatchCounters()[kLptLonely + 4]++;
-            sLptPetUntil[t.Pet.SimDescription.SimDescriptionId] = LptIn(kLptPetGoodHours);
+            sLptPetUntil[t.Pet.SimDescription.SimDescriptionId] = LptIn(sPwnNow ? kPwnPetGoodHours : kLptPetGoodHours);
+            return null;
         }
 
         // After each round of a pet's own request: three walks in a row have failed. The game keeps it walking for up to an hour and tells nobody. Now the person comes to the pet.

@@ -1158,6 +1158,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEatBeforeSleep value="True" />
     <kPetBowlNeeded value="True" />
     <kHorseDigHungry value="True" />
+    <kPetFriend value="True" />
+    <kPetWarned value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

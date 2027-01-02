@@ -1460,6 +1460,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetLonely = true;  // ON by default (a free person talks to a lonely pet); petlonely (docs/12790): a lonely pet is talked to by a free person of the home
         [Tunable] public static bool kEatBeforeSleep = true;  // ON by default (a hungry pet eats before it sleeps); eatbeforesleep (docs/12790): a hungry pet with food ready eats before a long sleep
         [Tunable] public static bool kPetBowlNeeded = true;  // ON by default (people fill the bowl sooner for a hungry pet); petbowlneeded (docs/12790): filling a bowl and scattering hay count more when an animal of the home is hungry
+        [Tunable] public static bool kPetFriend = true;  // ON by default (animals keep each other company); petfriend (docs/12797): a lonely animal gets another free animal of the family as company
+        [Tunable] public static bool kPetWarned = true;  // ON by default (the family helps in time); petwarned (docs/12797): petlonely works in an urgent way while a pet is at -75 or lower in Social or Hunger
         [Tunable] public static bool kHorseDigHungry = true;  // ON by default (digging counts less for a hungry horse); horsedighungry (docs/12790): a hungry horse grazes rather than digs
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)

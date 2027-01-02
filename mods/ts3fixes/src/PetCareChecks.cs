@@ -69,7 +69,7 @@ namespace Ts3Fixes
                     else if (Sim.ActiveActor == null || Sim.ActiveActor.Household == null || Sim.ActiveActor.Household.LotHome == null) sLptText = "no played family with a home; verdict: SETUP";
                     else
                     {
-                        if (what == "force") for (int i = 0; i < 10; i++) PatchCounters()[slot + i] = 0;
+                        if (what == "force") for (int i = 0; i < 10 && slot + i < PatchCounters().Length; i++) PatchCounters()[slot + i] = 0;
                         sLptText = sLptStep(what, Sim.ActiveActor);
                     }
                 }
@@ -190,6 +190,7 @@ namespace Ts3Fixes
                 for (int i = 0; i < 2; i++) for (int k = 2; k < 4; k++) Relationship.Get(LptSimAt(i), LptSimAt(k), true).LTR.SetLiking(50f);
                 return "two women, a cat and a horse ready True";
             }
+            if (ShortcutOn("petfriend")) return "petfriend is on, the cat and the horse could keep each other company; verdict: SETUP";
             string no = LptThere(me, 4);
             if (no != null) return no;
             if (me.LotHome.IsFireOnLot()) return "a fire burns at home; verdict: SETUP";

@@ -316930,7 +316930,7 @@
     "bug": "nobody in the family reacts to a lonely pet until the social worker takes it (docs/12790)",
     "fix": "ts3fixes PetCareChecks.cs: petlonely (default on, EA bug fix), docs/12790",
     "save": "any world",
-    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. Two women, a cat and a horse. The check runs the look of every 10 minutes itself; the talk is the game's own, at normal speed. SIMULATED: the values of the needs, the sleep of one woman (the game's own mark), one woman made a loner for a moment, and the three failed walks, which are written into the cat's request before one round of the game's own method. Checks in PetCareChecks.cs. Built 2027-01-02. First game run 2027-01-02 (multi-29d): SETUP with the switch off, the woman without an order had one thing of her own in her queue. The check now waits for everybody, takes such things away and names them in the log. Run multi-29e, 2 January 2027: PASS.",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for all four. The people and animals are made by the check in the played family, without traits and free will, and taken away. Two women, a cat and a horse. The check runs the look of every 10 minutes itself; the talk is the game's own, at normal speed. SIMULATED: the values of the needs, the sleep of one woman (the game's own mark), one woman made a loner for a moment, and the three failed walks, which are written into the cat's request before one round of the game's own method. petfriend (docs/12797) is off in both arms. Checks in PetCareChecks.cs. Built 2027-01-02. First game run 2027-01-02 (multi-29d): SETUP with the switch off, the woman without an order had one thing of her own in her queue. The check now waits for everybody, takes such things away and names them in the log. Run multi-29e, 2 January 2027: PASS.",
     "expect": "off: nobody comes, the Social of cat and horse does not rise, and the lost request stays lost, BROKEN. on: one woman talks to each, and the PET's Social rises by 15 or more, FIXED. In both arms a sleeping woman, one on an order of the player and one in need are left alone, the other woman is taken when the nearer one is a loner whom the game refuses, and nobody is sent twice within the hour.",
     "switches": [
       "petlonely"
@@ -316970,6 +316970,16 @@
         "timeoutS": 300,
         "waitS": 8,
         "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfriend": false
+        },
+        "mustMatch": "\"petfriend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off in both arms: else the two animals could keep each other company, and a rise of Social would not be by a person"
       },
       {
         "cmd": "patches",
@@ -317306,10 +317316,11 @@
       {
         "cmd": "patches",
         "args": {
-          "petlonely": true
+          "petlonely": true,
+          "petfriend": true
         },
         "waitS": 1,
-        "note": "switch back to the default"
+        "note": "switches back to the default"
       }
     ],
     "regexCases": {
@@ -318678,6 +318689,895 @@
         ],
         "noMatch": [
           "horsedighungry clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petfriend-force",
+    "bug": "the animals of a family do not keep each other company in time, so they get lonely side by side until the social worker comes (docs/12797)",
+    "fix": "ts3fixes PetFriend.cs: petfriend (default on), docs/12797",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home, Sunset Valley. Two dogs made by the check in the played family, without traits and free will, and taken away. The check runs the look of every 10 minutes itself; the social between the dogs is the one the game chooses. Fires at home are put out at the start and the end. SIMULATED: the values of the needs, the sleep of the other dog (the game's own mark) and an order of the player (an endless wait). Checks in PetFriendChecks.cs. Built 2027-01-02, not yet run.",
+    "expect": "off: the lonely dog is sent nowhere and its Social does not rise, BROKEN. on: it goes to the other dog and its Social rises by 15 or more, FIXED. In both arms a dog that sleeps, is hungry or is on an order of the player is no company, and a dog at -40 is not looked at. WRONG: a guard failed. SETUP: says nothing about the fix.",
+    "switches": [
+      "petfriend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfriend": false
+        },
+        "mustMatch": "\"petfriend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFriendCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFriendCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFriendCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfriend": true
+        },
+        "mustMatch": "\"petfriend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFriendCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFriendCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetFriendCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFriendCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfriend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petfriend force (switch off): the other dog taken while asleep False, hungry False, on an order of the player False; a dog at -40 looked at False; Social at -50 and a free dog beside it: sent False, Social rose by 15 or more False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petfriend force (switch on): the other dog taken while asleep False, hungry False, on an order of the player False; a dog at -40 looked at False; Social at -50 and a free dog beside it: sent True, Social rose by 15 or more True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petfriend result (switch off): would 126210=1, done 126211=0, errors 126212=0"
+        ],
+        "noMatch": [
+          "petfriend result (switch off): would 126210=0, done 126211=0, errors 126212=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petfriend force (switch on): the other dog taken while asleep False, hungry False, on an order of the player False; a dog at -40 looked at False; Social at -50 and a free dog beside it: sent True, Social rose by 15 or more True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petfriend force (switch on): the other dog taken while asleep False, hungry False, on an order of the player False; a dog at -40 looked at False; Social at -50 and a free dog beside it: sent True, Social rose by 15 or more True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petfriend result (switch on): would 126210=0, done 126211=1, errors 126212=0"
+        ],
+        "noMatch": [
+          "petfriend result (switch on): would 126210=0, done 126211=1, errors 126212=2",
+          "petfriend result (switch on): would 126210=0, done 126211=0, errors 126212=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petfriend make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petfriend make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petfriend clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petfriend clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petwarned-force",
+    "bug": "when the animals are close to being taken away, nobody in the family hurries (docs/12797)",
+    "fix": "ts3fixes PetFriend.cs: petwarned (default on), docs/12797",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home, Sunset Valley, petlonely on (its default), petfriend off in both arms. Two women, a cat and a dog made by the check in the played family, without traits and free will, and taken away. The check runs the look of every 10 minutes itself; the talks are the game's own, at normal speed. Fires at home are put out at the start and the end. SIMULATED: the values of the needs, and the sleep of the cat (the game's own mark and an endless wait in its queue, which the check ends itself after the waking), and the link of a snuggling pet. The social worker is not called. Checks in PetFriendChecks.cs. Built 2027-01-02, not yet run.",
+    "expect": "off: two women with Energy and Fun at -70 stay away from a cat and a dog at Social -85, and the sleeping cat sleeps on, BROKEN. on: both are sent at once, both animals rise by 15 or more, and the sleeping cat is woken and gets company, FIXED. In both arms a cat on an order of the player is not woken, nor one for whom nobody is free or only people busy with something, nor one snuggled up with another pet, nor the same one twice in six hours. WRONG: a guard failed. SETUP: says nothing about the fix.",
+    "switches": [
+      "petwarned"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petfriend": false
+        },
+        "mustMatch": "\"petfriend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off in both arms: else the two animals could keep each other company, and a rise of Social would not be by a person"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwarned": false
+        },
+        "mustMatch": "\"petwarned\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwarned": true
+        },
+        "mustMatch": "\"petwarned\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetWarnedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwarned": true,
+          "petfriend": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petwarned force (switch off): cat and dog at Social -85, two women at Energy and Fun -70: sent at once 0, the cat's Social rose False, the dog's False; cat asleep by its own choice woken False, its Social rose False; woken on an order of the player False, with nobody free False, with busy people only False, snuggled up with another pet False, twice in six hours False; log line: none; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petwarned force (switch on): cat and dog at Social -85, two women at Energy and Fun -70: sent at once 2, the cat's Social rose True, the dog's True; cat asleep by its own choice woken True, its Social rose True; woken on an order of the player False, with nobody free False, with busy people only False, snuggled up with another pet False, twice in six hours False; log line: none; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petwarned result (switch off): would 126215=1, done 126216=0, errors 126217=0"
+        ],
+        "noMatch": [
+          "petwarned result (switch off): would 126215=0, done 126216=0, errors 126217=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petwarned force (switch on): cat and dog at Social -85, two women at Energy and Fun -70: sent at once 2, the cat's Social rose True, the dog's True; cat asleep by its own choice woken True, its Social rose True; woken on an order of the player False, with nobody free False, with busy people only False, snuggled up with another pet False, twice in six hours False; log line: none; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petwarned force (switch on): cat and dog at Social -85, two women at Energy and Fun -70: sent at once 2, the cat's Social rose True, the dog's True; cat asleep by its own choice woken True, its Social rose True; woken on an order of the player False, with nobody free False, with busy people only False, snuggled up with another pet False, twice in six hours False; log line: none; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petwarned result (switch on): would 126215=0, done 126216=1, errors 126217=0"
+        ],
+        "noMatch": [
+          "petwarned result (switch on): would 126215=0, done 126216=1, errors 126217=2",
+          "petwarned result (switch on): would 126215=0, done 126216=0, errors 126217=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petwarned make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petwarned make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petwarned clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petwarned clean (switch off): not found"
         ]
       }
     }

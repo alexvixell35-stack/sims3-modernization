@@ -34,7 +34,7 @@ Three fixes are on `Sim.PetFollow.LoopDelegate`, and they work in either order: 
 
 `petlierest` (docs/12774) and the choices of docs/12787 use other rows.
 
-Not covered: another animal of the family as company when nobody is free. Waking people at night. Whether the nearest person can walk to the pet is found out by the walk. How full the bowls were in the long runs was never logged, so the gain of `petbowlneeded` is a guess, as is that of `horsedighungry`.
+Not covered: another animal of the family as company when nobody is free (docs/12797 adds that, and wakes a very lonely pet). Waking people at night. Whether the nearest person can walk to the pet is found out by the walk. How full the bowls were in the long runs was never logged, so the gain of `petbowlneeded` is a guess, as is that of `horsedighungry`.
 
 ## Test
 
