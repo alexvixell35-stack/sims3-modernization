@@ -329,6 +329,7 @@ namespace Ts3Fixes
             ApplyCelebAlarmNull();   // docs/588 B10 §15
             ApplyDisposeVirtualSlot();   // docs/588 B10 §16
             ApplyAgingAlarmCancel();   // docs/588 B10 §17
+            ApplySmallKeeps();   // docs/2328 (SmallKeeps.cs), outside agingalarmcancel
             ApplyVirtualMoveInDup();   // docs/588 B10 §18
             ApplyPetPoolGhost();   // docs/588 B10 §19
             ApplyEatPostOnce();   // docs/589 B11 §1
@@ -3787,6 +3788,8 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "birthdaynotice": return Instantiator.kBirthdayNotice;  // SmallKeeps.cs, docs/2328: NRaas Overwatch leaves the birthday and graduation notices alone
+                case "lifefruitseed": return Instantiator.kLifeFruitSeed;  // SmallKeeps.cs, docs/2328: a Life Fruit plant from unicorn fertilizer survives the next load
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

@@ -330011,6 +330011,367 @@
     "cleanup": []
   },
   {
+    "id": "smallkeeps-force",
+    "bug": "NRaas Overwatch takes away the birthday and graduation notices; a Life Fruit plant made by unicorn fertilizer is deleted at the next load (docs/2328)",
+    "expect": "off: 'verdict: BROKEN' twice. on: 'verdict: FIXED' three times.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "all",
+          "op": "setup"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "a teen joins the household",
+        "until": {
+          "cmd": "smallkeeps_force",
+          "args": {
+            "case": "all",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaynotice": false,
+          "lifefruitseed": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "switch off",
+        "until": {
+          "cmd": "smallkeeps_force",
+          "args": {
+            "case": "plant",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "made"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "load"
+        },
+        "max": 900,
+        "waitS": 5,
+        "note": "switch off"
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "a second one, made with the switch off",
+        "until": {
+          "cmd": "smallkeeps_force",
+          "args": {
+            "case": "plant",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "made"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaynotice": true,
+          "lifefruitseed": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "load"
+        },
+        "max": 900,
+        "waitS": 5,
+        "note": "a plant from before the fix"
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "switch on",
+        "until": {
+          "cmd": "smallkeeps_force",
+          "args": {
+            "case": "plant",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "made"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "load"
+        },
+        "max": 900,
+        "waitS": 5,
+        "note": "switch on",
+        "mustMatch": "check True"
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "plant",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaynotice": false,
+          "lifefruitseed": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23,
+          "exact": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "notice",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "smallkeeps_force",
+          "args": {
+            "case": "notice",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "notice",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the morning after",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaynotice": true,
+          "lifefruitseed": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23,
+          "exact": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "notice",
+          "op": "start"
+        },
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "smallkeeps_force",
+          "args": {
+            "case": "notice",
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "smallkeeps_force",
+        "args": {
+          "case": "notice",
+          "op": "read"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the morning after",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
