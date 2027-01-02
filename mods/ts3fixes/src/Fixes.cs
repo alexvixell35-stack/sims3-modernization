@@ -320,7 +320,7 @@ namespace Ts3Fixes
             ApplySpLotDensity();   // docs/588 B10 §7
             ApplySpRoommateJob();   // docs/588 B10 §8
             ApplySpOccultPick();   // docs/588 B10 §9
-            ApplyHorseCourse(); // HorseCourse.cs (docs/12794): coursenull ON, coursesmooth OFF
+            ApplyHorseCourse(); // HorseCourse.cs (docs/12794): coursenull ON; coursesmooth goes in from ApplyTuned (ApplyCourseSmooth)
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
             ApplySpJobAtWork();   // docs/588 B10 §10
             ApplySpRecheck();   // docs/588 B10 §11
@@ -932,6 +932,7 @@ namespace Ts3Fixes
             ApplyRhTryBaby();  // RhTryBaby.cs (docs/5001): rhtrybaby, ON; swaps InteractionInstance.EndCommodityUpdates (chains with facilityplan's swap) only when on at load
             ApplyPregReveal();  // PregReveal.cs (docs/5003): pregreveal, ON; swaps Pregnancy.HourlyCallback and ShowPregnancy.Definition.Test only when on at load
             ApplyTreehouseTrait();  // TreehouseTrait.cs (docs/5004): treehousetrait, ON; swaps Treehouse.TryForBaby.OnWooHooFinished only when on at load
+            ApplyCourseSmooth();  // HorseCourse.cs (docs/12794): coursesmooth, off; swaps Sim.PlanRunUsingPathPoints, Route.InsertRouteSubPathsAtIndex and SmoothenSubPathConnections only when on at load
             ApplyGroupieClear();  // GroupieClear.cs (docs/5006): groupieclear, ON; swaps GroupingSituation.OnParticipantRemoved only when on at load
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }

@@ -227,8 +227,8 @@ namespace Ts3Fixes
                 case "couchpotatojog": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
                 case "couchpotatojoghh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrsConfHook), 1), EpLive(typeof(TrsGiftHook), 2, "sTrsTmDesc", sTrsTmDesc, null)), EpLive(typeof(TrsJogHook), 2)), EpLive(typeof(TrsPuddleHook), 2)), EpLive(typeof(TrsScopeHook), 3)), EpLive(typeof(TrsSwimHook), 1)), EpLive(typeof(TrsWeightsHook), 1));
                 case "courselistener": return EpJoin(EpLive(typeof(ClHook), 0), EpLive(typeof(ClSpecHook), 0));
-                case "coursenull": return EpJoin(EpJoin(EpLive(typeof(CrsLapsHook), 1), EpLive(typeof(CrsPlanHook), 1)), EpLive(typeof(CrsRouteHook), 2));
-                case "coursesmooth": return EpJoin(EpJoin(EpLive(typeof(CrsLapsHook), 1), EpLive(typeof(CrsPlanHook), 1)), EpLive(typeof(CrsRouteHook), 2));
+                case "coursenull": return EpLive(typeof(CrsPlanHook), 1);
+                case "coursesmooth": return EpJoin(EpLive(typeof(CrsLapsHook), 1), EpLive(typeof(CrsRouteHook), 2));
                 case "cuddledollload": return EpLive(typeof(I15DollHook), 1, "sI15Doll", sI15Doll, null);
                 case "cuddledollloadhh": return EpLive(typeof(I15DollHook), 1, "sI15Doll", sI15Doll, null);
                 case "culinarydiscount": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));

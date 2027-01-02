@@ -7,9 +7,10 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // A horse on a whole jumping course, HorseJump.RunJumpingCourse (docs/12794). No tuning change, nothing new in a save. Free horses and ridden ones.
+    // A horse on a whole jumping course, HorseJump.RunJumpingCourse (docs/12794). No tuning change, nothing new in a save. Ridden horses only: the tuning of the
+    // order wants a person from teen up with Riding 2 in the saddle, so a free horse is refused.
     //
-    //  coursenull    ON. A horse that stands within 4.5 m of the first jump is first sent a few steps back (DoPlan). When the way to that place is 13.5 m or longer the game drops the idea
+    //  coursenull    ON. A ridden horse that stands within 4.5 m of the first jump is first sent a few steps back (DoPlan). When the way to that place is 13.5 m or longer the game drops the idea
     //                and clears the course's route, which does not exist yet on a first plan: a null error ends the order. Fix: a first plan gets an empty route to clear.
     //  coursesmooth  OFF until a run has shown clean counters. The plan of all laps is put together in one go: Sim.PlanRunUsingPathPoints pauses only while it plans the first lap. Copying
     //                the further laps and smoothing the whole run stop the game: seven frames of 121-238 ms [logged, 2027-01-02]. Fix: a pause of one tick before the next piece once
@@ -39,18 +40,14 @@ namespace Ts3Fixes
             public bool NullError, Cleared;
         }
         static readonly Dictionary<ulong, CrsPlan> sCrsPlans = new Dictionary<ulong, CrsPlan>();
-        static ulong sCrsWatch;  // the check's horse, 0 = none
-        static CrsPlan sCrsLast;  // its last finished plan
+        static ulong sCrsWatch;  // the check's rider, 0 = none
+        static CrsPlan sCrsLast;  // her last finished plan
 
         static void ApplyHorseCourse()
         {
             Type course = typeof(HorseJump).GetNestedType("RunJumpingCourse", kStaticAll | System.Reflection.BindingFlags.Instance);
-            if (course == null) { AppliedLog().Add("coursenull, coursesmooth: not found: HorseJump.RunJumpingCourse"); return; }
+            if (course == null) { AppliedLog().Add("coursenull: not found: HorseJump.RunJumpingCourse"); return; }
             Patch(course, "DoPlan", new Type[] { typeof(Route), typeof(bool), typeof(bool).MakeByRefType() }, typeof(CrsPlanHook), "CourseHook", "CourseOrig");
-            if (!ShortcutOn("coursesmooth")) return;  // every route of the game goes through the next two
-            Patch(typeof(Sim), "PlanRunUsingPathPoints", new Type[] { typeof(List<ObjectGuid>), typeof(List<int>), typeof(List<Vector3>), typeof(List<Vector3>), typeof(uint), typeof(bool), typeof(bool), typeof(List<ObjectGuid>), typeof(Route) }, typeof(CrsLapsHook), "LapsHook", "LapsOrig");
-            Patch(typeof(ScriptCore.Route), "InsertRouteSubPathsAtIndex", typeof(CrsRouteHook), "InsertHook", "InsertOrig");
-            Patch(typeof(ScriptCore.Route), "SmoothenSubPathConnections", typeof(CrsRouteHook), "SmoothHook", "SmoothOrig");
         }
 
         public class CrsPlanHook
@@ -77,7 +74,7 @@ namespace Ts3Fixes
             public Route CourseOrig(Route r, bool bReplan, ref bool success) { return null; }  // receives HorseJump.RunJumpingCourse.DoPlan
         }
 
-        // The horse: the one who was told, or the one he rides.
+        // The horse: the one the told Sim rides; as in the game, the told one itself when it rides nothing.
         static Sim CrsHorse(object order)
         {
             Sim s = ((InteractionInstance)order).InstanceActor as Sim;
@@ -126,6 +123,16 @@ namespace Ts3Fixes
             ulong task = Simulator.CurrentTask.Value;
             if (task == sCrsWatch) sCrsPlans.TryGetValue(task, out sCrsLast);
             sCrsPlans.Remove(task);
+        }
+
+        // The smoothing, to the end of the file (tools/static/check-live-map.ts reads the switch of the hooks from the code after this method).
+        // From ApplyTuned: in Apply the switch still has its C# default, so a package that turns it on got no hooks (run multi-29g, 2027-01-02).
+        static void ApplyCourseSmooth()
+        {
+            if (!ShortcutOn("coursesmooth")) return;  // every route of the game goes through the last two
+            Patch(typeof(Sim), "PlanRunUsingPathPoints", new Type[] { typeof(List<ObjectGuid>), typeof(List<int>), typeof(List<Vector3>), typeof(List<Vector3>), typeof(uint), typeof(bool), typeof(bool), typeof(List<ObjectGuid>), typeof(Route) }, typeof(CrsLapsHook), "LapsHook", "LapsOrig");
+            Patch(typeof(ScriptCore.Route), "InsertRouteSubPathsAtIndex", typeof(CrsRouteHook), "InsertHook", "InsertOrig");
+            Patch(typeof(ScriptCore.Route), "SmoothenSubPathConnections", typeof(CrsRouteHook), "SmoothHook", "SmoothOrig");
         }
 
         // The laps begin or end. Training posts use the same method without a CrsPlan and are left alone.

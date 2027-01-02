@@ -9,6 +9,8 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -17,14 +19,15 @@ using Sims3.SimIFace.RouteDestinations;
 
 namespace Ts3Fixes
 {
-    // Harness check of HorseCourse.cs (docs/12794). "make": a grown horse of a family of its own and copies of a jump of this town on a community lot without jumps, so that the course is
+    // Harness check of HorseCourse.cs (docs/12794). "make": a grown horse and its rider, a family of their own, she in the saddle (the order is for riders only, a free horse is refused), and copies of a jump of this town on a community lot without jumps, so that the course is
     // ours alone. coursenull: one jump, and a U of chairs around the place before it, open behind the jump; the game's run-up place is then outside, a long way round. The set-up counts only
     // when the same plan, with the jump's footprint on as in the game, answers 13.5 m or more. coursesmooth: three jumps. "force": the game's own order RunJumpingCourse, until its first plan is made. "clean" takes all away.
     public static partial class Fixes
     {
         const string kCrsName = "Crstester";
         const float kCrsNear = 4.5f, kCrsFar = 6.75f;  // the game's ring for the run-up, HorseJump.DoPlan; twice the second is its limit for the way there
-        static SimDescription sCrsDesc;
+        const int kCrsWait = 1800;  // ticks
+        static SimDescription sCrsDesc, sCrsRider;
         static readonly List<GameObject> sCrsThings = new List<GameObject>();
         static Vector3 sCrsAt;
         static HorseJump sCrsJump;
@@ -72,22 +75,83 @@ namespace Ts3Fixes
 
         static string CrsClean()
         {
-            SimDescription d = sCrsDesc;
-            sCrsDesc = null;
+            SimDescription[] both = new SimDescription[] { sCrsRider, sCrsDesc };  // the rider first: her order ends the horse's part
+            Sim rider = CrsSim(sCrsRider), horse = CrsSim(sCrsDesc);
+            sCrsRider = sCrsDesc = null;
             sCrsJump = null;
-            Sim s = d != null ? d.CreatedSim : null;
-            if (s != null && !s.HasBeenDestroyed)
+            // The order lets go of the jumps when it ends, so they must still be there.
+            if (rider != null)
             {
+                CrsStill(rider);
+                if (rider.Posture is RidingPosture && horse != null) { rider.UnParent(); RidingPosture.PostDismount(rider, horse); }
+            }
+            foreach (SimDescription d in both)
+            {
+                Sim s = CrsSim(d);
+                if (s == null) continue;
                 s.InteractionQueue.CancelAllInteractions();
                 s.SetObjectToReset();
-                Simulator.Sleep(10);
             }
-            if (d != null && d.Household != null) d.Household.Remove(d);
-            if (s != null && !s.HasBeenDestroyed) s.Destroy();
+            if (rider != null || horse != null) Simulator.Sleep(10);
+            foreach (SimDescription d in both)
+            {
+                if (d == null) continue;
+                Sim s = CrsSim(d);
+                if (d.Household != null) d.Household.Remove(d);
+                if (s != null) s.Destroy();
+            }
             int n = sCrsThings.Count;
             foreach (GameObject o in sCrsThings) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sCrsThings.Clear();
-            return "test horse and " + n + " things taken away, failed 0";
+            return "test horse, rider and " + n + " things taken away, failed 0";
+        }
+
+        static Sim CrsSim(SimDescription d)
+        {
+            Sim s = d != null ? d.CreatedSim : null;
+            return s == null || s.HasBeenDestroyed ? null : s;
+        }
+
+        // Ends all this Sim does and waits until it is over.
+        static void CrsStill(Sim s)
+        {
+            s.InteractionQueue.CancelAllInteractions();
+            for (int i = 0; i < kCrsWait && !s.HasBeenDestroyed && s.InteractionQueue.Count > 0; i++) Simulator.Sleep(1);
+        }
+
+        static bool CrsMounted(Sim rider, Sim horse) { return rider.Parent == horse && rider.IsInRidingPosture && horse.IsInBeingRiddenPosture; }
+
+        // Puts the rider on the horse where it stands, with the game's own test order: no walk, no jig. Null = she rides.
+        static string CrsMount(Sim rider, Sim horse)
+        {
+            rider.Motives.MaxEverything();
+            horse.Motives.MaxEverything();
+            horse.BuffManager.RemoveElement(BuffNames.PetSkillFatigue);  // a tired horse is refused
+            if (CrsMounted(rider, horse)) return null;
+            CrsStill(rider);
+            CrsStill(horse);
+            Vector3 fore = horse.ForwardVector;
+            rider.SetPosition(horse.Position + new Vector3(fore.z, 0f, -fore.x));
+            Simulator.Sleep(5);
+            InteractionInstance up = Sim.Debug_Mount.Singleton.CreateInstance(horse, rider, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!rider.InteractionQueue.Add(up)) return "the order to mount was not taken";
+            for (int i = 0; i < kCrsWait && !(CrsMounted(rider, horse) && rider.InteractionQueue.Count == 0); i++) Simulator.Sleep(1);
+            return CrsMounted(rider, horse) ? null : "the rider did not get on the horse, " + CrsDoes(rider);
+        }
+
+        static string CrsDoes(Sim s)
+        {
+            return "she does " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name) + ", exit reason " + s.ExitReason;
+        }
+
+        static Sim CrsBorn(SimDescription d, string name, Household family, Vector3 at)
+        {
+            d.FirstName = name;
+            d.LastName = kCrsName;
+            family.Add(d);
+            Sim s = d.Instantiate(at);
+            if (s != null) s.Autonomy.IncrementAutonomyDisabled();
+            return s;
         }
 
         static bool CrsPark(Lot l)
@@ -147,19 +211,20 @@ namespace Ts3Fixes
             foreach (HorseJump j in Sims3.Gameplay.Queries.GetObjects<HorseJump>())
                 if (!j.HasBeenDestroyed && !j.IsCavaletti && j.IsFrontJump) { like = j; if (j is WallJump) break; }
             if (like == null) return "no jump in this town to copy; verdict: SETUP";
-            SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Horse);
-            if (d == null) return "no horse made; verdict: SETUP";
-            Household family = Household.Create();
-            family.Name = kCrsName;
-            d.FirstName = "Cora";
-            d.LastName = kCrsName;
-            family.Add(d);
-            sCrsDesc = d;
             List<Lot> lots = CrsLots();
             if (lots.Count == 0) return "no community lot without jumps; verdict: SETUP";
-            Sim s = d.Instantiate(lots[0].GetCenterPosition());
-            if (s == null) return "no horse placed; verdict: SETUP";
-            s.Autonomy.IncrementAutonomyDisabled();
+            sCrsDesc = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Horse);
+            sCrsRider = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (sCrsDesc == null || sCrsRider == null) return "no horse or rider made; verdict: SETUP";
+            Household family = Household.Create();
+            family.Name = kCrsName;
+            Sim s = CrsBorn(sCrsDesc, "Cora", family, lots[0].GetCenterPosition()), rider = CrsBorn(sCrsRider, "Rhea", family, lots[0].GetCenterPosition());
+            if (s == null || rider == null) return "no horse or rider placed; verdict: SETUP";
+            s.TraitManager.RemoveAllElements();  // an untrained horse is not ridden
+            Skill riding = rider.SkillManager.AddElement(SkillNames.Riding);
+            if (riding == null) return "no riding skill; verdict: SETUP";
+            riding.ForceSkillLevelUp(6);  // the order wants 2
+            Relationship.Get(rider, s, true).LTR.UpdateLiking(90f);
             int want = none ? 1 : 3, tried = 0;
             float best = -1f;
             for (int n = 0; n < lots.Count && n < 15; n++)
@@ -183,7 +248,11 @@ namespace Ts3Fixes
                     float way = none ? CrsRunUp(s) : 0f;
                     if (way > best) best = way;
                     if (!none || way >= 2f * kCrsFar)
+                    {
+                        string no = CrsMount(rider, s);
+                        if (no != null) return no + "; verdict: SETUP";
                         return "ready True, on " + lots[n].CommercialLotSubType + ", places tried " + tried + ", things " + sCrsThings.Count + (none ? ", way to the run-up place " + way.ToString("0.0") + " m" : "");
+                    }
                     CrsDropThings();
                 }
             sCrsJump = null;
@@ -250,37 +319,50 @@ namespace Ts3Fixes
             return r.PlanResult.Succeeded() ? r.GetDistanceRemaining() : -1f;
         }
 
-        // Gives the order and waits until this horse's own first plan is finished; other horses of the town do not count. Null in "plan" = the text says why.
-        static string CrsOrder(Sim s, out CrsPlan plan)
+        // Gives the rider the order and waits until her own first plan is finished; other riders of the town do not count. Null in "plan" = the text says why.
+        static string CrsOrder(Sim rider, out CrsPlan plan)
         {
             plan = null;
             Type course = typeof(HorseJump).GetNestedType("RunJumpingCourse", kStaticAll | System.Reflection.BindingFlags.Instance);
             System.Reflection.FieldInfo f = course != null ? course.GetField("Singleton", kStaticAll) : null;
             InteractionDefinition def = f != null ? f.GetValue(null) as InteractionDefinition : null;
             if (def == null) return "the game's order was not found";
-            InteractionInstance order = def.CreateInstance(sCrsJump, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance order = def.CreateInstance(sCrsJump, rider, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             sCrsLast = null;
-            sCrsWatch = s.ObjectId.Value;
+            sCrsWatch = rider.ObjectId.Value;  // the plan is made in her task
             try
             {
-                if (order == null || !s.InteractionQueue.Add(order)) return "the order was not taken";
-                for (int i = 0; i < 1800 && sCrsLast == null; i++) Simulator.Sleep(1);
+                if (order == null) return "the order was not made";
+                if (!rider.InteractionQueue.Add(order)) return "the order was not taken: " + CrsAnswer(order);
+                for (int i = 0; i < kCrsWait && sCrsLast == null; i++) Simulator.Sleep(1);
                 plan = sCrsLast;
+                if (plan == null) return "no course was planned, " + CrsDoes(rider);
+                rider.InteractionQueue.CancelInteraction(order, true);  // the plan is all we want, the ride would go on for hours
+                return null;
             }
             finally { sCrsWatch = 0; }
-            return plan == null ? "no course was planned" : null;
+        }
+
+        // The game's own answer to the order, by name.
+        static string CrsAnswer(InteractionInstance order)
+        {
+            InteractionInstanceParameters p = order.GetInteractionParameters();
+            GreyedOutTooltipCallback why = null;
+            return order.InteractionDefinition.Test(ref p, ref why).ToString();
         }
 
         static string CrsForceNull(bool on)
         {
-            Sim s = sCrsDesc != null ? sCrsDesc.CreatedSim : null;
-            if (s == null || s.HasBeenDestroyed || sCrsJump == null) return "make first; verdict: SETUP";
-            s.SetPosition(sCrsAt);
+            Sim s = CrsSim(sCrsDesc), rider = CrsSim(sCrsRider);
+            if (s == null || rider == null || sCrsJump == null) return "make first; verdict: SETUP";
+            string no = CrsMount(rider, s);
+            if (no != null) return no + "; verdict: SETUP";
+            s.SetPosition(sCrsAt);  // she goes with the horse
             Simulator.Sleep(5);
             float way = CrsRunUp(s);
             if (way < 2f * kCrsFar) return "way to the run-up place only " + way.ToString("0.0") + " m; verdict: SETUP";
             CrsPlan p;
-            string no = CrsOrder(s, out p);
+            no = CrsOrder(rider, out p);
             if (no != null) return no + "; verdict: SETUP";
             string line = "way to the run-up place " + way.ToString("0.0") + " m, null errors " + (p.NullError ? 1 : 0) + ", empty routes cleared " + (p.Cleared ? 1 : 0);
             return line + "; verdict: " + (p.NullError ? "BROKEN" : on && p.Cleared ? "FIXED" : "NOBUG");
@@ -288,13 +370,15 @@ namespace Ts3Fixes
 
         static string CrsForceSmooth(bool on)
         {
-            Sim s = sCrsDesc != null ? sCrsDesc.CreatedSim : null;
-            if (s == null || s.HasBeenDestroyed || sCrsJump == null) return "make first; verdict: SETUP";
+            Sim s = CrsSim(sCrsDesc), rider = CrsSim(sCrsRider);
+            if (s == null || rider == null || sCrsJump == null) return "make first; verdict: SETUP";
             if (EpSwapCount(typeof(CrsRouteHook)) < 2) return "needs a package built with --on coursesmooth; verdict: SETUP";
-            s.SetPosition(sCrsAt);
+            string no = CrsMount(rider, s);
+            if (no != null) return no + "; verdict: SETUP";
+            s.SetPosition(sCrsAt);  // she goes with the horse
             Simulator.Sleep(5);
             CrsPlan p;
-            string no = CrsOrder(s, out p);
+            no = CrsOrder(rider, out p);
             if (no != null) return no + "; verdict: SETUP";
             if (p.PieceUs == 0) return "the plan had no pieces; verdict: SETUP";
             string line = "pieces begun too late " + p.Late + ", pauses " + p.Pauses + ", without a new tick " + p.Empty + ", most work in one tick " + CrsMs(p.StretchUs) + " ms, longest single piece " + CrsMs(p.PieceUs) + " ms";
