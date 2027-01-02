@@ -28,13 +28,13 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kPlvCompany = 126030;  // own follows of EA's length (off) / shaped (on) / errors / ended beside a person who stays / lay-downs ordered / begging held / failed walks noted / offers held back
-        const int kPlvWelcome = 126040;  // greetings missed or given to a busy pet (off) / greetings added (on) / errors / whinnies / busy pets left alone / arrivals / given up because she did not get indoors
+        const int kPlvWelcome = 126040;  // greetings missed or given to a busy pet (off) / greetings added that began (on) / errors / whinnies / busy pets left alone / arrivals / given up: she did not get indoors, or no greeting began in the looks after that
         const float kPlvFollow = 20f, kPlvFollowLong = 30f, kPlvFollowShort = 8f;  // minutes
         const float kPlvPause = 3f, kPlvPauseShort = 1f, kPlvFailedHours = 2f;     // hours
         const float kPlvStay = 1.5f, kPlvStayMinutes = 5f, kPlvBeside = 3f, kPlvDoor = 1.5f;
         const float kPlvNeed = -20f, kPlvHungry = -50f;
         const float kPlvGreetHours = 6f, kPlvHorseFar = 25f, kPlvHorseLiking = 50f;
-        const int kPlvGreeters = 2, kPlvLooks = 10, kPlvLooksAll = 40;  // looks (one a minute) while she is not on her way, and altogether
+        const int kPlvGreeters = 2, kPlvTries = 5, kPlvLooks = 10, kPlvLooksAll = 40;  // looks (one a minute) while she is not on her way, and altogether; kPlvTries: looks after she is indoors, for a pet that is busy just then or whose greeting was dropped
         const string kPlvRow = "Sims3.Gameplay.Actors.Sim+PetFollowSimAround+FollowSimDefinition";
 
         sealed class PlvFollow
@@ -50,9 +50,17 @@ namespace Ts3Fixes
         sealed class PlvWait
         {
             public Sim Me;
-            public readonly List<Sim> Pets = new List<Sim>();
-            public int Looks, All;
+            public readonly List<Sim> Pets = new List<Sim>();             // still to be asked
+            public readonly List<PlvGreeting> Sent = new List<PlvGreeting>();  // ordered, not begun yet
+            public int Looks, All, Tries, Inside;
             public bool HorseDone;
+        }
+
+        sealed class PlvGreeting
+        {
+            public Sim Pet;
+            public InteractionInstance Order;
+            public bool Ours;
         }
 
         static readonly Type sPlvAround = typeof(Sim).GetNestedType("PetFollowSimAround", BindingFlags.Public | BindingFlags.NonPublic);
@@ -73,6 +81,8 @@ namespace Ts3Fixes
         static List<Sim> sPlvChosen;
         static bool sPlvHold;              // the game's order would be dropped this time: nobody gets it, all chosen pets wait
         static bool sPlvLooking;
+        static int sPlvDrops;              // greetings that left the queue before they began, and the last of them in words
+        static string sPlvDrop = "";
 
         static void ApplyPetLove()
         {
@@ -355,10 +365,34 @@ namespace Ts3Fixes
             return chosen;
         }
 
-        static bool PlvHasGreeting(Sim pet, Sim me)
+        static InteractionInstance PlvGreetingOf(Sim pet, Sim me)
         {
-            foreach (InteractionInstance i in pet.InteractionQueue.InteractionList) if (i is Sim.PetGreetSim && i.Target == me) return true;
-            return false;
+            foreach (InteractionInstance i in pet.InteractionQueue.InteractionList) if (i is Sim.PetGreetSim && i.Target == me) return i;
+            return null;
+        }
+
+        // A queue takes an order without its test. That and the route are asked when its turn comes, and an order that fails there is gone without a word. So a pet is noted only when
+        // its greeting has begun (StandardEntry stands after the route plan), and one whose order was dropped is asked again. A greeting the player took away is left at that.
+        static void PlvSettle(PlvWait w)
+        {
+            for (int i = w.Sent.Count - 1; i >= 0; i--)
+            {
+                PlvGreeting g = w.Sent[i];
+                bool gone = g.Pet == null || g.Pet.HasBeenDestroyed || g.Pet.InteractionQueue == null;
+                if (!gone && g.Order.StandardEntryCalled)
+                {
+                    PlvGreetedNow(g.Pet, w.Me);
+                    if (g.Ours) PatchCounters()[kPlvWelcome + 1]++;
+                }
+                else if (!gone && g.Pet.InteractionQueue.HasInteraction(g.Order)) continue;
+                else if (!gone && !(g.Order.Cancelled && g.Order.CancelledReason == ExitReason.UserCanceled))
+                {
+                    sPlvDrops++;
+                    sPlvDrop = g.Pet.FirstName + (g.Ours ? ", our order" : ", the game's order") + (g.Order.Cancelled ? ", cancelled: " + g.Order.CancelledReason : ", not cancelled: its test or its route failed");
+                    w.Pets.Add(g.Pet);
+                }
+                w.Sent.RemoveAt(i);
+            }
         }
 
         // Would PetGreetSim drop the joy as long as her present order runs? Its own question: is the order's target in a room? Without a front door the game gives no order anyway.
@@ -368,6 +402,8 @@ namespace Ts3Fixes
             return home != null && World.GetRoomId(home.GetTargetPosition()) == 0;
         }
 
+        static void PlvSettleAll() { foreach (PlvWait w in sPlvWaits) PlvSettle(w); }
+
         // Before the game's own round: who may greet. False: not our case.
         static bool PlvBegin(Sim me, bool findDoor)
         {
@@ -375,6 +411,7 @@ namespace Ts3Fixes
             {
                 bool on = ShortcutOn("petwelcome");
                 if (!PlvArrives(me, findDoor)) return false;
+                PlvSettleAll();
                 int busy;
                 List<Sim> chosen = PlvChoose(me, out busy);
                 bool dropped = PlvDropped(me);
@@ -404,16 +441,19 @@ namespace Ts3Fixes
             sPlvHold = false;
             try
             {
-                PlvWait w = null;
-                foreach (PlvWait old in sPlvWaits) if (old.Me == me) w = old;
-                if (w != null) sPlvWaits.Remove(w);
-                w = new PlvWait();
+                PlvWait earlier = null, w = new PlvWait();
+                foreach (PlvWait old in sPlvWaits) if (old.Me == me) earlier = old;
+                if (earlier != null) sPlvWaits.Remove(earlier);
                 w.Me = me;
+                if (earlier != null) w.Sent.AddRange(earlier.Sent);
                 foreach (Sim pet in chosen)
-                    if (PlvHasGreeting(pet, me)) PlvGreetedNow(pet, me); else w.Pets.Add(pet);
+                {
+                    InteractionInstance order = PlvGreetingOf(pet, me);
+                    if (order == null) w.Pets.Add(pet); else PlvSent(w, pet, order, false);
+                }
                 w.HorseDone = true;
                 foreach (Sim pet in me.LotHome.Household.Pets) if (pet != null && pet.IsHorse) w.HorseDone = false;
-                if (w.Pets.Count == 0 && w.HorseDone) return;
+                if (w.Pets.Count == 0 && w.Sent.Count == 0 && w.HorseDone) return;
                 sPlvWaits.Add(w);
                 PlvArm();
             }
@@ -445,15 +485,22 @@ namespace Ts3Fixes
         static bool PlvLookAt(PlvWait w)
         {
             Sim me = w.Me;
-            if (me == null || me.HasBeenDestroyed || me.LotHome == null || me.LotCurrent != me.LotHome) return true;
+            if (me == null || me.HasBeenDestroyed || me.LotHome == null) return true;
+            PlvSettle(w);
+            if (me.LotCurrent != me.LotHome) return true;
             if (!w.HorseDone) w.HorseDone = PlvWhinny(me);
             if (PlvInside(me))
             {
-                foreach (Sim pet in w.Pets) PlvSend(pet, me);
-                return true;
+                if (w.Pets.Count > 0 && ++w.Tries > kPlvTries)
+                {
+                    PatchCounters()[kPlvWelcome + 6]++;
+                    w.Pets.Clear();
+                }
+                for (int i = w.Pets.Count - 1; i >= 0; i--) if (PlvSend(w, w.Pets[i])) w.Pets.RemoveAt(i);
+                return (w.Pets.Count == 0 && w.Sent.Count == 0) || ++w.Inside >= kPlvLooksAll;
             }
             if (!PlvOnHerWay(me)) w.Looks++;
-            if (++w.All < kPlvLooksAll && w.Looks < kPlvLooks) return w.Pets.Count == 0 && w.HorseDone;
+            if (++w.All < kPlvLooksAll && w.Looks < kPlvLooks) return w.Pets.Count == 0 && w.Sent.Count == 0 && w.HorseDone;
             if (w.Pets.Count > 0) PatchCounters()[kPlvWelcome + 6]++;
             return true;
         }
@@ -477,13 +524,25 @@ namespace Ts3Fixes
         // Just above free will, so that it does not wait behind the pet's own ideas; every order of the player goes first.
         static InteractionPriority PlvMild() { return new InteractionPriority(InteractionPriorityLevel.Autonomous, 1f); }
 
-        static void PlvSend(Sim pet, Sim me)
+        static InteractionInstance PlvGreetOrder(Sim pet, Sim me, bool own) { return new Sim.PetGreetSim.Definition(null).CreateInstance(me, pet, PlvMild(), own, true); }
+
+        static void PlvSent(PlvWait w, Sim pet, InteractionInstance order, bool ours)
         {
-            if (!PlvFree(pet) || PlvGreetedLately(pet, me)) return;
-            Sim.PetGreetSim.Definition def = new Sim.PetGreetSim.Definition(null);
-            if (!pet.InteractionQueue.AddNextIfPossible(def.CreateInstance(me, pet, PlvMild(), true, true))) return;
-            PlvGreetedNow(pet, me);
-            PatchCounters()[kPlvWelcome + 1]++;
+            PlvGreeting g = new PlvGreeting();
+            g.Pet = pet; g.Order = order; g.Ours = ours;
+            w.Sent.Add(g);
+        }
+
+        // False: it has something else to do just now, or may not go to her; ask again at the next look. True: ordered (PlvSettle sees whether it begins), or nothing to ask.
+        static bool PlvSend(PlvWait w, Sim pet)
+        {
+            Sim me = w.Me;
+            if (pet == null || pet.HasBeenDestroyed || PlvGreetedLately(pet, me)) return true;
+            if (!PlvFree(pet)) return false;
+            InteractionInstance order = PlvGreetOrder(pet, me, true);
+            if (!order.Test() || !pet.InteractionQueue.AddNextIfPossible(order)) return false;
+            PlvSent(w, pet, order, true);
+            return true;
         }
 
         // One horse or foal near her lifts its head. It does not walk. True: done, or none of them can any more.
@@ -495,7 +554,9 @@ namespace Ts3Fixes
                 if (h != null && h.IsHorse && PlvFree(h) && h.GetDistanceToObject(me) <= kPlvHorseFar && PlvLikes(h, me) >= kPlvHorseLiking && !PlvGreetedLately(h, me)
                     && (best == null || PlvLikes(h, me) > PlvLikes(best, me))) best = h;
             if (best == null) return false;
-            if (!best.InteractionQueue.AddNextIfPossible(Sim.HorseWinny.Singleton.CreateInstance(best, best, PlvMild(), true, true))) return false;
+            // The test refuses a horse that whinnied of its own accord a short while ago.
+            InteractionInstance order = Sim.HorseWinny.Singleton.CreateInstance(best, best, PlvMild(), true, true);
+            if (!order.Test() || !best.InteractionQueue.AddNextIfPossible(order)) return false;
             PlvGreetedNow(best, me);
             PatchCounters()[kPlvWelcome + 3]++;
             return true;

@@ -316930,7 +316930,7 @@
     "bug": "a pet follows anybody for an hour and then stands beside the chair (docs/12788)",
     "fix": "ts3fixes PetLoveChecks.cs: petcompany (default on, EA bug fix), docs/12788",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. Two women and two small dogs. SIMULATED: the liking and the needs of the dogs; the orders are given by the check at free-will level. The favourite and the dog are put outdoors, 3 m or more from any door, and she stays there. Takes up to 50 game minutes. Checks in PetLoveChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. Two women and two small dogs. SIMULATED: the liking and the needs of the dogs; the orders are given by the check at free-will level. The favourite and the dog are put outdoors, 3 m or more from any door, and she stays there. Takes up to 50 game minutes. Checks in PetLoveChecks.cs. First game run 2027-01-02 (multi-29d): switch off SETUP, the order of the dog never began; the check repaired, not yet run again.",
     "expect": "Asks the order's scoring function for a favourite and a second woman, then lets the dog follow the favourite, who stays in one place. off: both count alike, 60 minutes, it may beg again and still stands there after 14 minutes, BROKEN. on: the favourite counts double (five times for a loyal dog), 20 minutes, one begging, the dog lies beside her and the next follow has to wait; the player's follow keeps its 60 minutes, FIXED.",
     "switches": [
       "petcompany"
@@ -317073,7 +317073,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 1500,
+        "max": 3200,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -317240,7 +317240,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 1500,
+        "max": 3200,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -317385,7 +317385,7 @@
     "bug": "pets outdoors never greet the one who comes home, and sleeping pets are called up (docs/12788)",
     "fix": "ts3fixes PetLoveChecks.cs: petwelcome (default on, EA bug fix), docs/12788",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. A woman, two small dogs, a cat and a horse. The home needs a front door. SIMULATED: the woman is put on the road, the cat and one dog behind the front door, and the cat's sleep is the flag; the order to go home and the greeting are the game's. Takes up to two game hours. Checks in PetLoveChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. Own Sims, added to the played family for the test and taken away again. A woman, two small dogs, a cat and a horse. The home needs a front door. SIMULATED: the woman is put on the road, the cat and one dog behind the front door, and the cat's sleep is the flag; the order to go home and the greeting are the game's. Takes up to two game hours. Checks in PetLoveChecks.cs. First game run 2027-01-02 (multi-29d): switch off BROKEN as expected, switch on WRONG, the dog outdoors did not greet; fix and check repaired, not yet run again.",
     "expect": "The woman gets the game's order to go home. off: the dog and the horse outdoors take no notice and the sleeping cat is called, BROKEN. on: the dog outdoors and the dog awake indoors greet her and are glad, the horse whinnies, the cat is left asleep, and a second arrival soon after is not greeted, FIXED.",
     "switches": [
       "petwelcome"
@@ -317528,7 +317528,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 1500,
+        "max": 3200,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -317695,7 +317695,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 1500,
+        "max": 3200,
         "timeoutS": 60,
         "note": "on arm"
       },
