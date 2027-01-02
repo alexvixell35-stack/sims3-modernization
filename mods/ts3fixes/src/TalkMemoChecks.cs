@@ -98,15 +98,16 @@ namespace Ts3Fixes
             return false;
         }
 
-        static Sim TmoBorn(string first, CASAgeGenderFlags age, CASAgeGenderFlags species)
+        // played: into the played family for the time of the check. A stranger on its lot is not offered what the tuning keeps to those who live there (FoalNurse).
+        static Sim TmoBorn(string first, CASAgeGenderFlags age, CASAgeGenderFlags species, bool played)
         {
             SimDescription d = species == CASAgeGenderFlags.Human ? Genetics.MakeSim(age, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue)
                 : GeneticsPet.MakeRandomPet(age, CASAgeGenderFlags.Female, species);
             if (d == null) return null;
-            if (sTmoFamily == null) { sTmoFamily = Household.Create(); sTmoFamily.Name = "Tmotalk"; }
+            if (!played && sTmoFamily == null) { sTmoFamily = Household.Create(); sTmoFamily.Name = "Tmotalk"; }
             d.FirstName = first;
             d.LastName = "Tmotalk";
-            sTmoFamily.Add(d);
+            (played ? Household.ActiveHousehold : sTmoFamily).Add(d);
             sTmoMade.Add(d);
             d.TraitManager.RemoveAllElements();  // no Loner, no proud pet: a trait of chance must not decide
             Lot home = TmoHome();
@@ -194,8 +195,8 @@ namespace Ts3Fixes
         {
             if (!GameUtils.IsInstalled(ProductVersion.EP5) || !GameUtils.IsInstalled(ProductVersion.EP8)) return "Pets and Seasons installed False, ready False";
             if (TmoHome() == null) return "a played family with a home False, ready False";
-            Sim a = TmoBorn("Ada", CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Human), dog = TmoBorn("Rex", CASAgeGenderFlags.Adult, CASAgeGenderFlags.Dog),
-                bea = TmoBorn("Bea", CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Human), kid = TmoBorn("Kit", CASAgeGenderFlags.Child, CASAgeGenderFlags.Human);
+            Sim a = TmoBorn("Ada", CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Human, false), dog = TmoBorn("Rex", CASAgeGenderFlags.Adult, CASAgeGenderFlags.Dog, false),
+                bea = TmoBorn("Bea", CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Human, false), kid = TmoBorn("Kit", CASAgeGenderFlags.Child, CASAgeGenderFlags.Human, false);
             bool all = a != null && dog != null && bea != null && kid != null;
             if (all) { TmoFriends(a, dog); TmoFriends(a, bea); TmoFriends(a, kid); TmoFriends(bea, dog); }
             return "woman " + (a != null) + ", dog " + (dog != null) + ", friend " + (bea != null) + ", child " + (kid != null) + ", ready " + all;
@@ -299,7 +300,7 @@ namespace Ts3Fixes
         {
             if (!GameUtils.IsInstalled(ProductVersion.EP5)) return "Pets installed False, ready False";
             if (TmoHome() == null) return "a played family with a home False, ready False";
-            Sim mare = TmoBorn("Mara", CASAgeGenderFlags.Adult, CASAgeGenderFlags.Horse), foal = TmoBorn("Finn", CASAgeGenderFlags.Child, CASAgeGenderFlags.Horse);
+            Sim mare = TmoBorn("Mara", CASAgeGenderFlags.Adult, CASAgeGenderFlags.Horse, true), foal = TmoBorn("Finn", CASAgeGenderFlags.Child, CASAgeGenderFlags.Horse, true);
             bool all = mare != null && foal != null;
             if (all)
             {
