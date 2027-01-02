@@ -318,7 +318,7 @@ namespace Ts3Fixes
         // What "compare" has counted so far.
         sealed class FgoTally
         {
-            public int Cases, Indoor, None, Last, Sane, Adjoin, Different, Other, Loose, CheapNo, CheapWrong, Lots;
+            public int Cases, Indoor, None, Last, Sane, Adjoin, Different, AsGame, Other, Loose, CheapNo, CheapWrong, Lots;
             public int[] N = new int[3];
             public string First = "";
         }
@@ -349,10 +349,14 @@ namespace Ts3Fixes
             if (bySane) y.Sane++;
             else if (meant) y.Adjoin++;
             if (old == 1 || game == 1) y.Loose++;
-            if (old == 2) y.Different++;
+            // The engine tries the facings of a tile from a random one on, so two answers a metre apart can both be right. The measure is the
+            // game's own body: an answer that is the game's spot is right, also when our chain as before gave the other one.
+            bool asGame = old == 2 && game != 2 && !meant;
+            if (asGame) y.AsGame++;
+            else if (old == 2) y.Different++;
             if (game == 2) y.Other++;
             y.N[0] += ea.N; y.N[1] += was.N; y.N[2] += now.N;
-            if ((old == 2 || game == 2) && y.First.Length == 0)
+            if ((old == 2 && !asGame || game == 2) && y.First.Length == 0)
                 y.First = name + " " + q.Name + " at " + at.x.ToString("0.0") + "," + at.z.ToString("0.0") + " room " + room + ": game " + FgoSay(ea) + ", as before " + FgoSay(was) + ", now " + FgoSay(now);
             return true;
         }
@@ -421,7 +425,7 @@ namespace Ts3Fixes
         {
             string line = y.Cases + " searches on " + y.Lots + " lots, " + y.Indoor + " from a room, " + y.None + " without any spot, " + y.Last + " answered by the last stage, " + y.Sane
                 + " by our routable spot, " + y.Adjoin + " by our adjoining rooms or near spot; engine searches: game " + y.N[0] + ", as before " + y.N[1] + ", now " + y.N[2]
-                + "; asked again because the engine had two answers " + y.Loose + "; one search without conditions said no " + y.CheapNo + " times, wrong " + y.CheapWrong + " times; enough "
+                + "; asked again because the engine had two answers " + y.Loose + ", the game's spot but not ours as before " + y.AsGame + "; one search without conditions said no " + y.CheapNo + " times, wrong " + y.CheapWrong + " times; enough "
                 + (y.Cases >= 60 && y.Lots >= 4 && y.Indoor > 0 && y.Last > 0) + ", different " + y.Different + ", other spot than the game " + y.Other;
             return line + (y.First.Length == 0 ? "" : " (first: " + y.First + ")");
         }
