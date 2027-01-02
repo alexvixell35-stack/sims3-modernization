@@ -54,6 +54,7 @@ namespace Ts3Fixes
         static ObjectGuid sNspTask, sNspThing;   // who looked for a place last and found none, and for what
         static long sNspTicks;
         public static Sim sNspTest;              // set by the forced repro only: this Sim finds no place
+        public static string sNspSeen;           // for the forced repro: the last of the 20 actions of that Sim that ended after a failed search
 
         static void ApplyNoSpotWord()
         {
@@ -72,6 +73,9 @@ namespace Ts3Fixes
                 if (t.DeclaringType != null && Array.IndexOf(kNspOrders, t.DeclaringType.Name + "+" + t.Name) >= 0) return true;
             return false;
         }
+
+        // Did the player order it? "Use laptop" that a Sim picks by himself comes without the mark of free will, but with its rank.
+        internal static bool NspOrder(bool autonomous, InteractionPriorityLevel level) { return !autonomous && level > InteractionPriorityLevel.Autonomous; }
 
         // Does the Sim show it? order: the player's order. noted: the last search of this Sim failed just now.
         internal static bool NspSay(bool order, bool succeeded, bool cancelled, bool noted) { return order && !succeeded && !cancelled && noted; }
@@ -119,7 +123,8 @@ namespace Ts3Fixes
                 if (a == null || a.HasBeenDestroyed || !a.IsSelectable) return;
                 long age = SimClock.CurrentTicks - sNspTicks;  // below 0: a note from before an earlier save was loaded
                 bool noted = a.ObjectId == sNspTask && age >= 0 && SimClock.ConvertFromTicks(age, TimeUnit.Minutes) <= 1f;
-                if (!NspSay(!i.Autonomous, succeeded, i.Cancelled || a.HasExitReason(ExitReason.CancelExternal), noted) || !NspListed(i.GetType())) return;
+                if (noted && a == sNspTest && NspListed(i.GetType())) sNspSeen = i.GetType().Name + ", free will mark " + i.Autonomous + ", rank " + i.GetPriority().Level;
+                if (!NspSay(NspOrder(i.Autonomous, i.GetPriority().Level), succeeded, i.Cancelled || a.HasExitReason(ExitReason.CancelExternal), noted) || !NspListed(i.GetType())) return;
                 sNspTask = ObjectGuid.InvalidObjectGuid;
                 if (!NspTry("nospotword", kNspWord)) return;
                 SocialJig jig = GameObject.GetObject(sNspThing) as SocialJig;

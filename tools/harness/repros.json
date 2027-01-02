@@ -330015,8 +330015,8 @@
     "bug": "the action makes a helper object that holds the place, looks for room for it and simply returns when there is none. When the walk to a place fails, the same Sim waves and shows a balloon (docs/11704)",
     "fix": "ts3fixes NoSpotWord.cs: nospotword (default on, EA's own sign for it), docs/11704",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player clicks \"Use Sparkler\", \"Dig\", \"Graze\", \"Salute\", \"Play Hacky\" .. in a small or full place: the order disappears from the queue and nothing tells why. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 104240 up). on: 'verdict: FIXED' (fixed 104241 up). errors 104242 = 0.",
+    "note": "Case trace: The player clicks \"Use Sparkler\", \"Dig\", \"Graze\", \"Salute\", \"Play Hacky\" .. in a small or full place: the order disappears from the queue and nothing tells why. Built 2026-12-22 from code, not yet run in game. Last part (1 Jan 2027, not yet run in game), switch on only: a Sim picks \"Use Laptop\" by free will and finds no room (no balloon), then by order (balloon). Needs University.",
+    "expect": "off: 'verdict: BROKEN' (would 104240 up). on: 'verdict: FIXED' (fixed 104241 up). errors 104242 = 0. Last part: 'laptop: .* verdict: FIXED'.",
     "switches": [
       "nospotword"
     ],
@@ -330135,6 +330135,51 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "nospotword_force",
+        "args": {
+          "op": "setup",
+          "case": "laptop"
+        },
+        "waitS": 3,
+        "note": "on arm, repaired case: a Sim of the player with a laptop, who finds no place"
+      },
+      {
+        "cmd": "nospotword_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm, repaired case: uses the laptop by free will, then by order"
+      },
+      {
+        "cmd": "nospotword_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): laptop: .*rank Autonomous\\), balloons 0; .*rank UserDirected\\), balloons 1;.*verdict: FIXED",
+        "max": 900,
+        "note": "on arm, repaired case: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NospotwordCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm, repaired case: counters"
+      },
+      {
+        "cmd": "nospotword_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm, repaired case: undo the setup"
+      },
+      {
         "cmd": "patches",
         "args": {
           "nospotword": true
@@ -330210,6 +330255,15 @@
           "nospotword result (switch off): would 104240=1, fixed 104241=0, errors 104242=0",
           "nospotword result (switch on): would 104240=1, fixed 104241=1, errors 104242=2",
           "nospotword result (switch on): would 104240=1, fixed 104241=0, errors 104242=0"
+        ]
+      },
+      "\\(switch on\\): laptop: .*rank Autonomous\\), balloons 0; .*rank UserDirected\\), balloons 1;.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nospotword force (switch on): laptop: ended without a place by free will (UseLaptopHere, free will mark False, rank Autonomous), balloons 0; by order (UseLaptopHere, free will mark False, rank UserDirected), balloons 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nospotword force (switch on): SETUP: ended without a place by free will (nothing), balloons 0; by order (nothing), balloons 0; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"nospotword force (switch off): laptop: ended without a place by free will (UseLaptopHere, free will mark False, rank Autonomous), balloons 0; by order (UseLaptopHere, free will mark False, rank UserDirected), balloons 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ]
       }
     }

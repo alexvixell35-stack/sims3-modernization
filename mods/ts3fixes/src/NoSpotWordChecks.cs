@@ -1,3 +1,5 @@
+using Sims3.Gameplay.Interactions;
+
 namespace Ts3Fixes
 {
     // Harness checks of NoSpotWord.cs (docs/11704). Read-only.
@@ -20,7 +22,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = NspSay(true, false, false, true) && !NspSay(false, false, false, true) && !NspSay(true, true, false, true) && !NspSay(true, false, true, true) && !NspSay(true, false, false, false) && NspListed(typeof(Sims3.Gameplay.Actors.Sim.HorseGraze)) && NspListed(typeof(Sims3.Gameplay.Objects.HobbiesSkills.SoccerBallObject.PlaySoccer)) && !NspListed(typeof(Sims3.Gameplay.Actors.Sim.PlayPretend));
+            bool rows = NspOrder(false, InteractionPriorityLevel.UserDirected) && NspOrder(false, InteractionPriorityLevel.High) && !NspOrder(false, InteractionPriorityLevel.Autonomous) && !NspOrder(true, InteractionPriorityLevel.UserDirected) && NspSay(true, false, false, true) && !NspSay(false, false, false, true) && !NspSay(true, true, false, true) && !NspSay(true, false, true, true) && !NspSay(true, false, false, false) && NspListed(typeof(Sims3.Gameplay.Actors.Sim.HorseGraze)) && NspListed(typeof(Sims3.Gameplay.Objects.HobbiesSkills.SoccerBallObject.PlaySoccer)) && !NspListed(typeof(Sims3.Gameplay.Actors.Sim.PlayPretend));
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

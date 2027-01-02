@@ -14,11 +14,13 @@ using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.Electronics;
 
 namespace Ts3Agent
 {
     // Forced repros for docs/11704 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // Op setup with case "laptop": the Sim picks "Use laptop" by free will (no balloon), then by order (balloon).
     // The ball is made for the test; the search is told to find nothing for this Sim, in both arms.
     public static partial class Handlers
     {
@@ -105,13 +107,48 @@ namespace Ts3Agent
         static GameObject sFnwBag;
 
         // This Sim finds no place for anything until it is taken back (the same in both arms).
-        static void FnwNoPlace(Sim s)
+        static void FnwNoPlace(Sim s) { FnwField("sNspTest").SetValue(null, s); }
+
+        static FieldInfo FnwField(string name)
         {
             Type t = null;
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (t == null) t = a.GetType("Ts3Fixes.Fixes");
-            FieldInfo f = t == null ? null : t.GetField("sNspTest");
-            if (f == null) throw new McpException("Ts3Fixes.Fixes.sNspTest not found (ts3fixes not loaded, or an older package)");
-            f.SetValue(null, s);
+            FieldInfo f = t == null ? null : t.GetField(name);
+            if (f == null) throw new McpException("Ts3Fixes.Fixes." + name + " not found (ts3fixes not loaded, or an older package)");
+            return f;
+        }
+
+        static bool sFnwLaptop, sFnwReady;  // the laptop case; its state was proven
+
+        // "Use laptop" from the inventory: EA's entry makes the real action, which looks for a place. How often the Sim showed the balloon.
+        static int FnwUseLaptop(Sim s, bool freeWill, out string seen)
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            int was = c[104241];
+            FieldInfo f = FnwField("sNspSeen");
+            f.SetValue(null, null);
+            InteractionInstance i = ComputerLaptop.UseLaptopHereFromInventory.Singleton.CreateInstance(sFnwBag, s, new InteractionPriority(freeWill ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected), freeWill, true);
+            if (!s.InteractionQueue.Add(i)) { seen = "refused"; return 0; }
+            for (int n = 0; n < 1200 && !s.HasBeenDestroyed && (s.InteractionQueue.HasInteraction(i) || s.InteractionQueue.HasInteractionOfType(Sim.UseLaptopHere.Singleton)); n++) Simulator.Sleep(10u);
+            Simulator.Sleep(10u);
+            seen = f.GetValue(null) as string ?? "nothing";
+            return c[104241] - was;
+        }
+
+        static void FnwLaptopRun(Sim s)
+        {
+            string free, order;
+            int alone, told;
+            s.Autonomy.IncrementAutonomyDisabled();  // nothing else may come in between
+            try
+            {
+                alone = FnwUseLaptop(s, true, out free);
+                told = FnwUseLaptop(s, false, out order);
+            }
+            finally { if (!s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled(); }
+            sFnwReady = free == "UseLaptopHere, free will mark False, rank Autonomous" && order == "UseLaptopHere, free will mark False, rank UserDirected";
+            sFnwBug = alone != 0 || told != 1;
+            sFnwWhat = (sFnwReady ? "laptop: " : "SETUP: ") + "ended without a place by free will (" + free + "), balloons " + alone + "; by order (" + order + "), balloons " + told;
         }
 
         static object FnwRun(Args a, int part)
@@ -119,7 +156,15 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFnwSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FnwUndo(); sFnwSet = true; FnwSetup(part, r); return r; }
+            if (op == "setup")
+            {
+                FnwUndo(); sFnwSet = true;
+                string which = a.Str("case", "");
+                if (which.Length != 0 && which != "laptop") throw new McpException(sw + "_force: no case " + which);
+                sFnwLaptop = which == "laptop";
+                FnwSetup(part, r);
+                return r;
+            }
             if (op == "undo") { r["undone"] = sFnwSet; FnwUndo(); return r; }
             if (!sFnwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -132,7 +177,7 @@ namespace Ts3Agent
             bool bug;
             string detail = FnwRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || sFnwLaptop && !sFnwReady ? "NOBUG" : sFnwLaptop ? (sFnwBug ? "BROKEN" : "FIXED") : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -149,8 +194,15 @@ namespace Ts3Agent
                     if (h != null) foreach (Sim s in h.Sims) if (sFnwSim == null && s.IsHuman && s.InWorld && s.SimDescription.TeenOrAbove && !s.IsSleeping && s.Parent == null) sFnwSim = s;
                     if (sFnwSim == null) throw new McpException("nospotword_force: no Sim of the player who is free");
                     sFnwSim.InteractionQueue.CancelAllInteractions();
-                    sFnwBag = FnwCls<HackySackObject>();
-                    if (!sFnwSim.Inventory.TryToAdd(sFnwBag)) throw new McpException("the Sim cannot take the ball");
+                    if (sFnwLaptop)
+                    {
+                        if (!GameUtils.IsInstalled(ProductVersion.EP9)) throw new McpException("nospotword_force: University is not installed");
+                        sFnwBag = GlobalFunctions.CreateObjectOutOfWorld("ComputerLaptop", ProductVersion.BaseGame, typeof(ComputerLaptop).FullName, null) as ComputerLaptop;
+                        if (sFnwBag == null) throw new McpException("nospotword_force: the game made no laptop");
+                        sFnwMade.Add(sFnwBag);
+                    }
+                    else sFnwBag = FnwCls<HackySackObject>();
+                    if (!sFnwSim.Inventory.TryToAdd(sFnwBag)) throw new McpException("the Sim cannot take the " + (sFnwLaptop ? "laptop" : "ball"));
                     break;
                 }
             }
@@ -168,6 +220,8 @@ namespace Ts3Agent
                     int was = c[104241];
                     Sim s = sFnwSim;
                     FnwNoPlace(s);
+                    sFnwReady = false;
+                    if (sFnwLaptop) { FnwTask(delegate { FnwLaptopRun(s); }); break; }
                     InteractionInstance i = FnwMake(typeof(HackySack.PlayHacky), sFnwBag, s), next = FnwMake(typeof(HackySack.PlayHacky), sFnwBag, s);
                     if (!s.InteractionQueue.Add(i) || !s.InteractionQueue.Add(next)) throw new McpException("nospotword_force: the order was refused");
                     FnwTask(delegate
@@ -199,6 +253,7 @@ namespace Ts3Agent
             foreach (GameObject o in sFnwMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFnwMade.Clear();
             sFnwSim = null; sFnwOther = null; sFnwWhat = null; sFnwBug = false; sFnwDone = false;
+            sFnwLaptop = sFnwReady = false;
             sFnwSet = false; sFnwBase = null;
         }
     }
