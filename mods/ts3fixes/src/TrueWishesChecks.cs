@@ -187,6 +187,7 @@ namespace Ts3Fixes
             Sim me = TrwOwner();
             if (me == null) return "no grown Sim of the played family with a home lot; verdict: SETUP";
             if (sTrwMade.Count != 2) return "test Sims missing; verdict: SETUP";
+            MiniHomeLotSync(me.Household);  // a family played for the first time has mini records without a home, and then everybody without a home "lives with them"
             SimDescription nora = sTrwMade[0], otto = sTrwMade[1], housed = TrwHoused(me);
             if (housed == null) return "nobody with a house is offered a visit; verdict: SETUP";
             if (nora.LotHome != null || nora.VirtualLotHome != null || otto.LotHome != null || otto.VirtualLotHome != null) return "the test Sims have a home already; verdict: SETUP";
