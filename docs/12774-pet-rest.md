@@ -1,6 +1,6 @@
 # 12774. Two needs of animals that the game never uses (2027-01-02)
 
-Status: two runs in game (2027-01-02). Passed in the second one (run multi-28c, Sunset Valley; BROKEN with the switch off, FIXED with it on): a tired dog lies down on the floor and the need is filled, and pet house and pet bed are wanted. Still open: the rest in the pet house and the pet bed and its end, all of `wildgraze`, and the rain rule. The checks for the first two were repaired since and are NOT RUN again; the rain rule has no check. Source `mods/ts3fixes/src/PetRest.cs`, check `PetRestChecks.cs`. No tuning file changes, no new kind of data in a save. Two bugs of the game. Mutation run: skipped.
+Status: proven in game on 2 January 2027 (third run, multi-29a, Sunset Valley): both switches BROKEN when off and FIXED when on. The rain rule has no check. Source `mods/ts3fixes/src/PetRest.cs`, check `PetRestChecks.cs`. No tuning file changes, no new kind of data in a save. Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -60,3 +60,10 @@ A wild foal on screen can only get hungry. Grazing is tuned for grown horses. Nu
 - *Plant and tomato.* Every score was 0, hungry or not. By the game's numbers a horse at -50 gets about 700 for the plant next to it. The speed fix `desireslope` (docs/3206, on by default) keeps for one tick of the game's clock how much a Sim wants each need. The check changed the hunger and asked again within the same tick, so it got the answer for a full horse. In the game needs do not change like that, so this concerns the check only. It now waits for the next tick. The distance was not the cause: it cannot bring a score to 0.
 
 The same trap was in the step that passed: "a hungry dog does not lie down" was asked within one tick after the rested dog, so its `False` proved nothing. It now waits too, and must show that the hunger held the wish back.
+
+**The third run of 2027-01-02 (multi-29a, Sunset Valley): passed.**
+
+- `petlierest`: off, dog and cat never want to lie down just to rest. On, both want it, a rested and a hungry dog do not (this time measured after the clock had moved), the dog lies down on the floor away from doors and stairs, and the need is filled.
+- In the pet house the dog or cat lay until our alarm ended the rest. In the pet bed the need was filled too, and the rest ended after 2 minutes by the rule of the game, because another order waited.
+- `wildgraze`: off, a wild horse has no such need. On, it has it and wants to graze much more than the horse of the family; it loses it when adopted and gets it again in the pool. Garden plants and picked food are wanted as before.
+- Not tested: the rain rule.
