@@ -63,8 +63,8 @@ To check in the game first: whether a completely fenced garden counts as "outsid
 - Cause: the action is one loop of a fixed time. Hay, trough, stall and pond go on until the horse is full.
 - When: Shipped: 15 minutes (`kGrazeLoopTime`) at 75 hunger an hour, so 19 points of 200 per order. A hungry horse needs about seven clicks.
 - Fix: an order of the player repeats EA's 15 minutes in the same place, with the head down, until hunger is full. It ends after the running round when anything waits in the queue of the horse or its rider, and at once when it is cancelled. A click on the Hungry moodlet of the horse that ends in grazing counts as an order, too. Grazing by free will, deer and wild horses stay as they are.
-- Repair (1 Jan 2027, not yet run in game): the click on the moodlet was taken for free will and gave one round, because the game marks what its second search finds as autonomous (`Autonomy.AutoSolveCommodity`). It gives it the rank of an order, though, and that is asked now.
-- Test repaired (2 Jan 2027, not yet run in game): `grazefull-force` froze the hunger of the horse, and then the game drops every change of it. The horse was never filled up, and the run with the switch on said FIXED while the meal had not ended. So it was never shown that the horse stops when it is full. Now each value is read back and FIXED needs the end of the meal with a full horse.
+- Repair (1 Jan 2027, passed in game 2 Jan, multi-25b): the click on the moodlet was taken for free will and gave one round, because the game marks what its second search finds as autonomous (`Autonomy.AutoSolveCommodity`). It gives it the rank of an order, though, and that is asked now.
+- Test repaired (2 Jan 2027, passed in game 2 Jan, multi-25b): `grazefull-force` froze the hunger of the horse, and then the game drops every change of it. The horse was never filled up, and the run with the switch on said FIXED while the meal had not ended. So it was never shown that the horse stops when it is full. Now each value is read back and FIXED needs the end of the meal with a full horse.
 
 ## dogfindpickup
 
