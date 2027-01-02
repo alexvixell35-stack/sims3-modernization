@@ -1,6 +1,6 @@
 # 11802. Radio interviews, items put down for a spell, random remote viewing, pool bar light (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RadioWand.cs`, checks in `RadioWandChecks.cs`. A swap is installed, with an
+Status: `convertputback` run in game 2 January 2027 (see the end), the others: see the pull request. Source `mods/ts3fixes/src/RadioWand.cs`, checks in `RadioWandChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -72,3 +72,14 @@ otherwise.
 ## Another save in the same session
 
 The list of bars whose light was on before the bartender came is emptied when the world is left. Before, a bar noted in one game could keep its light on in another save loaded afterwards. Read in the code, not tried in the game.
+
+## Run of 2 January 2027, multi-29n: together with the fixes it clashed with
+
+Sunset Valley, off and on.
+
+| A witch's spell on a heavy, named fish fails, build with #1641 | Off | On |
+|---|---|---|
+| Fish in the pocket | 0 | 1, with its weight |
+| Bowls left on the ground | 1 | 0 |
+
+The fish that came back was an equal new one ("same fish False"), so the clash itself was met and solved. The older test `convertputback-force` passed in the same game.
