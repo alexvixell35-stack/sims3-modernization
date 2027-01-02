@@ -69,6 +69,8 @@ namespace Ts3Fixes
                         Simulator.Sleep(1u);
                     }
                     if (NawAnyBusy(cat)) { how = "the order did not end"; continue; }
+                    // the fix looks at the end of the same call that takes the order out of the queue; that call can sleep in between
+                    for (int i = 0; i < 30 && PatchCounters()[kNaw] == would && PatchCounters()[kNaw + 1] == done; i++) Simulator.Sleep(1u);
                     would = PatchCounters()[kNaw] - would;
                     done = PatchCounters()[kNaw + 1] - done;
                     if (!during && would + done == 0) { how = "the moodlet came too late"; continue; }
@@ -76,6 +78,15 @@ namespace Ts3Fixes
                     string line = "cat at -100 after relieving itself: moodlet came in the meantime " + during + ", game looked in the meantime " + early + ", order for the need when free " + (cure == null ? "none" : cure.GetType().Name);
                     if (early) { how = "the game looked in the meantime"; continue; }
                     if (cure == null && done > 0) { how = "the search ran and found nothing"; continue; }
+                    if (cure == null && would == 0)   // the fix did not count at all: it was not asked, or it refused; this says nothing about the game without it
+                    {
+                        BuffInstance m;
+                        NawRow r;
+                        how = "the fix did not look: " + (sNawRows.TryGetValue(cat.ObjectId.Value, out r) ? "due " + r.Due + ", now " + (NawWhyNot(cat, c, cat.Motives.GetValue(c), r, out m) ?? "it may") : "no note of the cat") + ", queue";
+                        foreach (InteractionInstance i in cat.InteractionQueue.InteractionList) how += " " + i.GetType().Name + (i.Autonomous ? "" : " not autonomous") + " " + i.GetPriority().Level;
+                        DiagLine("needafterwake force: round " + round + ": " + how);
+                        continue;
+                    }
                     if (cure == null) return line + SccVerdict(true, false);
                     if (done == 0) { how = "the cat had the idea by herself"; continue; }
                     cat.Autonomy.IncrementAutonomyDisabled();   // from here on only this order counts

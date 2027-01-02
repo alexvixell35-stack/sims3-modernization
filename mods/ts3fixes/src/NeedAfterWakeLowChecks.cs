@@ -201,6 +201,9 @@ namespace Ts3Fixes
             if (o == null) return null;
             o.IgnoreExhaustedBuff = true;
             o.PassOutMinutesOverride = 15f;
+            // SIMULATED: EA's table for this order advertises no energy, so it does not count as rest (run multi-30d). Its twin, sleep on the floor after a wild party, does: the order gets that table.
+            InteractionObjectPair floor = new InteractionObjectPair(BuffExhausted.PassOut.SleepOnFloorSingleton, a);
+            if (floor.Tuning != null) typeof(InteractionObjectPair).GetField("mTuning", kInstAll).SetValue(o.InteractionObjectPair, floor.Tuning);
             return o;
         }
 
