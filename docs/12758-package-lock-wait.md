@@ -1,13 +1,13 @@
 # 12758. Asking the outfit texture cache while it is being written (2027-01-02)
 
-Status: built, NOT RUN in game. Checked outside the game with the game's own package code on real files (see Proof status). Source `native/ts3native/packwait.cpp`, self-check `TestPackWait` in `packwait-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
+Status: works in game (2 January 2027: two loads with a test delay and two long runs without one), on by default. Checked outside the game with the game's own package code on real files (see Proof status). Source `native/ts3native/packwait.cpp`, self-check `TestPackWait` in `packwait-test.h`. Code claims are [verified, disassembly of the Steam 1.67 exe] unless marked otherwise.
 
 ## Release facts
 
 | | |
 |---|---|
-| Key | `[PackWait] Enabled=0` in `ts3native.ini`: OFF by default until a game run proves it. `Mode` 1 (during the write) or 2 (also during the packing), `Verify`, `TestDelayMs` (test only) |
-| Player gets | fewer short freezes of the whole town when a Sim's new outfit is finished [expected, not measured] |
+| Key | `[PackWait] Enabled=1` in `ts3native.ini`: ON by default. `Mode` 1 (during the write) or 2 (also during the packing), `Verify`, `TestDelayMs` (test only) |
+| Player gets | fewer short freezes of the whole town when a Sim's new outfit is finished |
 | Builds | Steam 1.67. Retail 1.67 and EA 1.69 log `SKIP packwait`, nothing is changed |
 | Hooks | entry detour `0x4A94C0`; calls at `0x4A8EAE`, `0x4A8A55`, `0x4A8A89`, `0x4A8B32`; bytes checked first |
 | Readable | export `ts3native_packwait` (docs/registry.md), `packwait:` lines in `ts3native.log` |
@@ -77,7 +77,7 @@ Each of the first three kinds stops after 60 lines per mode and says so once; th
 
 Every call of another thread for one of the two files is timed by the same rule in every mode: 1 ms or more behind a record of the main thread, or `the lock was held for something else` (a long read, a flush), which is kept out of the comparison.
 
-## Game test (still to do)
+## Game test with one load (not run in this form)
 
 Repro `packwait-outfit`, one load, job ini with `[PackWait] Enabled=1`, window of 3 minutes or more:
 
@@ -90,7 +90,30 @@ Repro `packwait-outfit`, one load, job ini with `[PackWait] Enabled=1`, window o
 
 ## Proof status
 
-Offline only.
+In game:
+
+| 2 January 2027, Sunset Valley, each write made 200 ms longer | `Mode=0` (only measures) | `Mode=1` |
+|---|---|---|
+| Outfit records written / with a failed write | 275 / 0 | 325 / 0 |
+| Questions for another key that waited 20 ms or more (on the sim thread) | 139 (121) | 0 (0) |
+| The longest such wait | 802 ms | 19 ms |
+| Questions answered during a write | 0 | 6704 |
+| Packed records read back / different from what the game gave | 273 / 0 | 323 / 0 |
+
+Two loads of one game build (multi-pw0, multi-pw1), six rounds of outfit changes for 14 townies at a time, the sim texture caches moved away before each load and put back afterwards. The 200 ms were added by the test, so the lengths of the waits are not what a player sees.
+
+| 2 January 2027, Appaloosa Plains, two runs of 7.5 game days, every engine fix on, no test delay | `Mode=1` | `Mode=2` |
+|---|---|---|
+| Outfit records written / with a failed write | 1150 / 0 | 900 / 0 |
+| Packed records read back and different from what the game gave | 0 | 0 |
+| Longest single write | 400 ms | 9 ms |
+| Questions for another key that waited 150 ms or more | 0 | 0 |
+| ... 20 ms or more (on the sim thread) | 59 (51) | 66 (58) |
+| The longest such wait | 37 ms | 43 ms |
+
+The 400 ms write in the first run would have stopped every script lookup for that long; nothing waited longer than 37 ms. The waits that are left are behind the packing. `Mode=2` was meant to remove them and did not (one run each, other days in the town), so `Mode=1` stays the default. There is no run of the same days without the fix, so no total gain is claimed.
+
+Offline:
 
 - Self-check: file names, answers during the write, the unpacked write and the packing while the lock is held, own key and real reads wait, mode 0, a mode switched inside a record, the lock held for something else, a script call of the route worker served during the wait, an index of another kind, a failed packed write with its unpacked second try, both failed, `Verify` with a spoiled byte, the line limit per mode, another thread, and 20,000 records against three asking threads with no search during an index change and no wrong answer.
 - The game's own package code from a local exe, in a small test program that is not in the repository: real lock, packer, index and file, two threads asking without a pause. 401 records (357 written packed, 44 unpacked) with the hooks off, and in modes 0, 1 and 2: the four files are byte for byte the same, and so are the records unpacked again by the game's reader.
