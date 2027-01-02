@@ -1,6 +1,6 @@
 # 12775. The dog that stands at the steps for hours (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetStand.cs`, check `PetStandChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-28b). Source `mods/ts3fixes/src/PetStand.cs`, check `PetStandChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -52,3 +52,13 @@ It also ends the stand that docs/12764 (`petreactstay`, `followlimit`) cannot se
 ## Test
 
 `petstandend-force`, in Sunset Valley with Pets: an own dog, for the time of the test one of the played family, gets the order of the 12-hour stand (`ReactNeutralPet`, priority High, autonomous) at an own chair on the home lot. It walks off, and after half a metre the engine's part of its walk is taken away without the "stopped" event. Then only the clock runs. With the switch on the walk has to end, the order has to leave the queue, and a new walk has to go through. The check also asks the rule itself: High and autonomous, or UserDirected and autonomous, is not the player's; UserDirected by hand is. The check makes the stand; it does not show what makes it in play. The cancel of the order on the same spot again, and a real player's order left standing, are not tested.
+
+## Result (2027-01-02, run multi-28b)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petstandend` | After 38 minutes of the game on one spot the walk still sleeps and the order is still there | After 22 minutes the walk is cancelled, the order is gone and the next walk works. An order of the player is recognised as such |
+
+Forced: the engine's part of the walk was taken away by the check. Why it happens in natural play is still not known.
