@@ -316926,6 +316926,1152 @@
     }
   },
   {
+    "id": "petlierest-force",
+    "bug": "a dog or cat that is not lazy never lies down just to rest (docs/12774)",
+    "fix": "ts3fixes PetRestChecks.cs: petlierest (default on, EA bug fix), docs/12774",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for both. The dog and the cat are made by the check, without traits, and taken away. The pet house and the pet bed are made on the home lot in the step \"bed\" and taken away too. SIMULATED: the values of the needs, the moment of the choice (the game's own scoring is asked, and the pets then get the order it scored), and the hour of a rest: its alarm is set forward. Says NOBUG when a tuning mod offers the need already. Source PetRest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test dog and cat have the need low and all others full. off: lying down scores nothing, BROKEN. on: both want it, not when rested or hungry, and the dog lies down with the need filled, away from doors. Then it lies in a pet house and the cat in a pet bed, and both rests end when their alarm rings, FIXED.",
+    "switches": [
+      "petlierest"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlierest": false
+        },
+        "mustMatch": "\"petlierest\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "bed"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"bed\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "bed"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "bedlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"bedlook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "bedlook"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlierest": true
+        },
+        "mustMatch": "\"petlierest\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "bed"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"bed\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "bed"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "bedlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"bedlook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "bedlook"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLieRestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlierest": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petlierest force (switch off): tired of standing, needs fine: dog wants to lie down False, cat False; a rested dog False, a hungry one False; listed for the need True; old save given a start False; verdict: BROKEN",
+          "petlierest look (switch off): never lies down just to rest, need still low True; verdict: BROKEN",
+          "petlierest bed (switch off): pet house wanted False, pet bed wanted False; listed for the need True; hooks in place; verdict: BROKEN",
+          "petlierest bedlook (switch off): no rest in a pet house or a pet bed without the offer; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False; listed for the need True; old save given a start True; verdict: FIXED",
+          "petlierest look (switch on): lies on the floor True, need filled True, away from doors and stairs True; verdict: FIXED",
+          "petlierest bed (switch on): pet house wanted True, pet bed wanted True; listed for the need True; hooks in place; verdict: FIXED",
+          "petlierest bedlook (switch on): pet house: lay there True, over when the alarm rang True, pet bed: lay there True, over when the alarm rang True; the alarm was set within the hour True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petlierest result (switch off): would 125510=1, done 125511=0, errors 125512=0"
+        ],
+        "noMatch": [
+          "petlierest result (switch off): would 125510=0, done 125511=0, errors 125512=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False; listed for the need True; old save given a start True; verdict: FIXED",
+          "petlierest look (switch on): lies on the floor True, need filled True, away from doors and stairs True; verdict: FIXED",
+          "petlierest bed (switch on): pet house wanted True, pet bed wanted True; listed for the need True; hooks in place; verdict: FIXED",
+          "petlierest bedlook (switch on): pet house: lay there True, over when the alarm rang True, pet bed: lay there True, over when the alarm rang True; the alarm was set within the hour True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petlierest force (switch on): tired of standing, needs fine: dog wants to lie down True, cat True; a rested dog False, a hungry one False; listed for the need True; old save given a start True; verdict: WRONG",
+          "petlierest look (switch on): lies on the floor True, need filled True, away from doors and stairs True; verdict: WRONG",
+          "petlierest bed (switch on): pet house wanted True, pet bed wanted True; listed for the need True; hooks in place; verdict: WRONG",
+          "petlierest bedlook (switch on): pet house: lay there True, over when the alarm rang True, pet bed: lay there True, over when the alarm rang True; the alarm was set within the hour True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petlierest result (switch on): would 125510=0, done 125511=1, errors 125512=0"
+        ],
+        "noMatch": [
+          "petlierest result (switch on): would 125510=0, done 125511=1, errors 125512=2",
+          "petlierest result (switch on): would 125510=0, done 125511=0, errors 125512=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petlierest make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petlierest make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petlierest clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petlierest clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wildgraze-force",
+    "bug": "wild horses at ease do not graze or drink as they are meant to (docs/12774)",
+    "fix": "ts3fixes PetRestChecks.cs: wildgraze (default on, EA bug fix), docs/12774",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family with a home. Sunset Valley, as for both. Both horses, a tomato plant and a picked tomato are made by the check and taken away. SIMULATED: the adoption, with the two calls the game makes for it, and the return to the pool. The scoring is the game's. Source PetRest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test horse joins the wild pool, another one the family, all needs full. off: no need, and no more wish to graze than the family's horse, BROKEN. on: it has the need and wants to graze far more, loses the need when adopted and has it again when it joins the pool a second time, FIXED. In both arms the wish to eat a garden plant or a picked tomato is the same with and without the need.",
+    "switches": [
+      "wildgraze"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wildgraze": false
+        },
+        "mustMatch": "\"wildgraze\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wildgraze": true
+        },
+        "mustMatch": "\"wildgraze\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildGrazeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wildgraze": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "wildgraze force (switch off): a wild horse has its own need False, given to one that is there already False, at ease it wants to graze much more than the family's horse False; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it False; garden plant and picked tomato wanted as without the need True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant and picked tomato wanted as without the need True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wildgraze result (switch off): would 125520=1, done 125521=0, errors 125522=0"
+        ],
+        "noMatch": [
+          "wildgraze result (switch off): would 125520=0, done 125521=0, errors 125522=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant and picked tomato wanted as without the need True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wildgraze force (switch on): a wild horse has its own need True, given to one that is there already True, at ease it wants to graze much more than the family's horse True; the family's horse has the need False; adopted (True): still has it False; joins the pool again (True): has it True; garden plant and picked tomato wanted as without the need True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "wildgraze result (switch on): would 125520=0, done 125521=1, errors 125522=0"
+        ],
+        "noMatch": [
+          "wildgraze result (switch on): would 125520=0, done 125521=1, errors 125522=2",
+          "wildgraze result (switch on): would 125520=0, done 125521=0, errors 125522=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "wildgraze make (switch off): ready True"
+        ],
+        "noMatch": [
+          "wildgraze make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "wildgraze clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "wildgraze clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

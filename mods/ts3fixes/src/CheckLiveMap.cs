@@ -805,9 +805,11 @@ namespace Ts3Fixes
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
                 case "petidletrace": return EpLive(typeof(PtHook), 0);
+                case "petlierest": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PrqBedHook), 1), EpLive(typeof(PrqHouseHook), 0)), EpLive(typeof(PrqJoinHook), 1)), EpLive(typeof(PrqMotivesHook), 1)), EpLive(typeof(PrqPoolHook), 1));
                 case "petpoolghost": return EpLive(typeof(BPgHook), 1, "sPpgIds", sPpgIds, null);
                 case "petpoolorphan": return EpLive(typeof(PetPoolOrphanHook), 2);
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
+                case "petrelax": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PrqBedHook), 1), EpLive(typeof(PrqHouseHook), 0)), EpLive(typeof(PrqJoinHook), 1)), EpLive(typeof(PrqMotivesHook), 1)), EpLive(typeof(PrqPoolHook), 1));
                 case "petsavechess": return EpLive(typeof(PscInitHook), 1);
                 case "petsaveorphan": return EpLive(typeof(PsoClearHook), 1);
                 case "petstartleskip": return EpLive(typeof(PetStartleSkipHook), 1);
@@ -1312,6 +1314,7 @@ namespace Ts3Fixes
                 case "whackwatchnull": return EpLive(typeof(WwWatchHook), 0);
                 case "wildflowerprobe": return EpLive(typeof(WildflowerTaskHook), 0, "sWfLots", sWfLots, null, "sWfLots", sWfLots, "static", "sWfClear", sWfClear, 0);
                 case "wildflowertask": return EpLive(typeof(WildflowerTaskHook), 0, "sWfLots", sWfLots, null, "sWfLots", sWfLots, "static", "sWfClear", sWfClear, 0);
+                case "wildgraze": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PrqBedHook), 1), EpLive(typeof(PrqHouseHook), 0)), EpLive(typeof(PrqJoinHook), 1)), EpLive(typeof(PrqMotivesHook), 1)), EpLive(typeof(PrqPoolHook), 1));
                 case "wildherdmother": return EpLive(typeof(WildHerdMotherHook), 0, "sWhMother", sWhMother, typeof(ulong), "sWhMother", sWhMother, null);
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
