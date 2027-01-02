@@ -773,6 +773,7 @@ namespace Ts3Fixes
                 case "overtimetone": return EpLive(typeof(OtHook), 1);
                 case "overwatchresetgone": return EpLive(typeof(OverwatchResetGoneHook), 1);
                 case "owresettime": return EpJoin(EpLive(typeof(HcInstHook), 0), EpLive(typeof(HcTailHook), 0));
+                case "pairplace": return EpLive(typeof(PrpJigHook), 1);
                 case "panicdrowntimer": return EpLive(typeof(PdtHook), 1);
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
