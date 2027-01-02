@@ -300,7 +300,7 @@ namespace Ts3Fixes
                 + ", nearest person " + (who == null ? "none" : who.FullName + " " + near.ToString("0.0") + " m, " + (i == null ? "no order" : i.GetType().FullName));
         }
 
-        static string FpLot(Lot lot) { return "'" + lot.Name + "' " + lot.LotId.ToString("X"); }
+        static string FpeLotText(Lot lot) { return "'" + lot.Name + "' " + lot.LotId.ToString("X"); }
 
         public class FpLitHook
         {
@@ -321,7 +321,7 @@ namespace Ts3Fixes
                 {
                     sFpBlazes.Remove(lotId);
                     FpOf(lot).Most = 1;
-                    DiagLine("fire: starts on lot " + FpLot(lot) + " at " + FpBeside(lot, f));
+                    DiagLine("fire: starts on lot " + FpeLotText(lot) + " at " + FpBeside(lot, f));
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFpLog]++; }
@@ -343,7 +343,7 @@ namespace Ts3Fixes
                     if (lot != null && sFpBlazes.TryGetValue(lot.LotId, out b))
                     {
                         sFpBlazes.Remove(lot.LotId);
-                        DiagLine("fire: out on lot " + FpLot(lot) + " after " + FpMinutes(b.Start).ToString("0") + " sim-min, at most " + b.Most + " flames seen, " + b.People.Count + " people called");
+                        DiagLine("fire: out on lot " + FpeLotText(lot) + " after " + FpMinutes(b.Start).ToString("0") + " sim-min, at most " + b.Most + " flames seen, " + b.People.Count + " people called");
                     }
                 }
                 catch (ResetException) { throw; }
