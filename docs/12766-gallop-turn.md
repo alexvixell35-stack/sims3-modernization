@@ -1,6 +1,6 @@
 # 12766. A gallop that turns, and a moodlet click that is heard (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/GallopTurn.cs`, `MoodletClick.cs` and `LegPause.cs`, checks in `GallopTurnChecks.cs` and `LegPauseChecks.cs`. No tuning file changes, nothing new in a save. `gallopturn` and `legpause` repair faults of the game, `moodletclick` one of our own `autonomyfailcooldown`. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-26a). Sources `mods/ts3fixes/src/GallopTurn.cs`, `MoodletClick.cs` and `LegPause.cs`, checks in `GallopTurnChecks.cs` and `LegPauseChecks.cs`. No tuning file changes, nothing new in a save. `gallopturn` and `legpause` repair faults of the game, `moodletclick` one of our own `autonomyfailcooldown`. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -29,3 +29,15 @@ Not covered: a gallop that runs off the lot before any leg was shut ends as befo
 ## Test
 
 `gallopturn-force`, `moodletclick-force` and `legpause-force`, Sunset Valley, each with its own horse on a community lot. `gallopturn` makes the call of the gallop order with shorter legs, so that one ring of furniture shuts exactly one leg; it counts the plans and the longest stop. In the closed ring it also asks with legs long enough to cross the lot's edge, and compares the plans with the number of different directions; if no such length is found the line says "not judged". In its off arm `legpause` is off too, so that the stop is the whole one of the game. `legpause-force` makes the calls of the gallop order and of the ride order until each gave a way of at least three legs, and measures the longest run of plans without a pause, the same way off and on. Gallop and ride are judged apart: BROKEN needs both too long, FIXED needs pauses of its own in each. Both use the game's lengths first; a longer gallop or shorter legs are printed as such. If one of them is too quick for a pause, the answer says so (`GALLOP-QUICK`, `RIDE-QUICK`) and nothing is proven. A third arm with `gallopturn` off runs the loop of boats and sharks with the horse, and there the gallop has to pause itself as well. Boats and sharks themselves are not tested. `moodletclick` makes the call of a clicked moodlet; the two failed walks are marks written by hand.
+
+## Result (2027-01-02, run multi-26a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `gallopturn` | With the way ahead shut: 10 route plans, no way found. Shut in on all sides: 10 plans, the game stands still for 3.2 s | 2 plans, another way found. Shut in on all sides: 4 plans, 0.3 s. At the edge of a lot no direction is planned twice |
+| `legpause` | Longest run of route plans without a pause: gallop 26 ms (4 legs), ride 60 ms (9 legs) | Gallop 8 ms, ride 16 ms, same lengths of the game; with `gallopturn` off 7 and 6 ms |
+| `moodletclick` | After two failed walks a click on the need moodlet of a horse gives nothing | The click gives the order. The same offer to her own free will is still refused |
+
+Forced: the ways were shut with a ring of chairs and the gallop and ride calls were made by the check. The failed walks were only marked. The times are single measurements. Boats, sharks, water skiers and wandering animals were not played.

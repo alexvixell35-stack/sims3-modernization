@@ -316930,7 +316930,7 @@
     "bug": "the picture stops for a moment when a horse wants to gallop against a fence, and the horse gives up (docs/12766)",
     "fix": "ts3fixes GallopTurnChecks.cs: gallopturn (default on, EA bug fix), docs/12766",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley, as for both. The check makes its own horse on a community lot and takes it away. SIMULATED: shorter legs than in the gallop order, and a ring of chairs as the fence. The plans, their number and the stop are real; the order itself is not run. Checks in GallopTurnChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley, as for both. The check makes its own horse on a community lot and takes it away. SIMULATED: shorter legs than in the gallop order, and a ring of chairs as the fence. The plans, their number and the stop are real; the order itself is not run. Checks in GallopTurnChecks.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-26a).",
     "expect": "The call of the gallop order is made with a free way, with the leg ahead shut, and with the horse shut in on all sides. off: ten plans for the shut leg and no way, BROKEN. on: another way at the second plan, and at most four plans when all is shut, FIXED.",
     "switches": [
       "gallopturn"
@@ -317372,7 +317372,7 @@
     "bug": "the picture stops for a moment when a horse begins a gallop or is ridden out: all parts of the way are planned in one go (docs/12766)",
     "fix": "ts3fixes LegPause.cs: legpause (default on, EA bug fix), docs/12766",
     "save": "any world",
-    "note": "Pets installed. Sunset Valley. The check makes its own horse on a community lot and takes it away. Gallop and ride are judged apart, each with the game's own lengths first. SIMULATED, only when those give no answer and then printed: a gallop of 300 m, or shorter and more legs; the horse does not walk. The plans and the time they take are real, and are measured the same way in both arms. GALLOP-QUICK, RIDE-QUICK, QUICK or NOBUG = the legs of that one or of both took no time worth a pause on this machine: nothing is proven then. Boats and sharks are not run: the third arm runs the loop they use, with the horse. Checks in LegPauseChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed. Sunset Valley. The check makes its own horse on a community lot and takes it away. Gallop and ride are judged apart, each with the game's own lengths first. SIMULATED, only when those give no answer and then printed: a gallop of 300 m, or shorter and more legs; the horse does not walk. The plans and the time they take are real, and are measured the same way in both arms. GALLOP-QUICK, RIDE-QUICK, QUICK or NOBUG = the legs of that one or of both took no time worth a pause on this machine: nothing is proven then. Boats and sharks are not run: the third arm runs the loop they use, with the horse. Checks in LegPauseChecks.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-26a).",
     "expect": "The calls of the gallop order and of the ride order are made until each gave a way of at least three legs. off: gallop and ride each have one run of plans longer than 10 ms and one leg, BROKEN. on: gallop and ride each have pauses of their own between two plans and no run longer than that, FIXED; the same with gallopturn off.",
     "switches": [
       "legpause"
@@ -317960,7 +317960,7 @@
     "bug": "a click on an animal's need moodlet does nothing after two failed walks (docs/12766)",
     "fix": "ts3fixes GallopTurnChecks.cs: moodletclick (default on, EA bug fix), docs/12766",
     "save": "any world",
-    "note": "Pets installed, autonomyfailcooldown on. Sunset Valley, as for both. SIMULATED: the low need, and the two failed walks, which are marks written by hand. The horse is not of the played family, so the call behind the click is made directly. Checks in GallopTurnChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Pets installed, autonomyfailcooldown on. Sunset Valley, as for both. SIMULATED: the low need, and the two failed walks, which are marks written by hand. The horse is not of the played family, so the call behind the click is made directly. Checks in GallopTurnChecks.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-26a).",
     "expect": "The call of a clicked moodlet gives a horse an order. Then that order, and whatever else is found instead, is marked as failed twice. off: in the end nothing is given, BROKEN. on: the marked order is given again, FIXED. In both arms the horse's own free will is refused.",
     "switches": [
       "moodletclick"
