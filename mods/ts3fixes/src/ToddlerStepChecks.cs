@@ -306,6 +306,6 @@ namespace Ts3Fixes
         }
 
         public static object ToddlerStepCheck(string what) { return TdpCheck("toddlerstep", what, kTdp, "toddlers"); }
-        public static object FarWalkCheck(string what) { return TdpCheck("farwalk", what, kFwy, "walkers"); }
+        public static object TodFarWalkCheck(string what) { return TdpCheck("farwalk", what, kFwy, "walkers"); }
     }
 }
