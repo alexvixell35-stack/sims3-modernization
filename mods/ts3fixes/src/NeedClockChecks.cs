@@ -151,7 +151,7 @@ namespace Ts3Fixes
         }
 
         // The widest unseen fields of the town, the widest first.
-        static List<Vector3> NclFields()
+        static List<Vector3> NclFields(Sim horse)
         {
             List<Vector3> all = new List<Vector3>(), best = new List<Vector3>();
             List<int> rooms = new List<int>();
@@ -172,11 +172,21 @@ namespace Ts3Fixes
                 }
                 Simulator.Sleep(0u);
             }
+            int asked = 0;
             foreach (Vector3 p in all)
             {
                 bool near = false;
                 foreach (Vector3 q in best) near |= (p - q).Length() < kNclApart;
-                if (!near) best.Add(p);
+                if (near) continue;
+                // The widest open land is often a mountain side, where the map forbids walking: take only ground the game would set a horse down on.
+                World.FindGoodLocationParams where = new World.FindGoodLocationParams(p);
+                where.BooleanConstraints |= FindGoodLocationBooleans.AllowOnSlopes;
+                where.MaximumSearchRadius = kNclNear;
+                Vector3 pos, fwd;
+                if (++asked % 10 == 0) Simulator.Sleep(0u);
+                if (asked > 400 || horse.HasBeenDestroyed) break;
+                if (!GlobalFunctions.FindGoodLocation(horse, where, out pos, out fwd) || (pos - p).Length() > kNclNear + 5f) continue;
+                best.Add(p);
                 if (best.Count == kNclFields) break;
             }
             return best;
@@ -246,7 +256,7 @@ namespace Ts3Fixes
             if (legs == null) return "the lengths of a gallop were not found; verdict: SETUP";
             if (NclWorldActive()) return "active lot is world, every horse on open land counts as seen; verdict: SETUP";
             Sim horse = NclSim(1);
-            List<Vector3> fields = NclFields();
+            List<Vector3> fields = NclFields(horse);
             Dictionary<string, int> skipped = new Dictionary<string, int>();
             DateAndTime begin = SimClock.CurrentTime();
             string tries = "";
