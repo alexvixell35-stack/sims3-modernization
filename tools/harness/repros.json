@@ -316926,6 +316926,708 @@
     }
   },
   {
+    "id": "petpoolkeep-force",
+    "bug": "a pet the social worker has just taken is dropped from the full adoption pool by the next one (docs/12791)",
+    "fix": "ts3fixes PetPoolKeepChecks.cs: petpoolkeep (default on, EA bug fix), docs/12791",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family. Sunset Valley, as for both. The cats have no bodies and belong to the check; the town's own cat pool is out of the game's table only within the step and put back. Checks in PetPoolKeepChecks.cs. SIMULATED: no social worker comes, the pool has two places, and the game's draw is set to the family's cat. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A pool with two places holds a town cat and a cat of the family; a second cat of the family is taken. off: the first one is dropped, BROKEN. on: the town cat makes room, both are offered, FIXED.",
+    "switches": [
+      "petpoolkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpoolkeep": false
+        },
+        "mustMatch": "\"petpoolkeep\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpoolkeep": true
+        },
+        "mustMatch": "\"petpoolkeep\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolKeepCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpoolkeep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petpoolkeep force (switch off): pool of 2: a town cat in True, the family's first cat offered True, full True, the draw falls on the first cat True; the second cat is taken: first still offered False, as the family knew it False, second offered True, the town cat made room False; with taken cats only the longest kept makes room not asked; cleaned 3 cats, failed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petpoolkeep force (switch on): pool of 2: a town cat in True, the family's first cat offered True, full True, the draw falls on the first cat True; the second cat is taken: first still offered True, as the family knew it True, second offered True, the town cat made room True; with taken cats only the longest kept makes room True; cleaned 2 cats, failed 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petpoolkeep result (switch off): would 126140=1, done 126141=0, errors 126142=0"
+        ],
+        "noMatch": [
+          "petpoolkeep result (switch off): would 126140=0, done 126141=0, errors 126142=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petpoolkeep force (switch on): pool of 2: a town cat in True, the family's first cat offered True, full True, the draw falls on the first cat True; the second cat is taken: first still offered True, as the family knew it True, second offered True, the town cat made room True; with taken cats only the longest kept makes room True; cleaned 2 cats, failed 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petpoolkeep force (switch on): pool of 2: a town cat in True, the family's first cat offered True, full True, the draw falls on the first cat True; the second cat is taken: first still offered True, as the family knew it True, second offered True, the town cat made room True; with taken cats only the longest kept makes room True; cleaned 2 cats, failed 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petpoolkeep result (switch on): would 126140=0, done 126141=1, errors 126142=0"
+        ],
+        "noMatch": [
+          "petpoolkeep result (switch on): would 126140=0, done 126141=1, errors 126142=2",
+          "petpoolkeep result (switch on): would 126140=0, done 126141=0, errors 126142=0"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petpoolkeep clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petpoolkeep clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petpoolnight-force",
+    "bug": "the nightly change of the adoption pool drops the pets the social worker took (docs/12791)",
+    "fix": "ts3fixes PetPoolKeepChecks.cs: petpoolnight (default on, EA bug fix), docs/12791",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a played family. Sunset Valley, as for both. The cats have no bodies and belong to the check; the town's own cat pool is out of the game's table only within the step and put back. Checks in PetPoolKeepChecks.cs. SIMULATED: no social worker comes; the game's nightly change is called for the cats, with 3, the most the tuning allows. The second cat's note is erased, as after a load. A third cat has no note and an old talk, and its human is under the game's own adoption ban, which is taken back. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "A town cat and two cats of the family are in the pool at the nightly change. Then a third cat of the family, loaded within the 5 days, last talk 9 days ago, its human banned. off: all of them go, BROKEN. on: the family's two stay, and may go after 9 days; the third stays by the ban and over its end, FIXED.",
+    "switches": [
+      "petpoolnight"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpoolnight": false
+        },
+        "mustMatch": "\"petpoolnight\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpoolnight": true
+        },
+        "mustMatch": "\"petpoolnight\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolNightCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petpoolnight": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petpoolnight force (switch off): a town cat and two cats of the family offered True, the game changes up to 3 a night; after the change: first still offered False, second (after a load) False, as the family knew them False, the town cat gone True; after 9 days they may go not asked; a third cat after a load, last talk 9 days ago, its human banned 4 days ago, offered True; after the change offered False; cleaned 0 cats, failed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petpoolnight force (switch on): a town cat and two cats of the family offered True, the game changes up to 3 a night; after the change: first still offered True, second (after a load) True, as the family knew them True, the town cat gone True; after 9 days they may go True; a third cat after a load, last talk 9 days ago, its human banned 4 days ago, offered True; after the change offered True, taken 4 days ago by the ban True; the ban over offered True; note erased too offered False; cleaned 0 cats, failed 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petpoolnight result (switch off): would 126150=1, done 126151=0, errors 126152=0"
+        ],
+        "noMatch": [
+          "petpoolnight result (switch off): would 126150=0, done 126151=0, errors 126152=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petpoolnight force (switch on): a town cat and two cats of the family offered True, the game changes up to 3 a night; after the change: first still offered True, second (after a load) True, as the family knew them True, the town cat gone True; after 9 days they may go True; a third cat after a load, last talk 9 days ago, its human banned 4 days ago, offered True; after the change offered True, taken 4 days ago by the ban True; the ban over offered True; note erased too offered False; cleaned 0 cats, failed 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petpoolnight force (switch on): a town cat and two cats of the family offered True, the game changes up to 3 a night; after the change: first still offered True, second (after a load) True, as the family knew them True, the town cat gone True; after 9 days they may go True; a third cat after a load, last talk 9 days ago, its human banned 4 days ago, offered True; after the change offered True, taken 4 days ago by the ban True; the ban over offered True; note erased too offered False; cleaned 0 cats, failed 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petpoolnight result (switch on): would 126150=0, done 126151=1, errors 126152=0"
+        ],
+        "noMatch": [
+          "petpoolnight result (switch on): would 126150=0, done 126151=1, errors 126152=2",
+          "petpoolnight result (switch on): would 126150=0, done 126151=0, errors 126152=0"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petpoolnight clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petpoolnight clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

@@ -806,6 +806,8 @@ namespace Ts3Fixes
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
                 case "petidletrace": return EpLive(typeof(PtHook), 0);
                 case "petpoolghost": return EpLive(typeof(BPgHook), 1, "sPpgIds", sPpgIds, null);
+                case "petpoolkeep": return EpJoin(EpLive(typeof(PkpNightHook), 1), EpLive(typeof(PkpTakenHook), 1));
+                case "petpoolnight": return EpJoin(EpLive(typeof(PkpNightHook), 1), EpLive(typeof(PkpTakenHook), 1));
                 case "petpoolorphan": return EpLive(typeof(PetPoolOrphanHook), 2);
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
                 case "petsavechess": return EpLive(typeof(PscInitHook), 1);
