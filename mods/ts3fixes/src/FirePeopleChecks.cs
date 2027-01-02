@@ -326,7 +326,7 @@ namespace Ts3Fixes
             return false;
         }
 
-        static bool FpeWay(Sim s) { return FpReach(sPafLot, new FpBlaze(), s) != null; }
+        static bool FpeWay(Sim s) { return FpReach(sPafLot, new FpBlaze(), s, new FpMan()) != null; }
 
         static string FpeManyMake()
         {
@@ -429,7 +429,9 @@ namespace Ts3Fixes
                 float took = FpMinutes(start);
                 shut = shut && !him.IsOutside;
                 int n = 0;
-                foreach (Fire f in sPafLot.GetObjects<Fire>()) if (f != null && !f.HasBeenDestroyed) n++;
+                string rest = "";
+                foreach (Fire f in sPafLot.GetObjects<Fire>()) if (f != null && !f.HasBeenDestroyed) { n++; rest += " " + FpAt(f.Position) + " room " + f.RoomId; }
+                if (sent && n > 0) DiagLine("firefamilyfightmany: left:" + rest + "; she is at " + FpAt(her.Position) + ", way now " + FpeWay(her) + ", ways planned " + sFpBlazes[sPafLot.LotId].Plans + ", her current order " + (her.InteractionQueue.GetCurrentInteraction() == null ? "none" : her.InteractionQueue.GetCurrentInteraction().GetType().Name));
                 return "held by the fire " + held + ", he is shut in " + shut + ", held too " + himHeld + ", his way was asked " + asked + ", he is sent " + himSent + ", she is sent " + sent + ", flames left " + n + " after " + took.ToString("0") + " min"
                     + PafVerdict("firefamilyfight", kFpFight, held && shut && asked && !himSent && !sent && n == 4, held && shut && asked && !himSent && sent && n == 0);
             }

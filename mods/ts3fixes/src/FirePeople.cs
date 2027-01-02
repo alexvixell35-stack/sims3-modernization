@@ -36,7 +36,8 @@ namespace Ts3Fixes
         const float kFpSafeMin = 15f, kFpFightMin = 30f;
         const int kFpTries = 10;  // orders to put out for one Sim and fire
         const int kFpHome = 3;  // orders to go home for one visitor and fire
-        const int kFpPlans = 30;  // planned ways to a flame for one fire, 3 in one call
+        const int kFpPlans = 30;  // planned ways to a flame that failed, for one Sim and fire; 3 in one call
+        const float kFpNoWayRest = 9f;  // sim-minutes before somebody who found no way at all is asked again
         const float kFpeTurnMin = 10f;  // an order to put out that waits longer than this behind something else keeps nobody from going
 
         class FpMan
@@ -48,13 +49,16 @@ namespace Ts3Fixes
             public int Home;  // orders to go home
             public DateAndTime Since;  // outside and far enough without a break since then
             public int Tries;
+            public int NoWays;  // planned ways that failed since the last good one: each Sim has its own limit, so somebody who is shut in does not use up that of the others
+            public bool Shut;  // found no way at the last question, at ShutAt
+            public DateAndTime ShutAt;
         }
 
         class FpBlaze
         {
             public DateAndTime Start;
             public int Most;  // flames at once
-            public int Plans;  // ways to a flame planned for firefamilyfight
+            public int Plans;  // ways to a flame planned for firefamilyfight, all Sims together (shown by the check)
             public bool WouldFight;
             public readonly Dictionary<ulong, FpMan> People = new Dictionary<ulong, FpMan>();
             public readonly Dictionary<ulong, DateAndTime> Turns = new Dictionary<ulong, DateAndTime>();  // waiting orders to put out (Id) -> first seen
@@ -240,15 +244,16 @@ namespace Ts3Fixes
 
         static bool FpSend(Lot lot, FpBlaze b, Sim s, FpMan m)
         {
-            if (FpMinutes(b.Start) < kFpFightMin || m.Refused || m.Tries >= kFpTries || b.Plans >= kFpPlans || !s.SimDescription.TeenOrAbove || (s.LotHome ?? sFpTestHome) != lot || s.LotCurrent != lot) return false;
+            if (FpMinutes(b.Start) < kFpFightMin || m.Refused || m.Tries >= kFpTries || m.NoWays >= kFpPlans || m.Shut && FpMinutes(m.ShutAt) < kFpNoWayRest || !s.SimDescription.TeenOrAbove || (s.LotHome ?? sFpTestHome) != lot || s.LotCurrent != lot) return false;
             InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
             if (now == null || now.InteractionDefinition != FireSource.ReactToFire.Singleton || FpOrdered(s)) return false;
             if (s.HasTrait(TraitNames.Coward) || s.SimDescription.IsMummy || s.SimDescription.IsPregnant || s.BuffManager.HasElement(BuffNames.BabyIsComing)) return false;
             foreach (Sim o in lot.GetAllActors()) if (o != null && FpeAtWork(b, o)) return false;
             bool on = ShortcutOn("firefamilyfight");
             if (!on && b.WouldFight) return false;
-            Fire near = FpReach(lot, b, s);
-            if (near == null) return false;
+            Fire near = FpReach(lot, b, s, m);
+            m.Shut = near == null;
+            if (near == null) { m.ShutAt = SimClock.CurrentTime(); return false; }
             if (!on) { b.WouldFight = true; PatchCounters()[kFpFight]++; return false; }
             m.Tries++;
             // The game's order for a brave Sim, with its priority: it goes before the panic.
@@ -259,11 +264,11 @@ namespace Ts3Fixes
         }
 
         // The nearest flame with a way to it; at most 3 are tried in one call.
-        static Fire FpReach(Lot lot, FpBlaze b, Sim s)
+        static Fire FpReach(Lot lot, FpBlaze b, Sim s, FpMan m)
         {
             List<Fire> flames = new List<Fire>();
             foreach (Fire f in lot.GetObjects<Fire>()) if (f != null && !f.HasBeenDestroyed && !f.HasLeafPileAtLocation()) flames.Add(f);
-            for (int i = 0; i < 3 && flames.Count > 0 && b.Plans < kFpPlans; i++)
+            for (int i = 0; i < 3 && flames.Count > 0 && m.NoWays < kFpPlans; i++)
             {
                 Fire near = null;
                 float best = float.MaxValue;
@@ -276,7 +281,8 @@ namespace Ts3Fixes
                 b.Plans++;
                 Route r = s.CreateRoute();
                 r.PlanToPointRadialRange(near.Position, 0.5f, 3f, RouteDistancePreference.NoPreference, RouteOrientationPreference.TowardsObject, lot.LotId, new int[] { near.RoomId });
-                if (r.PlanResult.Succeeded()) return near;
+                if (r.PlanResult.Succeeded()) { m.NoWays = 0; return near; }
+                m.NoWays++;
             }
             return null;
         }
