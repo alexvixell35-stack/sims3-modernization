@@ -346,8 +346,8 @@ namespace Ts3Fixes
 
         static bool YptNear(Vector3 a, Vector3 b, float r) { float x = a.x - b.x, z = a.z - b.z; return x * x + z * z < r * r; }
 
-        // By the sound of the steps, as the game tells sand from other ground.
-        static bool YptCarpet(Lot lot, Vector3 at) { return (World.GetFloorSurfaceType(lot.LotId, at) ?? "").ToLowerInvariant().IndexOf("carpet", StringComparison.Ordinal) >= 0; }
+        // By the sound of the steps, as the game tells sand from other ground. Its name for carpet is "cpet" (SurfaceTypes; answered in the run of 2 January 2027).
+        static bool YptCarpet(Lot lot, Vector3 at) { return (World.GetFloorSurfaceType(lot.LotId, at) ?? "").ToLowerInvariant().IndexOf("cpet", StringComparison.Ordinal) >= 0; }
 
         // Not at a bowl, not in a doorway; with "hard" no carpet or rug either.
         static bool YptFits(Lot lot, int room, Vector3 at, bool hard)
