@@ -330015,7 +330015,7 @@
     "bug": "a cat or dog goes again and again to a seat it cannot get onto (docs/12805)",
     "fix": "ts3fixes PetSofaChecks.cs: petsofa (default on, EA bug fix), docs/12805",
     "save": "any world",
-    "note": "Pets installed. Any world with a played family at home. An own cat (played family) and an own garden chair out of doors, closed in by a ring of 12 garden chairs; all taken away again. EA's tries after the first failure: RouteToUnusedPart plans up to 5 times and leaves its ring of up to 3 m out once the cat is near; RouteToForEntry then tries the routing slots of the same chair, also inside the ring. So every way fails. After a failed plan EA also walks the cat to the thing in the way; such walks are not counted. SIMULATED: the ring, the cat put back to her start before each round, the search type written before the game's own scoring call. The walk, the failure and the jump are the game's. Two walks are cancelled on the way, one with the ring and one without: no note may be made. SETUP when a walk cannot be caught, the ring does not close the seat off or the jump fails without the ring. Up to about seven game hours. NOT RUN in game yet.",
+    "note": "Pets installed. Any world with a played family at home. An own cat (played family) and an own garden chair out of doors, closed in by a ring of 12 garden chairs; all taken away again. EA's tries after the first failure: RouteToUnusedPart plans up to 5 times and leaves its ring of up to 3 m out once the cat is near; RouteToForEntry then tries the routing slots of the same chair, also inside the ring. So every way fails. After a failed plan EA also walks the cat to the thing in the way; such walks are not counted. SIMULATED: the ring, the cat put back to her start before each round, the priority High of her own orders, the search type written before the game's own scoring call. The walk, the failure and the jump are the game's. Two walks are cancelled on the way, one with the ring and one without: no note may be made. SETUP when a walk cannot be caught, the ring does not close the seat off or the jump fails without the ring. A round that shows nothing (she got onto the seat or inside the ring, a Sim in the way, the order refused or broken off) is done again, at most three times, and told with lot, places, posture, queue and the reason the order was cancelled for; the same for the cancelled walks, the player's order and the last jump. Judged by this cat and this chair only, not by the counters of the whole town. Up to about sixteen game hours. Run once on 2 January 2027: SETUP in the off arm, round 3 (cause not proven); repaired, not run again.",
     "expect": "An order cancelled on the way leaves no note (both arms). Three rounds: free will is asked for the seat and, when offered, the cat goes. off: three tries, three failures, BROKEN. on: one try, then left alone; the player's order is still tried; without the ring the seat is offered again and she jumps on, FIXED.",
     "switches": [
       "petsofa"
@@ -330145,7 +330145,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 900,
+          "maxS": 1500,
           "hollow": "\"force\" gave no answer in time"
         }
       },
@@ -330299,7 +330299,7 @@
             }
           ],
           "everyS": 3,
-          "maxS": 900,
+          "maxS": 1500,
           "hollow": "\"force\" gave no answer in time"
         }
       },

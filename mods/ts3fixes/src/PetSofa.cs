@@ -19,7 +19,8 @@ namespace Ts3Fixes
     // [verified, decompiled] PetSurfaceComponent.CanUsePetSurface asks for species and free seats, never whether a seat can be
     // reached. RouteToForEntry plans to the free seats; for an animal further away SimRoutingComponent.PlanToUnusedPart adds a
     // ring around the furniture (weight 0.001), so the first plan "works", the animal walks there, and only the next plan (no
-    // ring any more, it is close) fails. Nothing remembers that, and objfailmemo is cleared by the walk to the ring.
+    // ring any more, it is close) fails. The game's own memory is short (GameObject.UpdateBlockTime: the piece is closed to everyone's
+    // free will for 1 minute, then scores lower for half an hour), and objfailmemo is cleared by the walk to the ring.
     // Which plans count (PetSofaPlan): only EA's plans to a seat. After a failed one DoRoute's show (DoRouteFailureBehavior) plans
     // the same Route object again to 1-3 m from the blocker and walks there, or turns the animal; and RouteToForEntry ends with
     // one plan to the piece's own routing slots (RouteToSlotList). Neither says anything about a seat.
@@ -57,6 +58,9 @@ namespace Ts3Fixes
             public ScriptCore.Route Walk;    // the route of the walk to the ring (the game may plan it again on the way)
             public ScriptCore.Route Failed;  // plans on this object are EA's show from now on
             public readonly List<ulong> Blockers = new List<ulong>();
+            public bool Ended, Noted;        // for the check: the try ran to its end; it left a note
+            public ExitReason Exit;          // for the check: what the animal had been told, and where it stood, at that moment
+            public Vector3 EndAt;
         }
         struct PetSofaKey : IEquatable<PetSofaKey>
         {
@@ -69,7 +73,9 @@ namespace Ts3Fixes
 
         static readonly Dictionary<PetSofaKey, PetSofaNote> sPetSofaNotes = new Dictionary<PetSofaKey, PetSofaNote>();
         static readonly Dictionary<ulong, PetSofaTry> sPetSofaTries = new Dictionary<ulong, PetSofaTry>();   // animals inside RouteToForEntry now
-        static PetSofaTry sPetSofaLast;          // the last finished try (the check reads it)
+        static PetSofaKey sPetSofaWatch;         // the check's own animal and piece (0, 0: no check runs); other animals never touch the next two
+        static PetSofaTry sPetSofaLast;          // the last try of that animal at that piece
+        static int sPetSofaWatchNo;              // how often the fix kept that piece from that animal
         static ulong sPetSofaElsePet;            // PetSofaElsewhere's answer for this animal and tick
         static long sPetSofaElseAt = -1;
         static bool sPetSofaElse;
@@ -124,6 +130,7 @@ namespace Ts3Fixes
                 t.Left = t.Ring ? 5 : slot != null ? 1 : radial;
                 sPetSofaTries[s.ObjectId.Value] = t;
                 c[kPetSofaSlot + 5]++;
+                if (sPetSofaWatch.Pet == s.ObjectId.Value && surface.Owner != null && sPetSofaWatch.Thing == surface.Owner.ObjectId.Value) sPetSofaLast = t;
             }
             catch (ResetException) { throw; }
             catch (Exception) { sPetSofaTries.Remove(s.ObjectId.Value); c[kPetSofaSlot + 2]++; }
@@ -175,7 +182,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
-                sPetSofaLast = t;
+                t.Ended = true; t.Exit = s.ExitReason; t.EndAt = s.Position;
                 GameObject thing = surface.Owner;
                 if (thing == null) return;
                 PetSofaKey key = new PetSofaKey(pet, thing.ObjectId.Value);
@@ -198,6 +205,7 @@ namespace Ts3Fixes
                 n.Epoch = sBbEpoch;
                 n.At = thing.Position;
                 sPetSofaNotes[key] = n;
+                t.Noted = true;
                 c[kPetSofaSlot + 3]++;
             }
             catch (ResetException) { throw; }
@@ -276,6 +284,7 @@ namespace Ts3Fixes
                 if (search == AutonomySearchType.PostureTransition && !PetSofaMayPass(pet, thing)) return false;
                 if (!ShortcutOn("petsofa")) { c[kPetSofaSlot]++; return false; }
                 c[kPetSofaSlot + 1]++;
+                if (sPetSofaWatch.Equals(new PetSofaKey(pet.ObjectId.Value, thing.ObjectId.Value))) sPetSofaWatchNo++;
                 return true;
             }
             catch (ResetException) { throw; }

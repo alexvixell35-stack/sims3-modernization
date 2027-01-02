@@ -1,6 +1,6 @@
 # 12805. Cats and dogs that go again and again to a sofa they cannot get onto (2027-01-02)
 
-Status: built, not yet run in game. Source `mods/ts3fixes/src/PetSofa.cs`, check `PetSofaChecks.cs`. No tuning file changes. A bug of the game (Pets). Mutation run: skipped.
+Status: run once in game on 2 January 2027 (off arm only, no verdict, see "The check"); check repaired, not yet run again. Source `mods/ts3fixes/src/PetSofa.cs`, check `PetSofaChecks.cs`. No tuning file changes. A bug of the game (Pets). Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -16,7 +16,7 @@ Proven from the game's code:
 
 - `PetSurfaceComponent.CanUsePetSurface` asks for the species and for free seats, never whether a seat can be reached.
 - `SimRoutingComponent.PlanToUnusedPart` adds a ring around the furniture when the animal is further away than 3 m (or half the piece's diagonal and 1 m). With every seat blocked the first plan leads to that ring, the animal walks there, and the second plan fails.
-- Nothing remembers the failure. Our `objfailmemo` needs two failures in two hours and can forget them when a plan to the same object works.
+- The game's own memory is short: after a failed walk the piece is closed to free will for one minute and then scores lower for half an hour (`GameObject.UpdateBlockTime`). Our `objfailmemo` needs two failures in two hours and can forget them when a plan to the same object works.
 
 Likely, not measured: that the table blocks every seat of that sofa, and that the animals in the logs had walked to the ring just before.
 
@@ -44,6 +44,18 @@ An order of the player is always tried. Lying down on the floor is never refused
 ## The check
 
 `petsofa-force`: an own cat, an own garden chair, a ring of 12 garden chairs around it. First she is sent and the order is cancelled on the way: no note may exist. Three rounds ask the game's own scoring method for the seat and send her when it is offered. Off: three tries, three failures (BROKEN). On: one try (FIXED). Both arms: the player's order is tried; with the ring taken away the seat is offered again, a walk to the now reachable seat that is cancelled leaves no note, and she jumps on, else SETUP.
+
+First run (Sunset Valley, off arm): SETUP, "round 3: the order did not run to its end". The log shows four failed plans of the cat, each with a chair of the ring named, so the seat was closed off at those moments. The whole check had run 51 game minutes, so no one hour wait had run out: an order had ended early, or had been refused or dropped. The old check did not say which. The cause is not proven. Likely: her order, with the lowest priority, was pushed aside by another one. She cannot have ended on the chair after a failed plan to the seat: the game then only walks to the chair's routing slots and still ends the order as failed. If that last walk ever works, the ring has a gap from some places; the check now looks for it.
+
+Since then:
+
+- Her own orders in the check carry the priority High, so a social or a need is less likely to push them aside. Her queue is emptied and she is taken off any seat before each round.
+- Only this cat's tries at this chair are judged. The counters are for the whole town (another pet may fail at its own sofa meanwhile) and are not used for a try or a note.
+- A round counts only when she asked for the way to this seat, found none, a note was made and she ended outside the ring. Anything else is done again, at most three times in all, else SETUP.
+- The player's order is done again in the same way, up to three times, then SETUP. WRONG stays for an order that the fix itself refused.
+- Each walk that is cancelled on the way, and the last jump, get up to three attempts. A note after a walk that was really cancelled is WRONG at once.
+- The note of a round that is thrown away is dropped by the check, or the next round would not be offered in the on arm.
+- The answer names the reason for each thrown away round: whether and why the order was cancelled, read when it leaves her queue, the lot, places, posture, queue, who uses the seat, whether she may use it and may enter the room, and the last try with its distance to the seat. The full text is in the log. No new order is begun after 14 game hours.
 
 "Offered" in the check means that this fix did not refuse. `objfailmemo` may refuse in the off arm as well.
 

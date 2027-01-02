@@ -17,17 +17,18 @@ using Sims3.SimIFace.CAS;
 namespace Ts3Fixes
 {
     // Forced check of petsofa (docs/12805). An own cat and an own garden chair out of doors, closed in by a ring of chairs. The walk,
-    // the failure and the way into the scoring are the game's own; the cat is put back to her start before each round, and the
+    // the failure and the way into the scoring are the game's own; the cat is put back to her start before each round, her own orders get the priority High, and the
     // search is opened by writing the search type, because EA's own search asks for a random choice among hundreds of things.
     public static partial class Fixes
     {
-        const int kPetSofaRounds = 3, kPetSofaRing = 12;
+        const int kPetSofaRounds = 3, kPetSofaRing = 12, kPetSofaSpoiled = 3;
+        const float kPetSofaRingFar = 1.2f, kPetSofaLong = 840f;   // the ring's radius in m; game minutes after which no new order is begun
         static readonly FieldInfo sPetSofaSearch = typeof(Autonomy).GetField("mCurrentSearchType", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly List<GameObject> sPetSofaThings = new List<GameObject>();   // the seat first, then the ring
         static SimDescription sPetSofaCat;
         static Vector3 sPetSofaStart;
         static bool sPetSofaBusy;
-        static string sPetSofaAsked = "", sPetSofaSaid = "";
+        static string sPetSofaAsked = "", sPetSofaSaid = "", sPetSofaLeft = "";   // Left: how the last order left her queue
 
         public static object PetSofaCheck(string what)
         {
@@ -43,7 +44,7 @@ namespace Ts3Fixes
                 try { said = what == "make" ? PetSofaMake() : what == "force" ? PetSofaForce() : PetSofaClean(); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { said = e.GetType().Name + " " + e.Message + "; ready False; verdict: SETUP"; }
-                finally { sPetSofaSaid = said; sPetSofaAsked = key; sPetSofaBusy = false; DiagLine(head + said); }
+                finally { sPetSofaWatch = new PetSofaKey(0, 0); sPetSofaLast = null; sPetSofaSaid = said; sPetSofaAsked = key; sPetSofaBusy = false; DiagLine(head + said); }
             }));
             return head + "running";
         }
@@ -105,7 +106,7 @@ namespace Ts3Fixes
                 GameObject o = PetSofaChair();
                 if (o == null) return "no chair for the ring; ready False";
                 double a = i * 2 * Math.PI / kPetSofaRing;
-                Vector3 off = new Vector3((float)Math.Cos(a), 0f, (float)Math.Sin(a)), at = seat.Position + off * 1.2f;
+                Vector3 off = new Vector3((float)Math.Cos(a), 0f, (float)Math.Sin(a)), at = seat.Position + off * kPetSofaRingFar;
                 at.y = World.GetTerrainHeight(at.x, at.z);
                 o.SetPosition(at);
                 o.SetForward(off);
@@ -142,52 +143,135 @@ namespace Ts3Fixes
         static bool PetSofaOffered(Sim cat, GameObject seat)
         {
             object was = sPetSofaSearch.GetValue(cat.Autonomy);
-            int refused = PatchCounters()[kPetSofaSlot + 1];
+            int refused = sPetSofaWatchNo;
             try
             {
                 sPetSofaSearch.SetValue(cat.Autonomy, AutonomySearchType.Autonomy);
                 cat.Autonomy.CalculateScoreAndAddToCandidates(new InteractionObjectPair(JumpOnObject.Singleton, seat));
             }
             finally { sPetSofaSearch.SetValue(cat.Autonomy, was); }
-            return PatchCounters()[kPetSofaSlot + 1] == refused;
+            return sPetSofaWatchNo == refused;
         }
 
-        // One order to jump on, from the start place. False: it did not end in time or never asked for the way.
-        static bool PetSofaOrder(Sim cat, GameObject seat, bool player)
+        static string PetSofaAt(Vector3 v) { return v.x.ToString("0.0") + "," + v.y.ToString("0.0") + "," + v.z.ToString("0.0"); }
+
+        static float PetSofaFar(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return (float)Math.Sqrt(x * x + z * z); }
+
+        // Everything needed to understand a round that went wrong: the place, the cat, her queue and who uses the seat.
+        static string PetSofaState(Sim cat, GameObject seat)
         {
-            if (!(cat.Posture is PetSurfacePosture)) cat.SetPosition(sPetSofaStart);
-            int tries = PatchCounters()[kPetSofaSlot + 5];
-            sPetSofaLast = null;
-            InteractionInstance order = JumpOnObject.Singleton.CreateInstance(seat, cat, new InteractionPriority(player ? InteractionPriorityLevel.UserDirected : InteractionPriorityLevel.Autonomous), !player, true);
-            cat.InteractionQueue.Add(order);
-            for (float t = PetSofaNow(); cat.InteractionQueue.HasInteraction(order) && PetSofaNow() - t < 60f; ) Simulator.Sleep(0u);
-            bool ended = !cat.InteractionQueue.HasInteraction(order);
-            for (float t = PetSofaNow(); PetSofaNow() - t < 2f; ) Simulator.Sleep(0u);
-            return ended && sPetSofaLast != null && PatchCounters()[kPetSofaSlot + 5] > tries;
+            try
+            {
+                if (cat == null || cat.HasBeenDestroyed || seat == null || seat.HasBeenDestroyed) return "the cat or the chair is gone";
+                Lot lot = seat.LotCurrent;
+                string queue = "", users = "";
+                foreach (InteractionInstance i in cat.InteractionQueue.InteractionList)
+                    queue += (queue == "" ? "" : ", ") + i.GetType().Name + " " + i.GetPriority().Level + (i.Target is Sim ? " with " + ((Sim)i.Target).FullName : "");
+                foreach (Sim u in seat.ActorsUsingMe) if (u != null) users += (users == "" ? "" : ", ") + u.FullName;
+                return "[lot " + (lot != null ? lot.Name + " / " + lot.Address : "none") + ", " + cat.FullName + " at " + PetSofaAt(cat.Position) + ", start " + PetSofaAt(sPetSofaStart)
+                    + ", " + (cat.Posture != null ? cat.Posture.GetType().Name + (cat.Posture.Container == seat ? " on the seat" : "") : "no posture") + ", queue " + (queue == "" ? "empty" : queue)
+                    + ", exit " + cat.ExitReason + "; seat " + PetSofaAt(seat.Position) + (users == "" ? " free" : " used by " + users) + (seat.IsBlocked ? ", blocked by the game for a minute" : "")
+                    + ", may use " + seat.PetSurfaceComponent.CanUsePetSurface(cat) + ", room allowed " + cat.IsAllowedInRoom(seat.RoomId) + "]";
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { return "[" + e.GetType().Name + " " + e.Message + "]"; }
         }
 
-        // An order of her own, cancelled on the way: what is learned? "" = nothing, as it should be.
-        static string PetSofaCancelled(Sim cat, GameObject seat, out bool caught)
+        static string PetSofaTryText(GameObject seat)
+        {
+            PetSofaTry t = sPetSofaLast;
+            if (t == null) return "no try";
+            return "try: walks " + t.Walks + ", failed " + t.Fails + ", seat reachable " + t.SeatWay + ", a Sim in the way or no answer " + t.Unsure + ", named " + t.Blockers.Count
+                + (t.Ended ? ", noted " + t.Noted + ", ended " + PetSofaFar(t.EndAt, seat.Position).ToString("0.0") + " m from the seat at " + PetSofaAt(t.EndAt) + ", exit " + t.Exit : ", broken off");
+        }
+
+        // Her queue emptied, off any seat, back at the start. False: something holds her.
+        static bool PetSofaReady(Sim cat)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                cat.InteractionQueue.CancelAllInteractions();
+                for (float t = PetSofaNow(); cat.InteractionQueue.Count > 0 && PetSofaNow() - t < 20f; ) Simulator.Sleep(0u);
+                if (cat.InteractionQueue.Count > 0) return false;
+                if (!(cat.Posture is PetSurfacePosture)) { cat.SetPosition(sPetSofaStart); return true; }
+                GameObject on = cat.Posture.Container as GameObject;
+                if (on == null) return false;
+                InteractionInstance off = JumpOffObject.Singleton.CreateInstance(on, cat, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                if (!cat.InteractionQueue.Add(off)) return false;
+                for (float t = PetSofaNow(); cat.InteractionQueue.HasInteraction(off) && PetSofaNow() - t < 20f; ) Simulator.Sleep(0u);
+            }
+            return false;
+        }
+
+        // A round that is thrown away must not leave its note behind: the next one would not be offered in the on arm.
+        static void PetSofaForget() { sPetSofaNotes.Remove(sPetSofaWatch); }
+
+        // One order to jump on, from the start place. "" = it ran to its end and asked for the way to this seat (sPetSofaLast).
+        // Her own orders carry the priority High (still marked as her own): a social or a need of the same moment must not push
+        // the round aside. With catchIt the order is cancelled on the way; caught tells whether that worked.
+        static string PetSofaOrder(Sim cat, GameObject seat, bool player, bool catchIt, out bool caught)
         {
             caught = false;
-            if (!(cat.Posture is PetSurfacePosture)) cat.SetPosition(sPetSofaStart);
-            int notes = PatchCounters()[kPetSofaSlot + 3];
             sPetSofaLast = null;
-            InteractionInstance order = JumpOnObject.Singleton.CreateInstance(seat, cat, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            cat.InteractionQueue.Add(order);
+            if (!PetSofaReady(cat)) return "she could not be put back to the start " + PetSofaState(cat, seat);
+            sPetSofaLast = null;
+            InteractionInstance order = JumpOnObject.Singleton.CreateInstance(seat, cat, new InteractionPriority(player ? InteractionPriorityLevel.UserDirected : InteractionPriorityLevel.High), !player, true);
+            if (!cat.InteractionQueue.Add(order)) return "the game refused the order " + PetSofaState(cat, seat);
             for (float t = PetSofaNow(); cat.InteractionQueue.HasInteraction(order) && PetSofaNow() - t < 60f; )
             {
-                PetSofaTry now;
-                if (!caught && sPetSofaTries.TryGetValue(cat.ObjectId.Value, out now) && now.Fails == 0 && (now.Walks > 0 || now.SeatWay) && (cat.Position - sPetSofaStart).LengthSqr() > 0.1f)
+                PetSofaTry now = sPetSofaLast;
+                if (catchIt && !caught && now != null && !now.Ended && now.Fails == 0 && (now.Walks > 0 || now.SeatWay) && PetSofaFar(cat.Position, sPetSofaStart) > 0.3f)
                 {
                     caught = true;
                     cat.InteractionQueue.CancelInteraction(order.Id, ExitReason.UserCanceled);
                 }
                 Simulator.Sleep(0u);
             }
-            if (cat.InteractionQueue.HasInteraction(order) || sPetSofaLast == null || cat.Posture is PetSurfacePosture) caught = false;
+            // told at once: the game clears her exit reasons when the next order starts
+            string left = (order.Cancelled ? "cancelled, " + order.CancelledReason : "not cancelled") + " " + PetSofaState(cat, seat);
+            if (cat.InteractionQueue.HasInteraction(order)) return "the order still ran after an hour, " + left + " " + PetSofaTryText(seat);
             for (float t = PetSofaNow(); PetSofaNow() - t < 2f; ) Simulator.Sleep(0u);
-            return PatchCounters()[kPetSofaSlot + 3] == notes ? "" : "a note";
+            if (sPetSofaLast == null) return "the order never asked for the way, " + left;
+            sPetSofaLeft = left;
+            return sPetSofaLast.Ended ? "" : "the order was broken off on the way, " + left + " " + PetSofaTryText(seat);
+        }
+
+        // "" = a failure without doubt: she asked for the way to this seat, found none, a thing was named and she stayed outside the ring.
+        static string PetSofaNoWay(Sim cat, GameObject seat, bool player)
+        {
+            bool no;
+            string bad = PetSofaOrder(cat, seat, player, false, out no);
+            if (bad != "") return bad;
+            PetSofaTry t = sPetSofaLast;
+            bad = t.SeatWay || cat.Posture is PetSurfacePosture ? "she found a way to the seat"
+                : PetSofaFar(t.EndAt, seat.Position) < kPetSofaRingFar ? "the ring has a gap"
+                : t.Unsure ? "a Sim was in the way" : !t.Noted ? "no note could be made" : "";
+            return bad == "" ? "" : bad + ", " + sPetSofaLeft + " " + PetSofaTryText(seat);
+        }
+
+        // An order of her own, cancelled on the way, up to three times until one is caught. True = that one left a note, which it must not.
+        static bool PetSofaCancelled(Sim cat, GameObject seat, float end, out bool caught, out string why)
+        {
+            caught = false;
+            why = "";
+            for (int i = 0; i < kPetSofaSpoiled && !caught && PetSofaNow() < end; i++)
+            {
+                string bad = PetSofaOrder(cat, seat, false, true, out caught);
+                if (caught && sPetSofaLast != null && sPetSofaLast.Noted) return true;
+                if (bad == "" && caught && !(cat.Posture is PetSurfacePosture)) return false;
+                caught = false;
+                PetSofaForget();
+                PetSofaSpoil(ref why, "cancelled walk " + (i + 1) + ": " + (bad != "" ? bad : "not caught on the way, " + sPetSofaLeft + " " + PetSofaTryText(seat)));
+            }
+            return false;
+        }
+
+        static void PetSofaSpoil(ref string why, string bad)
+        {
+            DiagLine("petsofa: " + bad);
+            // the whole text is in the log; the answer stays short enough that the verdict at its end is never cut off
+            if (why.Length < 1200) why += (why == "" ? "" : "; ") + bad;
+            else if (!why.EndsWith("(more in the log)", StringComparison.Ordinal)) why += "; (more in the log)";
         }
 
         static string PetSofaForce()
@@ -197,37 +281,66 @@ namespace Ts3Fixes
             GameObject seat = sPetSofaThings[0];
             bool on = ShortcutOn("petsofa");
             int[] c = PatchCounters();
-            int errors = c[kPetSofaSlot + 2], orders = 0, failed = 0, walks = 0, most = 0;
-            bool caught, caughtOpen;
-            string learned = PetSofaCancelled(cat, seat, out caught);
-            if (!caught) return "the first walk was not cancelled on the way; verdict: SETUP";
-            if (learned != "") return "cancelled on the way: " + learned + "; verdict: WRONG";
+            int errors = c[kPetSofaSlot + 2], orders = 0, walks = 0, most = 0, spoiled = 0;
+            float end = PetSofaNow() + kPetSofaLong;
+            // everything below is judged by this cat at this chair; the counters are for the whole town and only printed
+            sPetSofaWatch = new PetSofaKey(cat.ObjectId.Value, seat.ObjectId.Value);
+            PetSofaForget();
+            bool caught;
+            string why, why2;
+            bool noted = PetSofaCancelled(cat, seat, end, out caught, out why);
+            if (noted) return "cancelled on the way: a note, " + sPetSofaLeft + " " + PetSofaTryText(seat) + "; verdict: WRONG";
+            if (!caught) return "no walk was cancelled on the way: " + why + "; verdict: SETUP";
             for (int i = 0; i < kPetSofaRounds; i++)
             {
                 if (!PetSofaOffered(cat, seat)) continue;
-                int f = c[kPetSofaSlot + 6];
-                if (!PetSofaOrder(cat, seat, false)) return "round " + (i + 1) + ": the order did not run to its end; verdict: SETUP";
+                // a round that is no failure without doubt shows nothing: said in the answer and done again
+                string bad = PetSofaNow() < end ? PetSofaNoWay(cat, seat, false) : "no time left";
+                if (bad != "")
+                {
+                    PetSofaForget();
+                    PetSofaSpoil(ref why, "round " + (i + 1) + ": " + bad);
+                    if (++spoiled > kPetSofaSpoiled || PetSofaNow() >= end) return "too many spoiled rounds: " + why + "; verdict: SETUP";
+                    i--;
+                    continue;
+                }
                 orders++;
-                if (c[kPetSofaSlot + 6] > f) failed++;
                 walks += sPetSofaLast.Walks;
                 most = Math.Max(most, sPetSofaLast.Walks);
             }
-            string line = "own tries " + orders + " of " + kPetSofaRounds + ", no way " + failed + ", walks to the ring " + walks + " (most in one " + most + ")";
-            if (orders == 0 || failed < orders) return line + ": the ring does not close the seat off, or nothing was named in the way; verdict: SETUP";
-            // an order of the player is tried in both arms
-            int before = c[kPetSofaSlot + 6];
-            bool tried = PetSofaOrder(cat, seat, true) && c[kPetSofaSlot + 6] > before;
+            string line = "own tries " + orders + " of " + kPetSofaRounds + ", no way " + orders + ", walks to the ring " + walks + " (most in one " + most + ")";
+            if (orders == 0) return line + ": never offered " + PetSofaState(cat, seat) + " " + why + "; verdict: SETUP";
+            // an order of the player is tried in both arms: a refusal by the fix is WRONG, an order that shows nothing is done again
+            bool tried = false;
+            int kept = sPetSofaWatchNo;
+            for (int i = 0; i < kPetSofaSpoiled && !tried && PetSofaNow() < end; i++)
+            {
+                string bad = PetSofaNoWay(cat, seat, true);
+                if (sPetSofaLast == null && sPetSofaWatchNo != kept) return line + ", the fix refused the player's order: " + bad + "; verdict: WRONG";
+                tried = bad == "";
+                if (!tried) PetSofaSpoil(ref why, "player's order " + (i + 1) + ": " + bad);
+            }
             line += ", player's order tried " + tried;
+            if (!tried) return line + ": " + why + "; verdict: SETUP";
             // the way is cleared: offered again, and the jump works
-            line += PetSofaRingAway();
+            string stays = PetSofaRingAway();
+            line += stays;
+            if (stays != "") return line + "; verdict: SETUP";
             for (float t = PetSofaNow(); PetSofaNow() - t < 3f; ) Simulator.Sleep(0u);
-            bool again = PetSofaOffered(cat, seat);
-            learned = PetSofaCancelled(cat, seat, out caughtOpen);
-            PetSofaOrder(cat, seat, false);
-            bool sits = cat.Posture is PetSurfacePosture && cat.Posture.Container == seat;
-            line += ", ring gone: offered " + again + ", cancelled walks noted " + (learned != "") + ", on the seat " + sits + ", errors " + (c[kPetSofaSlot + 2] - errors);
-            if (!sits || !caughtOpen) return line + (caughtOpen ? "" : ", the walk was not cancelled on the way") + "; verdict: SETUP";
-            if (!tried || !again || learned != "" || most > 1 || c[kPetSofaSlot + 2] != errors) return line + "; verdict: WRONG";
+            bool again = PetSofaOffered(cat, seat), sits = false;
+            noted = PetSofaCancelled(cat, seat, end, out caught, out why2);
+            for (int i = 0; i < kPetSofaSpoiled && !sits && PetSofaNow() < end; i++)
+            {
+                bool no;
+                string bad = PetSofaOrder(cat, seat, false, false, out no);
+                sits = cat.Posture is PetSurfacePosture && cat.Posture.Container == seat;
+                if (!sits) PetSofaSpoil(ref why2, "jump " + (i + 1) + ": " + (bad != "" ? bad : "not on the seat, " + sPetSofaLeft + " " + PetSofaTryText(seat)));
+            }
+            line += ", ring gone: offered " + again + ", cancelled walk noted " + noted + ", on the seat " + sits + ", errors " + (c[kPetSofaSlot + 2] - errors);
+            if (why2 != "") why += (why == "" ? "" : "; ") + "ring gone: " + why2;
+            if (why != "") line += ", done again (" + why + ")";
+            if (!again || noted || most > 1 || c[kPetSofaSlot + 2] != errors) return line + "; verdict: WRONG";
+            if (!sits || !caught) return line + (caught ? "" : ", no walk was cancelled on the way") + " " + PetSofaState(cat, seat) + "; verdict: SETUP";
             return line + (orders == kPetSofaRounds ? "; verdict: BROKEN" : on && orders == 1 ? "; verdict: FIXED" : "; verdict: WRONG");
         }
     }
