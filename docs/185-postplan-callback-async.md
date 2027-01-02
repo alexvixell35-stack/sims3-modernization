@@ -122,6 +122,9 @@ tomb rooms (`TombRoomManager.AboutToPlanRouteCallback`). EA's own callbacks deci
 pre-calls too. Selftest: `tools/selftest/preplancb` (DoorBan cases). Repro `ungreeted-frontdoor` (agent step
 `ungreeted_go_in`): arms off / preplancbgreet / preplancb.
 
+People at home, greeted guests and open venues (2027-01-02, docs/12792, built from code): `peopledoorlist` keeps the door list of §2
+for a first search (`Plan`) without the pre-call; the callback is not run a second time.
+
 **Scope.** The gap is per follower, not per role: every Sim's own async plan misses the ban, so townies, walk-by visitors,
 party guests and any NPC ordered or pushed to an indoor goal of a home it is not greeted on can walk in; paparazzi are the
 common case because EA's `RouteCloseToSim` is the one NPC plan that targets a room inside an ungreeted home. Player door

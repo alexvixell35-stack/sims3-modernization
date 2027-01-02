@@ -394,6 +394,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSafeSpotPlanYield value="True" />
     <kDisposeSpread value="False" />
     <kOverwatchStuckNoticeSummary value="False" />
+    <kPeopleDoorList value="True" />
     <kPrePlanCallback value="False" />
     <kPrePlanCallbackGreet value="True" />
     <kStuckCheckCap value="False" />

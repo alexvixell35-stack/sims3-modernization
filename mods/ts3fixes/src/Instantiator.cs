@@ -290,6 +290,7 @@ namespace Ts3Fixes
         [Tunable] public static float kBoatTaxiMemoHours = 4f;         // boattaximemo: sim-hours an entry lives
         [Tunable] public static bool kPosturePopCycle = false;   // opt-in until verified: a posture pop that EA would turn into a two-posture loop (Compatible branch) runs the setter's unwind instead (issue #89, PosturePop.cs)
         [Tunable] public static bool kUnseenFallbackPre = true;       // on, same as the shipped tuning (2026-11-14); was: opt-in until verified: an unseen townie's own walk to an unseen lot goal is held for the walk time, then placed at the goal (no search; docs/202 §3.5)
+        [Tunable] public static bool kPeopleDoorList = true;  // ON by default (bug fix); peopledoorlist (docs/12792): a person stopped by a locked door goes to it and reacts, also when asyncroute searched the way
         [Tunable] public static bool kPrePlanCallback = false;     // opt-in until measured: Route.AboutToPlanCallback runs before an async START, the job's locked-door list survives the original plan's second callback (RouteBackoff.cs PreCb, docs/185 §5)
         [Tunable] public static bool kPrePlanCallbackGreet = true; // ON in the v0.3.5 RC (Rodney 2026-12-12);  preplancbgreet (docs/185 §5.2): the pre-call only for plans EA bans doors on (not greeted on a residential lot, closed venue, tomb lot), so the async job keeps those bans (paparazzi walking into homes)
         // on (2026-11-25, Rodney: rare-case fix after a static review, docs/44 §6.1, docs/51 §610); was opt-in until measured

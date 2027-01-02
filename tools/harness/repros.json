@@ -330011,6 +330011,319 @@
     "cleanup": []
   },
   {
+    "id": "peopledoorlist-force",
+    "bug": "a Sim stopped by a locked door turns on the spot and does not go to the door (docs/12792)",
+    "fix": "ts3fixes PeopleDoors.cs: peopledoorlist (default on, bug fix), docs/12792",
+    "save": "any world",
+    "note": "The played family's home needs a room with one door, as in Sunset Valley. asyncroute on (the default): without it the off arm cannot show the bug and says SETUP. One door of the home is locked while the Sim walks and opened again. The walk and what follows are the game's. Up to two game hours per walk. Source PeopleDoors.cs. Built 2027-01-02 from code, not run.",
+    "expect": "A grown Sim of the family is told to walk into a locked room of the home. off: no door is in the list after the search and the Sim does not go to the door, BROKEN. on: the locked door is in the list, the Sim ends at it and does not get in, FIXED.",
+    "switches": [
+      "peopledoorlist"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peopledoorlist": false
+        },
+        "mustMatch": "\"peopledoorlist\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "door as before",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peopledoorlist": true
+        },
+        "mustMatch": "\"peopledoorlist\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*kept by the fix True.*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "door as before",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b, failed walks with their doors \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeopleDoorListCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peopledoorlist": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "peopledoorlist force (switch off): locked room at home: plan FailedBecauseDestinationPortalLocked, walks 1, ended True, doors that refused the Sim 0 (that door among them False), kept by the fix False, from 11.4 m to 11.4 m of the door, minutes near it 0.0, on screen True, got into the room False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "peopledoorlist force (switch on): locked room at home: plan FailedBecauseDestinationPortalLocked, walks 1, ended True, doors that refused the Sim 1 (that door among them True), kept by the fix True, from 11.4 m to 1.6 m of the door, minutes near it 4.2, on screen True, got into the room False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "peopledoorlist result (switch off): would 126160=3, done 126161=0, errors 126162=0, failed walks with their doors 126163=0, repeats left out 126164=0"
+        ],
+        "noMatch": [
+          "peopledoorlist result (switch off): would 126160=0, done 126161=0, errors 126162=0, failed walks with their doors 126163=0, repeats left out 126164=0"
+        ]
+      },
+      "\\(switch on\\).*kept by the fix True.*verdict: FIXED": {
+        "match": [
+          "peopledoorlist force (switch on): locked room at home: plan FailedBecauseDestinationPortalLocked, walks 1, ended True, doors that refused the Sim 1 (that door among them True), kept by the fix True, from 11.4 m to 1.6 m of the door, minutes near it 4.2, on screen True, got into the room False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "peopledoorlist force (switch on): locked room at home: plan FailedBecauseDestinationPortalLocked, walks 1, ended True, doors that refused the Sim 1 (that door among them True), kept by the fix True, from 11.4 m to 1.6 m of the door, minutes near it 4.2, on screen True, got into the room False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b, failed walks with their doors \\d+=[1-9]": {
+        "match": [
+          "peopledoorlist result (switch on): would 126160=0, done 126161=3, errors 126162=0, failed walks with their doors 126163=1, repeats left out 126164=0"
+        ],
+        "noMatch": [
+          "peopledoorlist result (switch on): would 126160=0, done 126161=3, errors 126162=1, failed walks with their doors 126163=1, repeats left out 126164=0",
+          "peopledoorlist result (switch on): would 126160=0, done 126161=0, errors 126162=0, failed walks with their doors 126163=0, repeats left out 126164=0"
+        ]
+      },
+      "door as before": {
+        "match": [
+          "peopledoorlist clean (switch off): door as before"
+        ],
+        "noMatch": [
+          "peopledoorlist clean (switch off): running"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

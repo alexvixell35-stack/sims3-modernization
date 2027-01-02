@@ -394,7 +394,7 @@ namespace Ts3Fixes
             // The watchdog's A1 job (WdA1Here) always takes the pre-call: its verdict is acted on (OkAt skips the Sim a sim-day), and
             // without the callback the job missed locked/forbidden doors, closed venues and tombs the sync check applies
             // (wdasync-fix2-1110: shadow mismatch A1 True vs sync False on residential lots).
-            bool PreCb(int kind, ref bool pre) { return PreCb(kind, ref pre, false); }
+            bool PreCb(int kind, ref bool pre) { bool go = PreCb(kind, ref pre, false); pre = PdlKeep(this, ShortcutOn("peopledoorlist"), pre); return go; }  // peopledoorlist (PeopleDoors.cs)
             // force: routableasync's job takes the pre-call as the watchdog's A1 does (same check, same door / tomb rules)
             bool PreCb(int kind, ref bool pre, bool force)
             {
@@ -468,6 +468,14 @@ namespace Ts3Fixes
             }
 
             void RestoreDoors(List<Door> doors)
+            {
+                if (PdlHold(this, doors)) return;  // peopledoorlist: a townsperson's repeat (PeopleDoors.cs)
+                if (doors != null && PrePlanCbCore.Restore(LockedDoors(), doors)) { PatchCounters()[296]++; PdlPut(Handle); }
+            }
+
+            // RestoreDoors and PreCb (two arguments) as released in v0.3.7, kept unused for a saved frame (see PreCb_v034). Frozen.
+            bool PreCb_v037(int kind, ref bool pre) { return PreCb(kind, ref pre, false); }
+            void RestoreDoors_v037(List<Door> doors)
             {
                 if (doors != null && PrePlanCbCore.Restore(LockedDoors(), doors)) PatchCounters()[296]++;
             }
