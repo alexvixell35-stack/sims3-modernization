@@ -316926,6 +316926,445 @@
     }
   },
   {
+    "id": "petstandend-force",
+    "bug": "a dog whose walk has stopped for good stands on one spot for hours (docs/12775)",
+    "fix": "ts3fixes PetStandChecks.cs: petstandend (default on, EA bug fix), docs/12775",
+    "save": "any world",
+    "note": "Pets installed. Sunset Valley. Own dog, added to the played family for the test, and an own chair on the home lot, both taken away again. Time must run: 'force' takes up to 50 sim-minutes at normal speed. SIMULATED: the engine's part of the walk is taken away without its 'stopped' event; the order (ReactNeutralPet, High, autonomous), the walk, its sleep and the fix's own pass are real. Checks in PetStandChecks.cs. Built 2027-01-02 from code, not yet run in game.",
+    "expect": "An own dog walks off in an order the game gives with high priority, and the engine's part of the walk is taken away without a word to the walk. off: after 38 sim-minutes the walk still sleeps, BROKEN. on: it has ended as a cancelled walk after 20 to 27, the order is gone, and the next walk goes through, FIXED.",
+    "switches": [
+      "petstandend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petstandend": false
+        },
+        "mustMatch": "\"petstandend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petstandend": true
+        },
+        "mustMatch": "\"petstandend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"make\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"force\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 1500,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the step runs in its own task",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "\\): (?!running)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 400,
+          "hollow": "\"clean\" gave no answer in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetStandEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petstandend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petstandend force (switch off): the walk of the order had begun and slept on in the list, marked None, still asleep True, order still there True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petstandend force (switch on): the walk of the order had begun and slept on in the list, marked Cancel, still asleep False, order still there False, the next walk: DoRoute said True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petstandend result (switch off): would 125540=1, done 125541=0, errors 125542=0"
+        ],
+        "noMatch": [
+          "petstandend result (switch off): would 125540=0, done 125541=0, errors 125542=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petstandend force (switch on): the walk of the order had begun and slept on in the list, marked Cancel, still asleep False, order still there False, the next walk: DoRoute said True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petstandend force (switch on): the walk of the order had begun and slept on in the list, marked Cancel, still asleep False, order still there False, the next walk: DoRoute said True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petstandend result (switch on): would 125540=0, done 125541=1, errors 125542=0"
+        ],
+        "noMatch": [
+          "petstandend result (switch on): would 125540=0, done 125541=1, errors 125542=2",
+          "petstandend result (switch on): would 125540=0, done 125541=0, errors 125542=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "petstandend make (switch off): ready True"
+        ],
+        "noMatch": [
+          "petstandend make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "petstandend clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "petstandend clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

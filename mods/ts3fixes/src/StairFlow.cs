@@ -46,6 +46,7 @@ namespace Ts3Fixes
             public bool ChainNext;    // stairchain: the walk after this flight is the approach to another straight flight
             public bool Chained;      // stairchain: this approach is the walk right after another straight flight
             public float TEnd = -1f;
+            public bool StartDropped, BeforeDropped;  // for petstandend's log line (docs/12775): NoStart was set (it stays true after use); the same of the portal before
         }
         // stairchain (docs/877): per Sim, the flight action whose exit start animation is dropped. A separate record because
         // the next portal's SflBefore replaces sSflUseOf before the game reads that flag (see SflBefore).
@@ -103,6 +104,7 @@ namespace Ts3Fixes
                     // (GetDefaultRouteStartFlags of this action), after this hook replaced the Sim's record: stairflow's
                     // exit decision was lost whenever another stair, ladder or spiral approach came right after a flight.
                     if (prev.NoStart && prev.Done) SchCarryExit(sim, prev);
+                    u.BeforeDropped = prev.StartDropped;
                     u.Chained = straight && StairChainCore.IsChainedApproach(prev.ChainNext, prev.Done, u.T0 - prev.TEnd, kSchMaxGapMin);
                 }
                 if (laneInfo.mLaneSlots != null && laneInfo.mLaneSlots.Length >= 2)
@@ -159,7 +161,7 @@ namespace Ts3Fixes
                 if (d == StairFlowCore.kKept) c[kSflKept]++;
                 else if (d == StairFlowCore.kWould) c[kSflExitWould]++;
                 else if (d == StairFlowCore.kExempt) c[kSflExempt]++;
-                else if (d == StairFlowCore.kGo) u.NoStart = true;
+                else if (d == StairFlowCore.kGo) u.NoStart = u.StartDropped = true;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSflErrors]++; }

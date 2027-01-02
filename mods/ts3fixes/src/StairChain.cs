@@ -81,6 +81,7 @@ namespace Ts3Fixes
             if (d == StairChainCore.kGo) { SchPrune(); sSchExitOf[sim.ObjectId.Value] = prev.Action; }
             else if (d == StairChainCore.kWould) c[kSchCarryWould]++;
             else c[kSchExempt]++;
+            if (d != StairChainCore.kGo) prev.StartDropped = false;  // never read: the start animation plays
             prev.NoStart = false;
         }
 
