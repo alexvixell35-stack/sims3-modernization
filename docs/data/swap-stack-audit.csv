@@ -531,6 +531,8 @@ FodMealHook.AddHook,BuffMeal,OnAddition,FoodFix.cs,AddOrig,?,not recomputed (no 
 FodMealHook.ShouldHook,BuffMeal,ShouldAdd,FoodFix.cs,ShouldOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodPrefHook.PrefHook,SimDescription,RandomizePreferences,FoodFix.cs,PrefOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodFridgeHook.UseHook,Recipe,UseUpIngredientsForOneServing,FoodFix.cs,UseOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
+BhsHook.WholeHook,OutfitUtils,GetCachedParts,HairSlices.cs,WholeOrig,yes,OutfitUtils::GetCachedParts > Simulator::Sleep,HairSlices,"keep, stub remap (SavedStacks.cs)"
+BhsHook.SliceHook,OutfitUtils,GetCachedParts,HairSlices.cs,SliceOrig,yes,OutfitUtils::GetCachedParts > Simulator::Sleep,HairSlices,"keep, stub remap (SavedStacks.cs)"
 LftLearnHook.LearnHook,Relationship,ConsiderLearningAboutTargetSim,Leftovers.cs,LearnOrig,?,not recomputed (no call graph here),Leftovers,"keep, stub remap (SavedStacks.cs)"
 LsfGhostHook.GhostHook,Urnstone,GhostToSim,LifeStageFix.cs,GhostOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfGenderHook.GenderHook,Pregnancy,DetermineGenderOfBaby,LifeStageFix.cs,GenderOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
