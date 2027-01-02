@@ -316930,7 +316930,7 @@
     "bug": "free will picks an order again at once although the lot has no spot for it, and each search of the lot freezes the picture (docs/12763)",
     "fix": "ts3fixes NoRoomRestChecks.cs: noroomrest (default on, EA bug fix), docs/12763",
     "save": "any world",
-    "note": "Seasons installed. Sunset Valley. The test Sims are two of the played family until the clean step. SIMULATED: the search answers no spot for the Sim under test, and the order and the offer carry a copy of their tuning without the snow; no snow, weather or clock is touched. The horse, the laptop and raking are not run. Source NoRoomRest.cs. Built 2027-01-02 from code, not yet run in game.",
+    "note": "Seasons installed. Sunset Valley. The test Sims are two of the played family until the clean step. SIMULATED: the search answers no spot for the Sim under test, and the order and the offer carry a copy of their tuning without the snow; no snow, weather or clock is touched. The horse, the laptop and raking are not run. Source NoRoomRest.cs. Built 2027-01-02 from code, proven in game 2027-01-02 (multi-25a).",
     "expect": "A test Sim gets the game's own order for a snowman as free will gives it, and it ends without a spot. off: the game's scoring offers it to her again at once, BROKEN. on: not to her for 2 hours, not to the second Sim for 5 minutes, FIXED. In both arms the snow angel stays open, a click on a moodlet still finds the snowman, an order of the player leaves no note, and clearing the notes opens the offer.",
     "switches": [
       "noroomrest"

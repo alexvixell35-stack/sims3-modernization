@@ -1,6 +1,6 @@
 # 12763. No room: free will waits before it tries again (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/NoRoomRest.cs`, check `NoRoomRestChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-25a). Source `mods/ts3fixes/src/NoRoomRest.cs`, check `NoRoomRestChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 A fault of the game.
 
 | Switch | Default | Counters |
@@ -33,3 +33,13 @@ Not covered: the first try of each still costs its search. Sketching, photosynth
 ## Test
 
 `noroomrest-force`, Sunset Valley, Seasons installed. Two test Sims of the played family on the home lot. The first gets the game's own order for a snowman as free will gives it, through her own queue, with no spot for it. Then the game's own scoring is asked for both, at once and 8 minutes later. Controls: the snow angel stays open to her, a click on a moodlet still finds the snowman (the same scoring with the search type of that click), an order of the player leaves no note, and after clearing the offer is open again. Stand-ins: the search answers "no spot" for the Sim under test, and the order and the offer carry a copy of their tuning without the snow. The horse, the laptop and raking are not run.
+
+## Result (2027-01-02, run multi-25a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `noroomrest` | A Sim picks a snowman by free will, there is no room, and the game offers the same to her and to a second Sim again at once | Neither is offered it again at once. 8 minutes later the second Sim is offered it again, the first is not. A snow angel stays open, a click on a moodlet and an order of the player are never refused, and after build mode the notes are gone |
+
+Forced: the place search was made to answer that there is no room, and the offers were asked for by the check. Not played: a horse that grazes, raking, digging, and the two hours to their end.
