@@ -1,0 +1,12 @@
+rules:
+  # docs/697 (stairstop): a portal action turns the obstructed-destination wait off for its walk to the lane, but the
+  # obstacle wait (SimSteeringAdaptor.HandleEventEncounteredObstacles -> ObstacleEncounteredRouteInterruptAction) still
+  # stops the same walk for the Sims standing there. Run over the decompiled gameplay code and mods/:
+  #   semgrep --no-git-ignore --config tools/static/stairstop-siblings.semgrep.yml game-copy/decompiled mods
+  - id: stairstop-destination-wait-off-obstacle-wait-on
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      DestinationObstructedEnabled = false for a portal walk (AvoidanceEnabled left on): Sims at the lane start
+      still stop this walk through the obstacle wait (docs/697 shape). Check the portal kind.
+    pattern: $A.DestinationObstructedEnabled = false;

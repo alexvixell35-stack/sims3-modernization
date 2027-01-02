@@ -29,16 +29,18 @@ namespace Ts3Fixes
         // a node leaves play (RemoveActiveNode, ScoreChildren throw-away of a duplicate, OnLoadFixup's refreshed trees,
         // ClearActiveNodeListeners from Sim.NullDnPManager on ResetDnP / unselectable / travel), is empty for a timer node, so
         // its alarm stays, keeps the dead node reachable and calls SetToUpdate(full) on the Sim's current manager every
-        // TimeBetweenSatisfies hours until NumberOfSatisfies. Fix part 1: the timer node's "listener" is its alarm, so
-        // RemoveListenerFromTracker removes it as KillNode does (mOwner.RemoveAlarm, handle invalid).
+        // TimeBetweenSatisfies hours until NumberOfSatisfies. Former part 1 (removed 2026-12-11): a hook on
+        // RemoveListenerFromTracker that removed the alarm at leave. That empty method is inlined at its call sites, so the
+        // docs/293 guard refused the swap (shape 1) in every build since 2026-11-19; part 2 below is the whole fix: it ends
+        // every leaving node's alarm at its next fire, on all four leave paths, from one place.
         // Part 2, alarms already out there (an earlier session, a save made without the fix): EA's TimerCallback already ends
         // a node that lost its owner or node instance (WasKilled, mCount = int.MaxValue, RemoveAlarm). A save keeps such an
         // orphan's alarm, but its mNodeInstance is [Persistable(false)] and only nodes still in a manager get OnLoadFixup, so
         // EA's guard removes the loaded orphan at its first fire. The same-session orphan (node instance still set) is the
         // case EA's guard misses: when the owner's current manager does not hold the node, TimerCallback takes EA's own kill
         // path. A node in its manager runs EA's callback unchanged.
-        // Counters: [3520] alarms removed when the node left, [3521] left alive with the switch off, [3522] orphan alarms
-        // ended at their fire, [3523] orphan fires with the switch off, [3524] errors.
+        // Counters: [3520] [3521] retired with part 1 (always 0), [3522] orphan alarms ended at their fire, [3523] orphan
+        // fires with the switch off, [3524] errors.
         static readonly FieldInfo sW86TAlarm = typeof(ActiveTimerNode).GetField("mAlarmHandle", kW86All);
         static readonly FieldInfo sW86TCount = typeof(ActiveTimerNode).GetField("mCount", kW86All);
         static readonly FieldInfo sW86TInst = typeof(ActiveTimerNode).GetField("mNodeInstance", kW86All);
@@ -51,14 +53,7 @@ namespace Ts3Fixes
             sW86TMissing = ((sW86TAlarm == null ? "mAlarmHandle " : "") + (sW86TCount == null ? "mCount " : "") + (sW86TInst == null ? "mNodeInstance " : "")
                 + (sW86TOwner == null ? "mOwner " : "") + (sW86TCallback == null ? "TimerCallback" : "")).Trim();
             if (sW86TMissing.Length > 0) { AppliedLog().Add("timeralarmleak: not found: " + sW86TMissing); return; }
-            Patch(typeof(ActiveTimerNode), "RemoveListenerFromTracker", Type.EmptyTypes, typeof(W86TimerHook), "RemoveHook", "RemoveOrig");
             Patch(typeof(ActiveTimerNode), "TimerCallback", Type.EmptyTypes, typeof(W86TimerHook), "CallbackHook", "CallbackOrig");
-        }
-
-        // Pure: remove the alarm when the node leaves? (EA: never)
-        internal static bool W86TimerRemoveAtLeave(bool on, bool alarmLive)
-        {
-            return on && alarmLive;
         }
 
         // Pure: take EA's kill path at a fire? EA's own guard covers no owner / no node instance; the fix adds "not in the
@@ -66,26 +61,6 @@ namespace Ts3Fixes
         internal static bool W86TimerKillAtFire(bool on, bool ownerAndInstance, bool inManager)
         {
             return on && ownerAndInstance && !inManager;
-        }
-
-        static void W86TimerLeave(object node)
-        {
-            try
-            {
-                if (sW86TMissing.Length > 0) return;
-                AlarmHandle h = (AlarmHandle)sW86TAlarm.GetValue(node);
-                bool live = h != AlarmHandle.kInvalidHandle;
-                if (!live) return;
-                bool on = ShortcutOn("timeralarmleak");
-                if (!W86TimerRemoveAtLeave(on, live)) { PatchCounters()[3521]++; return; }
-                Sim owner = sW86TOwner.GetValue(node) as Sim;
-                if (owner != null) owner.RemoveAlarm(h);
-                else if (AlarmManager.Global != null) AlarmManager.Global.RemoveAlarm(h);
-                sW86TAlarm.SetValue(node, AlarmHandle.kInvalidHandle);
-                PatchCounters()[3520]++;
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[3524]++; }
         }
 
         // True when the fire was handled (EA's kill path taken), false to run EA's callback.
@@ -116,13 +91,6 @@ namespace Ts3Fixes
 
         public class W86TimerHook
         {
-            public void RemoveHook()
-            {
-                RemoveOrig();
-                W86TimerLeave(this);
-            }
-            public void RemoveOrig() { } // receives ActiveTimerNode.RemoveListenerFromTracker (EA: empty)
-
             public void CallbackHook()
             {
                 if (W86TimerOrphanFire(this)) return;
@@ -144,21 +112,21 @@ namespace Ts3Fixes
 
         // TimerAlarmLeakCheck run: makes its own timer nodes (a TimerNodeInstance of its own: 3 satisfies, 24 h apart) for the
         // selected Sim, none of them in the Sim's manager.
-        //   (1) leave: RemoveListenerFromTracker on a node with a live alarm (what RemoveActiveNode and NullDnPManager do).
-        //       Off: the alarm stays (BROKEN). On: removed.
-        //   (2) same-session orphan fire: TimerCallback of a node not in the manager. Off: EA counts it and keeps the alarm.
-        //       On: EA's kill path (alarm removed, node killed).
-        //   Control (3), loaded-save orphan: node instance null as after a load: EA's guard removes the alarm with either value.
+        //   (1) same-session orphan fire: TimerCallback of a node not in the manager (one that left play through any leave
+        //       path). Off: EA counts it and keeps the alarm (BROKEN). On: EA's kill path (alarm removed, node killed).
+        //   Control (2), leave: RemoveListenerFromTracker keeps the alarm with either value (EA's empty method; the fix ends
+        //   it at its next fire, case 1). Control (3), loaded-save orphan: node instance null as after a load: EA's guard
+        //   removes the alarm with either value.
         //   Every alarm the check made is removed at the end. The off arm's orphan fire asks the Sim's manager for one full
         //   update, as EA's callback does.
         public static object TimerAlarmLeakCheck(string what)
         {
-            string counters = B582Counters("timeralarmleak", 3520, new[] { "removed at leave", "left, switch off", "orphans ended at fire", "orphan fires, switch off", "errors" }, sW86TMissing);
+            string counters = B582Counters("timeralarmleak", 3520, new[] { "retired", "retired", "orphans ended at fire", "orphan fires, switch off", "errors" }, sW86TMissing);
             if (what == "result") return counters;
             if (what != "run") return "timeralarmleak <run|result>";
             bool on = ShortcutOn("timeralarmleak");
-            bool controls = W86TimerRemoveAtLeave(true, true) && !W86TimerRemoveAtLeave(true, false) && !W86TimerRemoveAtLeave(false, true)
-                && W86TimerKillAtFire(true, true, false) && !W86TimerKillAtFire(true, true, true) && !W86TimerKillAtFire(true, false, false);
+            bool controls = W86TimerKillAtFire(true, true, false) && !W86TimerKillAtFire(true, true, true) && !W86TimerKillAtFire(true, false, false)
+                && !W86TimerKillAtFire(false, true, false);
             string live = "no selected Sim with a wish manager";
             bool fixedNow = false;
             Sim sim = W86CheckSim();
@@ -172,7 +140,7 @@ namespace Ts3Fixes
                     AlarmHandle ha = (AlarmHandle)sW86TAlarm.GetValue(a); made.Add(ha);
                     bool aBefore = W86AlarmAlive(ha);
                     a.RemoveListenerFromTracker();
-                    bool leaveRemoved = aBefore && !W86AlarmAlive(ha);
+                    bool leaveKept = aBefore && W86AlarmAlive(ha);
 
                     ActiveTimerNode b = new ActiveTimerNode(sim, inst, null);
                     AlarmHandle hb = (AlarmHandle)sW86TAlarm.GetValue(b); made.Add(hb);
@@ -184,9 +152,9 @@ namespace Ts3Fixes
                     sW86TInst.SetValue(l, null);  // as after a load: mNodeInstance is not saved
                     ((AlarmTimerCallback)Fixes.Bind(typeof(AlarmTimerCallback), l, sW86TCallback))();
                     bool loadGuard = !W86AlarmAlive(hl) && l.WasKilled;
-                    controls = controls && aBefore && loadGuard;
-                    fixedNow = leaveRemoved && fireRemoved;
-                    live = "leave removed alarm=" + leaveRemoved + ", orphan fire removed alarm=" + fireRemoved + ", loaded orphan removed by EA's guard=" + loadGuard;
+                    controls = controls && leaveKept && loadGuard;
+                    fixedNow = fireRemoved;
+                    live = "orphan fire removed alarm=" + fireRemoved + ", leave kept alarm until its fire=" + leaveKept + ", loaded orphan removed by EA's guard=" + loadGuard;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { live = "threw " + e.GetType().Name; controls = false; }
@@ -197,7 +165,7 @@ namespace Ts3Fixes
             }
             else controls = false;
             return B582Line("timeralarmleak", on, "timer alarms end with their node (" + live + ")", fixedNow,
-                "EA's guard and the pure decisions", controls, sW86TMissing, counters);
+                "EA's leave, EA's guard and the pure decisions", controls, sW86TMissing, counters);
         }
 
         // ---- docs/623 §2 wishfeedbackkeep ----------------------------------------------------------------------------------

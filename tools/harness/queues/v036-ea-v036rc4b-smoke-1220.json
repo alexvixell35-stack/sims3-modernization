@@ -1,0 +1,130 @@
+{
+  "note": "v0.3.6 rc4b EA 1.69 smoke rerun only (12-20): same pins and gate as v036-ea-v036rc4b-1219 (v036rc4b-ea169); the BuffGridTickCheck grid step now also accepts exactly one 250 ms watchdog run (repros.json v036-smoke, Alienware decision PR #3 7874504205, commit afe4c5415). The 3 other jobs run as v036-ea-v036rc4b-rest-1220.json.",
+  "stopQueueOnFail": true,
+  "gateBranch": "bugfix/v036-rc4-ea-unblock-1220",
+  "agentPackage": "game-copy/ts3agent.package.v036rc4b-ea169",
+  "edition": "ea",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "v036-smoke-ea",
+      "note": "[est 11 min] [natural play, no cheats] Load Baseline-BP-Spring, hooks and shipped switches read back, 2 min fast play, save, load again, read back again, then BuffGridTickCheck grid (the moodlet grid matches the selected Sim, failed 0). Pass: every step, 0 script errors, 0 FAIL lines, native version and package hash read back. Also: no kClouded*, kMoveFinishHh, kSaveStackMap in the settings-on line. Also kBuffGridInPlace in the settings-on line. Also kBuffGridTick and kBuffGridReuse in, kMoveFlagKeep not in the settings-on line (Alienware kit must-hold).",
+      "asi": "game-copy/ts3native.asi.v036rc4b-ea169",
+      "iniBase": "game-copy/ts3native.ini.v036rc4b-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc4b-ea169",
+      "pinReason": "v0.3.6 release candidate, set v036rc4b-ea169 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc4b-ea169 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "v036-smoke"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffGridInPlace(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffGridTick(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffGridReuse(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0,
+        "^ts3fixes: settings on: (.*, )?kMoveFlagKeep(, |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBuffGridInPlace(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridInPlace, kZ",
+            "ts3fixes: settings on: kBuffGridInPlace"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBuffGridInPlaceX",
+            "ts3fixes: settings off: kBuffGridInPlace"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBuffGridTick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+            "ts3fixes: settings on: kBuffGridTick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kBuffGridTickX, kZ",
+            "ts3fixes: settings off: kBuffGridTick"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBuffGridReuse(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridReuse, kZ",
+            "ts3fixes: settings on: kBuffGridReuse"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kBuffGridReuseX, kZ",
+            "ts3fixes: settings off: kBuffGridReuse"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kMoveFlagKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFlagKeep, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kMoveFlagKeepHh",
+            "ts3fixes: settings off: kMoveFlagKeep"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1272,6 +1272,7 @@ shower: no new interaction. Source `ShowerShare.cs`, rules `ShowerShareCore.cs`,
   bladder delta when the shower becomes an actor of its state machine (`StateMachineClient.SetActor`, `SmcSetActor.cs`
   (actdelay's hook on the combo branch); 5 sim-minutes to full), and the bladder is set full when the Sim steps out. Hygiene is the shower's own.
 - An all-in-one bathroom is a toilet for this rule: when it is free the game uses it.
+- Scope fix 2026-12-19 (`bugfix/showerpee-household-1219`, v0.3.6): the bladder fill is a faked result, so household, selected and unknown-scope Sims (`Fixes.IsPlayerSim`, errors and null count as player) are in scope only with `showerpeehh` / `showerpeeplanhh` (both ON in v0.3.6: Rodney's explicit exception 2026-12-19, docs/1024; off restores the exemption). `ShowerShare.cs` ShpNote and ShpPush had used `ShlScope`, which has returned true since 2026-12-17 (docs/1024), so a household Sim got the queued shower and a full bladder; they now use `ShowerShareCore.PeeScope(hhSwitch, IsPlayerSim)`. `ShlScope` is unchanged (lane sharing relies on it). [verified, read] No other site in ShowerShare.cs queues Take Shower or sets Bladder (ShpAdd is called only from these two; ShpFull only from a ShpRun). `rhexitshare` (`RxsShare`): rc3 correction 2026-12-19: taking a held exit slot is a `SetPosition` (teleport), so the base switch now exempts household, selected and unknown-scope Sims by its own scope (`RhExitShareCore.Scope(hhSwitch, IsPlayerSim)`, RhExitShare.cs:177) and only `rhexitsharehh` (OFF in v0.3.6) brings them in; NPCs share as before. Selftest: `tools/selftest/showershare` (PeeScope cases and a source check of the call sites).
 
 `showersharelog`: one `showertogether:` / `showerpee:` line per act.
 
@@ -1994,6 +1995,54 @@ With an empty queue, `Sim.DoInteraction` runs `LoopIdle()` and then, with no yie
 `Sleep(kSimLoopSleepTicksWhenAutonomyDisabled = 20)`, `Sleep(kSimLoopSleepTicksWhenInAutonomyQueue = 10)`, or 2
 ticks after adding itself to the autonomy manager's queue. An entry added from another task (the player's click, or
 autonomy's pick) waits for that sleep to end. `LoopIdle` itself can yield: its `PostureIdle` reaches
+## 29. A line head that holds the turn and is not coming (`linestale`; 2026-11-24, `post/linestale-1128`, built, default off, no stale head seen)
+- Rides lineswitch's swap of `SimQueue.WaitForExitReasonOnSim` (§25, `LswExitHook`, on by default since the import) and
+  ShareLanes' `LdsQueueHook.WaitHook` (the turn record); no swap of its own. §27-§28 are on the combo branch.
+- Works with: facilityplan (§36) and lineswitch (§25) act on the waiter first in the same hook (a waiter they move on
+  never reaches this check); slidehang (§37) ends a jungle gym head's `HangOutOn` past EA's `HangOutTimeMax`, which
+  linestale counts as fresh (its action runs), so the two never act on one head; fridgeline's retry (`FglRetry`) asks
+  the line again before the turn is recorded. Player orders are not redirected: a dropped head's queued action asks
+  for the line again when it runs.
+- Lead (s543c, Twinbrook, Racket house): Marigold Racket waited 49.1 sim-min in the FridgeCheap line behind Lolly
+  Racket (12.3 m away, running `Fridge_EatLeftovers`), Dennis Racket 30.4 sim-min behind Marigold.
+- [verified, decompiled SimQueue] The head is `mQueue[0]`, the Sim whose `WaitForTurn` answered true. It has no timeout
+  and leaves only through `RemoveFromQueue`: `GameObject.RemoveFromUseList` (`StandardExit`), `InteractionInstance.Cleanup`
+  → `RemoveFromLine` (only the action's own Target's line, and only when the Sim is not in that object's use list), and
+  explicit calls of some objects (`ServingContainer_CleanUp` for the fridge it used). The waiters time out after the
+  object's `kTimeToWaitInLine` (Fridge 15 sim-min), counted from the end of their own first walk to the waiting spot;
+  `CutAheadOfLowerPrioritySims` never inserts in front of the head.
+- So a head can be stale three ways: its action ended without a removal (another object's line, RemoveFromLine's
+  use-list guard), its action was put back in the queue behind another action, or it is still in the use list after its
+  action and stands away from the object.
+- `linestale` (`LineStale.cs`, `LineStaleCore.cs`, counters 4680-4686, `LineStaleCheck`, no new swap): `LdsQueueHook.WaitHook`
+  records each granted turn (the action, the action running then, the object); each waiter's per-minute check
+  (`LswExitHook`, LineSwitch.cs's swap of `SimQueue.WaitForExitReasonOnSim`) looks at the head. Fresh while either
+  action runs (walking over from any distance, the player's rule) or while it is in the use list within 3 m. After
+  `kLineStaleMinutes` (5) not fresh without a break the head leaves the line through EA's `RemoveFromQueue`; a queued
+  action asks again when it runs. Scope: NPC heads with `linestale`, household / selected heads also with
+  `linestalehh`; `linestalelog` writes one line per case and a "kept, head holds N sim-min and counts as coming" line
+  for any head held 10 sim-min. Selftest `tools/selftest/linestale` (16 checks).
+- Runs (Deck, new games, seed 152, 5 min storms, s541 all-on list + linestale(+hh)+log; r9a-r9d builds):
+
+| run | world | stale heads (would / dropped) | long line waits (≥ 5 sim-min) and their head |
+|---|---|---|---|
+| s545a | Bridgeport | 0 / 0 (87 heads watched) | none |
+| s545c | Twinbrook | 0 / 0 (92 heads) | Max 25.1 behind Bill (`Fridge_EatLeftovers`, 2.9 m) |
+| s547c | Twinbrook | 0 / 0 (80 heads) | Silver 34.1 behind Max: "head holds 34.1 sim-min ... Fridge_EatLeftovers (walking), 5.6 m"; Dennis 24.8 behind Bill (bookshelf, 11.1 m) |
+| s548a | Bridgeport | 0 / 0 | Indie Girl holds the FridgeModerate 10.4 sim-min walking from 12.6 m |
+
+- Cause of the lead [verified for s547c, inferred for s543c]: the head is walking over, slowly. Max Racket is an elder
+  in `HoldingCanePosture`; the house's fridge is reached over the stair foot (room 25, `routefail strand link` lines for
+  the same stairs in s543c). The head's own action runs and routes the whole time, so it is not stale by the player's
+  rule (a Sim walking over keeps its turn; EA's first-come order stays). The waiters pass EA's 15-minute timeout because
+  that clock starts after their own walk to the waiting spot. Nothing to fix in the line; the slow part is the head's
+  walk (cane, stairs), a routing lead, not a line bug.
+- How often: storms s532-s543 (14 phase dirs, `linewait:` lines with ≥ 5 sim-min): 53 long waits, 0 whose head was
+  doing something else at the start of the wait (the hits of a plain name match are `Bookshelf_GetBook` run inline by
+  `Sim_ReadToSleep_GetBook`, `Sit` under `Eat`, and platter lines under the cook's `Fridge_Have`: all heads at work on
+  the object). With linestale watching, 0 stale heads in 4 storms (s545a, s545c, s547c, s548a). Built, default off,
+  NOT PROVEN (no case to prove it on).
+
 `StateMachineClient.RequestState` (swap-stack audit).
 
 ### 23.2 What is built
@@ -2366,6 +2415,13 @@ Scope is the user's (household users need `facilityquickhh`). Logged with the wa
 - `showerpeeplan` / `showerpeeplanhh`: a shower that starts while the Sim has to pee, or will within 2 sim-hours, fills
   the bladder whatever the toilets (base `showerpee` needs no usable toilet). The planner may send a long toilet line's
   Sim to a free shower (36.3). User-approved behaviour change ("if they really need to piss").
+  v0.3.6 rc3 (Rodney 2026-12-19): `showerpeeplan` ON, `showerpeeplanhh` ON (household bladder fill is a faked result, explicit exception, docs/1024); no game test of the plan yet, repro `showerpeeplan-defer` queued.
+  Off-arm proof (2026-12-19, `duet/shp-plan-would-1219`, NOT RUN): with `showerpeeplan` off, every shower start the plan would
+  fill (has to pee or urgent within 2 sim-hours, any toilets, the base did not fill; any scope) counts `kShpPlanWould` 4761,
+  also with `showerpee` off (both off: read-only, no toilet walk, `sShp` untouched; before, both off returned early unless
+  `facilityplanlog` was on, and the would counted only a Sim that had to pee with a usable toilet). `ShowerShareCheck result`
+  shows `showerpeeplan: filled with the plan N, would fill with it off N`; with `showersharelog` or `facilityplanlog` on, the
+  line `showerpeeplan: <Sim> <who>, bladder N ...: would fill the bladder in <Obj> (showerpeeplan off)`.
 - `showerdirty`: a shower that filled the bladder ends at Hygiene 76 (`kPeeHygieneCap`, 88 %), a shared shower at 80
   (`kShareHygieneCap`, 90 %) for both partners: `Motives.SetValue` as the Sim steps out (EA's commodity updates are over
   by then). One switch for both; base `showerpee` and `showertogether` keep their old result with it off.
@@ -3652,7 +3708,7 @@ enter slot is objshare's hook, and nothing touched the exit slot before. EA desi
   waiting (the game's own age), hands the Sim back to the game's code. The fade-in, door, walk-out animation, posture
   and events are the game's: the next Sim fades in on the slot while the one before walks out (a small crowd leaving
   through one door, clipping at the door, no two Sims playing the same frames on one spot).
-- Scope: `rhexitshare` = Sims the player does not control; `rhexitsharehh` = household and selected Sims too. The Sim is
+- Scope: `rhexitshare` = Sims the player does not control (household, selected and unknown-scope Sims are exempt by `RhExitShareCore.Scope`, a teleport); `rhexitsharehh` = household and selected Sims too, OFF in v0.3.6. The Sim is
   the one whose task runs the exit (unknown = the game's wait). Mounted exits, horses, riders, carriers and toddlers keep
   the game's wait. Nothing is bypassed: the Sim is already inside, so a locked door or rabbit hole never comes into it,
   and no order is redirected.
@@ -3725,3 +3781,14 @@ shows how often that happens, before a fix is written.
 Checks: `node tools/selftest/privacyshoo/run.ts` (the watch: waste measured with the fix off, one end per wait, a new round
 detected when EA consumes our `StageComplete`, a returning Sim resets the clear time, scope). In game: pending, party A/B
 on Baseline-BP (`party-small-house-normal`), `privacyshoolog` on in both arms.
+
+## 52. Household twins on (2026-12-15, `redemptor/household-on-1215`, offline only, NOT RUN)
+
+Rodney's 12-15 decision: bugfixes and contributor fixes apply to household Sims too. Defaults changed in `Instantiator.cs` and the
+shipped tuning in `tools/setup/build-fixes.ts` for the twins of this doc's families: `kStandWaitFixHousehold`, `kStandWaitSocialHh`,
+`kStandWaitNoDestHh`, `kShareLanesHousehold`, `kLadderShareHousehold`, `kSpiralShareHousehold`, `kLaneWaitSpotHousehold`,
+`kRhShareHousehold`, `kRhExitShareHh` (§50), `kMopClaimHh` (§43 household repro s702c), `kElevHoldHousehold`, `kElevParkedHousehold`,
+`kStairFlowHousehold`, `kStairChainHousehold`, `kStairStopHh`, `kDoorStopHh`, `kLadderKeepHousehold`, `kSpiralKeepHousehold` now ON.
+`kSimPassHousehold`, `kAngleEntryHousehold`, `kClipWaitHousehold`, `kPoolShareHousehold` and `kPrivacyShooHousehold` (§51, new repro
+`privacyshoo-household-force`) wait for a household run; `kCrowdPortHousehold`, `kElevSkipHousehold`, `kStairResetHh` keep the exemption
+(teleport / reset). New twin `stairwaitendhh` (`kStairWaitEndHh`, off). Full table: `docs/handoff/household-on-1215.md`.

@@ -15,13 +15,13 @@ namespace Ts3Fixes
     // [verified IL IL_0072 call IsDowntownWorld, brfalse -> Intensity_Downtown, else Intensity]: the Venues XML's
     // Intensity_Downtown column is used in every world except a downtown one (Bridgeport), and the plain Intensity column
     // only in Bridgeport. A venue whose two columns differ is weighted with the other world's value.
-    // Fix: for a non-exempt NPC, when the right column for this world is set (> 0) and differs from what EA reads
+    // Fix: for any Sim, when the right column for this world is set (> 0) and differs from what EA reads
     // (LotGameplayCore.ShouldSwap), the two fields are swapped around EA's own GetIntensity body and swapped back in a
     // finally (the body does not yield; sim thread), so every other factor (traits, days, rich, celebrity, pets, the
-    // active-Sim 2000) stays EA's. Household, selected and unknown-scope Sims (IsPlayerSim) get EA's value. Each venue
+    // active-Sim 2000) stays EA's. Household, selected and unknown-scope Sims get the swap too (docs/1024: an EA bug fix). Each venue
     // type's two columns are logged once a session while on ("venueintensity: <type> Intensity a, Intensity_Downtown b"),
     // so the first run shows which venues the swap changes (the Venues XML is not in game-copy).
-    // Counters [4236] venue types logged, [4237] NPC calls swapped, [4238] exempt calls on a venue that would swap,
+    // Counters [4236] venue types logged, [4237] calls swapped, [4238] unused (was exempt calls),
     // [4239] errors. Log capped at 40 lines a minute (the type dump).
     public static partial class Fixes
     {
@@ -62,8 +62,7 @@ namespace Ts3Fixes
                     }
                     if (LotGameplayCore.ShouldSwap(downtown, Intensity, Intensity_Downtown))
                     {
-                        if (IsPlayerSim(sim)) c[4238]++;
-                        else swap = true;
+                        swap = true;
                     }
                 }
                 catch (Exception) { c[4239]++; swap = false; }

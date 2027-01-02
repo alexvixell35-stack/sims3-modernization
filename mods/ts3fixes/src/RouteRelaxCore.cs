@@ -39,6 +39,9 @@ namespace Ts3Fixes
         // The first stage that runs: a spot of that rank ends EA's search at once.
         public static int BestRank(int stages) { return (stages & kStIn) != 0 ? 0 : (stages & kStOut) != 0 ? 1 : (stages & kStLot) != 0 ? 2 : -1; }
 
+        // The stages left once the indoors stage was searched and found nothing (fglinbound, docs/12591).
+        public static int AfterIndoors(int stages) { return stages & ~kStIn; }
+
         // EA's result over the spots a scan passes, in scan order (cls[i] = class of the i-th passing spot): the index it
         // returns (-1 none) and how many whole or partial scans it ran. For the self-check and the in-game check.
         public static int EaPick(int stages, int[] cls, out int scans)

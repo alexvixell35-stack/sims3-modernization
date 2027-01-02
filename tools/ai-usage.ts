@@ -4,6 +4,10 @@
 import { readFileSync, appendFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { cli } from './usage-latest.ts';
+
+// --now: one line, writes nothing. --max <percent>: also exit 1 when the weekly value is above it (0 when below or unknown, with a warning).
+if (process.argv.includes('--now') || process.argv.includes('--max')) process.exit(cli(process.argv.slice(2)));
 
 const BUDGET: Record<string, number> = { G: 30, M: 30, H: 50 }; // % per window; G and M share 30; 20% kept outside the project
 const STOP_AT = 100; // Rodney 2026-12-03: up to 100% weekly before the 14:00 PHT reset, to finish the release candidate

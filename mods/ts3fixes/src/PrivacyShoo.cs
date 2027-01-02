@@ -74,7 +74,7 @@ namespace Ts3Fixes
                     }
                     if (st.Who.Length == 0) st.Who = "-";
                 }
-                bool act = PrivacyShooCore.Act(ShortcutOn("privacyshoo"), ShortcutOn("privacyshoohh"), HouseholdExempt(t));
+                bool act = PrivacyShooCore.Act(ShortcutOn("privacyshoo"), ShortcutOn("privacyshoohh"), false);  // docs/1024: every Sim
                 if (PrivacyShooCore.Tick(st.W, waiting, t.HasExitReason(ExitReason.StageComplete), clear, act, SimClock.ElapsedTime(TimeUnit.Minutes)))
                     t.AddExitReason(ExitReason.StageComplete);
             }

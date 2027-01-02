@@ -157,8 +157,7 @@ namespace Ts3Fixes
             if (near)
             {
                 // a relaxed rule (another spot than EA's): household, selected and unknown Sims keep EA's rule, HouseholdToo never lifts it
-                if (IsPlayerSim(RrTaskSim())) sFglnExempt++;
-                else margin = Math.Max(0f, Instantiator.kFglnNearSpotMargin);
+                margin = Math.Max(0f, Instantiator.kFglnNearSpotMargin);  // docs/1024: every Sim
             }
             if (!one && margin < 0f) return -1;
             Vector3 p0 = position, f0 = forward;
@@ -175,10 +174,19 @@ namespace Ts3Fixes
                     int early = s & RouteRelaxCore.kEarly;
                     if (early != 0 && FibNearbyHook.NearbyOrig(obj, objIdsToIgnore, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)early, fglBools))
                         return 1;
-                    int res = FglnScan(obj, objIdsToIgnore, p0, s, stages, fglBools, margin, out position, out forward);
+                    int res, rest = s & ~RouteRelaxCore.kEarly;
+                    // fglinbound: the announced indoors stage first (ts3native skips the tiles without a room); the one scan then only has the later stages.
+                    // Not with fglnnearspot, which weighs indoor against outdoor spots in one scan.
+                    if (margin < 0f && (stages & RouteRelaxCore.kStIn) != 0)
+                    {
+                        res = FibIndoorsFirst(obj, objIdsToIgnore, p0, f0, offset, fglBools, out position, out forward);
+                        if (res == 1) return 1;
+                        if (res == 0) { stages = RouteRelaxCore.AfterIndoors(stages); rest &= ~RouteRelaxCore.kIndoors; }
+                    }
+                    res = FglnScan(obj, objIdsToIgnore, p0, s, stages, fglBools, margin, out position, out forward);
                     if (res >= 0) return res;
                     position = p0; forward = f0;
-                    return FibNearbyHook.NearbyOrig(obj, objIdsToIgnore, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)(s & ~RouteRelaxCore.kEarly), fglBools) ? 1 : 0;
+                    return FibNearbyHook.NearbyOrig(obj, objIdsToIgnore, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)rest, fglBools) ? 1 : 0;
                 }
                 sFglnNotMerged++;
             }

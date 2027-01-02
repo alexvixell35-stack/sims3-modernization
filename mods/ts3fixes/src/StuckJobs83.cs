@@ -41,9 +41,9 @@ namespace Ts3Fixes
         }
 
         // Pure: skip the NPC exit pacing wait for this Sim? eaSkip = EA's own answer (selectable, school pupil).
-        internal static bool RhxSkip(bool on, bool eaSkip, bool unseen, bool player)
+        internal static bool RhxSkip(bool on, bool eaSkip, bool unseen)  // docs/1024 §4: household Sims too
         {
-            return eaSkip || (on && unseen && !player);
+            return eaSkip || (on && unseen);
         }
 
         // EA's low-LOD test, as DoLoop asks it (sim thread). Unknown = seen.
@@ -66,8 +66,8 @@ namespace Ts3Fixes
                 {
                     // switch off: EA's answer only, no extra game calls (s84: the off arm runs nothing but EA's body)
                     if (sRhxMissing.Length > 0 || sim == null || !ShortcutOn("rhexitunseen")) return false;
-                    bool player = IsPlayerSim(sim), unseen = !player && RhxUnseen(sim);
-                    if (RhxSkip(true, false, unseen, player)) { PatchCounters()[3453]++; return true; }
+                    bool unseen = RhxUnseen(sim);
+                    if (RhxSkip(true, false, unseen)) { PatchCounters()[3453]++; return true; }
                     PatchCounters()[3455]++;
                 }
                 catch (ResetException) { throw; }
@@ -82,13 +82,13 @@ namespace Ts3Fixes
         // ways). Prints the Sims inside rabbit holes now (NPC / unseen).
         public static object RhExitUnseenCheck(string what)
         {
-            string counters = B582Counters("rhexitunseen", 3453, new[] { "exit waits skipped", "unseen NPC waits, switch off", "household/seen kept", "errors" }, sRhxMissing);
+            string counters = B582Counters("rhexitunseen", 3453, new[] { "exit waits skipped", "unseen NPC waits, switch off", "seen kept", "errors" }, sRhxMissing);
             if (what == "result") return counters;
             if (what != "run") return "rhexitunseen <run|result>";
             bool on = ShortcutOn("rhexitunseen");
-            bool eaBug = !RhxSkip(false, false, true, false);
-            bool fixedPure = on && RhxSkip(on, false, true, false);
-            bool controls = eaBug && !RhxSkip(true, false, false, false) && !RhxSkip(true, false, true, true) && RhxSkip(false, true, false, true);
+            bool eaBug = !RhxSkip(false, false, true);
+            bool fixedPure = on && RhxSkip(on, false, true);
+            bool controls = eaBug && !RhxSkip(true, false, false) && RhxSkip(false, true, false);
             string live = "no rabbit hole or no unseen NPC in the world (pure only)";
             bool liveOk = true;
             int inside = 0, insideNpcUnseen = 0;
@@ -132,7 +132,7 @@ namespace Ts3Fixes
                 finally { c[3453] = c0; c[3454] = c1; c[3455] = c2; }   // the check's own calls are not counted
             }
             return B582Line("rhexitunseen", on, "an unseen NPC skips the rabbit hole exit pacing wait", fixedPure && liveOk && sRhxMissing.Length == 0,
-                "EA waits (" + eaBug + "), seen NPC / household Sim keep the wait, EA's own skips kept, " + live
+                "EA waits (" + eaBug + "), seen Sims keep the wait, EA's own skips kept, " + live
                 + ", Sims in rabbit holes now " + inside + " (unseen NPCs " + insideNpcUnseen + ")", controls && liveOk, sRhxMissing, counters);
         }
 
@@ -168,9 +168,9 @@ namespace Ts3Fixes
         }
 
         // Pure: end this tips loop now? (EA: only on Fatigued, which a low-LOD Sim never gets.)
-        internal static bool TneEnd(bool on, bool unseen, bool player, float lifeMinutes, float cap)
+        internal static bool TneEnd(bool on, bool unseen, float lifeMinutes, float cap)  // docs/1024 §4: household Sims too
         {
-            return on && unseen && !player && lifeMinutes > cap;
+            return on && unseen && lifeMinutes > cap;
         }
 
         public class TneLoopHook
@@ -186,8 +186,8 @@ namespace Ts3Fixes
                         float cap = TneCap();
                         if (ld.mLifeTime > cap)
                         {
-                            bool player = IsPlayerSim(a), unseen = !player && RhxUnseen(a);
-                            if (TneEnd(true, unseen, player, ld.mLifeTime, cap))
+                            bool unseen = RhxUnseen(a);
+                            if (TneEnd(true, unseen, ld.mLifeTime, cap))
                             {
                                 PatchCounters()[3457]++;
                                 a.AddExitReason(ExitReason.Finished);   // DoLoop's low-LOD cap ending
@@ -204,17 +204,17 @@ namespace Ts3Fixes
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData ld) { } // receives PerformerPerformForTips.LoopHandler
         }
 
-        // TipsNpcEndCheck run: pure decision with controls (under the cap, seen, household), then a live replay of the
+        // TipsNpcEndCheck run: pure decision with controls (under the cap, seen), then a live replay of the
         // decision on a world NPC with EA's real tunables and clock, and a census of Sims performing for tips now.
         public static object TipsNpcEndCheck(string what)
         {
-            string counters = B582Counters("tipsnpcend", 3457, new[] { "ended at low-LOD cap", "past cap, switch off", "past cap, household/seen kept", "errors" }, sTneMissing);
+            string counters = B582Counters("tipsnpcend", 3457, new[] { "ended at low-LOD cap", "past cap, switch off", "past cap, seen kept", "errors" }, sTneMissing);
             if (what == "result") return counters;
             if (what != "run") return "tipsnpcend <run|result>";
             bool on = ShortcutOn("tipsnpcend");
-            bool eaBug = !TneEnd(false, true, false, 600f, 420f);
-            bool fixedPure = on && TneEnd(on, true, false, 421f, 420f);
-            bool controls = eaBug && !TneEnd(true, true, false, 420f, 420f) && !TneEnd(true, false, false, 600f, 420f) && !TneEnd(true, true, true, 600f, 420f);
+            bool eaBug = !TneEnd(false, true, 600f, 420f);
+            bool fixedPure = on && TneEnd(on, true, 421f, 420f);
+            bool controls = eaBug && !TneEnd(true, true, 420f, 420f) && !TneEnd(true, false, 600f, 420f);
             string live = "no unseen NPC in the world (pure only)";
             bool liveOk = true;
             int performing = 0, performingUnseen = 0;
@@ -231,8 +231,8 @@ namespace Ts3Fixes
                 float cap = TneCap();
                 if (npc != null)
                 {
-                    bool end = TneEnd(on, RhxUnseen(npc), IsPlayerSim(npc), cap + 1f, cap);
-                    bool keepUnder = !TneEnd(on, RhxUnseen(npc), IsPlayerSim(npc), cap - 1f, cap);
+                    bool end = TneEnd(on, RhxUnseen(npc), cap + 1f, cap);
+                    bool keepUnder = !TneEnd(on, RhxUnseen(npc), cap - 1f, cap);
                     liveOk = end == on && keepUnder;
                     live = "live decision on unseen NPC " + npc.ObjectId.Value + " (cap now " + cap + " sim-min): past cap ends=" + end + ", under cap kept=" + keepUnder;
                 }

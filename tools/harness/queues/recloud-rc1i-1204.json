@@ -1,0 +1,290 @@
+{
+  "note": "recloud-rc1i-1204: rc1h + gap fixes R2-R5 on gaps/clouded-1205 (docs/370 §40: NPC homes never re-cloud, no re-cloud during the save page-in, save walk survives a lot paged in meanwhile, paged manifests never pruned, statics scan once, task epoch at creation). Not armed. Previous: recloud-rc1i-1204: rc1g + clouded task per world epoch (docs/370 §32: rc1g REFUSED clouded task not running after the world reload) + stall fix (docs/370 §29: rc1f got no reply to recloud, its pick censused every lot and native LotObject walked the whole lot tree per index; now a LotCount->LotObject memo, a lazy pick census, cached walk fields, and the harness recloud is begin + poll with stage lines). rc1f = rc1e + move poll (docs/370 §39: rc1e recloud-move answered none placed, every born lot refused for a moment; the op now names each lot's skip reason and the repro polls it until it places, maxS 300). rc1e = rc1d + pick fix (docs/370 §25: rc1d got no reply to recloud, a facts walk per lot stalled the sim thread). docs/370 §36.10 RC1c + p2o correctness (exact re-cloud: a moved object survives re-cloud, save and reload). Pinned to native.recloud-rc1i-1204 and ts3fixes.recloud-rc1i-1204 (builds.json). Dry-run clean, NOT RUN, not armed. Independent of recloud-rc1-1204 (own builds, own repro).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.m1203n",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloud"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudX, kCloudedBorn"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* census=0x[0-9A-F]{8} same=0 ": {
+      "match": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=0 kept=0 (detached 0, layout 0) destroyed=13 gone=0 left=0 tokens object 4000"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=1 kept=0",
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: a Sim is on the lot"
+      ]
+    },
+    "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* .* left=0 ": {
+      "match": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=1 kept=2 (detached 2, layout 3) destroyed=13 gone=0 left=0 tokens object 4000"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=1 kept=0 (detached 0, layout 0) destroyed=12 gone=0 left=1 tokens x"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=14/13 same=0"
+      ]
+    },
+    "^ts3fixes: recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": {
+      "match": [
+        "ts3fixes: recloud save page-in lot=0x0908001F397A8970 objects=14 ms=35.2"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud save page-in lot=0x0908001F397A8970 objects=14 ms=35.2 rc-fail",
+        "ts3fixes: recloud save keep lot=0x0908001F397A8970 state=16 same=1"
+      ]
+    },
+    "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=14/14 ids=same"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=differs objects=13/14 ids=changed"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5640 vanilla-worth=5640 census=equal",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 passes=3 objects=2 vanilla=2 worth=14700 vanilla-worth=14700 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5000 vanilla-worth=5640 census=differs",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 objects=4 vanilla=2 worth=14700 vanilla-worth=14700 census=differs"
+      ]
+    },
+    "census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=14/13",
+        "ts3fixes: cloudedborn: pagein lot=0x1 why=fill rc=0 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13"
+      ]
+    },
+    "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": {
+      "match": [
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 same=0 kept=0/0 tokens=9 byref=0 ms=1.0 passes=1 unresolved=2 first 1:x",
+        "ts3fixes: recloud: in lot=0x0908001F397A8970 Dangling Sims3.Gameplay.Objects.Lamp",
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 problem: kept 1/2 layout diff 1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 same=0 kept=0/0 tokens=9 byref=0 ms=1.0 passes=1"
+      ]
+    },
+    "^ts3fixes: recloud.* (FAIL|fail) ": {
+      "match": [
+        "ts3fixes: recloud: out lot=0x1 FAIL write -20 tokens x",
+        "ts3fixes: recloud: out lot=0x1 fail write -21 (lot untouched)",
+        "ts3fixes: recloud: drop lot=0x1 FAIL outside destroyed 1, kept destroyed 0, left 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x1 objects=2 census=0x00000001 same=0 kept=0"
+      ]
+    },
+    "^ts3fixes: recloud reload .*census=differs|reload equal \\d+ differs [1-9]": {
+      "match": [
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 1 pending 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: status out 0 reload equal 2 differs 0 pending 0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: household home lot"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: a Sim is on the lot"
+      ]
+    },
+    "^ts3fixes: recloud: move lot=0x[0-9A-F]{16} class [^ ]+ from .* turned$": {
+      "match": [
+        "ts3fixes: recloud: move lot=0xF57B0023FE0B9190 class Bookshelf from 12.30,40.10 to 13.80,40.10 turned"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: move none placed (born baselines 4)"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal .* pose=equal": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2 pose=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2 pose=differs"
+      ]
+    },
+    "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal .* pose=equal$": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=differs"
+      ]
+    },
+    "^ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 .* pose equal 1 differs 0$": {
+      "match": [
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 in-ok 1 in-differ 0 refused 0 written 2 read 0 pose equal 1 differs 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 in-ok 1 in-differ 0 refused 0 written 2 read 0 pose equal 0 differs 1",
+        "ts3fixes: recloud: status out 0 reload equal 2 differs 0 pending 0 damaged 0 counters outs 4 in-ok 2 in-differ 0 refused 0 written 1 read 0"
+      ]
+    },
+    "pose=differs|pose equal [0-9]+ differs [1-9]": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=differs",
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 pose equal 0 differs 1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=equal",
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 pose equal 1 differs 0"
+      ]
+    },
+    "clouded: recloud same ignored": {
+      "match": [
+        "clouded: recloud same ignored lot=0x0908001F397A8970: every re-clouded lot is a page row (exact rule)"
+      ],
+      "noMatch": [
+        "clouded: recloud page-written lot=0x0908001F397A8970 gen=1 objects=13"
+      ]
+    },
+    "^ts3fixes: recloud stage=done ms=[0-9.]+$": {
+      "match": [
+        "ts3fixes: recloud stage=done ms=212.4"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud stage=facts objects=13 ms=40.1",
+        "ts3fixes: recloud stage=done ms="
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-recloud-rc1i",
+      "note": "CORRECTNESS (Bin state apex, BP-free, ~40 min): docs/370 §36.10 RC1c exact re-cloud. Repro recloud-sv-move: game 1 marks, game 2 born and filled (each passed born check = baseline), the harness moves and turns one object on a re-cloudable non-household lot (census stays equal to the born census), the lot is re-clouded (same=0: a page row; RC1b wrote same=1 here), paged in (census=equal and pose=equal), re-clouded again, saved (the save pages it in: recloud save page-in ms= is the per-lot save cost), reloaded (left 0, recloud reload census=equal pose=equal, status pose equal 1 differs 0). Pass: steps, switch read-back (kCloudedBorn, kCloudedRecloud), 0 script errors, no census or pose differs, no unresolved / Dangling, no FAIL, no same=1 sent to native. Household untouched: RecloudDecide and the per-object refusals refuse household home, property, active lot, near household / selected Sim and unknown scope before the move and the re-cloud; logForbid on a household-rule refusal line.",
+      "asi": "game-copy/ts3native.asi.recloud-rc1i-1204",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.recloud-rc1i-1204",
+      "pinReason": "native.recloud-rc1i-1204 ([Clouded] Born=1 + re-cloud calls; OutWrite never honours same=1; LotCount->LotObject memo) + ts3fixes.recloud-rc1i-1204 (harness recloud begin + poll, stage lines, lazy pick census, cached walk fields; recloud-move names skip reasons; kCloudedBorn, kCloudedVacant, kCloudedRecloud True; every re-clouded lot a page row, pose check; branch feature/recloud-1204). Registered in builds.json.",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "recloud-sv-move"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
+        "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* census=0x[0-9A-F]{8} same=0 ": 2,
+        "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* .* left=0 ": 2,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": 1,
+        "^ts3fixes: recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 1,
+        "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal ": 1,
+        "^ts3fixes: recloud: move lot=0x[0-9A-F]{16} class [^ ]+ from .* turned$": 1,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal .* pose=equal": 1,
+        "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal .* pose=equal$": 1,
+        "^ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 .* pose equal 1 differs 0$": 1,
+        "^ts3fixes: recloud stage=done ms=[0-9.]+$": 2
+      },
+      "logForbid": {
+        "census=differs": 0,
+        "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud reload .*census=differs|reload equal \\d+ differs [1-9]": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "clouded: born manifest-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "pose=differs|pose equal [0-9]+ differs [1-9]": 0,
+        "clouded: recloud same ignored": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

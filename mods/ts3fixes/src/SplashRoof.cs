@@ -72,7 +72,7 @@ namespace Ts3Fixes
         internal static bool SrBegin(Sim actor, out int before)
         {
             before = PatchCounters()[2384];
-            if (actor == null || !ShortcutOn("splashroof") || !IsNpcSim(actor)) return false;
+            if (actor == null || !ShortcutOn("splashroof")) return false;
             if (sSrTasks.Count >= kSrTasksMax) sSrTasks.RemoveAt(0);
             sSrTasks.Add(Simulator.CurrentTask.Value);
             return true;

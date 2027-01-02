@@ -554,10 +554,10 @@ static void SlimLog(const SlimStats& s) {
     if (g_svRetries)
         Log("save slim: %ld file opens retried (a writer was still closing it)", g_svRetries);
     if (s.unreadable)
-        Log("save slim: unreadable %d: %ls: %s (entry %lu, Windows error %lu)", s.unreadable, s.badName, s.badWhy ? s.badWhy : "?", s.badEntry, s.badErr);
+        Log("save slim: unreadable %d: %ls: %s (entry %lu, Windows error %lu)", s.unreadable, s.badName, s.badWhy ? s.badWhy : "?", s.badEntry, s.badErr);  // log-path: ok badName is a Tail() file name
     for (int i = 0; i < s.ndb; i++) {
         const SlimDbStats& d = s.db[i];
-        Log("save slim: %ls: entries %lu -> %lu, outfits %lu -> %lu, textures %lu -> %lu, %.1f -> %.1f MB (dead %.1f MB): %s", d.name,
+        Log("save slim: %ls: entries %lu -> %lu, outfits %lu -> %lu, textures %lu -> %lu, %.1f -> %.1f MB (dead %.1f MB): %s", d.name,  // log-path: ok package name, not a path
             d.entries[0], d.entries[1], d.outfits[0], d.outfits[1], d.textures[0], d.textures[1], d.bytes[0] / 1048576.0,
             d.bytes[1] / 1048576.0, d.dead / 1048576.0, d.result ? d.result : "not reached");
     }

@@ -2,7 +2,7 @@
 #define TS3NATIVE_NO_DLLMAIN
 #define TS3N_FAULTINJ  // docs/157: the P5 / P5b / P5c fault-injection hooks (p4.cpp, p5.cpp), test builds only
 #define TS3N_TEST_EXPECTED  // TestDetourCallRel: live bytes that differ from the literal, as on EA
-#define TS3N_EA_PORT  // the EA-port-only features (ts3addr.h): [ImageGuard], [EaCrashFixes] SimNoTexture, tested on dummies
+#define TS3N_EA_PORT  // the EA-port-only features (ts3addr.h): [ImageGuard], tested on dummies
 #include "ts3native.cpp"
 static void TestUfStrict();  // unseenfbc-test.h (docs/202 §3.1.1), run from the uf block
 #include <assert.h>
@@ -771,6 +771,8 @@ static u8* __cdecl ArFakePt3D(u8* out, DWORD h, float x, float y, float z) { g_a
 #include "h2ic-test.h"  // TestH2Ic (docs/177 §4, H2 IC window)
 #include "rcguard-test.h"  // TestRcGuard (docs/177 §7, refcount guard)
 #include "interpdepth-test.h"  // TestInterpDepth (docs/873, [Interp] Depth128 site table)
+#include "typehash-test.h"  // TestTypeHash (docs/12584, [TypeHash])
+#include "waterqueue-test.h"
 #include "jobyield-test.h"  // TestJobYield (docs/183, JOBBUSY step-aside + sim job waits by site)
 #include "rwait-test.h"  // TestRouteWorkerWait (docs/203 §6, [RouteAsync] WorkerWait)
 static void TestA10() {
@@ -1284,9 +1286,8 @@ static void TestA10() {
         k.arWdPass = 0;
         assert(!AsyncBusy() && g_async.state == A_IDLE);
     }
-    // 15. docs/288 §4: the own Kinds gate. Mode 1 needs H2Ic (7 slots, Mode 1) + RefcountGuard (Mode 1); then only a route
-    // known unseen (scope 2 for this handle) starts. Household, seen NPC, no answer and another route's answer plan sync;
-    // [Experimental] HouseholdToo lifts the scope part only; KindsMode 0 (shadow) needs no guards
+    // 15. docs/288 §4: the own Kinds gate. Mode 1 needs H2Ic (7 slots, Mode 1) + RefcountGuard (Mode 1); any scope
+    // starts (no scope part since 12-17); KindsMode 0 (shadow) needs no guards
     {
         const LONG hxR = k.hxReady, hxM = k.hxMode, rcR = k.rcReady, rcM = k.rcMode, arM = k.arMode;
         const LONG sc0 = k.arScopeRefused, pr0 = k.arPrereqRefused, st0 = k.arStarted[0], sh0 = k.arShadow[0];
@@ -1311,28 +1312,22 @@ static void TestA10() {
         KdScopeSet(kH1, 2);
         assert(refused(kH1) && k.arPrereqRefused == pr0 + 2);  // RefcountGuard counting only
         k.rcMode = 1;
+        // no scope part (Rodney 12-17, docs/1024): household, seen NPC, unknown and another route's answer start too
         KdScopeSet(kH1, 1);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 1);  // household
+        assert(started(kH1) && k.arStarted[0] == st0 + 1);  // household
         KdScopeSet(kH1, 3);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 2);  // seen NPC
+        assert(started(kH1) && k.arStarted[0] == st0 + 2);  // seen NPC
         KdScopeClear(kH1);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 3);  // no answer = unknown = household
-        KdScopeSet(kH2, 2);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 4);  // another route's answer
-        KdScopeClear(kH2);
+        assert(started(kH1) && k.arStarted[0] == st0 + 3);  // no answer = unknown
         KdScopeSet(kH1, 2);
-        assert(started(kH1) && k.arStarted[0] == st0 + 1 && k.arPrereqRefused == pr0 + 2 && k.arScopeRefused == sc0 + 4);
-        g_hhToo = 1;
-        KdScopeSet(kH1, 1);
-        assert(started(kH1) && k.arStarted[0] == st0 + 2);
+        assert(started(kH1) && k.arStarted[0] == st0 + 4 && k.arPrereqRefused == pr0 + 2 && k.arScopeRefused == sc0);
         k.hxMode = 0;
-        assert(refused(kH1) && k.arPrereqRefused == pr0 + 3);  // the flag never lifts the guards
-        g_hhToo = 0;
-        k.arMode = 0, k.hxReady = 0;  // shadow: no guards needed, the scope part still applies
+        assert(refused(kH1) && k.arPrereqRefused == pr0 + 3);  // the guards stay
+        k.arMode = 0, k.hxReady = 0;  // shadow: no guards needed
         KdScopeSet(kH1, 2);
         assert(refused(kH1) && k.arShadow[0] == sh0 + 1 && k.arPrereqRefused == pr0 + 3);
         KdScopeSet(kH1, 1);
-        assert(refused(kH1) && k.arShadow[0] == sh0 + 1 && k.arScopeRefused == sc0 + 5);
+        assert(refused(kH1) && k.arShadow[0] == sh0 + 2 && k.arScopeRefused == sc0);
         KdScopeClear(kH1);
         g_arOwnGate = 0;
         k.hxReady = hxR, k.hxMode = hxM, k.rcReady = rcR, k.rcMode = rcM, k.arMode = arM;
@@ -2255,6 +2250,7 @@ static void TestRouteAsync() {
     TestH2Threaded();  // docs/149: threaded passes on the real lock
     TestH2Ic();        // docs/177 §4: the same hold around the listed script ICs
     TestRcGuard();     // docs/177 §7: the sim keeps the query's +0x918 level until its caller returns
+    TestWaterQueue();
     TestJobYield();    // docs/183: JOBBUSY + sim job waits by site
     TestRouteWorkerWait();  // docs/203 §6: job-start wait, no lost wake-ups
     ts3native_counters.rgEnforce = 0;
@@ -7296,6 +7292,7 @@ static void TestSteerRO() {
         memset((void*)&k.srrMode, 0, offsetof(Ts3nCounters, srrMaxUs) + 4 - offsetof(Ts3nCounters, srrMode));  // v175 only (v176+ follow it)
         int runs = 0;
         g_srPhase = 0;
+        g_srRetryWindowUs = 5000000;  // rerun counts, not the 1 ms window: preemption under load must not end the loop early
         assert(SrRetry(SR_FB_TRY, [&]() { return ++runs == 1 ? SR_FB_TRY : SR_OK; }) == SR_OK && runs == 2 && k.srrN[0] == 1 &&
                k.srrOk[0] == 1 && k.srrFb[0] == 0);
         runs = 0, g_srPhase = 1;
@@ -7320,6 +7317,7 @@ static void TestSteerRO() {
         k.steerFb[SR_FB_DIRTY - 1]--;  // the dirty-index case below counts from its own zero
         g_srLocoCalls--;
         k.srrMode = 0;
+        g_srRetryWindowUs = 1000;
     }
     // QL free, no lot anywhere: the read-only answer is "nothing to add" without the game's call
     const LONG taken0 = k.steerTaken;
@@ -13442,6 +13440,7 @@ static void TestP5() {
 #include "outfitfirst-test.h"  // TestOutfitFirstCore ([OutfitFirst], docs/684 §9)
 #include "unseenanim-test.h"  // TestUnseenAnim ([UnseenAnim], docs/144 §3.4)
 #include "stallwatch-test.h"  // TestStallWatch ([StallWatch], docs/67 §25)
+#include "clouded-test.h"  // TestClouded ([Clouded] Born, docs/370 P2)
 #include "modtime-test.h"  // TestModTime ([Diag] ModTime, docs/298)
 #include "watergrid-test.h"  // TestWaterGrid ([WaterGrid] Prof, docs/100 §13)
 #include "pccheck-test.h"  // TestPcCheck ([PcCheck], docs/299)
@@ -13480,6 +13479,7 @@ static void TestP5() {
 #include "watchpt-test.h"  // TestWatchpoint ([Watchpoint], docs/157 §8)
 #include "crashfx-test.h"  // TestCrashForensics ([CrashForensics], docs/157 §11.7)
 #include "apex-test.h"  // TestApex ([Compat] ApexStandDown, docs/148 §7)
+#include "retired-test.h"  // TestRetired ([Cleanup] RetiredModules, docs/1025)
 #include "saveframes-test.h"  // TestSavedFrames ([EaCrashFixes] SavedFrameGuard, docs/293)
 #include "s3mm-test.h"  // TestS3mm ([Compat] S3mmStandDown, Satb act refusal, docs/291 §6)
 #include "overflow-test.h"  // TestOverflow* (docs/323 overflow audit fixes)
@@ -13502,8 +13502,10 @@ static void TestP5() {
 #include "mintpairs-test.h"  // TestMintPairs ([MonoFast] PairCount, docs/139 §3)
 #include "s3sscompat-test.h"  // TestS3ssCompat ([S3SSCompat] StaleWriteGuard, docs/539 §22)
 #include "pkglock-test.h"  // TestPkgLock ([PkgLock], docs/539 §13.9)
+#include "packwait-test.h"  // TestPackWait ([PackWait], docs/12758)
 #include "pkgprobe-test.h"  // TestPkgProbe ([PkgProbe], docs/549 §4)
 #include "audiodup-test.h"  // TestAudioStateDup ([AudioStateDup], docs/549 §5)
+#include "cacheflush-test.h"  // TestCacheFlush ([CacheFlush], docs/12761)
 #include "cullrace-test.h"  // TestCullRace ([CrashForensics] CullRaceWatch + [EaCrashFixes] CullDrainWait, docs/338)
 #include "keepopts-test.h"  // TestKeepOptions ([EaCrashFixes] KeepOptionsOnGpuChange, docs/37 §12)
 #include "eafix-test.h"   // TestEaCrashFixes ([EaCrashFixes] ConformActor + ThumbPose, docs/67 §26.4 / §27.5)
@@ -14917,7 +14919,8 @@ static void TestCombasePattern() {
 }
 int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IONBF, 0);  // a crash keeps what was printed
-    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
+    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);
+    if (argc > 1 && !strcmp(argv[1], "--clouded")) return TestClouded(), 0;  // docs/370 P2: the clouded checks alone (no timing asserts)  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
     SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* e) -> LONG {
         char at[160];
         CrFrame((DWORD)(uintptr_t)e->ExceptionRecord->ExceptionAddress, at, sizeof(at));
@@ -15041,6 +15044,7 @@ int main(int argc, char** argv) {
     TestAnimPhase();
     TestStallWatch();
     TestModTime();
+    TestClouded();
     TestWaterGrid();
     TestPcCheck();
     TestAdaptDiag();
@@ -15085,6 +15089,7 @@ int main(int argc, char** argv) {
     TestCrashForensicsFx();    // docs/186 §9
     TestCrashForensicsObjRes();  // docs/186 §10
     TestApex();
+    TestRetired();
     TestS3mm();
     TestOverflowPaths();  // docs/323 lane A
     TestOverflowCalls();  // docs/323 lane B
@@ -15118,8 +15123,10 @@ int main(int argc, char** argv) {
     TestImageGuard();
     TestUolCalls();
     TestPkgLock();
+    TestPackWait();  // docs/12758
     TestPkgProbe();  // docs/549 §4
     TestAudioStateDup();  // docs/549 §5
+    TestCacheFlush();  // docs/12761
     TestCullRace();  // docs/338
     TestKeepOptions();  // docs/37 §12
     TestWorldAStarRefs();
@@ -15174,6 +15181,7 @@ int main(int argc, char** argv) {
     TestMovedWaits();
     TestP6Waits();
     TestInterpDepth();
+    TestTypeHash();
     TestLauncherFix();
     TestHostBuild();
     TestThumbLod();

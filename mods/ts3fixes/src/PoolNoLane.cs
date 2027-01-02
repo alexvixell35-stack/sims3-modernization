@@ -48,12 +48,12 @@ namespace Ts3Fixes
         {
             public bool TestHook(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
-                return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && !IsPlayerSim(a) && PoolNoLaneRefuse(target));
+                return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && PoolNoLaneRefuse(target));
             }
             public bool TestOrig(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // GetInPool+Definition.Test
             public bool DTestHook(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
-                return DTestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && !IsPlayerSim(a) && PoolNoLaneRefuse(target));
+                return DTestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && PoolNoLaneRefuse(target));
             }
             public bool DTestOrig(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // DoggyGetInPool+Definition.Test
         }

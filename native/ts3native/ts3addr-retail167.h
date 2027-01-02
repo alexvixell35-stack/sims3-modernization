@@ -19,10 +19,29 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00452630, 0x004526C0},
     {0x00452D30, 0x00452EB0},
     {0x0049C5F0, 0x0049C4E0},
+    {0x004A75C0, 0x00000000},
+    {0x004A7630, 0x00000000},
+    {0x004A76E0, 0x00000000},
     {0x004A7910, 0x004A7CE0},
+    {0x004A7DE0, 0x00000000},
+    {0x004A7E70, 0x00000000},
+    {0x004A82C0, 0x00000000},
     {0x004A8380, 0x004A86A0},
     {0x004A850F, 0x004A882F},
+    {0x004A852C, 0x00000000},
+    {0x004A8537, 0x00000000},
+    {0x004A8910, 0x00000000},
+    {0x004A8A55, 0x00000000},
+    {0x004A8A89, 0x00000000},
+    {0x004A8B32, 0x00000000},
+    {0x004A8EAE, 0x00000000},
+    {0x004A8EEF, 0x00000000},
+    {0x004A94C0, 0x00000000},
+    {0x004A94E7, 0x00000000},
+    {0x004A9BF7, 0x00000000},
     {0x004AA1B0, 0x004AA490},
+    {0x004ABE50, 0x00000000},
+    {0x004ADCE0, 0x00000000},
     {0x004AFFC0, 0x004B0110},
     {0x004B009E, 0x004B01EE},
     {0x004B1AE0, 0x004B1CB0},
@@ -180,6 +199,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0060733E, 0x006078DE},
     {0x0060AA00, 0x00000000},
     {0x0060D290, 0x0060D8E0},
+    {0x00610500, 0x00000000},
+    {0x00610550, 0x00000000},
     {0x006112A4, 0x006119C4},
     {0x006112B9, 0x006119D9},
     {0x006119F0, 0x006120E0},
@@ -986,6 +1007,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00C7BF70, 0x00C7BE40},
     {0x00C88D80, 0x00C88CD0},
     {0x00C88FD0, 0x00C88F20},
+    {0x00C8AD90, 0x00000000},  // levelpin.cpp (docs/699): unresolved, [LevelPin] SKIPs on other builds
     {0x00C8EC50, 0x00C8EBB0},
     {0x00D442B0, 0x00D444F0},
     {0x00D4B150, 0x00D4B3A0},
@@ -1415,6 +1437,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00F98A58, 0x0103FD88},
     {0x00F9A5AC, 0x00F9B5B4},
     {0x00FB24F8, 0x00FB3508},
+    {0x00FB2600, 0x00000000},
+    {0x00FB2618, 0x00000000},
+    {0x00FB2910, 0x00000000},
     {0x00FB2DA0, 0x00FB3DB0},
     {0x00FB901C, 0x00FBA05C},
     {0x00FBA5CC, 0x00FBB624},
@@ -1752,7 +1777,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1724;
+constexpr int ts3addr_count = 1749;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
@@ -1887,4 +1912,28 @@ constexpr int ts3addr_count = 1724;
 // unresolved: 0x004DAE40 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAED1 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-retail-1.67-address native/ts3native/dirwatch.cpp
+// unresolved: 0x004A75C0 no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A7630 no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A76E0 no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A7DE0 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A7E70 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A82C0 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A852C no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A8537 no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A8910 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8A55 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8A89 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8B32 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8EAE no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A8EEF no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A94C0 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004A94E7 no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004A9BF7 no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x004ABE50 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x004ADCE0 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
 // unresolved: 0x004DAF22 no-retail-1.67-address native/ts3native/dirwatch.cpp
+// unresolved: 0x00610500 no-retail-1.67-address native/ts3native/eafix.cpp ([EaCrashFixes] DeviceListLock, docs/12737: no exe of this build on hand)
+// unresolved: 0x00610550 no-retail-1.67-address native/ts3native/eafix.cpp ([EaCrashFixes] DeviceListLock, docs/12737: no exe of this build on hand)
+// unresolved: 0x00FB2600 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)
+// unresolved: 0x00FB2618 no-retail-1.67-address native/ts3native/cacheflush.cpp ([CacheFlush], docs/12761: no exe of this build on hand)
+// unresolved: 0x00FB2910 no-retail-1.67-address native/ts3native/packwait.cpp ([PackWait], docs/12758: no exe of this build on hand)

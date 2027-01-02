@@ -1,0 +1,78 @@
+rules:
+  # docs/931 fglnadjroom: GlobalFunctions.FindGoodLocationNearby reads the PLACED object's room (GameObject.RoomId, -1 for an
+  # object never placed) where the room at the search start is meant. Siblings: a door's adjoining room asked for an
+  # object's RoomId, or a search's RequiredRoomID / valid rooms taken from an object that may not be in the world yet.
+  - id: fgl-adjoining-room-of-object-roomid
+    languages: [csharp]
+    severity: WARNING
+    message: "door adjoining room asked for an object's own RoomId (docs/931): -1 / stale for an object that is not placed where the search starts"
+    patterns:
+      - pattern-either:
+          - pattern: $D.GetAdjoiningRoom($O.RoomId, ...)
+          - pattern: |
+              int $R = $O.RoomId;
+              ...
+              $D.GetAdjoiningRoom($R, ...);
+  - id: fgl-required-room-from-object-roomid
+    languages: [csharp]
+    severity: INFO
+    message: "placement search limited to an object's own RoomId (docs/931): check that the object is placed (jigs made out of world are -1)"
+    pattern-either:
+      - pattern: $P.RequiredRoomID = $O.RoomId;
+      - pattern: $P.RequiredRoomID = $O.RoomId
+  # A jig made out of world (CreateObjectOutOfWorld / CreateJigFor*) whose RoomId is read before it is placed.
+  - id: fgl-outofworld-jig-room
+    languages: [csharp]
+    severity: WARNING
+    message: "RoomId of an object made out of world and not placed yet (docs/931)"
+    patterns:
+      - pattern-inside: |
+          $J = $CREATE(...);
+          ...
+      - pattern: $J.RoomId
+      - metavariable-regex:
+          metavariable: $CREATE
+          regex: (.*CreateObjectOutOfWorld|.*CreateJigFor\w*)
+  # docs/931 fglropfloor: outdoor-only RandomObjectPlacementParams with no ValidFloors. Lot.GetRandomPosition then draws the
+  # level from 0-4 and outdoors is room 0 on every level, so most starts are in the air. EA's careful callers set { 0 }.
+  - id: fgl-outdoor-rop-no-floors
+    languages: [csharp]
+    severity: WARNING
+    message: "outdoor-only random lot placement with no ValidFloors (docs/931): starts on levels 1-4 hang in the air"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $T $R = new RandomObjectPlacementParams(insideValid: false, outsideValid: true);
+              ...
+              GlobalFunctions.$PLACE(...);
+          - pattern: |
+              $T $R = new RandomObjectPlacementParams(false, true);
+              ...
+              GlobalFunctions.$PLACE(...);
+          - pattern: |
+              GlobalFunctions.$PLACE(..., ropParams: new RandomObjectPlacementParams(insideValid: false, outsideValid: true), ...)
+      - pattern-not: |
+          $T $R = new RandomObjectPlacementParams(...);
+          ...
+          $R.ValidFloors = $F;
+          ...
+      - metavariable-regex:
+          metavariable: $PLACE
+          regex: (PlaceObjectOnLot|CreateObjectOnLot)
+  # docs/931 fglsocialmid: a placement search started from the lot's mailbox (no mailbox: no search; with one: far from the Sims)
+  - id: fgl-search-from-mailbox
+    languages: [csharp]
+    severity: INFO
+    message: "placement search started at the lot's mailbox (docs/931): fails on lots without one and lands far from the Sims"
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $TY $M = $L.FindMailbox();
+              ...
+          - pattern-inside: |
+              $M = $L.FindMailbox();
+              ...
+      - pattern-either:
+          - pattern: $P = $M.Position;
+          - pattern: new World.FindGoodLocationParams($M.Position, ...)
+          - pattern: new World.FindGoodLocationParams($M.Position)

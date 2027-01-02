@@ -58,6 +58,18 @@ namespace Ts3Fixes
             return flat <= reach && System.Math.Abs(dy) <= 1f;
         }
 
+        // Flat distance from a point (dx, dz from the opening's centre) to the opening: a segment of half width `half` on the
+        // wall line, whose normal is (nx, nz). doorseatopen (docs/737).
+        public static float OpeningDist(float dx, float dz, float nx, float nz, float half)
+        {
+            float l = (float)System.Math.Sqrt(nx * nx + nz * nz);
+            if (l < 1e-4f) return float.MaxValue;
+            nx /= l; nz /= l;
+            float across = dx * nx + dz * nz, along = System.Math.Abs(dx * -nz + dz * nx) - half;
+            if (along < 0f) along = 0f;
+            return (float)System.Math.Sqrt(across * across + along * along);
+        }
+
         // Retry outcome: the first door that alone makes the test pass is the one allowed. None = the game's answer stays
         // (a wall, another object or a Sim refuses the chair too).
         public static int FirstPass(bool[] passWithDoor, int n)
@@ -67,3 +79,8 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["placement test without a Sim retried","return !eaResult && hasSim && doorsNear > 0;","return !eaResult && doorsNear > 0;"]
+// mutant: ["household without the hh switch","if (player) return hhOn ? kGo : kExempt;","if (player) return kGo;"]
+// mutant: ["pet seated","if (!human) return kExempt;",""]
+// mutant: ["seen household Sim snapped","return on && !sourceSeen && !destSeen;","return on && !sourceSeen;"]
+// mutant: ["door on another level","return flat <= reach && System.Math.Abs(dy) <= 1f;","return flat <= reach;"]

@@ -98,6 +98,9 @@ namespace Ts3Agent
                     for (int i = 0; i < ps.Length; i++) conv[i] = ConvertTo(args[i], ps[i].ParameterType);
                 }
                 catch (Exception e) { last = e; continue; }
+                // PlumbBob.SelectActor / ForceSelectActor / DoSelectActor by reflection is a select like set_active_sim
+                if (mi.DeclaringType.Name == "PlumbBob" && name.IndexOf("SelectActor", StringComparison.Ordinal) >= 0)
+                    foreach (object o in conv) Util.SelectGuard(o as Sims3.Gameplay.Actors.Sim, a);
                 object result;
                 try { result = mi.Invoke(mi.IsStatic ? null : owner, conv); }
                 catch (TargetInvocationException tie) { throw tie.InnerException ?? tie; }

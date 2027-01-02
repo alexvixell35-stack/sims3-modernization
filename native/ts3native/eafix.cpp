@@ -59,9 +59,6 @@
 // its old lot's level; on a lot with fewer levels the getter returns the word past its Group table, and Realm_MoveShape
 // 0x682480 then moves a shape into it (Bridgeport AVs at 0x6824D0 / 0x6824F3 / 0x8621EA) [verified: logs + disassembly].
 // Fix: the vtable slot points to LlGroup, which answers the lot's top Group for such a level; in-range asks are unchanged.
-//
-// EA build only (TS3N_EA_PORT, ts3addr.h): ported from hotfix/v0.2.10-ea169, not in the Steam asi; the EA addresses are
-// table rows checked on the decrypted exe (docs/data/ea169-overrides.csv).
 // SimNoTexture (0.36.152a, docs/67 §34, crash Z). SimService_Process 0x5EBC50 (request state 11) looks up the request's two
 // composite textures in the builder's table (key 0x1F/4 and 0x1F/8) and reads the first one's width at 0x5EBE31 with no null
 // check; the second is checked. The texture is missing when its create in state 9 failed (call 0x5CFB7C -> 0x619C80 returned
@@ -680,7 +677,6 @@ static bool ApplyMintDivGuard(const wchar_t* ini) {
     return true;  // keep the log open for the hit lines
 }
 
-#ifdef TS3N_EA_PORT
 // ---- SimNoTexture ----
 static const DWORD SN_SITE = TS3A(0x005EBE2D), SN_CONT = TS3A(0x005EBE38), SN_SKIP = TS3A(0x005EBED4);  // load + cmp, the `ja`, its target
 static const DWORD SN_CREATE_SITE = TS3A(0x005CFB7C), SN_CREATE = TS3A(0x00619C80);  // state 9's texture create (thiscall, 6 args, bool)
@@ -727,10 +723,13 @@ static bool SnPatch(u8* site) {
 // game's call; the caller then releases the good texture as it does on a real failure.
 typedef bool(__fastcall* SnCreateFn)(void* img, void*, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD);
 static SnCreateFn g_snCreate = (SnCreateFn)(uintptr_t)SN_CREATE;
-static LONG g_snEvery, g_snCreates;
+static LONG g_snEvery, g_snCreates, g_snForced;
 static bool __fastcall SnCreateRepro(void* img, void*, DWORD a, DWORD b, DWORD c, DWORD d, DWORD e, DWORD f) {
     const bool ok = g_snCreate(img, NULL, a, b, c, d, e, f);
-    return ok && InterlockedIncrement(&g_snCreates) % g_snEvery != 0;
+    if (!ok || InterlockedIncrement(&g_snCreates) % g_snEvery != 0) return ok;
+    const LONG n = InterlockedIncrement(&g_snForced);  // proof the fault was injected: without it a run is hollow
+    if (n <= 8) Log("ea fix: SimNoTextureRepro: forced create failure #%ld", n);
+    return false;
 }
 
 static bool ApplySimNoTexture(const wchar_t* ini) {
@@ -798,7 +797,6 @@ static bool ApplySimNoTextureAtlas(const wchar_t* ini) {
     Log("OK   ea fix: SimNoTextureAtlas (docs/67 §34.6): a household atlas build whose composite texture is missing skips the composite");
     return true;
 }
-#endif
 
 // ---- SlaveUnlink + DeadSlaveTrip (2026-11-18, docs/143 §8.11, ledger I-212-16) ----
 // A route with slaves (BoatWaterScooter.IsSlaveRoute adds its Driver; other boats, strollers, led horses alike) reaches
@@ -1152,6 +1150,157 @@ static bool ApplyVbFreeDelay(const wchar_t* ini) {
     return ok || own;
 }
 
+// ---- DeviceListLock (docs/12737) ----
+// The graphics device [0x11CECC8] keeps its listeners (every CAS SimBuilder, lot imposters, the thumbnail renderer, lighting, ...) in a
+// circular doubly linked list: head at device+0xE4, links in the listener at +4 (next) and +8 (prev). Add 0x610500 (19 direct calls) and
+// remove 0x610550 (17) search the list and write the links with no lock. Two adds at the same moment leave a tail that the forward walk does
+// not reach; its remove then finds nothing, the block is freed while head.prev still names it, and the next add writes a pointer into word +4
+// of whatever owns that memory by then [verified disassembly; the race itself is inferred from six crash logs].
+// Fix: both functions run whole under one recursive lock. A leaf lock: inside it run only these two functions (their only calls are the search
+// 0x619B60 and the unlink 0x6104B0, which call nothing) and the link checks below. No log, no callback and no wait, so no order of outer locks
+// can close a circle. Only an unreadable link (a damaged list) runs more: the caught read first passes the first-chance exception handlers,
+// XcptLog among them, under the lock; ours never call these two functions. EA's walks over the list (0x610590, 0x610D91) call each listener and
+// stay as they are: a lock there would be held around the callback, and a copy of the pointers could name a listener freed since.
+struct DevListCounters { volatile LONG on, adds, removes, addOff, removeOff, waits, noFind, unlinked, badTail, oddLinks; };
+// Own export block (docs/registry.md). Written under the lock.
+extern "C" __declspec(dllexport) DevListCounters ts3native_devlist = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static const DWORD kDlAdd = TS3A(0x00610500), kDlRemove = TS3A(0x00610550);  // EA 1.69 and retail 1.67: row 0 (SKIP below)
+static const u8 kDlAddPro[] = {0x56, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0x8D, 0xB1, 0xE4, 0, 0, 0};  // ... mov edi,[esp+0Ch] ; lea esi,[ecx+0E4h]
+static const u8 kDlRemovePro[] = {0x8B, 0x44, 0x24, 0x04, 0x56, 0x8D, 0xB1, 0xE4, 0, 0, 0};     // ... push esi ; lea esi,[ecx+0E4h]
+typedef void(__fastcall* DlFn)(u8* dev, void* edx, u8* obj);  // thiscall with one argument, ret 4; no caller reads a result
+static DlFn g_dlAdd, g_dlRemove;
+static CRITICAL_SECTION g_dlLock;
+enum { DL_ADD, DL_REMOVE, DL_NOFIND, DL_STRANGER, DL_TAIL, DL_KINDS };
+static volatile LONG g_dlSaid[DL_KINDS];
+static const LONG kDlLines = 20;  // of each kind
+
+static DWORD DlWord(const void* p) {
+    __try { return *(const volatile DWORD*)p; } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+// A node is {next, prev}. Bit 0: node.prev's next is the node, bit 1: node.next's prev is the node.
+static int DlPointed(const DWORD* node) {
+    const DWORD me = (DWORD)(uintptr_t)node, next = DlWord(node), prev = DlWord(node + 1);
+    return (prev && DlWord((const void*)(uintptr_t)prev) == me ? 1 : 0) | (next && DlWord((const DWORD*)(uintptr_t)next + 1) == me ? 2 : 0);
+}
+// Forward walk as in EA's search: true = the node is reached. Else *before = the reached node whose next is the node's next (0 = none).
+static bool DlReached(const DWORD* head, const DWORD* node, DWORD* before) {
+    const DWORD h = (DWORD)(uintptr_t)head, me = (DWORD)(uintptr_t)node, next = DlWord(node);
+    DWORD at = h;
+    *before = 0;
+    for (int n = 0; n < 65536; n++) {
+        const DWORD to = DlWord((const void*)(uintptr_t)at);
+        if (to == me) return true;
+        if (to == next) *before = at;
+        if (!to || to == h) return false;
+        at = to;
+    }
+    return false;
+}
+// The node is not reached, but a neighbour points to it: that neighbour gets the value an unlink gives it. head.prev becomes the last node
+// the walk reaches, not the node's own prev, which another add may have passed by.
+static void DlUnlink(DWORD* node, int pointed, DWORD before) {
+    const DWORD next = node[0], prev = node[1];
+    __try {
+        if (pointed & 1) *(volatile DWORD*)(uintptr_t)prev = next;
+        if (pointed & 2) ((volatile DWORD*)(uintptr_t)next)[1] = before ? before : prev;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+static void DlEnter() {
+    if (TryEnterCriticalSection(&g_dlLock)) return;
+    EnterCriticalSection(&g_dlLock);
+    ts3native_devlist.waits++;  // two threads met here: without the lock they would have been in the list together
+}
+static bool DlSay(int kind) { return g_dlSaid[kind] < kDlLines && InterlockedIncrement(&g_dlSaid[kind]) <= kDlLines; }
+
+static void __fastcall DlAddHook(u8* dev, void* edx, u8* obj) {
+    const DWORD from = (DWORD)(uintptr_t)_ReturnAddress(), tid = GetCurrentThreadId();
+    DWORD* const head = (DWORD*)(dev + 0xE4);
+    DevListCounters& k = ts3native_devlist;
+    DWORD tail = 0;
+    bool bad = false;
+    DlEnter();
+    __try {
+        k.adds++;
+        if (tid != g_mainTid) k.addOff++;
+        tail = DlWord(head + 1);
+        bad = DlWord((const void*)(uintptr_t)tail) != (DWORD)(uintptr_t)head;
+        if (bad) k.badTail++;
+        g_dlAdd(dev, edx, obj);
+    } __finally { LeaveCriticalSection(&g_dlLock); }
+    if (tid != g_mainTid && DlSay(DL_ADD))
+        Log("ea fix: DeviceListLock: add on thread %lu (%s), not the main thread: object %p, vtable 0x%08lX, caller 0x%08lX", tid, FxThr(tid), obj,
+            DlWord(obj), from);
+    if (bad && DlSay(DL_TAIL))
+        Log("ea fix: DeviceListLock: broken tail before an add: head %p, head.prev 0x%08lX does not point back; object %p, vtable 0x%08lX, "
+            "caller 0x%08lX, thread %lu (%s)", head, tail, obj, DlWord(obj), from, tid, FxThr(tid));
+}
+
+static void __fastcall DlRemoveHook(u8* dev, void* edx, u8* obj) {
+    const DWORD from = (DWORD)(uintptr_t)_ReturnAddress(), tid = GetCurrentThreadId(), vt = DlWord(obj);
+    const DWORD* const head = (const DWORD*)(dev + 0xE4);
+    DWORD* const node = (DWORD*)(obj + 4);
+    DevListCounters& k = ts3native_devlist;
+    DWORD before = 0;
+    int was = 0, left = 0;
+    bool found = true;
+    DlEnter();
+    __try {
+        k.removes++;
+        if (tid != g_mainTid) k.removeOff++;
+        was = DlPointed(node);
+        if (was != 3) found = DlReached(head, node, &before);  // both neighbours agree in a whole list: no walk of ours then
+        g_dlRemove(dev, edx, obj);
+        left = DlPointed(node);
+        if (was == 3 && left) found = DlReached(head, node, &before);
+        if (!found) {
+            k.noFind++;
+            if (left) DlUnlink(node, left, before), k.unlinked++;
+        } else if (was != 3) k.oddLinks++;
+    } __finally { LeaveCriticalSection(&g_dlLock); }
+    if (tid != g_mainTid && DlSay(DL_REMOVE))
+        Log("ea fix: DeviceListLock: remove on thread %lu (%s), not the main thread: object %p, vtable 0x%08lX, caller 0x%08lX", tid, FxThr(tid), obj,
+            vt, from);
+    // Not in the list and no neighbour points to it: normal. EA takes each lot lighting manager off twice, at its shutdown 0xADB6A0 (from
+    // 0xAE4994) and again in its destructor (0xADCD87). Its own kind, so that it cannot use up the lines for real damage.
+    if (!found && !left) {
+        if (DlSay(DL_STRANGER))
+            Log("ea fix: DeviceListLock: remove of object %p (vtable 0x%08lX), which is not in the list: harmless, the game removes some twice; "
+                "caller 0x%08lX, thread %lu (%s)", obj, vt, from, tid, FxThr(tid));
+    } else if ((!found || was != 3) && DlSay(DL_NOFIND))
+        Log("ea fix: DeviceListLock: remove %s object %p (vtable 0x%08lX), neighbours pointing to it before / after: %d / %d of 3%s; caller 0x%08lX, "
+            "thread %lu (%s)", found ? "found a badly linked" : "did not find", obj, vt, was, left, !found ? ", unlinked there" : "", from, tid, FxThr(tid));
+}
+
+// world load / quit (userdiag.cpp, sim thread)
+static void DlSummary(const char* why) {
+    static LONG s_n;
+    const DevListCounters& k = ts3native_devlist;
+    if (!k.on || ++s_n > 50) return;
+    Log("ea fix: DeviceListLock totals at %s: %ld adds (%ld not on the main thread), %ld removes (%ld), waited %ld, not found %ld, unlinked %ld, "
+        "broken tail %ld, odd links %ld", why, k.adds, k.addOff, k.removes, k.removeOff, k.waits, k.noFind, k.unlinked, k.badTail, k.oddLinks);
+}
+static bool ApplyDeviceListLock(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"DeviceListLock", 1, ini)) return false;
+    const volatile DWORD at[2] = {kDlAdd, kDlRemove};  // volatile: a test the compiler cannot fold (/W4 /WX, unreachable code on a 0 row)
+    if (!at[0] || !at[1]) {
+        Log("SKIP ea fix: DeviceListLock (docs/12737): the two list functions are not mapped on " TS3A_HOST_NAME ": not installed");
+        return false;
+    }
+    if (!Matches((const void*)(uintptr_t)kDlAdd, kDlAddPro, sizeof(kDlAddPro)) ||
+        !Matches((const void*)(uintptr_t)kDlRemove, kDlRemovePro, sizeof(kDlRemovePro))) {
+        Log("SKIP ea fix: DeviceListLock: the bytes of a list function differ (another hook owns it): not installed");
+        return false;
+    }
+    InitializeCriticalSectionAndSpinCount(&g_dlLock, 1000);
+    const bool add = InstallDetour("ea fix DeviceListLock add 0x610500", kDlAdd, kDlAddPro, sizeof(kDlAddPro), (void*)DlAddHook, &g_dlAdd) != NULL;
+    const bool rem = InstallDetour("ea fix DeviceListLock remove 0x610550", kDlRemove, kDlRemovePro, sizeof(kDlRemovePro), (void*)DlRemoveHook,
+                                   &g_dlRemove) != NULL;
+    ts3native_devlist.on = add && rem ? 1 : 0;
+    Log("%s ea fix: DeviceListLock (docs/12737): the graphics device's listener list is changed by one thread at a time",
+        add && rem ? "OK  " : add || rem ? "PART" : "SKIP");
+    return add || rem;
+}
+
 static bool ApplyEaCrashFixes(const wchar_t* ini) {
     bool keep = ApplyConformActor(ini);
     ApplyThumbPose(ini);
@@ -1162,9 +1311,8 @@ static bool ApplyEaCrashFixes(const wchar_t* ini) {
     keep = ApplyMintDivGuard(ini) || keep;
     keep = ApplySlaveLink(ini) || keep;
     keep = ApplyVbFreeDelay(ini) || keep;
-#ifdef TS3N_EA_PORT
+    keep = ApplyDeviceListLock(ini) || keep;
     keep = ApplySimNoTexture(ini) || keep;
     keep = ApplySimNoTextureAtlas(ini) || keep;
-#endif
     return keep;
 }

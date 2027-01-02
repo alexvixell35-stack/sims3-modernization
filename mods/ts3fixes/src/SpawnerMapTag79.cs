@@ -115,10 +115,76 @@ namespace Ts3Fixes
             retObj.SetPosition(new Vector3(x, y, z));
         }
 
+        // The spawn sleeps in EA's body, so the frame keeps a SaveHold token, not the SpkState (docs/1016 §20); a token lost to a load = no streak update.
+        // true = the spawn was skipped and finished here.
+        static bool SpkBegin(ObjectSpawner sp, ref IGameObject retObj, bool deleteObjOnFailure, FindGoodLocationBooleans booleanConstraints, out long h)
+        {
+            h = 0;
+            if (!ShortcutOn("spawnerskip")) return false;
+            int[] c = PatchCounters();
+            int nFails = Instantiator.kSpawnerSkipFails;
+            SpkState st = null;
+            try
+            {
+                st = SpkGet(sp, retObj, booleanConstraints, deleteObjOnFailure);
+                if (st != null && SpkSkip(true, false, st.Fails, st.Since, true, nFails, Instantiator.kSpawnerSkipRetry))
+                {
+                    SpkFallback(sp, ref retObj, deleteObjOnFailure);
+                    st.Since++;
+                    c[3424]++;
+                    return true;
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[3427]++; st = null; }
+            h = SaveHold.Put(st);
+            return false;
+        }
+
+        static void SpkEnd(long h, ObjectSpawner sp, IGameObject retObj, bool timed, uint t0)
+        {
+            SpkState st = SaveHold.Get<SpkState>(h);
+            SaveHold.Drop(h);
+            int[] c = PatchCounters();
+            int nFails = Instantiator.kSpawnerSkipFails;
+            c[3428] += sSpkTries;
+            if (sSpkOk > 0) c[3429]++;
+            if (st != null)
+            {
+                if (st.Fails >= nFails) c[3425]++;
+                if (SpkAfter(st, sSpkOk > 0, nFails)) c[3426]++;
+            }
+            if (timed)
+            {
+                uint us = unchecked(SrcNowUs() - t0);
+                if (us >= 10000)
+                    HcLine("spawnplace: " + (us / 1000) + " ms, " + sp.GetType().Name + " " + HcName(sp) + ", fgl tries " + sSpkTries + ", ok " + sSpkOk
+                        + ", obj " + (retObj != null ? retObj.GetType().Name : "null(deleted)") + ", " + HcSimTime());
+            }
+        }
+
         // same signature as the target: a header swap hands callers the hook's
         public class SpkPlaceHook
         {
             public void PlaceHook(ref IGameObject retObj, bool deleteObjOnFailure, FindGoodLocationBooleans booleanConstraints)
+            {
+                object self = this;
+                ObjectSpawner sp = self as ObjectSpawner;
+                if (sSpkIn || sp == null || retObj == null) { PlaceOrig(ref retObj, deleteObjOnFailure, booleanConstraints); return; }
+                long h;
+                if (SpkBegin(sp, ref retObj, deleteObjOnFailure, booleanConstraints, out h)) return;  // skipped: EA's end state without the searches
+                bool timed = Instantiator.kHitchCauseHooks && ShortcutOn("alarmtime");   // as before: test packages only
+                uint t0 = timed ? SrcNowUs() : 0;
+                sSpkIn = true; sSpkTries = 0; sSpkOk = 0;
+                try { PlaceOrig(ref retObj, deleteObjOnFailure, booleanConstraints); }
+                finally
+                {
+                    sSpkIn = false;
+                    SpkEnd(h, sp, retObj, timed, t0);
+                }
+            }
+            // PlaceHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public void PlaceHook_v035(ref IGameObject retObj, bool deleteObjOnFailure, FindGoodLocationBooleans booleanConstraints)
             {
                 object self = this;
                 ObjectSpawner sp = self as ObjectSpawner;
@@ -169,7 +235,10 @@ namespace Ts3Fixes
 
             public static bool FglHook(IGameObject obj, World.FindGoodLocationParams fglParams, bool deleteOnFailure)
             {
+                bool census = ShortcutOn("fglcensus");   // FglFamily.cs (docs/931), measurement only
+                uint t0 = census ? SrcNowUs() : 0u;
                 bool r = FglOrig(obj, fglParams, deleteOnFailure);
+                if (census) { FgcNote("PAGL", obj, unchecked(SrcNowUs() - t0), r, 0); FgpStart(fglParams.StartPosition, r); }
                 if (sSpkIn) { sSpkTries++; if (r) sSpkOk++; }
                 return r;
             }

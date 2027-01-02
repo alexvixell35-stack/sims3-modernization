@@ -1,0 +1,15 @@
+{
+  "min": 120000,
+  "max": 220000,
+  "handoffTokens": 5000,
+  "pRead": { "(opus|sonnet)-5-[56]": 0.05, "(fable|mythos)-5-[12]": 0.025, "": 0.1 },
+  "pWrite": 1.25,
+  "pOut": 5,
+  "lostDetail": 50000,
+  "defaultK": 20,
+  "defaultStart": 30000,
+  "minSamples": 5,
+  "bucket": 20000,
+  "staleDays": 7,
+  "remindEvery": 10
+}

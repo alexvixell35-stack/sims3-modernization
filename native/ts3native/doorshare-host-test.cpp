@@ -77,7 +77,6 @@ static LONG DsClassTake(DWORD handle) {
     g_dsH = 0;
     return r;
 }
-static bool HhExempt(bool hh) { return hh; }  // [Experimental] HouseholdToo off
 static void DsIcBump(int ic, const DWORD* slot);
 static void DsWevBump(DWORD id);
 

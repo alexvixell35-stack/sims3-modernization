@@ -1,0 +1,272 @@
+mods/ts3fixes/src/ActDelay.cs:121	NA	actdelay read-only probe	actdelay off	scope label for delay stats / repro push; probe changes nothing	
+mods/ts3fixes/src/ActDelay.cs:122	NA	actdelay read-only probe	actdelay off	scope label for delay stats / repro push; probe changes nothing	
+mods/ts3fixes/src/ActDelay.cs:123	NA	actdelay read-only probe	actdelay off	scope label for delay stats / repro push; probe changes nothing	
+mods/ts3fixes/src/ActDelay.cs:126	NA	actdelay read-only probe	actdelay off	scope label for delay stats / repro push; probe changes nothing	
+mods/ts3fixes/src/ActDelay.cs:439	NA	actdelay read-only probe	actdelay off	scope label for delay stats / repro push; probe changes nothing	
+mods/ts3fixes/src/ActDelayCore.cs:38	NA	actdelay stat buckets	actdelay off	counter bucket constants/log text	
+mods/ts3fixes/src/ActDelayCore.cs:268	NA	actdelay stat buckets	actdelay off	counter bucket constants/log text	
+mods/ts3fixes/src/ActDelayCore.cs:378	NA	actdelay stat buckets	actdelay off	counter bucket constants/log text	
+mods/ts3fixes/src/ActDelayCore.cs:623	NA	actdelay stat buckets	actdelay off	counter bucket constants/log text	
+mods/ts3fixes/src/ActDelayCore.cs:646	NA	actdelay stat buckets	actdelay off	counter bucket constants/log text	
+mods/ts3fixes/src/AgeUpAbort.cs:46	NA	log scope label	ageupabort	diagnostic text only	
+mods/ts3fixes/src/AgeUpAbort.cs:120	NA	repro townie picker	ageupabort	check code picks non-household Sim	
+mods/ts3fixes/src/AgeUpSwap.cs:91	NA	repro Sim picker	ageupswap	check code orders households for repro	
+mods/ts3fixes/src/AlarmSib1205.cs:108 (+:135)	REMOVE	stray alarm teardown bug fix	alarmteardown2 (off), alarmteardown2hh (off)	EA bug fix (forgotten alarm ends later interaction); hh gate is exemption	AlarmSib1205Core.Acts: return on (drop hhOn/playerSim) or kAlarmTeardown2Hh=true (Instantiator.cs:487); TEST tools/selftest/alarmsib1205/AlarmSib1205Test.cs:20
+tools/selftest/alarmsib1205/AlarmSib1205Test.cs:20	TEST	asserts hh left to EA	alarmteardown2hh	asserts household skipped without hh gate	update with AlarmSib1205Core.Acts
+mods/ts3fixes/src/AlibiWalk.cs:19	NA	comment	alibiwalk	comment	
+mods/ts3fixes/src/AlibiWalk.cs:52	KEEP-teleport	route-cut lot exclusion	alibiwalk	lot gate of a position jump (route tail teleport)	
+mods/ts3fixes/src/AlibiWalk.cs:65	KEEP-teleport	long-walk cut to tail	alibiwalk	Sim set at route tail = teleport [verified]	
+mods/ts3fixes/src/AptLeave.cs:33	NA	comment	aptleave	comment	
+mods/ts3fixes/src/AptLeave.cs:277	NA	room-change farewell bug fix	aptleave	both scopes get fix; household test differs because EA's call differs for selectable Sims (docs/289)	
+mods/ts3fixes/src/AptLeaveChecks.cs:123	NA	check repro picker/label	aptleave	Checks code	
+mods/ts3fixes/src/AptLeaveChecks.cs:193	NA	check repro picker/label	aptleave	Checks code	
+mods/ts3fixes/src/AptLeaveChecks.cs:255	NA	check repro picker/label	aptleave	Checks code	
+mods/ts3fixes/src/AptLeaveChecks.cs:267	NA	check repro picker/label	aptleave	Checks code	
+mods/ts3fixes/src/AptLeaveChecks.cs:293	NA	check repro picker/label	aptleave	Checks code	
+mods/ts3fixes/src/AptLeaveChecks.cs:301	NA	check repro picker/label	aptleave	Checks code	
+mods/ts3fixes/src/AptLeavePartyCheck.cs:51	NA	check host pick	aptleave	Checks code	
+mods/ts3fixes/src/AutLive.cs:427	NA	request feature capture	autlive	field copied to request, no gate	
+mods/ts3fixes/src/AutLive.cs:466	NA	comment		comment	
+mods/ts3fixes/src/AutLive.cs:470	NA	comment		comment	
+mods/ts3fixes/src/AutLive.cs:471	NA	comment		comment	
+mods/ts3fixes/src/AutLive.cs:472 (+:481,:488,:535)	REMOVE	seen-exact go-live path	autseengame+autliveseen; HouseholdToo=0	go-live/worker answer, exact path; Y4 in docs/271	:472 drop `&& HouseholdLift(a.Actor)` (hhLift true for kHousehold); :488 tripwire then dead; TEST tools/selftest/autlive/AutLiveTest.cs, tools/selftest/householdtoo/HouseholdTooTest.cs (SeenExactOk/SeenKeep)
+mods/ts3fixes/src/AutLive.cs:542	REMOVE	unseen direct worker path	autunseen	ask: worker ranking used directly (N12); exemption sits in UfWhy kHousehold, needs camera-only scope for household (UnseenFallback.cs:244)	use a UfWhy variant that skips the IsPlayerSim line for these AutLive calls (not for teleport callers); TEST tools/selftest/autlive/AutLiveTest.cs
+mods/ts3fixes/src/AutLive.cs:554	REMOVE	unseen direct worker path	autunseen	ask: worker ranking used directly (N12); exemption sits in UfWhy kHousehold, needs camera-only scope for household (UnseenFallback.cs:244)	use a UfWhy variant that skips the IsPlayerSim line for these AutLive calls (not for teleport callers); TEST tools/selftest/autlive/AutLiveTest.cs
+mods/ts3fixes/src/AutLive.cs:1326	REMOVE	unseen direct worker path	autunseen	ask: worker ranking used directly (N12); exemption sits in UfWhy kHousehold, needs camera-only scope for household (UnseenFallback.cs:244)	use a UfWhy variant that skips the IsPlayerSim line for these AutLive calls (not for teleport callers); TEST tools/selftest/autlive/AutLiveTest.cs
+mods/ts3fixes/src/AutLive.cs:1394	REMOVE	unseen direct worker path	autunseen	ask: worker ranking used directly (N12); exemption sits in UfWhy kHousehold, needs camera-only scope for household (UnseenFallback.cs:244)	use a UfWhy variant that skips the IsPlayerSim line for these AutLive calls (not for teleport callers); TEST tools/selftest/autlive/AutLiveTest.cs
+mods/ts3fixes/src/AutLive.cs:1535	REMOVE	unseen direct worker path	autunseen	ask: worker ranking used directly (N12); exemption sits in UfWhy kHousehold, needs camera-only scope for household (UnseenFallback.cs:244)	use a UfWhy variant that skips the IsPlayerSim line for these AutLive calls (not for teleport callers); TEST tools/selftest/autlive/AutLiveTest.cs
+mods/ts3fixes/src/AutLive.cs:1087	NA	counter by actor class	autlive	counters only (N13)	
+mods/ts3fixes/src/AutLive.cs:1116	NA	counter by actor class	autlive	counters only (N13)	
+mods/ts3fixes/src/AutLive.cs:1163	NA	counter by actor class	autlive	counters only (N13)	
+mods/ts3fixes/src/AutLive.cs:1177	NA	counter by actor class	autlive	counters only (N13)	
+mods/ts3fixes/src/AutLive.cs:1179	NA	counter by actor class	autlive	counters only (N13)	
+mods/ts3fixes/src/AutLive.cs:1184	NA	counter by actor class	autlive	counters only (N13)	
+mods/ts3fixes/src/AutLive.cs:1305 (+:1307)	NA	SafeUfWhy helper		wrapper	
+mods/ts3fixes/src/AutLiveCore.cs:282	NA	comment		comment	
+mods/ts3fixes/src/AutLocalProbe.cs:19	NA	comment		probe comment	
+mods/ts3fixes/src/AutLocalProbe.cs:132	NA	probe class counter		probe only	
+mods/ts3fixes/src/AutLocalProbeCore.cs:17	NA	probe class mapping		probe only	
+mods/ts3fixes/src/AutLocalProbeCore.cs:72	NA	probe class mapping		probe only	
+mods/ts3fixes/src/AutLocalProbeCore.cs:75	NA	probe class mapping		probe only	
+mods/ts3fixes/src/AutOffload.cs:249	NA	IC world key capture	autofft2ic	stores active household as world-change key, no gate	
+mods/ts3fixes/src/AutOffload.cs:281	KEEP-fake	lot request household lots refused	autofflot	ask: docs/208 §9.2 refuses household's own lots; worker lot answer (cached) would be REMOVE unless it fakes lot state	
+mods/ts3fixes/src/AutOffload.cs:335	REMOVE	env offload pick scope	autoffunseen	worker-computed env answers; household scope skipped	AutOffloadCore.Scope: kHousehold/kGoalHousehold -> camera test (same UfWhy variant as AutLive); TEST tools/selftest/autoffload/AutOffloadTest.cs
+mods/ts3fixes/src/AutOffload.cs:1577	NA	comment		comment	
+mods/ts3fixes/src/AutOffload.cs:1593	NA	comment		comment	
+mods/ts3fixes/src/AutOffload.cs:1594	NA	comment		comment	
+mods/ts3fixes/src/AutOffload.cs:1582 (+:1586)	REMOVE	env answer apply scope	autoffunseen	worker answer gated off for household	see :335 Scope edit
+mods/ts3fixes/src/AutOffload.cs:1601 (+5l)	REMOVE	broadcast near household refused	autoffunseen	worker broadcast answer refused near household Sims; seen test at :1610 still covers camera	drop household loop :1603-1607 (keep h==null->unknown or drop too); TEST tools/selftest/autoffload/AutOffloadTest.cs
+mods/ts3fixes/src/AutOffload.cs:1609 (+:1612)	REMOVE	broadcast Sim scope	autoffunseen	as :335	see :335 Scope edit
+mods/ts3fixes/src/AutOffloadCore.cs:91	NA	comment		comment	
+mods/ts3fixes/src/AutOffloadCore.cs:98	REMOVE	scope mapping household	autoffunseen	core of :335/:1582/:1609	map household to camera result, not kScopeHousehold; TEST tools/selftest/autoffload/AutOffloadTest.cs
+mods/ts3fixes/src/AutonomyFailCooldown.cs:36	NA	comment		comment (update with code)	
+mods/ts3fixes/src/AutonomyFailCooldown.cs:37	NA	comment		comment (update with code)	
+mods/ts3fixes/src/AutonomyFailCooldown.cs:112	NA	comment		comment (update with code)	
+mods/ts3fixes/src/AutonomyFailCooldown.cs:276	REMOVE	failed-autonomy cooldown skip	autonomyfailcooldown, autonomyfailcooldownhh (off)	skip/throttle; household gated by hh switch	pass false for IsPlayerSim(s) in AfcRow.Verdict (or kAutonomyFailCooldownHh=true); TEST tools/selftest/autonomyfailcooldown/AutonomyFailCooldownTest.cs
+mods/ts3fixes/src/AutonomyFailCooldown.cs:314	REMOVE	immediate re-offer gate	autonomyfailcooldownimm	throttle gate excludes household	pass false for IsPlayerSim(a) in AfcRow.ImmGate; TEST same
+mods/ts3fixes/src/AutonomyFailCooldown.cs:371	REMOVE	record failure household	autonomyfailcooldown	household failures only counted, not recorded	hh=false (drop IsPlayerSim); TEST same
+mods/ts3fixes/src/AutonomyFailCooldown.cs:501	REMOVE	role-pass cooldown bail	autonomyfailcooldown	bail for household on skip	drop `|| IsPlayerSim(a)`; TEST same
+mods/ts3fixes/src/AutQueue.cs:86 (+:90)	NA	queue kind household-first	autqueuehh	household is favoured class, not exempted	
+mods/ts3fixes/src/AutQueue.cs:211	NA	check/selftest	autqueuehh	test code	
+mods/ts3fixes/src/AutQueue.cs:250	NA	check/selftest	autqueuehh	test code	
+mods/ts3fixes/src/AutQueue.cs:263	NA	check/selftest	autqueuehh	test code	
+mods/ts3fixes/src/AutQueueCore.cs:11	NA	queue kind picks	autqueuehh	household favoured pick, no exemption	
+mods/ts3fixes/src/AutQueueCore.cs:21	NA	queue kind picks	autqueuehh	household favoured pick, no exemption	
+mods/ts3fixes/src/AutQueueCore.cs:58	NA	queue kind picks	autqueuehh	household favoured pick, no exemption	
+mods/ts3fixes/src/AutQueueCore.cs:59	NA	queue kind picks	autqueuehh	household favoured pick, no exemption	
+mods/ts3fixes/src/AutShadow.cs:1027	REMOVE	tier-1 worker request scope	autshadow rows; HouseholdToo=0	worker answers (Y2 docs/271)	q.Hh = false (drop HouseholdExempt); TEST tools/selftest/autshadow/AutShadowTest.cs, householdtoo/HouseholdTooTest.cs
+mods/ts3fixes/src/AutShadow.cs:2051	REMOVE	tier-2 IC answers scope	autt2*; HouseholdToo=0	worker answers, drag/cut (Y3)	q.T2Hh = false; AutShadowCore.T2Household model too; TEST same
+mods/ts3fixes/src/AutShadowCore.cs:123	NA	comment		comment	
+mods/ts3fixes/src/AutShadowLists.cs:134	NA	EA method name list		call allow/deny list text	
+mods/ts3fixes/src/AutShadowLists.cs:140	NA	EA method name list		call allow/deny list text	
+mods/ts3fixes/src/AutShadowLists.cs:235	NA	EA method name list		call allow/deny list text	
+mods/ts3fixes/src/AutShadowLists.cs:236	NA	EA method name list		call allow/deny list text	
+mods/ts3fixes/src/AutShadowLists.cs:272	NA	EA method name list		call allow/deny list text	
+mods/ts3fixes/src/AutShadowLists.cs:450	NA	EA method name list		call allow/deny list text	
+mods/ts3fixes/src/AutShadowLocal.cs:17	NA	comment		comment	
+mods/ts3fixes/src/AutShadowLocal.cs:20	NA	comment		comment	
+mods/ts3fixes/src/AutShadowLocal.cs:36	NA	comment		comment	
+mods/ts3fixes/src/AutShadowLocal.cs:379	NA	comment		comment	
+mods/ts3fixes/src/AutShadowLocal.cs:74	NA	HouseholdToo plumbing	autt2local (off), HouseholdToo=0	record gate; becomes always-on when lift unconditional	
+mods/ts3fixes/src/AutShadowLocal.cs:95 (+:97,:98,:99)	REMOVE	local exact worker path	autt2local (off); HouseholdToo=0	worker answer, household needs HouseholdLift	hhToo=true / lift = why==kHousehold (drop HouseholdTooOn, HouseholdLift); TEST tools/selftest/autshadowlocal/AutShadowLocalTest.cs
+mods/ts3fixes/src/AutShadowLocal.cs:124	REMOVE	local request scope	autt2local	as AutShadow:1027	q.Hh = false
+mods/ts3fixes/src/AutShadowLocalCore.cs:3	NA	comment	autt2local=0	comment, update text if :22 changes	
+mods/ts3fixes/src/AutShadowLocalCore.cs:6	NA	comment	autt2local=0	comment	
+mods/ts3fixes/src/AutShadowLocalCore.cs:13	NA	comment	autt2local=0	comment	
+mods/ts3fixes/src/AutShadowLocalCore.cs:16	NA	comment	autt2local=0	comment (+1l :17)	
+mods/ts3fixes/src/AutShadowLocalCore.cs:17	NA	comment	autt2local=0	comment	
+mods/ts3fixes/src/AutShadowLocalCore.cs:19	NA	post gate signature	autt2local=0	definition; params change with :22/:25	
+mods/ts3fixes/src/AutShadowLocalCore.cs:22	REMOVE	worker local-autonomy answer gate	autt2local=0, HouseholdToo=0	[verified] local exact path posts only with HouseholdToo=1; worker answer = REMOVE class	drop `|| !hhTooOn` from :22 (gate on autt2local only); TEST tools/selftest/autshadowlocal/AutShadowLocalTest.cs:34 asserts HouseholdToo=0 never posts
+mods/ts3fixes/src/AutShadowLocalCore.cs:25	REMOVE	worker answer household scope	autt2local=0	[verified] household without lift returns kScopeHh (game path)	drop `{ if (!lift) return kScopeHh; }` at :25 (household posts); ask: keep kScopeUnknown at :26 for why=-1 failed check; TEST AutShadowLocalTest.cs:38; also AutLocalProbeCore.cs + tools/selftest/autlocalprobe use kScopeHh
+mods/ts3fixes/src/tools/selftest/autshadowlocal/AutShadowLocalTest.cs:34	TEST	asserts HouseholdToo gate		asserts HouseholdToo=0 never posts	change with AutShadowLocalCore.cs:22
+mods/ts3fixes/src/tools/selftest/autshadowlocal/AutShadowLocalTest.cs:38	TEST	asserts kScopeHh		asserts household without lift = game	change with AutShadowLocalCore.cs:25
+mods/ts3fixes/src/BarCloseOrphan.cs:23	NA	comment	barcloseorphan=ON	header says household runs EA body; update with :69	
+mods/ts3fixes/src/BarCloseOrphan.cs:69	REMOVE	skip orphan-alarm leave push	barcloseorphan=ON	[verified] EA bug fix (orphaned repeating alarm), household let through to EA push	drop `if (IsPlayerSim(sim)) { c[4231]++; return false; }` at :69; fix header :23
+mods/ts3fixes/src/BarCloseOrphan.cs:84	NA	probe counter	barcloseorphan=ON	BarCloseOrphanCheck probe counts NPC answers only	
+mods/ts3fixes/src/BarCloseOrphan.cs:114	NA	check picks lot	barcloseorphan=ON	check code picks lot without household; may need household lot once :69 changes	
+mods/ts3fixes/src/BarStaffCheck.cs:21	NA	comment, EA lock types	-	comment naming EA lock enum	
+mods/ts3fixes/src/BasementSweep.cs:115	REMOVE	basement walk-in greet bug fix	basementgreet=ON, basementgreethh=ON	[verified] EA bug fix, household twin switch	replace `ShortcutOn(hh ? "basementgreethh" : "basementgreet")` with `ShortcutOn("basementgreet")` at :116 (keep hh for counter 8204); retire basementgreethh (Fixes.cs:3579, Instantiator.cs:475, tools/harness/fix-repro-check.ts:125)
+mods/ts3fixes/src/BasementSweep.cs:209	NA	repro lot pick	-	check helper picks a basement lot	
+mods/ts3fixes/src/Batch12Checks.cs:156	NA	check picks Sim	-	check code	
+mods/ts3fixes/src/Batch12Checks.cs:226	NA	check picks Sim	-	check code	
+mods/ts3fixes/src/Batch13Checks.cs:47	NA	check, EA credit semantic	harvestextras	check code for EA selected-actor credit fix	
+mods/ts3fixes/src/Batch13Checks.cs:15	TEST	asserts NsAction household	nullsituation=ON	asserts NsAction(...,true)==1 (household not sent home)	change only if Batch593Logic.cs:75 changes
+mods/ts3fixes/src/Batch582bChecks.cs:8	NA	comment, EA lock types	doorlockowner	EA lock enum	
+mods/ts3fixes/src/Batch582bChecks.cs:18	NA	check, EA lock types	doorlockowner	EA lock enum	
+mods/ts3fixes/src/Batch582bChecks.cs:23	NA	check, EA lock types	doorlockowner	EA lock enum	
+mods/ts3fixes/src/Batch582bLogic.cs:26	NA	comment, EA lock types	doorlockowner	EA lock enum (+7l :30,:33)	
+mods/ts3fixes/src/Batch582bLogic.cs:30	NA	comment	doorlockowner	EA lock enum	
+mods/ts3fixes/src/Batch582bLogic.cs:33	NA	comment	doorlockowner	EA lock enum	
+mods/ts3fixes/src/Batch582bLogic.cs:65	NA	door lock decision	doorlockowner	[verified] CommonDoor.tLock.SelectedActor is EA lock type, not scope	
+mods/ts3fixes/src/Batch582bLogic.cs:91	NA	door lock filter	doorlockowner	[verified] EA lock type filter	
+mods/ts3fixes/src/Batch582bLogic.cs:513	NA	comment	starlightreset	EA adds SelectedActor; fix description	
+mods/ts3fixes/src/Batch582bLogic.cs:562	NA	StarLight reset use-list	starlightreset	[verified] EA-semantic: fix removes EA's own SelectedActor add	
+mods/ts3fixes/src/Batch582fLogic.cs:258	NA	party listener throw guard	partylotlistener	[verified] mirrors EA early return for non-selectable	
+mods/ts3fixes/src/Batch582hLogic.cs:130	NA	comment, EA throw cond	betrayednullsim	EA semantic	
+mods/ts3fixes/src/Batch582hLogic.cs:156	NA	betrayed null-sim throw	betrayednullsim	[verified] BtThrows replicates EA IsSelectable condition	
+mods/ts3fixes/src/Batch588Logic.cs:182	NA	EA type name	-	HouseholdTooBig demographic type name, not scope	
+mods/ts3fixes/src/Batch588Logic.cs:188	NA	EA type name	-	type name	
+mods/ts3fixes/src/Batch588Logic.cs:195	NA	EA type name	-	type name	
+mods/ts3fixes/src/Batch588Logic.cs:221	NA	EA type name	-	type name	
+mods/ts3fixes/src/Batch588Logic.cs:238	NA	EA type name	-	type name	
+mods/ts3fixes/src/Batch588Logic.cs:735	NA	played-household test	-	[verified] SpPlayed computes EA's played-household notion	
+mods/ts3fixes/src/Batch588Logic.cs:885	NA	pension dialog	-	[verified] EA ShowUserInterface/selectable semantic for dialog text	
+mods/ts3fixes/src/Batch593Logic.cs:75	KEEP-fake	null-situation send home	nullsituation=ON	ask: household only skips MakeSimGoHome (pushed go-home the player did not order); assignment dropped for all already	if REMOVE: pass false for hh in NsAction at :76; TEST Batch13Checks.cs:15
+mods/ts3fixes/src/Batch593Logic.cs:280	NA	comment	harvestextras	EA credits SelectedActor	
+mods/ts3fixes/src/Batch593Logic.cs:392	NA	harvest credit fix	harvestextras	[verified] fix replaces EA SelectedActor credit with harvester	
+mods/ts3fixes/src/BathroomWait.cs:59	NA	diag label	bathroomwait	log label	
+mods/ts3fixes/src/BathroomWait.cs:69	NA	household-only feature	bathroomwait, facilityplanhh	[verified] feature serves active household; not an exemption	
+mods/ts3fixes/src/BathroomWait.cs:146	NA	diag reason text	bathroomwait	reason label	
+mods/ts3fixes/src/BathTwin.cs:57	REMOVE	locked bathroom walk-on	bathtwin=ON, bathtwinhh=ON	[verified] twin switch; NPC walks on to free toilet, no teleport	replace `ShortcutOn("bathtwinhh") || !IsPlayerSim(sim)` with `true` at :57; retire bathtwinhh (Fixes.cs:2793, Instantiator.cs:853)
+mods/ts3fixes/src/BirthRoute.cs:221	REMOVE	birth retry waits, kind swap, homeless hospital	birthroute=ON	[verified] npc gates :229 retry waits, :246 kind swap, :247 homeless hospital (throttle/bug fix) and :283 BrPlaceNearHospital (teleport)	keep `npc` only on :283 placement (KEEP-teleport); pass true at :229,:246,:247 and BirthRetryWaitMin; native kBirth scope unchanged; TEST BirthRouteChecks.cs:43
+mods/ts3fixes/src/BirthRouteChecks.cs:43	TEST	asserts kindHh	birthroute=ON	asserts BirthKind(on,false,...) = EA for household	change with BirthRoute.cs:221
+mods/ts3fixes/src/BirthRouteChecks.cs:83	NA	label	birthroute	log label	
+mods/ts3fixes/src/BlockedUse.cs:114	NA	label	blockeduse	label	
+mods/ts3fixes/src/BlockedUse.cs:251	REMOVE	blocked-slot walk/clip	blockeduse=ON, blockedusehh=ON	[verified] twin switch via BlockedUseCore.Decide player/hhOn	call `Decide(kind, false, on, on)` or drop blockedusehh; snap stays guarded at :359; check tools/selftest for BlockedUseCore.Decide(...,true,...) kExempt asserts
+mods/ts3fixes/src/BlockedUse.cs:359	KEEP-teleport	seat snap unseen-only	seatsnaphh=ON	[verified] household snap onto seat only when unseen: teleport	
+mods/ts3fixes/src/BlockedUse.cs:815	NA	diag lot dump	-	diag	
+mods/ts3fixes/src/BoatGetOutDiag.cs:135	NA	diag scope	-	diag file	
+mods/ts3fixes/src/BoatGetOutDiag.cs:137	NA	diag label	-	diag	
+mods/ts3fixes/src/BoatPlace.cs:57	KEEP-teleport	boat moved off-lot cell	boatplace=ON	[verified] household-owned boat keeps EA point; boat relocation while Sim faded = teleport	
+mods/ts3fixes/src/BoatPlace.cs:80	KEEP-teleport	boat moved off-lot cell	boatplace=ON	[verified] boarding household Sim keeps EA point	
+mods/ts3fixes/src/BoatRoamCap.cs:28	NA	comment	boatroamcap=ON	comment, update with :76	
+mods/ts3fixes/src/BoatRoamCap.cs:29	NA	comment	boatroamcap=ON	comment	
+mods/ts3fixes/src/BoatRoamCap.cs:76	REMOVE	boat roam cap	boatroamcap=ON	cap cuts BoatAround runs; cap class; ask: cut ends a player-visible interaction	drop `HouseholdExempt(sim) || IsPlayerSim(sim)` return at :76
+mods/ts3fixes/src/BoatRoamCap.cs:80	REMOVE	boat roam cap occupant	boatroamcap=ON	occupant exemption of same cap	drop the occupant IsPlayerSim return at :80
+mods/ts3fixes/src/BoatRouteNull.cs:30	NA	log label	boatroutenull	label	
+mods/ts3fixes/src/BoatTaxiMemo.cs:27	NA	comment	boattaximemo=ON	comment	
+mods/ts3fixes/src/BoatTaxiMemo.cs:105	REMOVE	boat taxi memo	boattaximemo=ON	memo class	drop `|| IsPlayerSim(occ[i])` at :105
+mods/ts3fixes/src/BoatTaxiMemo.cs:133	REMOVE	boat taxi memo	boattaximemo=ON	memo class	drop `if (IsPlayerSim(sim)) { c[1269]++; return false; }` at :133
+mods/ts3fixes/src/BoatTrip.cs:102	KEEP-teleport	townie trip shortcut scope	boattrip=ON	BtTownie scope of trip that puts Sim ashore up to 120 m	
+mods/ts3fixes/src/BoatTrip.cs:217	KEEP	lot filter	boattrip=ON	ask: active household lot excluded as trip lot; not read deeply	
+mods/ts3fixes/src/BoatTrip.cs:487	KEEP-teleport	unseen trip shortcut	boattrip=ON	UfWhy==0 unseen NPC only	
+mods/ts3fixes/src/BoatTrip.cs:539	KEEP-teleport	ashore up to 120 m	boattrip=ON	[verified] comment: step 4 puts Sim ashore up to 120 m, unseen only	
+mods/ts3fixes/src/BoatTrip.cs:649	KEEP-teleport	unseen trip shortcut	boattrip=ON	UfWhy==0	
+mods/ts3fixes/src/BookCarry.cs:244	NA	active household read	bookcarry=ON	supports :255	
+mods/ts3fixes/src/BookCarry.cs:255	REMOVE	book carry cleanup	bookcarry=ON	ask: sweep skips player Sims; appears bug-fix cleanup, not read deeply	drop `IsPlayerSim(s) ||` at :255
+mods/ts3fixes/src/BookHand.cs:96	NA	log label	-	label	
+mods/ts3fixes/src/BoxStallWait.cs:146	REMOVE	box stall wait cap	boxstallwait=ON, boxstallwaithh=ON	deadline class; twin switch	pass false for HouseholdExempt(a) / hh in Decide at :146; retire boxstallwaithh (Fixes.cs:2764, Instantiator.cs:1432)
+mods/ts3fixes/src/BridgeGuard.cs:149	NA	log label	-	label	
+mods/ts3fixes/src/BuffFix.cs:74	REMOVE	fulfilled axis bug fix	fulfilledaxis=ON, fulfilledaxishh=ON	EA bug fix twin	Applies(on, on, false) or drop fulfilledaxishh
+mods/ts3fixes/src/BuffFix.cs:86	REMOVE	fulfilled axis bug fix	fulfilledaxis=ON, fulfilledaxishh=ON	EA bug fix twin	same as :74
+mods/ts3fixes/src/BuffFix.cs:118	REMOVE	zero mood buffs bug fix	zeromoodbuffs=ON, zeromoodbuffshh=ON	EA bug fix twin	drop zeromoodbuffshh
+mods/ts3fixes/src/BuffFix.cs:134	REMOVE	meditate mental category	meditatementalcat=ON, meditatementalcathh=ON	EA bug fix twin	drop meditatementalcathh
+mods/ts3fixes/src/BuffFix.cs:166	REMOVE	buff fix hh param	-	bug fix twin	Applies(true, true, ...) at :166
+mods/ts3fixes/src/BuffFix.cs:188	REMOVE	travel buff side effects	travelbuffsideeffects=ON, travelbuffsideeffectshh=ON	EA bug fix twin	drop travelbuffsideeffectshh
+mods/ts3fixes/src/BuffSharedStateChecks.cs:37	NA	check picks NPC	-	check code	
+mods/ts3fixes/src/BuffUpdate.cs:89	NA	household iteration	buffupdate=ON	ask: loop over active household, not read	
+mods/ts3fixes/src/BuffUpdate.cs:90	NA	household iteration	buffupdate=ON	ask: see :89	
+mods/ts3fixes/src/BunkMakeBed.cs:76	REMOVE	bunk make bed walk fix	bunkmakebed=ON, bunkmakebedhh=ON	bug fix twin	Decide(true, false, on, on) or drop bunkmakebedhh
+mods/ts3fixes/src/BunkMakeBed.cs:178	NA	repro/diag picks selected	-	diag	
+mods/ts3fixes/src/BurglarApt.cs:101	NA	active household lot	-	ask: EA-semantic burglar target lot, not read	
+mods/ts3fixes/src/CamSafe.cs:204	KEEP-teleport	camera-safe shortcut rule	camsafe=ON	serves off-screen shortcuts (teleports)	
+mods/ts3fixes/src/CamSafe.cs:205	KEEP-teleport	camera-safe scope	camsafe=ON	same	
+mods/ts3fixes/src/CamSafe.cs:218	NA	comment	camsafe=ON	comment	
+mods/ts3fixes/src/CamSafe.cs:225	KEEP-teleport	rider camera rule	camsafe=ON	vehicle rider unseen shortcut	
+mods/ts3fixes/src/CamSafe.cs:243	KEEP-teleport	camera-safe scope	camsafe=ON	same	
+mods/ts3fixes/src/CandidateLoops.cs:74	NA	log gate	routefaillog	logs household only	
+mods/ts3fixes/src/CandidateLoops.cs:203	NA	diag picks selected	-	diag	
+mods/ts3fixes/src/Career2.cs:162	KEEP	beeper end scope	-	ask: BeeperEndCore.HouseholdScope not read	
+mods/ts3fixes/src/CarpetFailMemo.cs:41	REMOVE	pet carpet fail memo	carpetfailmemo=off, carpetfailmemohh=off	memo class; line counts exempt pets	drop the HouseholdExempt/carpetfailmemohh gate; retire carpetfailmemohh (Fixes.cs:3345, Instantiator.cs:515)
+mods/ts3fixes/src/CarTrip.cs:36	NA	comment	cartrip=off	comment	
+mods/ts3fixes/src/CarTrip.cs:101	KEEP-teleport	car drive cut mid-trip	cartrip=off	drive ended mid-trip at leg end, unseen: teleport	
+mods/ts3fixes/src/CarTrip.cs:137	KEEP-teleport	active lot filter	cartrip=off	same mechanism	
+mods/ts3fixes/src/CarTrip.cs:143	KEEP-teleport	co-rider scope	cartrip=off	same	
+mods/ts3fixes/src/CarTrip.cs:328	KEEP-teleport	car trip scope	cartrip=off	same	
+mods/ts3fixes/src/CasTrimKeep.cs:58	KEEP-save	CAS outfit trim keep	CasTrim	erases outfits from save; docs/289 needed	
+mods/ts3fixes/src/CasTrimKeep.cs:60	KEEP-save	CAS outfit trim keep	CasTrim	same	
+mods/ts3fixes/src/CasTrimKeep.cs:65	KEEP-save	CAS outfit trim keep	CasTrim	same	
+mods/ts3fixes/src/CelebrityFans.cs:64	REMOVE	celeb wait-react/autograph EA fixes	celebwaitreacthh off, autographfanhh off (Fixes.cs:2297,2301)	EA bug fixes (stale mWaitingToReact list, autograph test reads wrong Sim) [verified comment :16-35]; household gated by hh switch	pass `on` as hhOn (`HhSharedCore.Scope(true,true,IsPlayerSim(a)||IsPlayerSim(b),on,on)`) at :64, or default kCelebWaitReactHousehold/kAutographFanHousehold true; check CelebrityFansChecks.cs CfNpcAdult :61 picks NPCs only
+mods/ts3fixes/src/CelebrityFansChecks.cs:61	NA	repro picks NPC adults	-	check picker; no hh assertion seen [verified :58-61]	
+mods/ts3fixes/src/CelebrityImpress.cs:46	REMOVE	seated-celebrity impress meter skip	celebimpresshh off (Fixes.cs:2300)	EA NRE bug fix [verified comment]; household exempt via ImpressScope	pass `ShortcutOn("celebimpress")` as hhOn at :47, or default kCelebImpressHousehold true; CelebrityFansCore.ImpressScope kExempt branch then dead
+mods/ts3fixes/src/CleanDefer.cs:103	REMOVE	toilet clean deferral (skip/order)	cleandefer off, cleandeferhh ON (Fixes.cs:2459)	deferral of own-pick clean = skip/throttle, not teleport/fake/save [verified :1-14]; hh already ON by default	already ON; finish by passing `ShortcutOn("cleandefer")` as hhOn at :103 (drop separate hh switch) or keep cleandeferhh default ON
+mods/ts3fixes/src/ClipWait.cs:283	NA	household counter	-	counter c[kClwHousehold] only [verified]	
+mods/ts3fixes/src/CloudedBorn.cs:1025	KEEP-save	born-paged must-load scan	clouding switches	household lots kept loaded: page-out / born-paged = save path [verified :1019-1035]	
+mods/ts3fixes/src/CloudedBornUrn.cs:82	KEEP-save	born urn ownership	clouding	born-urn ownership rule (brief: keep) [verified]	
+mods/ts3fixes/src/CloudedCatchUp.cs:95	KEEP-save	clouded lot catch-up skip +1l(:96)	clouding	catch-up of a paged-out lot = replayed results on page-in; household lot never paged [verified :90-99]	
+mods/ts3fixes/src/CloudedCensus.cs:125	NA	census measurement only	cloudedcensus off	measurement, changes nothing [verified header comment]	
+mods/ts3fixes/src/CloudedCore.cs:65	KEEP-save	must-load reason constants	clouding	reason ids for page-out rule [verified]	
+mods/ts3fixes/src/CloudedCore.cs:334	KEEP-save	Decide household must-load rules	clouding	household home/property/near keep lot loaded = page-out exemption [verified]	
+mods/ts3fixes/src/CloudedCore.cs:363	KEEP-save	RecloudDecide household rules	clouding	re-cloud page-out exemption [verified]	
+mods/ts3fixes/src/CloudedCore.cs:388	KEEP-save	AllReasons household rules	clouding	same rule list, reporting [verified]	
+mods/ts3fixes/src/CloudedDayReplay.cs:67	KEEP-save	daily cleanup replay +1l(:68)	clouding	replay of skipped cleanup on born lot = faked/save path; household lot excluded [verified :60-72]	
+mods/ts3fixes/src/CloudedHolderCheck.cs:31	NA	check picks non-household lot	-	check/repro helper [verified]	
+mods/ts3fixes/src/CloudedHouseboats.cs:41	KEEP-save	household sails refuses boat clouding	clouding houseboats	page-out of household boat [verified]	
+mods/ts3fixes/src/CloudedHouseboats.cs:56	KEEP-save	houseboat candidate scan	clouding houseboats	same rule [verified]	
+mods/ts3fixes/src/CloudedHouseboatsCore.cs:18	KEEP-save	houseboat refusal kinds +2l(:28,:29)	clouding houseboats	household boat/sailing refuse page-out [verified]	
+mods/ts3fixes/src/CloudedIdentity.cs:24	NA	comment	-	comment	
+mods/ts3fixes/src/CloudedIdentity.cs:334	KEEP-save	career-lot identity refuse	clouding	household worker keeps job lot loaded (page-out) [verified]	
+mods/ts3fixes/src/CloudedIdentityUrn.cs:182	KEEP-save	dead desc ownership	clouding	gone-Sim ownership rule (brief: keep) [verified]	
+mods/ts3fixes/src/CloudedMapTag.cs:85	NA	EA method name in patch	-	get_ContainsNonActiveHouseholdSims is EA getter name [verified]	
+mods/ts3fixes/src/CloudedMapTag.cs:99	NA	EA method name in patch	-	same [verified]	
+mods/ts3fixes/src/CloudedMapTagCore.cs:21	NA	EA method name switch	-	same [verified]	
+mods/ts3fixes/src/CloudedRabbitHoleHousehold.cs:218	NA	household job-lot feature tick	kCloudedRabbitHoleHousehold off	feature is for household Sims by design, not an exemption [verified header]	
+mods/ts3fixes/src/CloudedRabbitHoleHousehold.cs:270	NA	readers diag op	-	diagnostic op [verified]	
+mods/ts3fixes/src/CloudedRabbitHoleHousehold.cs:490	NA	EA vanilla test copy +1l(:498)	-	copy of EA's IsSelectable clauses [verified]	
+mods/ts3fixes/src/CloudedRabbitHoleLive.cs:62	KEEP-save	RhScope household = always due +3l(:64,:67,:69)	kCloudedRabbitHoleLive	scope decides job-lot page-out; unknown=household [verified]	
+mods/ts3fixes/src/CloudedRabbitHoleLive.cs:351	NA	held household counter	-	count only [verified]	
+mods/ts3fixes/src/CloudedRecloud.cs:75	NA	comment	-	comment	
+mods/ts3fixes/src/CloudedRecloud.cs:284	KEEP-save	re-cloud live facts	clouding	household facts block page-out [verified]	
+mods/ts3fixes/src/CloudedRecloud.cs:700	NA	token kind Household object	-	object token type, not active household [verified]	
+mods/ts3fixes/src/CloudedRecloud.cs:721	NA	token kind Household object	-	same [verified]	
+mods/ts3fixes/src/CloudedRecloud.cs:778	NA	token kind default	-	RecloudCore.kHousehold object kind, not scope [verified line]; ask: kind name only	
+mods/ts3fixes/src/CloudedRecloud.cs:1171	NA	harness picks NPC lot	-	harness picker [verified]	
+mods/ts3fixes/src/CloudedRecloud.cs:1186	NA	harness picks kind lot	-	harness picker [verified]	
+mods/ts3fixes/src/CloudedReplay.cs:38	NA	comment on EA test	-	comment	
+mods/ts3fixes/src/CloudedReplay.cs:82	NA	diag counter	-	diag line only [verified]	
+mods/ts3fixes/src/CloudedRhLiveCore.cs:33	KEEP-save	scope constants/Due	clouding	household always due = page-out exemption [verified]	
+mods/ts3fixes/src/CloudedTimeStatue.cs:81	KEEP-save	statue pin lift refused if household uses	cloudedtimestatue	pin lift lets lot page out [verified]	
+mods/ts3fixes/src/CloudedVenues.cs:68	NA	harness venue visit	-	harness picker [verified]	
+mods/ts3fixes/src/CloudedWorldTypes.cs:219	NA	EA tuning field name	-	kHouseholdWorthUi* fields [verified]	
+mods/ts3fixes/src/ComboChecks.cs:292	NA	check picks NPC organizer	-	check picker	
+mods/ts3fixes/src/ComboRabbitHole.cs:527	NA	EA household-job test	-	calls EA's own HouseholdJobOnLot [verified]	
+mods/ts3fixes/src/Compaction.cs:322	NA	state snapshot/restore +1l(:325)	-	records household state to restore (docs/289) [verified]	
+mods/ts3fixes/src/Compaction.cs:424	NA	reselect Sim after restore	-	restore [verified]	
+mods/ts3fixes/src/CompatResolve.cs:29	NA	comment (stairwaitend HouseholdExempt)	-	comment; stairwaitend compat hook elsewhere also needs REMOVE (not in this file's sites)	
+mods/ts3fixes/src/CompatResolve.cs:293	NA	comment	-	comment; update when :370 changes	
+mods/ts3fixes/src/CompatResolve.cs:370	REMOVE	birth re-have retry wait (mod copy)	birthroute	NPC-only retry wait = deadline/throttle on repeated birth attempt [verified :370-385, CompatResolveCore.BirthModBefore :173]	at :375 use `npc = true` for the wait (or drop `npc &&` in BirthModBefore :173 and :379); keep :412 placement NPC-only
+mods/ts3fixes/src/CompatResolve.cs:412	KEEP-teleport	place mom near hospital	birthroute	BrPlaceNearHospital = position change [verified line]	
+mods/ts3fixes/src/CompatResolveChecks.cs:51	NA	repro picks hh/NPC mom	-	repro picker	
+mods/ts3fixes/src/CompatResolveChecks.cs:75	TEST	birthmod verdict requires npc	-	verdict FIXED only `on && npc` [verified :84]; household run reports OPEN	update verdict at :84 to drop `npc &&` when :370 changes
+mods/ts3fixes/src/CompatResolveCore.cs:17	NA	comment stairwaitend	-	comment	
+mods/ts3fixes/src/ConvTurn.cs:84	NA	convturn harness setup +2l(:85,:87)	-	harness start over household actors [inferred from error text]	
+mods/ts3fixes/src/ConvTurn.cs:119	NA	harness household loop +1l(:120)	-	harness [inferred]	
+mods/ts3fixes/src/ConvTurn.cs:182	NA	diag CtDoing +1l(:183)	-	diag string [verified]	
+mods/ts3fixes/src/CrowdPort.cs:50	NA	comment	-	comment	
+mods/ts3fixes/src/CrowdPort.cs:90	NA	comment	-	comment	
+mods/ts3fixes/src/CrowdPort.cs:91	KEEP-teleport	crowd teleport scope	crowdporthh off (Fixes.cs:2797)	teleports [verified comment :50,:90]	
+mods/ts3fixes/src/CrowdPort.cs:414	NA	diag lot dump	-	diag [verified]	
+mods/ts3fixes/src/DanceFloorDiag.cs:231	NA	diag label +1l(:232)	-	label [verified]	
+mods/ts3fixes/src/DatingProfile.cs:71	NA	EA-semantic skip active household	-	listed N/A in docs/289 :107	
+mods/ts3fixes/src/DeadRefs.cs:322	NA	sweep precondition: active hh valid	deadrefsweep ON	load-state guard, not scope exemption [verified :319-328]	
+mods/ts3fixes/src/DeadRefs.cs:1486	NA	repro townie picker +1l(:1492)	-	repro helper [verified]	
+mods/ts3fixes/src/DeadRefs.cs:1510	NA	repro townie picker +1l(:1515)	-	repro helper [verified]	
+mods/ts3fixes/src/DeadRefs.cs:1594	NA	counter snapshot	-	count [verified]	
+mods/ts3fixes/src/DeadRefsDescRev.cs:559	NA	repro Sim picker	-	picks repro holder (sMwHolder) [inferred]	
+mods/ts3fixes/src/DeadSimCount.cs:91	KEEP-save	dead Sim hollowing +1l(:94)	deadsimhollow	hollowing changes saved descs; unknown scope waits [verified :88-96]	
+mods/ts3fixes/src/DeadSimHolders.cs:45	KEEP-save	celeb event unregister for gone Sims	-	ask: event cleanup, unknown-scope skip; could be bug fix (REMOVE) if events not saved	
+mods/ts3fixes/src/DeadSimHolders.cs:159	KEEP-save	ghost react list cleanup unknown-scope bail	ghostreactdeadsim on	household already included (docs/289); saved list [verified :157-160]	
+mods/ts3fixes/src/DeadSimHolders.cs:206	KEEP-save	dream node listener cleanup +1l(:208)	dreamnodedeadsim	ask: listener removal not proven equal (docs/289 :84); may be bug fix = REMOVE	
+mods/ts3fixes/src/DeadSimHolders.cs:284	KEEP-save	overwatch stuck-table cleanup +1l(:286)	overwatchdeadsim	ask: stuck check guard (REMOVE?) vs saved table; docs/289 :84	
+mods/ts3fixes/src/DeadSimHolders.cs:315	NA	comment gone-Sim rule	-	comment	
+mods/ts3fixes/src/DeadSimHolders.cs:325	KEEP-save	gone-Sim scope via live Sim	-	gone-Sim ownership rule (brief: keep) [verified line]	

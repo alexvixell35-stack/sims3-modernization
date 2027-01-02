@@ -190,9 +190,13 @@ namespace Ts3Fixes
             NpcStallWorldLoad();  // npcstallend (NpcStallEnd.cs, docs/649): its 10 sim-minute pass, same ride
             DishPileWorldLoad();  // dishpilecap (DishPileCap.cs, docs/652): its hourly pass, same ride
             QueueWakeWorldLoad();  // queuewake (QueueWake.cs, docs/686 §23): marks of the old world dropped, same ride
+            AutQueueWorldLoad();  // autqueuehh (AutQueue.cs, docs/983): stamps of the old world dropped, same ride
             PartnerPullWorldLoad();  // partnerpull (PartnerPull.cs, docs/686 §21): its 0.5 sim-minute pass, same ride
             ReactOverlayWorldLoad();  // reactoverlay (ReactOverlay.cs, docs/686 §26): its 0.1 sim-minute pass, same ride
             NextPlanWorldLoad();   // nextplan (NextPlan.cs, docs/686 §38): gaps, claims and picks of the old world dropped
+            PetIdleWorldLoad();    // petidlerearm (PetIdle.cs, docs/891): every pet's standing idle machine checked once, same ride
+            MoveHangWorldLoad();   // movefinish (MoveHang.cs, docs/2048): its 30 sim-minute watchdog pass, same ride
+            StrayCapWorldLoad();   // straycap (StrayCap.cs, docs/2051): its one pass a sim-minute after the load, same ride
         }
 
         // returns "moved m, left l" (the harness reads it)

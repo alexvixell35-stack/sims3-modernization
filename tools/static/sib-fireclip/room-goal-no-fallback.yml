@@ -1,0 +1,12 @@
+# fireclip sibling shape (docs/629 §4): a route to "near a target" whose goals are limited to the target's room
+# (PlanToPointRadialRange / RadialRangeDestination with a one-room list). When furniture, fire or other footprints
+# cover every goal in that room the planner gets no goal (FailedBecauseNoDestinationSpecified) and the caller ends.
+# Run: ast-grep scan -r tools/static/sib-fireclip/room-goal-no-fallback.yml --no-ignore vcs --no-ignore parent <dirs>
+id: room-goal-one-room
+language: csharp
+severity: info
+message: radial-range route whose goals are limited to one room
+rule:
+  any:
+    - pattern: $R.PlanToPointRadialRange($$$A, new int[1] { $ROOM })
+    - pattern: $R.PlanToPointRadialRange($$$A, new int[] { $ROOM })

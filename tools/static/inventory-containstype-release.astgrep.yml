@@ -1,0 +1,24 @@
+# inventorybuffsweep (docs/793 §2b) sibling rule, shape C: a remove handler that decides with ContainsType (any item of the
+# type) whether the per-item state goes, so an item that never set the state keeps it (Tiberium: an uncut one keeps the
+# nausea of a cut one); and a remove override that undoes Sim state only when !bFromDispose (destroying the item inside
+# the inventory skips it).
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/inventory-containstype-release.astgrep.yml game-copy/decompiled --json=stream
+id: inventory-containstype-release
+language: csharp
+severity: info
+message: "a remove handler decides whether to undo per-item state with ContainsType (any item of the type); check that the add test is not narrower than the type (Tiberium - cut only)"
+rule:
+  kind: invocation_expression
+  regex: '\bContainsType\s*\(\s*typeof'
+  inside:
+    stopBy: end
+    kind: method_declaration
+    regex: '^[^{(]*\b(\w*(Remove|Removed)From\w*I(n)?ventory\w*|removeFromInventoryEvent|\w*PutDown\w*|\w*Drop(ped)?\w*)\s*\('
+---
+id: inventory-dispose-skips-undo
+language: csharp
+severity: info
+message: a remove override that undoes Sim state only when !bFromDispose; destroying the item inside the inventory skips the undo
+rule:
+  kind: if_statement
+  regex: '!\s*bFromDispose[^)]*inventory\.Owner\s+is\s+Sim'
