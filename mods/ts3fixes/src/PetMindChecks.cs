@@ -27,6 +27,7 @@ namespace Ts3Fixes
         static SimDescription sPoftDog, sPoftWoman;
         static GameObject sPoftChair;
         static bool sPoftBusy;
+        static string sPoftLook = "", sPoftOldWay = "";   // why no place was taken; what the search of the first game run answers
         static string sPoftSaid = "", sPoftAsked = "";
         static int sPoftRuns, sPoftFails;           // orders of the test that ran, and whose walk failed with RouteFailed
         static InteractionInstance sPoftOrder;      // the order waited for; never in a local of something that sleeps
@@ -173,6 +174,7 @@ namespace Ts3Fixes
         static string PoftMake()
         {
             string old = PoftClean();
+            sPoftOldWay = ""; sPoftLook = "";
             if (old.IndexOf("failed:", StringComparison.Ordinal) >= 0) return "earlier things " + old + "; ready False";
             if (!GameUtils.IsInstalled(ProductVersion.EP5)) return "needs Pets; ready False";
             Sim a = Sim.ActiveActor;
@@ -185,30 +187,49 @@ namespace Ts3Fixes
             a.Household.Add(sPoftDog);
             a.Household.Add(sPoftWoman);
             string bad = PoftPlace(sPoftDog, a.LotHome) + PoftPlace(sPoftWoman, a.LotHome);
+            if (bad == "") bad = PoftArrived(sPoftDog, a.LotHome) + PoftArrived(sPoftWoman, a.LotHome);
             if (bad != "") return bad + "; ready False";
             sPoftChair = GlobalFunctions.CreateObjectOutOfWorld("ChairDiningPatioPlastic") as GameObject;
             if (sPoftChair == null) return "no chair made; ready False";
             Vector3 at;
-            if (!PoftSpot(a.LotHome, PoftSim(sPoftDog).Position, 2f, 9f, out at)) return "no place for the chair; ready False";
-            sPoftChair.SetPosition(at);
+            if (!PoftSpot(sPoftChair, sPoftDog.CreatedSim.LotHome, sPoftDog.CreatedSim.Position, 2f, 9f, out at)) return "no place for the chair (" + sPoftLook + "); ready False";
             sPoftChair.AddToWorld();
-            return "an own dog and an own woman of the played family and an own chair, outdoors on the home lot; ready True";
+            return "an own dog and an own woman of the played family and an own chair, outdoors on the home lot; the lot itself as the thing to place finds a place " + sPoftOldWay + "; ready True";
         }
 
+        // First into the world, then to its place: the game looks for a place for a thing with a size, and a Sim that is not there yet has none.
         static string PoftPlace(SimDescription d, Lot home)
         {
-            Vector3 at;
-            if (!PoftSpot(home, home.EntryPoint(), 0f, 15f, out at)) return "no free place outdoors on the home lot";
-            Sim s = d.Instantiate(at);
-            if (s == null) return d.FirstName + " not placed";
+            Vector3 at, facing;
+            Sim s = d.Instantiate(home.EntryPoint());
+            if (s == null) return d.FirstName + " not placed. ";
             s.Autonomy.IncrementAutonomyDisabled();
-            return s.LotCurrent == home && s.LotHome == home ? "" : d.FirstName + " is not on the home lot";
+            if (!PoftSpot(s, home, home.EntryPoint(), 0f, 15f, out at)) return "no free place outdoors on the home lot for " + d.FirstName + " (" + sPoftLook + "). ";
+            // Run multi-29d asked with the lot as the thing to place and got nothing. The same question at the place this Sim just took, without counting the Sim itself, tells whether that was the cause.
+            sPoftOldWay += (sPoftOldWay == "" ? "" : " ") + World.FindGoodLocation(home.ObjectId, new World.FindGoodLocationParams(at), new ObjectGuid[] { s.ObjectId }, out at, out facing);
+            return "";
         }
 
-        // A free place outdoors on this lot, between two distances from a point.
-        static bool PoftSpot(Lot lot, Vector3 from, float near, float far, out Vector3 at)
+        // Where a Sim is counts for the game only a moment after it was put there.
+        static string PoftArrived(SimDescription d, Lot home)
+        {
+            for (int k = 0; k < 40 && PoftSim(d) != null && PoftSim(d).LotCurrent != home; k++) Simulator.Sleep(0u);
+            Sim s = PoftSim(d);
+            return s == null ? d.FirstName + " is gone. " : s.LotCurrent == home && s.LotHome == home && s.IsOutside ? "" : d.FirstName + " on the home lot " + (s.LotCurrent == home) + ", lives there " + (s.LotHome == home) + ", outdoors " + s.IsOutside + ". ";
+        }
+
+        // A need that was set counts in the scores only when the game clock has moved on (desireslope keeps each need's worth for one tick).
+        static void PoftTick()
+        {
+            long now = SimClock.CurrentTicks;
+            for (int k = 0; k < 200 && SimClock.CurrentTicks == now; k++) Simulator.Sleep(0u);
+        }
+
+        // Puts this Sim or thing on a free place outdoors on this lot, between two distances from a point. sPoftLook tells why places were not taken.
+        static bool PoftSpot(GameObject what, Lot lot, Vector3 from, float near, float far, out Vector3 at)
         {
             at = from;
+            int other = 0, none = 0, wrong = 0;
             Vector3 facing, mid = lot.GetCenterPosition();
             double to = Math.Atan2(mid.z - from.z, mid.x - from.x);
             for (float d = near; d <= far; d += 1.5f)
@@ -217,10 +238,14 @@ namespace Ts3Fixes
                     double a = to + (k + 1) / 2 * 0.52 * (k % 2 == 0 ? 1 : -1);
                     Vector3 p = from + new Vector3((float)Math.Cos(a) * d, 0f, (float)Math.Sin(a) * d);
                     p.y = World.GetTerrainHeight(p.x, p.z);
-                    if (LotManager.GetLotAtPoint(p) != lot || !GlobalFunctions.FindGoodLocation(lot, new World.FindGoodLocationParams(p), out at, out facing)) continue;
+                    if (LotManager.GetLotAtPoint(p) != lot) { other++; continue; }
+                    if (!GlobalFunctions.FindGoodLocation(what, new World.FindGoodLocationParams(p), out at, out facing)) { none++; continue; }
                     float off = (at - from).Length();
-                    if (LotManager.GetLotAtPoint(at) == lot && World.IsPositionOutside(at) && off >= near && off <= far + 1f) return true;
+                    if (LotManager.GetLotAtPoint(at) != lot || !World.IsPositionOutside(at) || off < near || off > far + 1f) { wrong++; continue; }
+                    what.SetPosition(at);
+                    return true;
                 }
+            sPoftLook = "asked at points of another lot " + other + ", the game found nothing " + none + ", found indoors, off the lot or too near or far " + wrong;
             return false;
         }
 
@@ -327,13 +352,13 @@ namespace Ts3Fixes
         {
             Vector3 at, facing;
             Lot home = dog.LotHome;
-            if (PoftSpot(home, dog.Position, kPofFar + 2f, kPofFar + 20f, out at)) { dog.SetPosition(at); return true; }
+            if (PoftSpot(dog, home, dog.Position, kPofFar + 2f, kPofFar + 20f, out at)) return true;
             int room = dog.RoomId, tries = 0;
             foreach (GameObject o in home.GetObjects<GameObject>())
             {
                 if (o == null || o is Sim || o.RoomId == 0 || o.RoomId == room || o.Level != 0) continue;
                 if (++tries > 20) break;
-                if (!GlobalFunctions.FindGoodLocation(home, new World.FindGoodLocationParams(o.Position), out at, out facing)) continue;
+                if (!GlobalFunctions.FindGoodLocation(dog, new World.FindGoodLocationParams(o.Position), out at, out facing)) continue;
                 if (LotManager.GetLotAtPoint(at) != home || World.IsPositionOutside(at) || (at - o.Position).Length() > 3f) continue;
                 dog.SetPosition(at);
                 return true;
@@ -347,6 +372,7 @@ namespace Ts3Fixes
             if (dog == null || woman == null || sPoftChair == null || sPoftChair.HasBeenDestroyed) return "dog " + (dog != null) + ", woman " + (woman != null) + ", chair missing or gone; make first; verdict: SETUP";
             if (GameObject_BlockMinutes() < 2f) return "the game's block time is " + GameObject_BlockMinutes() + " min, too short to see; verdict: SETUP";
             if (dog.Motives.HasMotive(CommodityKind.Fun)) dog.Motives.SetValue(CommodityKind.Fun, -50f);
+            PoftTick();
             PoftRest(dog);
             PoftFresh(dog);
             PoftOffers(dog, true);
@@ -365,16 +391,16 @@ namespace Ts3Fixes
             string moved = "not tried";
             if (on)
             {
-                if (!PoftMoveAway(dog)) moved = "no other place";
+                if (!PoftMoveAway(dog)) moved = "no other place (" + sPoftLook + ")";
                 else
                 {
-                    Simulator.Sleep(0u);
+                    PoftTick();
                     PoftOffers(dog, false);
                     moved = sPoftScore > 0f ? "yes" : "no";
                 }
             }
             line += "; offered again elsewhere " + moved;
-            if (moved == "no other place") return line + "; verdict: SETUP";
+            if (moved.StartsWith("no other place", StringComparison.Ordinal)) return line + "; verdict: SETUP";
 
             PoftRest(dog);
             PoftFresh(dog);
@@ -395,6 +421,7 @@ namespace Ts3Fixes
             if (sPoftGap <= 1f) return line + "; the failure came too early to tell; verdict: SETUP";
 
             PoftRest(dog);
+            PoftRest(woman);
             PoftFresh(dog);
             bad = PoftOrder(woman, 0, new InteractionObjectPair(PoftWalk.Singleton, dog));
             bool byWoman = dog.IsBlocked;
@@ -499,6 +526,7 @@ namespace Ts3Fixes
             Sim dog = PoftSim(sPoftDog);
             if (dog == null) return "no dog, make first; verdict: SETUP";
             if (dog.Motives.HasMotive(CommodityKind.Fun)) dog.Motives.SetValue(CommodityKind.Fun, -50f);
+            PoftTick();
             sPklTestPick = ""; sPklTestEnd = "";
             sPklTestSim = dog.ObjectId.Value;
             int pushed = 0, lines = 0, listed = 0, tries = 0, unstarted = 0;

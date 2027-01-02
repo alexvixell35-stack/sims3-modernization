@@ -1,6 +1,6 @@
 # 12786. One failed idea does not silence the whole animal (2027-01-02)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PetMind.cs` and `PetMindChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: built from code, NOT YET PROVEN in game. First game run on 2 January 2027 (run multi-29d): both tests stopped while setting up, see "First game run". The setup is repaired and has not run again. Sources `mods/ts3fixes/src/PetMind.cs` and `PetMindChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -34,3 +34,15 @@ Not covered: offers that hand over to an order on the ground (grazing, digging, 
 ## Test
 
 `petownfail-force`: an own dog, an own woman and an own chair on the home lot. The dog's best solo order goes through its queue with a walk that no planner can plan. Read: the mark, the scores of its other offers and of this one. Then the same order works but hands over to one whose walk fails two sim-minutes later: the order that handed over must be refused. Then the woman fails to reach the dog, the dog fails to reach the chair, and the dog fails three times in a row. `petpicklog-force`: two searches of the dog, a wait until the order it chose second really runs, and then an order of the player. A chosen order that ends or is refused before it runs is searched for again; when none is seen running the answer is SETUP.
+
+Each Sim is put into the world first and then moved to a free place outdoors. When no place is found, the answer counts why: points of another lot, nothing found by the game, or places indoors, off the lot, too near or too far.
+
+## First game run
+
+Run multi-29d, 2 January 2027, Sunset Valley.
+
+- Passed: nothing of the two switches was tested. Only loading, `make` up to the search for a place, and the clean-up ran (2 test Sims taken away, failed 0).
+- Did not pass: `petownfail-force` and `petpicklog-force` both stopped in `make` with "no free place outdoors on the home lot", for the dog and for the woman.
+- Very likely cause: the test asked the game for a place for the lot itself, not for the Sim. The game's own code always passes the thing to be placed. A full yard is very unlikely: in the same run, on the same home lot and from the same start point, `pettired-force` placed a dog and a horse by asking with the animal itself, and its clean-up had ended 8 seconds before this `make` failed. One gap is left: that test does not check that its places are outdoors and on the lot. As a confirmation the next `make` also asks the old way, at the place each Sim just took and without counting that Sim, and prints the answer ("the lot itself as the thing to place finds a place"). False twice confirms the cause.
+- Repaired: the search now uses the dog, the woman and the chair themselves. Read again and repaired in the later steps, before they ever ran: the same mistake in the search for another room; `make` now waits until the game counts the two Sims as being on the lot; after a need is set the test waits for the next tick of the game clock before it scores, because `desireslope` keeps a need's worth for one tick; the woman must be free before she gets her order.
+- The fix itself was not changed. Not yet run again.
