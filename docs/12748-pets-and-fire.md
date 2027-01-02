@@ -1,6 +1,6 @@
 # 12748. Pets beside a fire, the only toilet, and horses in a flat (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PetsAndFire.cs`, check `PetsAndFireChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game and one gap in our own `bathroomwait`. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-19a, multi-19c). Source `mods/ts3fixes/src/PetsAndFire.cs`, check `PetsAndFireChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game and one gap in our own `bathroomwait`. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -38,3 +38,16 @@ Not covered: a horse that already belongs to a family in a flat. A home with a w
 - `horsefireyard`: the step looks for a house nobody is in, with a floor above the yard, and a place from which the game's flight has no way while one on the horse's own floor has. Both are asked with the real route planner. Then the horse is startled and its new place is read.
 - `lasttoilet`: two clogged toilets on a lot without any, the first at least 2 m nearer to the Sim. Both searches of `bathroomwait` are asked, then once more after the farther one has been repaired. The walk to the toilet is not part of it.
 - `flathorse`: for one step a test family has the home of the played family as its own, first as a house, then marked as a flat. That a horse really cannot reach a flat is not tested.
+
+## Result (2027-01-02, run multi-19a and multi-19c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `petfirecalm` | A dog 16 m from a fire is called three times out of three | Called once, then no more. It is called at 6 m, by a new fire, and as a loyal dog when somebody is in the burning room |
+| `horsefireyard` | A horse in the yard below a fire does not move: 7.6 m before and after | It runs 9.9 m and ends 14.0 m from the fire |
+| `lasttoilet` | Both toilets clogged: `bathroomwait` picks none | It picks the nearer clogged one. Once the other works, that one, in both arms |
+| `flathorse` | A unicorn and a wild horse are allowed in a house and in a flat | Allowed in the house, refused in the flat with the game's own text |
+
+Forced: the fires are quiet test flames, and the flat is a house with the mark of a flat set for the question. Not shown: a pet that finishes its meal during a long fire, a Sim who walks to the clogged toilet, a real apartment.

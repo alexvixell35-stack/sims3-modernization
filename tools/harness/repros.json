@@ -316930,7 +316930,7 @@
     "bug": "a fire calls a pet that is safe outside from its meal or nap every few minutes (docs/12748)",
     "fix": "ts3fixes PetsAndFireChecks.cs: petfirecalm (default on, EA bug fix), docs/12748",
     "save": "any world",
-    "note": "Pets (EP5) installed, a town with an empty house that has a room. Sunset Valley, as for all four. SIMULATED: the moments of the call; the call itself, its test and the order it gives are the game's. Source PetsAndFire.cs. Expected counts: off would 4, on done 4. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a town with an empty house that has a room. Sunset Valley, as for all four. SIMULATED: the moments of the call; the call itself, its test and the order it gives are the game's. Source PetsAndFire.cs. Expected counts: off would 4, on done 4. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-19a, multi-19c).",
     "expect": "A test dog outside is called by a fire three times at 16 m, once at 6 m, once back at 16 m and once by a new fire; then, as a loyal dog, three times by a fire in a house, the third time with a Sim in that room. off: it is called away every time, BROKEN. on: only the first time, close to the flame, by a new fire, and when there is a Sim to save, FIXED.",
     "switches": [
       "petfirecalm"
@@ -317369,7 +317369,7 @@
     "bug": "a horse in the yard panics on the same spot below a fire on a higher floor (docs/12748)",
     "fix": "ts3fixes PetsAndFireChecks.cs: horsefireyard (default on, EA bug fix), docs/12748",
     "save": "any world",
-    "note": "Pets (EP5) installed, a town with a house that is empty at the moment and has a floor above the yard (a foundation counts). Sunset Valley, as for all four. The set-up step proves the case with the route planner and says how many places it tried when it finds none. Source PetsAndFire.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a town with a house that is empty at the moment and has a floor above the yard (a foundation counts). Sunset Valley, as for all four. The set-up step proves the case with the route planner and says how many places it tried when it finds none. Source PetsAndFire.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-19a, multi-19c).",
     "expect": "A test horse in the yard is startled by a fire on the floor above it. off: it stays where it is, BROKEN. on: it runs away and ends 9 m or more from the fire, FIXED.",
     "switches": [
       "horsefireyard"
@@ -317808,7 +317808,7 @@
     "bug": "bathroomwait does not consider a clogged toilet where no other works (docs/12748)",
     "fix": "ts3fixes PetsAndFireChecks.cs: lasttoilet (default on, EA bug fix), docs/12748",
     "save": "any world",
-    "note": "A town with a toilet to copy. Sunset Valley, as for all four. Both searches of our bathroomwait are asked; the walk is not part of it. Source PetsAndFire.cs. Expected counts: off would 2, on done 2 (one for each toilet). Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a toilet to copy. Sunset Valley, as for all four. Both searches of our bathroomwait are asked; the walk is not part of it. Source PetsAndFire.cs. Expected counts: off would 2, on done 2 (one for each toilet). Built 2026-12-31 from code, proven in game 2027-01-02 (multi-19a, multi-19c).",
     "expect": "Two clogged toilets stand on a lot without any other. off: bathroomwait finds none, BROKEN. on: it takes the nearer one, FIXED. In both arms it takes the farther one once that works.",
     "switches": [
       "lasttoilet"
@@ -318247,7 +318247,7 @@
     "bug": "a family in a flat can invite a unicorn and adopt a wild horse (docs/12748)",
     "fix": "ts3fixes PetsAndFireChecks.cs: flathorse (default on, EA bug fix), docs/12748",
     "save": "any world",
-    "note": "Pets (EP5) installed, a selected Sim with a home. Sunset Valley, as for all four, no apartment building needed. SIMULATED: for one step a test family has that home as its own and the home is marked as a flat; both are put back in the same step. Source PetsAndFire.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a selected Sim with a home. Sunset Valley, as for all four, no apartment building needed. SIMULATED: for one step a test family has that home as its own and the home is marked as a flat; both are put back in the same step. Source PetsAndFire.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-02 (multi-19a, multi-19c).",
     "expect": "The game's own tests are asked for a pool unicorn and a wild horse, in a house and in a flat. off: yes every time, BROKEN. on: no in the flat, with the game's own text, FIXED.",
     "switches": [
       "flathorse"
