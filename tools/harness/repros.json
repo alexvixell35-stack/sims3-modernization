@@ -330011,6 +330011,668 @@
     "cleanup": []
   },
   {
+    "id": "devlist-age-outfit",
+    "bug": "EA's device listener list is changed from several threads with no lock (docs/12737)",
+    "fix": "ts3native [EaCrashFixes] DeviceListLock; compare two loads, the key is read at start",
+    "save": "Baseline-BP",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "athletic",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "teen",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "swimwear",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "youngadult",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "formal",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "child",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "athletic",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "adult",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "swimwear",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "teen",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "formal",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "youngadult",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "athletic",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "child",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "swimwear",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "adult",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "formal",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "age": "youngadult",
+          "count": 4
+        },
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:3"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "picked:4"
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "outfit_change",
+        "args": {
+          "count": 12,
+          "category": "everyday",
+          "townies": true
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Devlist-Test"
+        },
+        "waitS": 45,
+        "note": "[UafCheck] looks at all held blocks at the end of a save"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "note": "world quit, for the 'DeviceListLock totals at world quit' line; quit to the main menu; optional only for the reply (the game may not answer while it unloads or saves): its until gates the step",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "optional": true
+      }
+    ],
+    "expect": "no crash; read the 'ea fix: DeviceListLock' and 'uaf:' lines of ts3native.log"
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

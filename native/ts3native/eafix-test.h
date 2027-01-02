@@ -476,6 +476,100 @@ static void TestVbDelay() {
            "flush frees all due; VbGuard owner from the 0xA84D00 frame: ok\n", kVqCap);
 }
 
+// [EaCrashFixes] DeviceListLock (docs/12737): a fake device and stand-ins for the two list functions (same rules, our own code)
+struct DltObj { DWORD vt; DWORD next, prev; };
+static DWORD DltFind(DWORD* head, DltObj* o) {
+    for (DWORD at = head[0]; at != (DWORD)(uintptr_t)head; at = *(DWORD*)(uintptr_t)at)
+        if (at == (DWORD)(uintptr_t)&o->next) return at;
+    return 0;
+}
+static volatile LONG g_dltIn, g_dltMost;  // threads inside a stand-in now / most at once
+static void DltEnter() {
+    const LONG n = InterlockedIncrement(&g_dltIn);
+    if (n > g_dltMost) g_dltMost = n;
+}
+static void __fastcall DltAdd(u8* dev, void*, u8* obj) {
+    DltEnter();
+    DWORD* const head = (DWORD*)(dev + 0xE4);
+    DltObj* const o = (DltObj*)obj;
+    if (!DltFind(head, o)) {
+        o->prev = head[1], o->next = (DWORD)(uintptr_t)head, head[1] = (DWORD)(uintptr_t)&o->next;
+        *(DWORD*)(uintptr_t)o->prev = (DWORD)(uintptr_t)&o->next;
+    }
+    InterlockedDecrement(&g_dltIn);
+}
+static void __fastcall DltRemove(u8* dev, void*, u8* obj) {
+    DltEnter();
+    DltObj* const o = (DltObj*)obj;
+    if (DltFind((DWORD*)(dev + 0xE4), o)) *(DWORD*)(uintptr_t)o->prev = o->next, ((DWORD*)(uintptr_t)o->next)[1] = o->prev;
+    InterlockedDecrement(&g_dltIn);
+}
+static int DltCount(DWORD* head) {  // listeners in the list, -1 = a link does not agree with its neighbour
+    int n = 0;
+    DWORD last = (DWORD)(uintptr_t)head;
+    for (DWORD at = head[0]; at != (DWORD)(uintptr_t)head; last = at, at = *(DWORD*)(uintptr_t)at)
+        if (((DWORD*)(uintptr_t)at)[1] != last || ++n > 1000) return -1;
+    return head[1] == last ? n : -1;
+}
+static u8 g_dltDev[0x100];
+static DWORD WINAPI DltThread(void*) {
+    DltObj o[8] = {};
+    for (int r = 0; r < 4000; r++) {
+        for (DltObj& x : o) DlAddHook(g_dltDev, NULL, (u8*)&x);
+        for (DltObj& x : o) DlRemoveHook(g_dltDev, NULL, (u8*)&x);
+    }
+    return 0;
+}
+static void TestDeviceListLock() {
+    DevListCounters& k = ts3native_devlist;
+    const DlFn add0 = g_dlAdd, remove0 = g_dlRemove;
+    const DWORD main0 = g_mainTid;
+    g_dlAdd = &DltAdd, g_dlRemove = &DltRemove, g_mainTid = GetCurrentThreadId();
+    InitializeCriticalSectionAndSpinCount(&g_dlLock, 1000);
+    memset(&k, 0, sizeof(k));
+    DWORD* const head = (DWORD*)(g_dltDev + 0xE4);
+    const DWORD h = (DWORD)(uintptr_t)head;
+    head[0] = head[1] = h;
+    DltObj a = {1, 0, 0}, b = {2, 0, 0}, c = {3, 0, 0};
+    const DWORD na = (DWORD)(uintptr_t)&a.next, nb = (DWORD)(uintptr_t)&b.next, nc = (DWORD)(uintptr_t)&c.next;
+    u8 *oa = (u8*)&a, *ob = (u8*)&b, *oc = (u8*)&c;
+    // the game's order and results: added at the tail, a second add changes nothing, a remove from the middle, a remove of a stranger
+    DlAddHook(g_dltDev, NULL, oa), DlAddHook(g_dltDev, NULL, ob), DlAddHook(g_dltDev, NULL, oc), DlAddHook(g_dltDev, NULL, ob);
+    assert(DltCount(head) == 3 && head[0] == na && a.next == nb && b.next == nc && head[1] == nc && k.adds == 4 && !k.badTail);
+    DlRemoveHook(g_dltDev, NULL, ob);
+    assert(DltCount(head) == 2 && a.next == nc && k.removes == 1 && !k.noFind && !k.oddLinks);
+    DlRemoveHook(g_dltDev, NULL, ob);  // off already: its old links name nodes that no longer point to it
+    assert(DltCount(head) == 2 && k.noFind == 1 && !k.unlinked);
+    for (LONG i = 0; i < kDlLines + 4; i++) DlRemoveHook(g_dltDev, NULL, ob);  // normal in the game: must not use up the damage lines
+    assert(DltCount(head) == 2 && k.noFind == kDlLines + 5 && !k.unlinked && g_dlSaid[DL_STRANGER] == kDlLines && !g_dlSaid[DL_NOFIND]);
+    DlRemoveHook(g_dltDev, NULL, oa), DlRemoveHook(g_dltDev, NULL, oc);
+    assert(DltCount(head) == 0 && k.noFind == kDlLines + 5 && !k.addOff && !k.removeOff);
+    // what two adds at once leave: a is reached, b is only named by head.prev. b's remove finds nothing; head.prev goes back to a
+    head[0] = na, a.next = h, a.prev = h, b.next = h, b.prev = h, head[1] = nb;
+    DlRemoveHook(g_dltDev, NULL, ob);
+    assert(DltCount(head) == 1 && head[1] == na && k.noFind == kDlLines + 6 && k.unlinked == 1 && g_dlSaid[DL_NOFIND] == 1);
+    // the other way round: head.prev names a, the chain goes to b; the next add sees the tail does not point back
+    head[0] = nb, b.next = h, b.prev = h, a.next = 0, a.prev = h, head[1] = na;
+    DlAddHook(g_dltDev, NULL, oc);
+    assert(k.badTail == 1);
+    head[0] = head[1] = h;
+    // two threads: one at a time inside, the list whole at the end, both counted as not the main thread
+    memset(&k, 0, sizeof(k));
+    g_dltMost = 0;
+    HANDLE t[2];
+    for (HANDLE& x : t) x = CreateThread(NULL, 0, &DltThread, NULL, 0, NULL);
+    WaitForMultipleObjects(2, t, TRUE, INFINITE);
+    for (HANDLE x : t) CloseHandle(x);
+    assert(DltCount(head) == 0 && g_dltMost == 1 && k.adds == 64000 && k.addOff == 64000 && k.removes == 64000 && k.removeOff == 64000 &&
+           !k.noFind && !k.unlinked && !k.badTail && !k.oddLinks && g_dlSaid[DL_ADD] >= kDlLines && g_dlSaid[DL_REMOVE] >= kDlLines);
+    DeleteCriticalSection(&g_dlLock);
+    memset(&k, 0, sizeof(k));
+    memset((void*)g_dlSaid, 0, sizeof(g_dlSaid));
+    g_dlAdd = add0, g_dlRemove = remove0, g_mainTid = main0;
+    printf("EaCrashFixes DeviceListLock: add at the tail, second add and stranger's remove unchanged, a listener only head.prev names is unlinked, "
+           "broken tail counted, two threads one at a time with a whole list: ok\n");
+}
+
 static void TestEaCrashFixes() {
     static_assert(offsetof(Ts3nCounters, caOn) == 0x5480 && offsetof(Ts3nCounters, caSkip) == 0x5484 &&
                       offsetof(Ts3nCounters, caOther) == 0x5490 && offsetof(Ts3nCounters, caOverflow) == 0x549C &&
@@ -867,5 +961,6 @@ static void TestEaCrashFixes() {
            "MintDivGuard 18 normal div/rem cases on the game's path, INT_MIN / -1 to the overflow stub, INT_MIN %% -1 = 0, "
            "table patched once: ok\n");
     TestSlaveLink();
+    TestDeviceListLock();
     TestVbDelay();
 }
