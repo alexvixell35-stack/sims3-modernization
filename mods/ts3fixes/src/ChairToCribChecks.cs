@@ -183,8 +183,38 @@ namespace Ts3Fixes
             Sim child = HctBorn("Hcttot", CASAgeGenderFlags.Toddler, CASAgeGenderFlags.Female, stand + new Vector3(-1f, 0f, 0f));
             sHctLot.MoveIn(sHctFamily);
             bool all = her != null && him != null && child != null && child.LotHome == sHctLot;
-            return "two parents and a toddler, a high chair and a crib on " + sHctLot.Name + "; ready " + all + (all ? "" : ", verdict: SETUP");
+            return "two parents and a toddler, a high chair and a crib; ready " + all + (all ? "" : ", verdict: SETUP") + HctWhere();
         }
+
+        // The place and everybody there, for a line that needs an explanation.
+        static string HctWhere()
+        {
+            Sim child = HctSim(2);
+            string s = "; place: " + GameUtils.GetCurrentWorld() + ", lot " + (sHctLot == null ? "none" : "\"" + sHctLot.Name + "\" \"" + sHctLot.Address + "\" 0x" + sHctLot.LotId.ToString("X"))
+                + ", chair " + HctAt(sHctSeat) + ", crib " + HctAt(sHctCrib) + (sHctCrib != null && sHctCrib.InUse ? " in use" : "");
+            for (int i = 0; i < sHctMade.Count; i++)
+            {
+                Sim m = HctSim(i);
+                s += "; " + sHctMade[i].FirstName + (m == null ? " gone" : " " + HctAt(m) + " " + (m.Posture == null ? "no posture" : m.Posture.GetType().Name) + " does "
+                    + (m.CurrentInteraction == null ? "nothing" : m.CurrentInteraction.GetType().Name) + " queue " + m.InteractionQueue.Count);
+                if (m != null && i < 2 && child != null && sHctSeat != null) s += HctTests(m, child);
+            }
+            if (child == null) return s;
+            s += "; toddler: energy " + child.Motives.GetValue(CommodityKind.Energy).ToString("0.0") + ", hunger " + child.Motives.GetValue(CommodityKind.Hunger).ToString("0") + ", needs run " + child.Autonomy.GetCachedHighLODValue
+                + ", needs decay " + AutonomyRestrictions.IsMotiveDecayEnabled(child) + ", moodlets";
+            foreach (BuffInstance b in child.BuffManager.List) s += " " + b.Guid;
+            return s;
+        }
+
+        // What the fix would say of this parent. The check holds the parents' free will, so this one has it back for the tests, where nothing waits.
+        static string HctTests(Sim m, Sim child)
+        {
+            m.Autonomy.DecrementAutonomyDisabled();
+            try { return " free " + HctFree(m, child) + " hold " + HctMake(sHctHold, sHctSeat, m).Test() + " bed " + HctMake(sHctBed, child, m).Test(); }
+            finally { m.Autonomy.IncrementAutonomyDisabled(); }
+        }
+
+        static string HctAt(GameObject g) { return g == null ? "none" : g.Position.x.ToString("0.0") + "," + g.Position.z.ToString("0.0") + " room " + g.RoomId; }
 
         // ---- force ----
 
@@ -239,6 +269,18 @@ namespace Ts3Fixes
             return n;
         }
 
+        // SIMULATED: the toddler is played. The game runs the needs, and with them the moodlets, all the time only for the played household and for Sims on the active lot or in view
+        // (Autonomy.IsSufficientlyOnScreenForHighLODSimulation). Everybody else gets a turn only when they look for something to do, and a Sim without free will never does: her energy
+        // stood at -100 and the moodlet never came (run multi-30a). The game keeps its answer for 60 ticks; here it is kept until she is taken away.
+        static bool HctPlayed(Sim child)
+        {
+            FieldInfo asked = typeof(Autonomy).GetField("mLODCheckTick", kInstAll);
+            if (asked == null) return false;
+            asked.SetValue(child.Autonomy, Simulator.TicksElapsed() + 1000000000L);
+            child.Autonomy.SetIsHighAutonomyLOD(true);
+            return child.Autonomy.IsRunningHighLODSimulation;
+        }
+
         // The toddler in the chair by the game's own order, then so tired that the game gives her the moodlet. "" or what is missing.
         static string HctSeatHer()
         {
@@ -256,13 +298,17 @@ namespace Ts3Fixes
             }
             // both have an order of the player while she grows tired
             if (!HctSend(her, her) || !HctSend(him, him)) return "the order to wait was refused";
+            if (!HctPlayed(child)) return "her needs cannot be made to run";
+            child.Motives.MaxEverything();
+            child.Motives.SetValue(CommodityKind.Energy, 50f);
+            if (!HctWait(10f, delegate { return child.Motives.GetValue(CommodityKind.Energy) < 49.9f; })) return "her needs do not run, energy stays at " + child.Motives.GetValue(CommodityKind.Energy).ToString("0.0");
             child.Motives.MaxEverything();
             child.Motives.SetValue(CommodityKind.Hunger, 50f);
             if (child.BuffManager.HasElement(BuffNames.Exhausted) || HctChair(child) != null) return "she is exhausted too early";
             child.Motives.SetValue(CommodityKind.Energy, -100f);
             if (!HctWait(30f, delegate { return child.BuffManager.HasElement(BuffNames.Exhausted); })) return "she does not get the moodlet, energy " + child.Motives.GetValue(CommodityKind.Energy).ToString("0");
             if (HctBedOrders() > 0) return "";  // the line says it
-            return HctChair(child) == null ? "she does not count as left in the chair, does " + (child.CurrentInteraction == null ? "nothing" : child.CurrentInteraction.GetType().Name) : "";
+            return !HctWait(10f, delegate { return HctChair(child) != null; }) ? "she does not count as left in the chair, does " + (child.CurrentInteraction == null ? "nothing" : child.CurrentInteraction.GetType().Name) : "";
         }
 
         // Questions to the fix in one step, nothing walks. Each must be True.
@@ -309,11 +355,11 @@ namespace Ts3Fixes
             bool on = ShortcutOn("chairtocrib"), ok;
             Sim child = HctSim(2);
             string miss = HctSeatHer();
-            if (miss.Length > 0) return "premise: " + miss + "; verdict: SETUP";
+            if (miss.Length > 0) return "premise: " + miss + "; verdict: SETUP" + HctWhere();
             if (!AutonomyRestrictions.IsLocalAutonomyEnabled(HctSim(0))) return "premise: free will is off in the options; verdict: SETUP";
             if (child.CryingAlarm != AlarmHandle.kInvalidHandle) { child.RemoveAlarm(child.CryingAlarm); child.CryingAlarm = AlarmHandle.kInvalidHandle; }  // the check lets her cry itself
             string asked = HctAsk(out ok);
-            if (!HctWait(20f, delegate { return HctIdle(HctSim(0)) && HctIdle(HctSim(1)); }) || HctChair(child) == null) return asked + "; premise: the parents are not free or the toddler is not in the chair; verdict: SETUP";
+            if (!HctWait(20f, delegate { return HctIdle(HctSim(0)) && HctIdle(HctSim(1)); }) || HctChair(child) == null) return asked + "; premise: the parents are not free or the toddler is not in the chair; verdict: SETUP" + HctWhere();
             for (int i = 0; i < 3; i++) c[kHctSlot + i] = 0;
             sHctTried.Remove(child.ObjectId.Value);
             float before = child.Motives.GetValue(CommodityKind.Energy);
@@ -332,12 +378,14 @@ namespace Ts3Fixes
             finally { HctWill(false); }
             HctWait(60f, HctInBed);
             bool bed = HctInBed(), sits = HctSits();
-            if (bed) { HctWait(10f, delegate { return child.Motives.GetValue(CommodityKind.Energy) > before + 1f; }); }
+            if (bed) { HctWait(30f, delegate { return child.Motives.GetValue(CommodityKind.Energy) > before + 1f; }); }
             float gain = child.Motives.GetValue(CommodityKind.Energy) - before;
             string line = asked + "; after the cry: parents sent " + sent + ", pause noted " + rest + ", after a second cry still one " + one + ", asleep in the crib " + bed + ", still in the chair " + sits + ", energy gained " + gain.ToString("0");
-            if (!bed && !sits && !on) return line + "; verdict: SETUP, somebody else took her out";
+            if (!bed && !sits && !on) return line + "; verdict: SETUP, somebody else took her out" + HctWhere();
             bool good = sent == 1 && rest && one && bed && gain > 1f, old = sent == 0 && !rest && sits && !bed;
-            return line + "; verdict: " + (c[kHctSlot + 2] != 0 || !ok ? "WRONG" : !on && old && c[kHctSlot] > 0 && c[kHctSlot + 1] == 0 ? "BROKEN" : !on && good ? "NOBUG" : on && good && c[kHctSlot + 1] == 1 && c[kHctSlot] == 0 ? "FIXED" : "WRONG");
+            string verdict = c[kHctSlot + 2] != 0 || !ok ? "WRONG" : !on && old && c[kHctSlot] > 0 && c[kHctSlot + 1] == 0 ? "BROKEN" : !on && good ? "NOBUG" : on && good && c[kHctSlot + 1] == 1 && c[kHctSlot] == 0 ? "FIXED" : "WRONG";
+            line += "; verdict: " + verdict;
+            return verdict == "WRONG" ? line + ", would " + c[kHctSlot] + ", done " + c[kHctSlot + 1] + ", errors " + c[kHctSlot + 2] + HctWhere() : line;
         }
     }
 }
