@@ -2153,3 +2153,11 @@ TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMat
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep
+ByBirthHook.BornHook,Pregnancy,PregnancyComplete,BirthsAndYards.cs,BornOrig,?,not recomputed,birthagain (docs/2332),"keep, stub remap (SavedStacks.cs)"
+ByDadHook.MakeHook,Pregnancy,CreateNewborns,BirthsAndYards.cs,MakeOrig,?,not recomputed,foreigndadtree (docs/2332),"keep, stub remap (SavedStacks.cs)"
+ByPlayEndHook.EndHook,sByPlay,Cleanup,BirthsAndYards.cs,EndOrig,?,not recomputed,sprinklergone (docs/2332),"keep, stub remap (SavedStacks.cs)"
+ByFriendsHook.FriendsHook,Sprinkler,UpdateLTR,BirthsAndYards.cs,FriendsOrig,?,not recomputed,sprinklergone (docs/2332),"keep, stub remap (SavedStacks.cs)"
+ByHorseOutHook.OutHook,HorseManager,ExportContent,BirthsAndYards.cs,OutOrig,?,not recomputed,horsetraining (docs/2332),"keep, stub remap (SavedStacks.cs)"
+ByHorseInHook.InHook,HorseManager,ImportContent,BirthsAndYards.cs,InOrig,?,not recomputed,horsetraining (docs/2332),"keep, stub remap (SavedStacks.cs)"
+ByPreyHook.LocateHook,CatHuntingComponent.LocatePrey,Run,BirthsAndYards.cs,LocateOrig,?,not recomputed,preycaught (docs/2332),"keep, stub remap (SavedStacks.cs)"
+ByJarHook.LikesHook,sByWatch,SimLikesInsect,BirthsAndYards.cs,LikesOrig,?,not recomputed,rarejarfun (docs/2332),"keep, stub remap (SavedStacks.cs)"

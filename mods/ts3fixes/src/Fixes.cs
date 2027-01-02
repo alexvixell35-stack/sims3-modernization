@@ -322,6 +322,7 @@ namespace Ts3Fixes
             ApplySpOccultPick();   // docs/588 B10 §9
             ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
             ApplySpJobAtWork();   // docs/588 B10 §10
+            ApplyBirthsAndYards();   // docs/2332 (BirthsAndYards.cs)
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
             ApplyHhCleanupDup();   // docs/588 B10 §13
@@ -3787,6 +3788,12 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "birthagain": return Instantiator.kBirthAgain;  // BirthsAndYards.cs, docs/2332: a birth at home that NRaas Woohooer breaks off starts again
+                case "foreigndadtree": return Instantiator.kForeignDadTree;  // BirthsAndYards.cs, docs/2332: a father from another world keeps his family tree at a Woohooer birth
+                case "sprinklergone": return Instantiator.kSprinklerGone;  // BirthsAndYards.cs, docs/2332: who never reached the sprinkler is not one of its players
+                case "horsetraining": return Instantiator.kHorseTraining;  // BirthsAndYards.cs, docs/2332: the training of an Untrained horse goes along on a move
+                case "preycaught": return Instantiator.kPreyCaught;  // BirthsAndYards.cs, docs/2332: Locate Prey does not mark caught animals
+                case "rarejarfun": return Instantiator.kRareJarFun;  // BirthsAndYards.cs, docs/2332: a rare insect in a jar is more fun to watch
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

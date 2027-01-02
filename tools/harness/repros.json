@@ -330011,6 +330011,558 @@
     "cleanup": []
   },
   {
+    "id": "birthyards-force",
+    "bug": "a home birth broken off with NRaas Woohooer ends without a baby, a father from another world loses his family tree, a called-off walk to the sprinkler counts as playing for ever, an Untrained horse forgets its training on a move, Locate Prey marks caged animals, rare insects are no more fun to watch (docs/2332)",
+    "fix": "ts3fixes BirthsAndYards.cs: birthagain, foreigndadtree, sprinklergone, horsetraining, preycaught, rarejarfun (default on), docs/2332",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "birthagain",
+      "foreigndadtree",
+      "sprinklergone",
+      "horsetraining",
+      "preycaught",
+      "rarejarfun"
+    ],
+    "expect": "off: 'verdict: BROKEN' seven times. on: 'verdict: FIXED' seven times, then the broken-off birth still brings a baby.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Sprinkler",
+          "name": "sprinkler",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "sims"
+        },
+        "max": 900,
+        "waitS": 5,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthagain": false,
+          "foreigndadtree": false,
+          "sprinklergone": false,
+          "horsetraining": false,
+          "preycaught": false,
+          "rarejarfun": false
+        },
+        "waitS": 1,
+        "note": "the switches off"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "horse"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "dad"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "prey"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "preyread"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "preyread"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "clear"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jar",
+          "rarity": "Common"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "jarread"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jarread"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a common insect, as before",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jar",
+          "rarity": "ExtraordinarilyUnusual"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "jarread"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jarread"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "walk"
+        },
+        "max": 900,
+        "waitS": 1,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "walking"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "stop"
+        },
+        "max": 900,
+        "waitS": 4
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "players"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "walk"
+        },
+        "max": 900,
+        "waitS": 1,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "playing"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "oldname"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a name from an older save",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "stop"
+        },
+        "max": 900,
+        "waitS": 4
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "birth"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthagain": true,
+          "foreigndadtree": true,
+          "sprinklergone": true,
+          "horsetraining": true,
+          "preycaught": true,
+          "rarejarfun": true
+        },
+        "waitS": 1,
+        "note": "the switches on"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "horse"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "dad"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "prey"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "preyread"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "preyread"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "clear"
+        },
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jar",
+          "rarity": "Common"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "jarread"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jarread"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a common insect, as before",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jar",
+          "rarity": "ExtraordinarilyUnusual"
+        },
+        "max": 900,
+        "waitS": 2,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "jarread"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "jarread"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "walk"
+        },
+        "max": 900,
+        "waitS": 1,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "walking"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "stop"
+        },
+        "max": 900,
+        "waitS": 4
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "players"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "walk"
+        },
+        "max": 900,
+        "waitS": 1,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "playing"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "playing"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a real player stays on the list",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "oldname"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "a name from an older save",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "stop"
+        },
+        "max": 900,
+        "waitS": 4
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "birth"
+        },
+        "max": 900,
+        "waitS": 2,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "birthyards_force",
+          "args": {
+            "op": "born"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "birthyards_force",
+        "args": {
+          "op": "born"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the baby is there"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

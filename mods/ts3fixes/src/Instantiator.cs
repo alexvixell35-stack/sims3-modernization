@@ -1459,6 +1459,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
+        [Tunable] public static bool kBirthAgain = true;  // birthagain (BirthsAndYards.cs, docs/2332: a birth at home that NRaas Woohooer breaks off starts again)
+        [Tunable] public static bool kForeignDadTree = true;  // foreigndadtree (BirthsAndYards.cs, docs/2332: a father from another world keeps his family tree at a Woohooer birth)
+        [Tunable] public static bool kSprinklerGone = true;  // sprinklergone (BirthsAndYards.cs, docs/2332: who never reached the sprinkler is not one of its players)
+        [Tunable] public static bool kHorseTraining = true;  // horsetraining (BirthsAndYards.cs, docs/2332: the training of an Untrained horse goes along on a move)
+        [Tunable] public static bool kPreyCaught = true;  // preycaught (BirthsAndYards.cs, docs/2332: Locate Prey does not mark caught animals)
+        [Tunable] public static bool kRareJarFun = true;  // rarejarfun (BirthsAndYards.cs, docs/2332: a rare insect in a jar is more fun to watch)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
         [Tunable] public static bool kHhCleanupDup = true;    // hhcleanupdup (docs/588 B10 §13): Household.Cleanup folds a duplicate household only into a valid one and re-homes its unshared members (household-visible: possibly)
         [Tunable] public static bool kVirtualHomeShare = true;    // virtualhomeshare (docs/588 B10 §14): service Sims' virtual homes come from the tuned cheapest share of shells
