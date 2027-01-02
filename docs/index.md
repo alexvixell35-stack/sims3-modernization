@@ -903,4 +903,4 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - [rakepickhh-static-1224](handoff/rakepickhh-static-1224.md): static review behind `rakepickhh` ON (kRakePickHh).
 - [v037-hook-waits-1224](handoff/v037-hook-waits-1224.md): family-fire loss moved off the start hook's frame (FamilyFire.cs, waitinglocals).
 - [v037-switch-audit-1224](handoff/v037-switch-audit-1224.md): which v0.3.7 switches have a game job, and the 18 Steam jobs.
-- `docs/12252-trip-edges.md` (2026-12-23, decompiled, built, NOT RUN): what a trip cuts off: a party, a booked visit, an order: `partytripend` (115250-115252, ON), `foreignvisittrip` (115253-115255, ON), `svctravelreorder` (115256-115258, ON). Repros `<switch>-force`, queues `force-<switch>-1222`.
+- `docs/12252-trip-edges.md` (2026-12-23, decompiled, built, NOT RUN): what a trip cuts off: a party, a booked visit, an order: `partytripend` (115250-115252, ON), `foreignvisittrip` (115253-115255, ON), `svctravelreorder` (115256-115258, ON). Works with `foreignvisitdup` (#1367) on the same method since 2027-01-02 (step `both`, NOT RUN). Repros `<switch>-force`, queues `force-<switch>-1222`.

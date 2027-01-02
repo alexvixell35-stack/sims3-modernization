@@ -45,6 +45,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sTpeFinished = typeof(HouseParty).GetField("mbPartyFinishedCalled", kTpeAll);
         static readonly List<TpeNote> sTpeNotes = new List<TpeNote>();  // from the way home to the first minute at home; never saved
         static bool sTpeMoving, sTpeGoing;
+        // foreignvisitdup (docs/2753, its own pull request) brings a guest who is in town already to the visit. The name is unknown to
+        // a build without it, and then the answer is off. Its hook goes in only when it is on at load, so both moments count.
+        const string kTpeDup = "foreignvisitdup";
+        static bool sTpeDup, sTpeUnpack;  // at load: foreignvisitdup was on; our hook on UnpackForeignVisitors was asked for
 
         class TpeNote
         {
@@ -65,6 +69,8 @@ namespace Ts3Fixes
             {
                 Patch(typeof(ForeignVisitorsSituation), "ForceKillForeignVisitorsSituation", Type.EmptyTypes, typeof(TpeVisitHook), "KillHook", "KillOrig");
                 Patch(typeof(ForeignVisitorsSituation), "UnpackForeignVisitors", Type.EmptyTypes, typeof(TpeVisitHook), "UnpackHook", "UnpackOrig");
+                sTpeDup = ShortcutOn(kTpeDup);
+                sTpeUnpack = true;
             }
             if (ShortcutOn("svctravelreorder"))
                 Patch(typeof(Service), "DestroyAllServiceSimsBeforeSwitchingWorlds", Type.EmptyTypes, typeof(TpeOrderHook), "OrderHook", "OrderOrig");
@@ -79,6 +85,10 @@ namespace Ts3Fixes
 
         // Does a booked visit outlive the trip? Only with a host, while no guest has been made, and never when the family moves away.
         internal static bool TpeKeep(bool moving, bool host, int guests, int unpacked, bool arrived, bool exited) { return !moving && host && guests == 0 && unpacked == 0 && !arrived && !exited; }
+
+        // Does a booked guest stay on the list? One who is in town already only as a visitor, and only while foreignvisitdup uses the
+        // Sim who is here; without it EA would make a second copy of him.
+        internal static bool TpeStay(bool inTown, bool visitor, bool dup) { return !inTown || (visitor && dup); }
 
         // Is there still work for the worker? A repairman is ordered again only while something at home is broken.
         internal static bool TpeAgain(bool onTheWay, bool repair, bool broken) { return onTheWay && (!repair || broken); }
@@ -249,7 +259,7 @@ namespace Ts3Fixes
             }
             public static void KillOrig() { }
 
-            // The trip may have replaced the guest's record, and he may have died or moved to town meanwhile.
+            // The trip may have replaced the guest's record, and he may have died or come to town meanwhile.
             public bool UnpackHook()
             {
                 try { if (ShortcutOn("foreignvisittrip")) TpeFresh(((ForeignVisitorsSituation)(object)this).GuestMiniDescriptions); }
@@ -281,10 +291,14 @@ namespace Ts3Fixes
 
         static void TpeFresh(List<MiniSimDescription> guests)
         {
+            bool dup = sTpeDup && ShortcutOn(kTpeDup);
             for (int i = guests.Count - 1; i >= 0; i--)
             {
                 MiniSimDescription old = guests[i], now = old == null ? null : MiniSimDescription.Find(old.SimDescriptionId) ?? old;
-                if (now == null || now.IsDead || SimDescription.Find(now.SimDescriptionId) != null) guests.RemoveAt(i);
+                SimDescription here = now == null ? null : SimDescription.Find(now.SimDescriptionId);
+                // EA keeps every foreign Sim who is in town for a while (tourist, graduation guest) in the tourist household.
+                bool visitor = here != null && here.Household != null && here.Household.IsTouristHousehold;
+                if (now == null || now.IsDead || !TpeStay(here != null, visitor, dup)) guests.RemoveAt(i);
                 else guests[i] = now;
             }
         }

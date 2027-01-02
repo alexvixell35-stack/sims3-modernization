@@ -19,7 +19,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12252 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repros for docs/12252 (one agent step per switch; ops setup|trigger|read|undo, foreignvisittrip also both; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The party repro calls our step in front of EA's way home, not the way home itself; tripedges_trip has the steps of the save test
     // and the first minute at home.
@@ -135,6 +135,65 @@ namespace Ts3Agent
             List<MiniSimDescription> guests = new List<MiniSimDescription>();
             guests.Add(guest);
             sFpzVisit = new ForeignVisitorsSituation(lot, Sim.ActiveActor, guests, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, SimClock.HoursUntil(9f) + 24f));
+        }
+
+        const string kFpzDup = "foreignvisitdup";  // pull request 1367; may be missing from this build
+        delegate bool FpzBoolFn();
+
+        // A booked guest who is in town already, together with foreignvisitdup. SIMULATED: a Sim from town on a throw-away record stands
+        // for the friend, and his household counts as EA's tourist household for the one call. EA's step itself is called, with our hooks.
+        // ALONE = foreignvisitdup is missing or off: the guest is left out, and EA makes no second copy.
+        static object FpzBoth()
+        {
+            FpzUndo();
+            Type fixes = Type.GetType("Ts3Fixes.Fixes, Ts3Fixes");
+            // Without our hook EA would make a second copy of the Sim.
+            if (ModOn("foreignvisittrip") != true || !(bool)fixes.GetField("sTpeUnpack", kFpzAll).GetValue(null)) throw new McpException("foreignvisittrip has to be on, at load too");
+            bool built = fixes.GetNestedType("FvdqHook", kFpzAll) != null, dup = built && ModOn(kFpzDup) == true && (bool)fixes.GetField("sTpeDup", kFpzAll).GetValue(null);
+            Lot lot = FpzHome();
+            SimDescription friend = FpzPick().SimDescription;
+            ConstructorInfo make = typeof(MiniSimDescription).GetConstructor(kFpzAll, null, new Type[] { typeof(ulong), typeof(Genealogy), typeof(bool) }, null);
+            if (make == null) throw new McpException("no constructor for the record of a foreign Sim");
+            MiniSimDescription card = (MiniSimDescription)make.Invoke(new object[] { friend.SimDescriptionId, null, false });
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 115258) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            int errors = c[115255];
+            try
+            {
+                sFpzVisit = new ForeignVisitorsSituation(lot, Sim.ActiveActor, new List<MiniSimDescription>(), SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, SimClock.HoursUntil(9f) + 24f));
+                int visitor = FpzComes(friend, card, friend.Household), resident = FpzComes(friend, card, null);
+                errors = c[115255] - errors;
+                string verdict = errors > 0 || resident != 0 ? "NOBUG" : dup ? (visitor == 1 ? "FIXED" : "CLASH") : visitor == 0 ? "ALONE" : "NOBUG";
+                Dictionary<string, object> r = Util.Obj();
+                r["line"] = "foreignvisittrip both: foreignvisitdup in the build " + built + ", on " + dup + "; a friend in town as a visitor comes " + (visitor == 1) + ", one who lives here comes " + (resident == 1) + "; errors " + errors + "; verdict: " + verdict;
+                return r;
+            }
+            finally { FpzUndo(); }
+        }
+
+        // 1 = the Sim who is in town is the one guest of the visit, 0 = nobody comes, -1 = anything else. Nothing here waits: no record
+        // is left for EA's loop in either case.
+        static int FpzComes(SimDescription friend, MiniSimDescription card, Household tourists)
+        {
+            FieldInfo f = typeof(Household).GetField("sTouristHousehold", kFpzAll);
+            List<SimDescription> guests = (List<SimDescription>)FpzGet(sFpzVisit, typeof(HostedSituation), "GuestDescriptions");
+            FpzBoolFn unpack = (FpzBoolFn)FpzFn(typeof(FpzBoolFn), sFpzVisit, typeof(ForeignVisitorsSituation), "UnpackForeignVisitors");
+            object was = f.GetValue(null);
+            guests.Clear();
+            sFpzVisit.GuestMiniDescriptions.Clear();
+            sFpzVisit.GuestMiniDescriptions.Add(card);
+            try
+            {
+                f.SetValue(null, tourists);
+                bool any = unpack();
+                return any && guests.Count == 1 && guests[0] == friend ? 1 : !any && guests.Count == 0 ? 0 : -1;
+            }
+            finally
+            {
+                f.SetValue(null, was);
+                guests.Clear();
+                sFpzVisit.GuestMiniDescriptions.Clear();
+            }
         }
 
         static int FpzVisits(out string what)
@@ -263,6 +322,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FpzUndo(); sFpzSet = true; FpzSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFpzSet; FpzUndo(); return r; }
+            if (op == "both" && part == 1) return FpzBoth();
             if (!sFpzSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115258) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
