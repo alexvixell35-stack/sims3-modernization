@@ -32,7 +32,7 @@ namespace Ts3Agent
             Dispatcher.Register("cakedummy_save", MgfSave);
         }
 
-        const BindingFlags kMgfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const BindingFlags kMlgsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly List<IGameObject> sMgfMade = new List<IGameObject>();
         static readonly List<InteractionInstance> sMgfHosts = new List<InteractionInstance>(), sMgfOrders = new List<InteractionInstance>();
         static readonly List<Sim> sMgfGuests = new List<Sim>();
@@ -51,7 +51,7 @@ namespace Ts3Agent
         }
         static MethodInfo MgfMethod(Type t, string n)
         {
-            for (; t != null; t = t.BaseType) { MethodInfo m = t.GetMethod(n, kMgfAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null); if (m != null) return m; }
+            for (; t != null; t = t.BaseType) { MethodInfo m = t.GetMethod(n, kMlgsAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null); if (m != null) return m; }
             throw new McpException("setup: no method " + n);
         }
         static Delegate MgfBind(Type d, object o, string n) { return Delegate.CreateDelegate(d, o, MgfMethod(o.GetType(), n)); } // bind-ok: a delegate on EA's step
@@ -171,13 +171,13 @@ namespace Ts3Agent
         static int MgfStandIns(Cake only)
         {
             MethodInfo m = null;
-            foreach (Assembly x in AppDomain.CurrentDomain.GetAssemblies()) { Type t = x.GetType("Ts3Fixes.Fixes"); if (t != null) m = t.GetMethod("CdmStandIn", kMgfAll); if (m != null) break; }
+            foreach (Assembly x in AppDomain.CurrentDomain.GetAssemblies()) { Type t = x.GetType("Ts3Fixes.Fixes"); if (t != null) m = t.GetMethod("CdmStandIn", kMlgsAll); if (m != null) break; }
             if (m == null) throw new McpException("setup: ts3fixes is not there");
             int n = 0; foreach (Cake c in Sims3.Gameplay.Queries.GetObjects<Cake>()) if ((only == null || c == only) && (bool)m.Invoke(null, new object[] { c })) n++;
             return n;
         }
         static int MgfVisible(Vector3 at) { int n = 0; foreach (Cake c in Sims3.Gameplay.Queries.GetObjects<Cake>()) if (!c.HasBeenDestroyed && c.InWorld && !c.InInventory && (c.Position - at).Length() < 3f && !c.IsHiddenForDarkLot) n++; return n; }
-        static object MgfReserved(Cake c) { return typeof(Cake).GetField("mBirthdaySim", kMgfAll).GetValue(c); }
+        static object MgfReserved(Cake c) { return typeof(Cake).GetField("mBirthdaySim", kMlgsAll).GetValue(c); }
 
         static object MgfCake(Args a)
         {
@@ -227,7 +227,7 @@ namespace Ts3Agent
                 if (!put) throw new McpException("setup: the cake goes onto none of the " + tables + " dining tables on the lot");
                 MgfMark(118864);
                 sMgfSim.InteractionQueue.CancelAllInteractions();
-                InteractionDefinition d = (InteractionDefinition)typeof(Cake).GetNestedType("CelebrateBirthday", kMgfAll).GetField("Singleton", kMgfAll).GetValue(null);
+                InteractionDefinition d = (InteractionDefinition)typeof(Cake).GetNestedType("CelebrateBirthday", kMlgsAll).GetField("Singleton", kMlgsAll).GetValue(null);
                 sMgfSim.InteractionQueue.AddNext(d.CreateInstance(sMgfCake, sMgfSim, new InteractionPriority(InteractionPriorityLevel.High), false, true));
                 return MgfLine("cakedummy started");
             }
