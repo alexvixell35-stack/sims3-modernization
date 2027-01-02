@@ -35,7 +35,6 @@ namespace Ts3Fixes
         static readonly string[] sHfcSaid = new string[3];
         static Household sHfcFamily;
         static Lot sHfcLot;
-        static Fire sHfcFlame;
         static Vector3 sHfcSpot;
         static InteractionInstance sHfcOrder;
         static string sHfcAnswer = "", sHfcAsked = "";
@@ -74,29 +73,57 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { said = "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\r", "").Replace("\n", " < "); }
-            if (sHfcStop) said += "; stopped: " + HfcClean();
+            if (sHfcStop && what != "clean") said += "; stopped: " + HfcClean();
             sHfcAnswer = said; sHfcAsked = key;
             DiagLine(head + said);
         }
 
-        static void HfcOut(Lot l)
+        static readonly FieldInfo sHfcFires = typeof(FireManager).GetField("mFires", kInstAll), sHfcBurst = typeof(Fire).GetField("mFireAlarm", kInstAll);
+
+        // Every flame the fire manager of the test lot knows, also one the game made itself. The lot had none when it was chosen, and a search of the lot
+        // does not find a flame that was lit in the same step. The fire manager lets go of a flame after the next pause.
+        static void HfcOut()
         {
-            if (l == null) return;
-            foreach (Fire f in l.GetObjects<Fire>()) if (f != null && !f.HasBeenDestroyed) f.ExtinguishFireNow(true);
-            sHfcFlame = null;
+            List<Fire> burning = sHfcLot == null || sHfcLot.FireManager == null ? null : (List<Fire>)sHfcFires.GetValue(sHfcLot.FireManager);
+            if (burning == null) return;
+            foreach (Fire f in new List<Fire>(burning)) if (f != null && !f.HasBeenDestroyed) f.ExtinguishFireNow(true);
+        }
+
+        static bool HfcBurns() { return sHfcLot.IsFireOnLot() || sHfcLot.FireManager != null && sHfcLot.FireManager.FireCount > 0; }
+
+        // The test Sims stop burning.
+        static void HfcCool()
+        {
+            foreach (SimDescription d in sHfcMade) if (d.CreatedSim != null) d.CreatedSim.BuffManager.RemoveElement(BuffNames.OnFire);
+        }
+
+        // Puts the fire out and waits until the game says nothing burns: "" or what still does. Cleaning waits also when "clean" stopped the step.
+        static string HfcOutWait(bool cleaning)
+        {
+            for (int i = 0; i < 60 && (i == 0 || HfcBurns()) && (cleaning || !sHfcStop); i++) { HfcOut(); Simulator.Sleep(10); }
+            return HfcBurns() ? HfcWhatBurns() : "";
+        }
+
+        static string HfcWhatBurns()
+        {
+            string who = "";
+            foreach (Sim s in sHfcLot.GetAllActors()) if (FirefighterSituation.IsSimOnFire(s)) who += " " + s.FirstName;
+            return "something still burns on the lot, flames " + (sHfcLot.FireManager == null ? 0 : sHfcLot.FireManager.FireCount) + ", burning Sims" + (who.Length == 0 ? " none" : who);
         }
 
         static string HfcClean()
         {
-            string bad = "";
+            string bad = "", burns = "";
             int n = sHfcMade.Count;
-            try { HfcOut(sHfcLot); }
+            try { if (sHfcLot != null) { HfcCool(); burns = HfcOutWait(true); if (burns.Length > 0) bad += " " + burns; } }
             catch (ResetException) { throw; }
             catch (Exception e) { bad += " flame " + e.GetType().Name; }
             try { if (sHfcWatching && sHfcLot != null && sHfcLot.Household != null) HfcWatchOff(sHfcLot.Household); }
             catch (ResetException) { throw; }
             catch (Exception e) { bad += " watch " + e.GetType().Name; }
-            foreach (SimDescription d in sHfcMade)
+            for (int i = n - 1; i >= 0; i--)  // the toddler is made last and goes first
+            {
+                SimDescription d = sHfcMade[i];
                 try
                 {
                     Sim s = d.CreatedSim;
@@ -107,8 +134,10 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { bad += " " + d.FirstName + " " + e.GetType().Name; }
+            }
             sHfcMade.Clear();
-            sHfcFamily = null; sHfcLot = null; sHfcOrder = null; sHfcWatching = false; sHfcAnswer = ""; sHfcAsked = "";
+            sHfcFamily = null; sHfcOrder = null; sHfcWatching = false; sHfcAnswer = ""; sHfcAsked = "";
+            if (burns.Length == 0) sHfcLot = null;  // while it burns the next "make" cleans again
             return "cleaned " + n + " test Sims" + (bad.Length == 0 ? ", failed 0" : ", failed:" + bad);
         }
 
@@ -158,13 +187,28 @@ namespace Ts3Fixes
             typeof(Fire).GetField("mLotId", kInstAll).SetValue(f, lot.LotId);
             typeof(Fire).GetField("mLotLocation", kInstAll).SetValue(f, loc);
             HfcQuiet(m);
-            return sHfcFlame = f;
+            HfcSmolder(f);
+            return f;
+        }
+
+        // Without its own alarm a new flame only smolders: it never bursts into full flames (10 minutes), and only those spread and burn things.
+        static void HfcSmolder(Fire f)
+        {
+            f.RemoveAlarm((AlarmHandle)sHfcBurst.GetValue(f));
+            sHfcBurst.SetValue(f, AlarmHandle.kInvalidHandle);
         }
 
         static void HfcQuiet(FireManager m)
         {
             ReactionBroadcaster b = typeof(FireSource).GetField("mReactToFire", kInstAll).GetValue(m.FireSource) as ReactionBroadcaster;
             if (b != null) b.Dispose();
+        }
+
+        // A new fire gets its voice at its first own moment: silence it again after that.
+        static void HfcSettle(Lot l)
+        {
+            Simulator.Sleep(1);
+            if (l.FireManager != null && l.FireManager.FireSource != null) HfcQuiet(l.FireManager);
         }
 
         // Empty ground, nobody there.
@@ -204,7 +248,8 @@ namespace Ts3Fixes
             if (pd.CreatedSim == null || cd.CreatedSim == null || !HfcGround(mid, 6f, l, out pos)) return false;
             sHfcLot = l; sHfcSpot = pos;
             bool ok = HfcFlameNear();
-            HfcOut(l);
+            HfcSettle(l);
+            HfcOut();
             return ok;
         }
 
@@ -220,24 +265,45 @@ namespace Ts3Fixes
         {
             Sim her = HfcSim(0), child = HfcSim(1);
             if (her == null || child == null || sHfcLot == null) return "the test Sims are gone";
-            HfcOut(sHfcLot);
             her.BuffManager.RemoveElement(BuffNames.OnFire);
             her.SimDescription.IsZombie = false;
             her.InteractionQueue.CancelAllInteractions();
             child.InteractionQueue.CancelAllInteractions();
-            for (int i = 0; i < 20 && (her.CurrentInteraction != null || child.CurrentInteraction != null); i++) Simulator.Sleep(10);
+            for (int i = 0; i < 60 && (her.CurrentInteraction != null || child.CurrentInteraction != null); i++) Simulator.Sleep(10);
+            if (her.CurrentInteraction != null || child.CurrentInteraction != null) return "an old order does not end, she " + HfcDoes(her) + ", the toddler " + HfcDoes(child);
+            string burns = HfcOutWait(false);
+            if (burns.Length > 0) return burns;
             her.Motives.MaxEverything(); child.Motives.MaxEverything();
             if (her.CarryingChildPosture == null)
             {
                 her.SetPosition(sHfcSpot);
                 child.SetPosition(sHfcSpot + her.ForwardVector);
                 Simulator.Sleep(5);
-                ChildUtils.CarryChild(her, child, true);
-                Simulator.Sleep(5);
+                if (!her.InteractionQueue.Add(HfcLift.Singleton.CreateInstance(child, her, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) return "the order to pick up was refused";
+                for (int i = 0; i < 60 && (her.CarryingChildPosture == null || her.InteractionQueue.Count > 0); i++) Simulator.Sleep(10);
             }
-            if (her.CarryingChildPosture == null || her.CarryingChildPosture.Child != child) return "the toddler is not in her arms";
+            if (her.CarryingChildPosture == null || her.CarryingChildPosture.Child != child) return "the toddler is not in her arms, she " + HfcDoes(her);
             if (her.LotCurrent != sHfcLot) return "she is not on the lot";
             return sHfcLot.IsFireOnLot() ? "something burns already" : "";
+        }
+
+        static string HfcDoes(Sim s) { return "does " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name); }
+
+        // The game lets only a Sim's own task start her idles, so she picks the toddler up by an order of her own.
+        [DoesntRequireTuning]
+        public class HfcLift : Interaction<Sim, Sim>
+        {
+            public static readonly InteractionDefinition Singleton = new Definition();
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, HfcLift>
+            {
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
+            }
+            protected override bool Run()
+            {
+                if (Actor.CarryingChildPosture == null) ChildUtils.CarryChild(Actor, Target, true);
+                return true;
+            }
         }
 
         static bool HfcOtherRefused()
@@ -313,7 +379,7 @@ namespace Ts3Fixes
                 HfcSim(0).SimDescription.IsZombie = true;
             }
             else if (!HfcFlameNear()) return "premise: no place for the flame";
-            Simulator.Sleep(1);
+            HfcSettle(sHfcLot);
             bool refused = HfcOtherRefused(), lesson = HfcWalkRefused();
             string why = HfcWalkWhy();
             if (kind > 0) HfcPush();
@@ -321,7 +387,7 @@ namespace Ts3Fixes
             string line = "down " + !HfcStillCarries() + ", another order refused " + refused + ", teaching to walk refused " + lesson;
             if (kind == 0) line += ", panics " + HfcPanics();
             if (kind == 2) line += ", 2 m or more from the flame " + (!HfcStillCarries() && HfcFlame(HfcSim(1)) >= 2f);
-            DiagLine("putdowninfire case " + kind + ": " + line + ", flame " + HfcFlame(HfcSim(1)).ToString("0.0") + " m, the other order refused before this " + before + ", teaching to walk refused for " + why + ", she does " + (HfcSim(0).CurrentInteraction == null ? "nothing" : HfcSim(0).CurrentInteraction.GetType().Name));
+            DiagLine("putdowninfire case " + kind + ": " + line + ", flame " + HfcFlame(HfcSim(1)).ToString("0.0") + " m, flames on the lot " + sHfcLot.FireManager.FireCount + ", the other order refused before this " + before + ", teaching to walk refused for " + why + ", she " + HfcDoes(HfcSim(0)));
             return line;
         }
 
@@ -335,7 +401,7 @@ namespace Ts3Fixes
 
         static void HfcTakeDown()
         {
-            HfcOut(sHfcLot);
+            HfcOut();
             if (HfcSim(0) != null) { HfcSim(0).SimDescription.IsZombie = false; HfcSim(0).BuffManager.RemoveElement(BuffNames.OnFire); }
         }
 
@@ -386,7 +452,7 @@ namespace Ts3Fixes
             Service w = HfcWorker();
             if (w == null || sHfcWatch == null || sHfcAlarm == null) return "no social worker service or a field is missing, ready False";
             if ((bool)sHfcWatch.GetValue(h) || w.IsServiceRequested(h.LotHome) || w.IsAnySimAssignedToLot(h.LotHome)) return "the family is watched already, ready False";
-            if (h.LotHome.IsFireOnLot()) return "the home burns already, ready False";
+            if (h.LotHome.FireManager == null || h.LotHome.FireManager.FireCount > 0 || h.LotHome.IsFireOnLot()) return "the home burns already, ready False";
             foreach (Sim s in h.AllActors) if (s.IsPetBelowSocialWorkerThresholds() || s.IsChildBelowSocialWorkerThresholds()) return s.FirstName + " is starving already, ready False";
             sHfcLot = h.LotHome;
             SimDescription d = HfcDesc(CASAgeGenderFlags.Toddler, h);
@@ -435,11 +501,12 @@ namespace Ts3Fixes
             if (sHfcLot == null || HfcSim(0) == null) return "premise: not set up; verdict: WRONG";
             if (!HfcHomeFlame()) return "premise: no free place outside for a flame; verdict: WRONG";
             sHfcSaid[0] = HfcJudge(true);
-            HfcOut(sHfcLot);
-            Simulator.Sleep(10);
-            sHfcSaid[1] = HfcJudge(false);
-            bool after = sHfcSaid[1].StartsWith("social worker sent True, watch goes on False", StringComparison.Ordinal);
-            return "the home burns: " + sHfcSaid[0] + "; the fire is out: " + sHfcSaid[1]
+            HfcSettle(sHfcLot);
+            string burns = HfcOutWait(false);
+            sHfcSaid[1] = burns.Length > 0 ? "premise: " + burns : HfcJudge(false);
+            // The first half is judged by itself. The second only says so when the game did the wrong thing, not when its premise was missing.
+            bool missing = sHfcSaid[1].StartsWith("premise", StringComparison.Ordinal), after = missing || sHfcSaid[1].StartsWith("social worker sent True, watch goes on False", StringComparison.Ordinal);
+            return "the home burns: " + sHfcSaid[0] + "; the fire is out: " + sHfcSaid[1] + (missing ? ", not judged" : "")
                 + HfcVerdict("firewatch", kHfcWatch, after && sHfcSaid[0].StartsWith("social worker sent True", StringComparison.Ordinal),
                     after && sHfcSaid[0].StartsWith("social worker sent False, watch goes on True, hours left 4", StringComparison.Ordinal));
         }

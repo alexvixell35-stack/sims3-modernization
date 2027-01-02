@@ -1,6 +1,6 @@
 # 12770. Children in a burning home (2027-01-02)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FireAndChild.cs`, check `FireAndChildChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
+Status: built from code, first run in game on 2 Jan 2027: both checks stopped with the switch off because of faults in the checks, the fixes themselves are NOT PROVEN yet. Source `mods/ts3fixes/src/FireAndChild.cs`, check `FireAndChildChecks.cs`. No tuning file changes, nothing new in a save. Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -38,8 +38,12 @@ Not covered: a social worker who is already on the way when the fire starts.
 
 ## Test
 
-`putdowninfire-force`: a test mother with a toddler in her arms on an empty lot, three times. She catches fire, then she counts as a zombie, then a flame burns 8 m away. Each time another order to the toddler (Snuggle) and "Teach to Walk", which was allowed before, must be refused, and the check reads whether the toddler is on the ground, whether she panics, and how far the toddler is from the flame.
+Repaired (2 Jan 2027, not yet run in game): the pick-up is now an order, and the check puts out every flame on its test lot, which had none before, and waits until the game says nothing burns. "clean" waits too, and does not answer "failed 0" while something still burns. Before, it searched the lot for the flame, and the game does not find an object made in the same step, so the flame burned on.
 
-`firewatch-force`: a hungry test toddler in the played family and a flame in the yard. The game's watch is started and judges at once, with the flame and after it is out. The request for the social worker is taken back in the same step.
+First run, switch off: with the home burning, the social worker was sent. That is the fault `firewatch` is for. The rest of both checks gave no answer.
 
-Simulated: the flames call nobody, do not spread and ring no smoke detector. Being a zombie is only the mark the game's test reads, without the change of looks. The four hours are not waited for.
+`putdowninfire-force`: a test mother with a toddler in her arms on an empty lot, three times. She catches fire, then she counts as a zombie, then a flame burns 8 m away. She picks the toddler up by an order of her own, because the game lets only a Sim's own task start her idles. Each time another order to the toddler (Snuggle) and "Teach to Walk", which was allowed before, must be refused, and the check reads whether the toddler is on the ground, whether she panics, and how far the toddler is from the flame.
+
+`firewatch-force`: a hungry test toddler in the played family and a flame in the yard. The game's watch is started and judges at once, with the flame and after it is out. The request for the social worker is taken back in the same step. The verdict is that of the first half. The second half counts as wrong only when the fire really was out.
+
+Simulated: the flames call nobody, do not spread and ring no smoke detector. Their own alarm is taken away, so they only smolder; otherwise they would burst into full flames after 10 minutes and could spread from minute 23, within the 25 minutes the check waits. Being a zombie is only the mark the game's test reads, without the change of looks. The four hours are not waited for.
