@@ -316930,7 +316930,7 @@
     "bug": "a birthday looks for new hair and clothes by walking through all clothes once per kind of part and outfit category, and does all walks of one outfit in one picture (docs/12772)",
     "fix": "ts3fixes HairSlicesChecks.cs: hairslices (default on, EA bug fix), docs/12772",
     "save": "any world",
-    "note": "Any town; Sunset Valley will do. Makes the description of one child without a home and throws it away again, changes nothing in the town. The game's kept lists are taken out for the test and put back. Checks in HairSlicesChecks.cs. First run 2027-01-02: one walk 9 ms and not 120, two tasks threw 1; the check then measured one walk only. Now it measures whole outfits; that version is not yet run in game.",
+    "note": "Any town; Sunset Valley will do. Makes the description of one child without a home and throws it away again, changes nothing in the town. The game's kept lists are taken out for the test and put back. Checks in HairSlicesChecks.cs. First run 2027-01-02: one walk 9 ms and not 120, two tasks threw 1; the check then measured one walk only. Now it measures whole outfits; that version is proven in game 2027-01-02 (multi-28b).",
     "expect": "Two outfits with twelve kinds of parts each, like a birthday. off: twelve walks without a pause for each outfit, and of two tasks that ask for one new list the later one throws, BROKEN. on: a pause after each walk, at most half of the longest time without a picture, no walk for the second outfit, both tasks get the list, FIXED. In both arms every list is the same as the game's own, part by part. A child's real birthday step is timed as well and only noted.",
     "switches": [
       "hairslices"

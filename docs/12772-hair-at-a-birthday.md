@@ -1,6 +1,6 @@
 # 12772. New hair and clothes at a birthday: fewer searches, with pauses (2027-01-02)
 
-Status: built from code. First run 2 Jan 2027, off arm only: the fault with two tasks was shown, the times were not (see below). The repaired version is NOT RUN in game. Source `mods/ts3fixes/src/HairSlices.cs`, check `HairSlicesChecks.cs`. No tuning file changes, nothing new in a save. Two faults of the game. Mutation run: skipped.
+Status: proven in game 2027-01-02 (forced run multi-28b). Source `mods/ts3fixes/src/HairSlices.cs`, check `HairSlicesChecks.cs`. No tuning file changes, nothing new in a save. Two faults of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -29,7 +29,7 @@ That second version also has a weak line. It sleeps, and then stores its answer 
 - When another task has stored the same list meanwhile, that list is taken. This holds for every caller of the version with the time limit.
 - The lists without a category for the kind of Sim that asks are always kept. When there are more than 32, the oldest ones of other ages, genders and species go first. All go when the town is left.
 
-Repaired: the pause after each walk. Before, only the time limit paused, which a walk never reached, so the first outfit still did all its walks in one picture (2 Jan 2027, not yet run in game).
+Repaired: the pause after each walk. Before, only the time limit paused, which a walk never reached, so the first outfit still did all its walks in one picture (repaired 2 Jan 2027, passed in the next run the same day).
 
 The random pick is made by the game as before, from the same list.
 
@@ -40,3 +40,13 @@ Not covered: the rest of the work on an outfit (colours, patterns, missing parts
 `hairslices-force` asks for twelve kinds of parts for a teenage boy, one after the other without a pause, as the game does for one outfit. First with the game's own walk, twice; the second time is the measure. The first time is only a cold reading when nothing in this game has searched before, because every walk reads all parts whatever it looks for. In a shared game start that is unlikely, and in the second arm it is never so. Two equal numbers therefore say nothing about a cold reading; what speaks against one are the six equally long pictures above. Then two outfits through the hooked method. A second task counts the pictures meanwhile, which gives the pauses and the longest time without a picture. Off: no pause, and the second outfit costs as much as the first. On: a pause after each walk, all twelve lists still there for the second outfit, which takes less than half the time of the game's own, and the longest time without a picture is at most half of the game's. The best of up to three tries counts, because something else in the town may hold up a picture. If the game's own twelve walks take less than 40 ms, the answer is SETUP.
 
 Then a child of our own, without a home, goes through the game's real step from child to teen in two outfits. The number of new lists, the time and the pauses are noted, not judged. After that 42 lists (child, teen and elder, both genders, and tops) are compared part by part with the game's own walk, one part is picked through the game's own `FindReplacementPartForGender`, and two tasks ask for the same new list at once. At the end the lists that the check took out are put back, and the new ones it made for teenagers are removed. Lists that the game makes while it dresses the child stay, as after any new child. The check does not time a horse.
+
+## Result (2027-01-02, run multi-28b)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `hairslices` | One outfit with 12 kinds of parts: 100 ms with no pause, the second outfit 99 ms; longest time without a picture 110 ms. Of two tasks that ask for the same new list one ends with an error | First outfit spread over 12 pauses, second outfit 2 ms; longest time without a picture 45 ms (34 ms is normal here). Both tasks get the list. 42 lists with 4087 parts are the same as the game makes |
+
+Forced: the outfits were asked for by the check. The game's own birthday of a child, two outfits: longest time without a picture 67 ms before, 47 ms now. The first outfit takes longer in all (about 0.4 s instead of 0.1 s), because it is done in small steps. Colours and patterns still cost what they did.
